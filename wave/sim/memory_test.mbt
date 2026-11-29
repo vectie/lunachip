@@ -252,7 +252,7 @@ test "multi-write Reject faults on a dynamic collision before commit" {
       memory="storage",
       address=1UL,
       first_port=0,
-      second_port=1
+      second_port=1,
     ) => ()
     error => fail("unexpected collision error: \{Repr(error)}")
   } noraise {
@@ -404,7 +404,7 @@ test "disabled accesses do not fault and enabled out-of-range accesses do" {
       role=ReadPort,
       port=0,
       address=3UL,
-      depth=3
+      depth=3,
     ) => ()
     error => fail("unexpected bounds error: \{Repr(error)}")
   } noraise {
@@ -429,7 +429,7 @@ test "simulator rejects memory allocations above its explicit resource limit" {
     @sim.SimulatorError::UnsupportedMemoryDepth(
       memory="oversized",
       depth=1048577,
-      maximum=1048576
+      maximum=1048576,
     ) => ()
     error => fail("unexpected memory resource error: \{Repr(error)}")
   } noraise {

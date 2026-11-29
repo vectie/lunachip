@@ -1,9 +1,10 @@
 ///|
+#derive(Debug)
 suberror FormalFixtureCliError {
   Usage(String)
   UnknownFixture(id~ : String)
   ExistingOutput(path~ : String)
-} derive(Debug)
+}
 
 ///|
 fn parse_fixture(

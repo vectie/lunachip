@@ -1,6 +1,7 @@
 ///|
 /// Exact canonical path of the design's top module.
-pub struct TopModulePath(String) derive(Debug, Eq)
+#derive(Debug, Eq)
+pub struct TopModulePath(String)
 
 ///|
 /// Construct a top path only when it exactly matches the canonical design top.
@@ -26,13 +27,14 @@ pub fn TopModulePath::value(self : TopModulePath) -> String {
 ///|
 /// One emitted module after property integration. Non-top modules retain their
 /// exact original bytes; the top module contains the inserted formal snippet.
+#derive(Debug, Eq)
 pub struct FormalizedModule {
   module_ordinal : Int32
   identifier : String
   filename : String
   source : String
   sha256 : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FormalizedModule::module_ordinal(self : FormalizedModule) -> Int32 {
@@ -61,6 +63,7 @@ pub fn FormalizedModule::sha256(self : FormalizedModule) -> String {
 
 ///|
 /// Content-addressed formal SystemVerilog source set.
+#derive(Debug, Eq)
 pub struct FormalizedDesign {
   top_path : TopModulePath
   top_module_ordinal : Int32
@@ -69,7 +72,7 @@ pub struct FormalizedDesign {
   top_artifact : @formal.ArtifactRef
   source_set_identity : String
   source_set_sha256 : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FormalizedDesign::top_path(self : FormalizedDesign) -> TopModulePath {

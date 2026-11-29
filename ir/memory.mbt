@@ -1,6 +1,7 @@
 ///|
 /// A stable module-local memory identifier.
-pub struct MemoryId(Int32) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct MemoryId(Int32)
 
 ///|
 pub fn MemoryId::new(ordinal : Int32) -> MemoryId raise IrError {
@@ -18,14 +19,16 @@ pub fn MemoryId::ordinal(self : MemoryId) -> Int32 {
 
 ///|
 /// A typed memory-port role used by validation diagnostics.
+#derive(Debug, Eq)
 pub(all) enum MemoryPortRole {
   ReadPort
   WritePort
-} derive(Debug, Eq)
+}
 
 ///|
 /// A stable identifier in one memory's ordered read-port namespace.
-pub struct MemoryReadPortId(Int32) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct MemoryReadPortId(Int32)
 
 ///|
 pub fn MemoryReadPortId::new(ordinal : Int32) -> MemoryReadPortId raise IrError {
@@ -43,7 +46,8 @@ pub fn MemoryReadPortId::ordinal(self : MemoryReadPortId) -> Int32 {
 
 ///|
 /// A stable identifier in one memory's ordered write-port namespace.
-pub struct MemoryWritePortId(Int32) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct MemoryWritePortId(Int32)
 
 ///|
 pub fn MemoryWritePortId::new(
@@ -63,7 +67,8 @@ pub fn MemoryWritePortId::ordinal(self : MemoryWritePortId) -> Int32 {
 
 ///|
 /// A strictly positive number of elements in a memory.
-pub struct MemoryDepth(Int32) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct MemoryDepth(Int32)
 
 ///|
 pub fn MemoryDepth::new(elements : Int32) -> MemoryDepth raise IrError {
@@ -93,56 +98,63 @@ pub fn MemoryDepth::address_width(self : MemoryDepth) -> Width {
 
 ///|
 /// Phase 4 supports exactly one registered read result per request.
+#derive(Debug, Eq)
 pub(all) enum MemoryReadLatency {
   OneCycle
-} derive(Debug, Eq)
+}
 
 ///|
 /// Behavior of the registered read result when its enable is deasserted.
+#derive(Debug, Eq)
 pub(all) enum MemoryReadEnableBehavior {
   HoldLast
   Undefined
-} derive(Debug, Eq)
+}
 
 ///|
 /// Same-edge, same-address behavior between a read and a resolved write.
 /// `ReadNew` observes the result after per-granule write priority is applied.
+#derive(Debug, Eq)
 pub(all) enum MemoryReadWritePolicy {
   ReadOld
   ReadNew
   NoChange
   Undefined
   Reject
-} derive(Debug, Eq)
+}
 
 ///|
 /// Same-edge policy for two enabled writes to the same address.
 /// `LowerPortIdWins` resolves each written granule independently after masks.
+#derive(Debug, Eq)
 pub(all) enum MemoryMultiWritePolicy {
   Reject
   LowerPortIdWins
-} derive(Debug, Eq)
+}
 
 ///|
 /// Runtime behavior for an address outside `[0, depth)`. `Fault` raises a
 /// simulation fault and a generated property failure. `Undefined` returns X
 /// for a read and suppresses a write.
+#derive(Debug, Eq)
 pub(all) enum MemoryBoundsPolicy {
   Fault
   Undefined
-} derive(Debug, Eq)
+}
 
 ///|
 /// An explicit write-mask shape. `All` writes the entire element. A granular
 /// mask contains one bit per contiguous `granularity` bits of the element.
+#derive(Debug, Eq)
 pub(all) enum MemoryWriteMask {
   All
   Granular(signal~ : NodeId, granularity~ : Width)
-} derive(Debug, Eq)
+}
 
 ///|
 /// One synchronous read port. The result node is a registered state output;
 /// it and all uninitialized memory cells begin unknown (X).
+#derive(Debug, Eq)
 pub struct MemoryReadPort {
   id : MemoryReadPortId
   name : String
@@ -152,7 +164,7 @@ pub struct MemoryReadPort {
   latency : MemoryReadLatency
   enable_behavior : MemoryReadEnableBehavior
   result : NodeId
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn MemoryReadPort::new(
@@ -212,6 +224,7 @@ pub fn MemoryReadPort::result(self : MemoryReadPort) -> NodeId {
 
 ///|
 /// One synchronous write port.
+#derive(Debug, Eq)
 pub struct MemoryWritePort {
   id : MemoryWritePortId
   name : String
@@ -220,7 +233,7 @@ pub struct MemoryWritePort {
   data : NodeId
   enable : NodeId?
   mask : MemoryWriteMask
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn MemoryWritePort::new(
@@ -274,6 +287,7 @@ pub fn MemoryWritePort::mask(self : MemoryWritePort) -> MemoryWriteMask {
 /// First-class canonical module state for one synchronous memory. The declared
 /// domain is repeated on every port and checked for exact equality, preventing
 /// accidental cross-domain memories before Phase 5.
+#derive(Debug, Eq)
 pub struct MemorySpec {
   id : MemoryId
   name : String
@@ -285,7 +299,7 @@ pub struct MemorySpec {
   read_write_policy : MemoryReadWritePolicy
   multi_write_policy : MemoryMultiWritePolicy
   bounds_policy : MemoryBoundsPolicy
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn MemorySpec::new(

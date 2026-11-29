@@ -10,7 +10,7 @@ fn replay_encode_text(value : String) -> String {
   if bytes.length() == 0 {
     return "-"
   }
-  let builder = StringBuilder(size_hint=bytes.length() * 2)
+  let builder = StringBuilder(capacity=bytes.length() * 2)
   for byte in bytes {
     let encoded = byte.to_hex()
     if encoded.length() == 1 {

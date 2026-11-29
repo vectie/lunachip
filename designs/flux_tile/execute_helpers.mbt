@@ -1,7 +1,8 @@
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) suberror ExecuteTileError {
   InvalidParameter(name~ : String, value~ : Int32, maximum~ : Int32)
-} derive(Eq, @debug.Debug)
+}
 
 ///|
 pub extend ExecuteTileError with Eq::{not_equal, equal}

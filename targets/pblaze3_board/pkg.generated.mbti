@@ -3,6 +3,7 @@ package "vectie/lunachip/targets/pblaze3_board"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -20,13 +21,13 @@ pub fn diagnostic_clock_wrapper() -> String
 
 pub fn diagnostic_hub_constraints() -> String
 
-pub fn diagnostic_manifest(BuildMode) -> Json raise BoardError
+pub fn diagnostic_manifest(BuildMode) -> @json.Json raise BoardError
 
 pub fn diagnostic_status_wrapper() -> String
 
-pub fn manifest(BuildMode) -> Json
+pub fn manifest(BuildMode) -> @json.Json
 
-pub fn manifest_for_release(BuildMode, String) -> Json raise BoardError
+pub fn manifest_for_release(BuildMode, String) -> @json.Json raise BoardError
 
 pub fn mig_project(String, BuildMode) -> String raise BoardError
 
@@ -45,15 +46,17 @@ pub fn transport_reset_ordinary_source() -> String raise
 pub fn transport_reset_wrapper() -> String raise
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror BoardError {
   InvalidProfile(String)
   InvalidVendorInput(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn BoardError::equal(Self, Self) -> Bool
 pub fn BoardError::not_equal(Self, Self) -> Bool
 pub fn BoardError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum BuildMode {
   VendorBaseline
   DdrSmoke
@@ -64,7 +67,7 @@ pub(all) enum BuildMode {
   DdrMigIla
   DdrXdmaIla
   AcceleratorCoreIla
-} derive(Eq, @debug.Debug)
+}
 pub fn BuildMode::equal(Self, Self) -> Bool
 pub fn BuildMode::is_diagnostic(Self) -> Bool
 pub fn BuildMode::memory_bytes(Self) -> UInt64

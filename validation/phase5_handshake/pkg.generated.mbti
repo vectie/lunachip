@@ -6,7 +6,7 @@ import {
 }
 
 // Values
-pub fn handshake_fixture(Int) -> HandshakeFixture raise
+pub fn handshake_fixture(Int32) -> HandshakeFixture raise
 
 // Errors
 

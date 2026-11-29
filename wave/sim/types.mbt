@@ -1,5 +1,6 @@
 ///|
 /// Stable failures raised while preparing or driving the reference simulator.
+#derive(Debug, Eq)
 pub(all) suberror SimulatorError {
   CdcRejected(@cdc.CdcError)
   UnsupportedWidth(node~ : Int32, width~ : Int32)
@@ -17,26 +18,26 @@ pub(all) suberror SimulatorError {
   AsyncFifoAddressOutOfRange(
     primitive~ : Int32,
     address~ : UInt64,
-    depth~ : Int32
+    depth~ : Int32,
   )
   UnknownMemory(String)
   MemoryAddressUnknown(
     memory~ : String,
     role~ : @ir.MemoryPortRole,
-    port~ : Int32
+    port~ : Int32,
   )
   MemoryAddressOutOfRange(
     memory~ : String,
     role~ : @ir.MemoryPortRole,
     port~ : Int32,
     address~ : UInt64,
-    depth~ : Int32
+    depth~ : Int32,
   )
   MemoryWriteCollision(
     memory~ : String,
     address~ : UInt64,
     first_port~ : Int32,
-    second_port~ : Int32
+    second_port~ : Int32,
   )
   MemoryCellOutOfRange(memory~ : String, index~ : Int32, depth~ : Int32)
   SnapshotDesignMismatch
@@ -49,11 +50,12 @@ pub(all) suberror SimulatorError {
   TimestampOverflow
   EventOrdinalOverflow
   DomainEdgeCountOverflow(Int32)
-} derive(Debug, Eq)
+}
 
 ///|
 /// A normalized unsigned simulation timestamp.
-pub struct SimulationTime(UInt64) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct SimulationTime(UInt64)
 
 ///|
 pub fn SimulationTime::zero() -> SimulationTime {
@@ -83,10 +85,11 @@ pub fn SimulationTime::next(
 
 ///|
 /// One named input update inside an atomic timestamp event.
+#derive(Debug, Eq)
 pub struct InputDrive {
   name : String
   value : @wave.LogicValue
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn InputDrive::checked(
@@ -111,11 +114,12 @@ pub fn InputDrive::value(self : InputDrive) -> @wave.LogicValue {
 
 ///|
 /// One canonical atomic state-changing event at an exact timestamp.
+#derive(Debug, Eq)
 pub struct TimestampEvent {
   time : SimulationTime
   drives : ReadOnlyArray[InputDrive]
   active_domains : ReadOnlyArray[@ir.ClockDomainId]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn TimestampEvent::checked(
@@ -241,6 +245,7 @@ pub struct Simulator {
 /// An immutable in-memory checkpoint of one exact validated module instance.
 /// The retained canonical module prevents restoring shape-compatible state
 /// into a semantically different design.
+#derive(Debug, Eq)
 pub struct SimulatorSnapshot {
   hardware_module : @ir.Module
   values : ReadOnlyArray[@wave.LogicValue]
@@ -252,7 +257,7 @@ pub struct SimulatorSnapshot {
   time : SimulationTime
   event_ordinal : UInt64
   domain_edge_counts : ReadOnlyArray[UInt64]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SimulatorSnapshot::cycle(self : SimulatorSnapshot) -> @wave.CycleCounter {
@@ -271,6 +276,7 @@ pub fn SimulatorSnapshot::event_ordinal(self : SimulatorSnapshot) -> UInt64 {
 
 ///|
 /// Exact-rational schedule construction failures.
+#derive(Debug, Eq)
 pub(all) suberror ScheduleError {
   ZeroRationalDenominator(field~ : String)
   ZeroClockPeriod(domain~ : Int32)
@@ -280,15 +286,16 @@ pub(all) suberror ScheduleError {
   DuplicateScheduleDomain(Int32)
   ScheduleEventLimitExceeded(requested~ : Int32, maximum~ : Int32)
   ScheduleArithmeticOverflow(operation~ : String)
-} derive(Debug, Eq)
+}
 
 ///|
 /// A non-negative reduced rational number of source time units.
 /// Zero has the single canonical representation `0/1`.
+#derive(Debug, Eq)
 pub struct RationalTicks {
   numerator : UInt64
   denominator : UInt64
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn RationalTicks::checked(
@@ -318,12 +325,13 @@ pub fn RationalTicks::denominator(self : RationalTicks) -> UInt64 {
 
 ///|
 /// One finite exact-rational clock schedule.
+#derive(Debug, Eq)
 pub struct ClockSchedule {
   domain : @ir.ClockDomainId
   period : RationalTicks
   phase : RationalTicks
   edge_count : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ClockSchedule::checked(
@@ -363,10 +371,11 @@ pub fn ClockSchedule::edge_count(self : ClockSchedule) -> Int32 {
 
 ///|
 /// A finite schedule normalized to one exact integer tick lattice.
+#derive(Debug, Eq)
 pub struct NormalizedSchedule {
   ticks_per_source_unit : UInt64
   events : ReadOnlyArray[TimestampEvent]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn NormalizedSchedule::ticks_per_source_unit(

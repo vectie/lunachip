@@ -11,11 +11,12 @@
 ///   )
 /// }
 /// ```
+#derive(Debug, Eq)
 pub(all) enum DirectCompletionFixture {
   Eventual
   UsefulStore
   NegativeDeadline
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn DirectCompletionFixture::id(self : DirectCompletionFixture) -> String {
@@ -39,6 +40,7 @@ pub fn DirectCompletionFixture::from_id(
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct DirectCompletionFormalBundle {
   fixture : DirectCompletionFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -46,7 +48,7 @@ pub struct DirectCompletionFormalBundle {
   job_json : String
   top_identifier : String
   expected_failure : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn DirectCompletionFormalBundle::fixture(

@@ -1,11 +1,12 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum HandshakeFixtureKind {
   DirectedScalar
   MultiLeafRational
   CoincidentRefill
   CoordinatedResetFlush
   SeededRational
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn HandshakeFixtureKind::id(self : HandshakeFixtureKind) -> String {
@@ -29,10 +30,11 @@ pub fn HandshakeFixtureKind::evidence_class(
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct BundleArtifact {
   path : String
   content : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn BundleArtifact::path(self : BundleArtifact) -> String {
@@ -45,13 +47,14 @@ pub fn BundleArtifact::content(self : BundleArtifact) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct AtomicMismatch {
   time : UInt64
   boundary : UInt64
   output : String
   expected : String
   actual : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AtomicMismatch::time(self : AtomicMismatch) -> UInt64 {
@@ -79,6 +82,7 @@ pub fn AtomicMismatch::actual(self : AtomicMismatch) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct HandshakeFixtureBundle {
   kind : HandshakeFixtureKind
   design : @ir.Design
@@ -87,7 +91,7 @@ pub struct HandshakeFixtureBundle {
   expected_tsv : String
   sequential_tsv : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn HandshakeFixtureBundle::kind(
@@ -139,6 +143,7 @@ pub fn HandshakeFixtureBundle::artifacts(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) suberror HandshakeFixtureError {
   MissingTopModule
   MissingDomainClock(Int32)
@@ -146,7 +151,7 @@ pub(all) suberror HandshakeFixtureError {
   InvalidActualResult(reason~ : String, row~ : Int32)
   MissingRequiredNegativeMismatch
   UnexpectedMismatch(AtomicMismatch)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend HandshakeFixtureKind with @moonbitlang/core/debug.Debug::{to_repr}

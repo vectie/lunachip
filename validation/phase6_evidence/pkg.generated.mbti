@@ -39,12 +39,13 @@ pub fn Phase6EvidenceAggregate::phase6_passed(Self) -> Bool
 pub fn Phase6EvidenceAggregate::to_canonical_text(Self) -> String
 pub fn Phase6EvidenceAggregate::with_fetched_store(FetchedStoreWitnessReceipt) -> Self
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Phase6OpenGate {
   FetchedSymbolicSafetyAddressAndDependency
   ExplicitFairness8x8Completion
   RemainingWorkloadFaultAndSynthesisMatrix
   SameSnapshotFinalNativeAndToolAggregate
-} derive(Eq, @debug.Debug)
+}
 pub fn Phase6OpenGate::equal(Self, Self) -> Bool
 pub fn Phase6OpenGate::not_equal(Self, Self) -> Bool
 pub fn Phase6OpenGate::to_repr(Self) -> @debug.Repr

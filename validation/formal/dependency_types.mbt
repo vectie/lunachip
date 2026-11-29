@@ -1,13 +1,14 @@
 ///|
 /// Dependency-only bounded monitors on the unchanged direct 1x1/K2/q3 graph.
 /// Negative fixtures alter comparison observations, not hardware or assumptions.
+#derive(Debug, Eq)
 pub(all) enum DependencyFormalFixture {
   LatestWriter
   LatestWriterGenerationSupport
   NegativeFailedGeneration
   NegativeNewIntentPriority
   NegativeInnerIdentity
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn DependencyFormalFixture::id(self : DependencyFormalFixture) -> String {
@@ -39,6 +40,7 @@ pub fn DependencyFormalFixture::from_id(
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct DependencyFormalBundle {
   fixture : DependencyFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -46,7 +48,7 @@ pub struct DependencyFormalBundle {
   job_json : String
   top_identifier : String
   expected_failure : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn DependencyFormalBundle::fixture(

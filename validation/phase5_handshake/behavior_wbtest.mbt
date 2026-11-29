@@ -246,10 +246,11 @@ test "four-state controls are non-transfers while structural merges remain visib
 }
 
 ///|
+#derive(Debug, Eq)
 priv enum ResetEvidenceClass {
   CoordinatedIdle
   ExpectedResetFlushLoss
-} derive(Debug, Eq)
+}
 
 ///|
 fn event_asserts(event : @sim.TimestampEvent, name : String) -> Bool raise {

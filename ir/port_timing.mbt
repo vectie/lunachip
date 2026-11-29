@@ -3,28 +3,31 @@
 ///
 /// `SampledIn` means the module contract guarantees that the input is stable
 /// for sampling in exactly that domain. `Asynchronous` carries no such promise.
+#derive(Debug, Eq)
 pub(all) enum InputTiming {
   Asynchronous
   SampledIn(ClockDomainId)
-} derive(Debug, Eq)
+}
 
 ///|
 /// The declared timing class of one externally visible output.
 ///
 /// This is interface metadata, not a CDC waiver. The provenance pass separately
 /// verifies that the output driver satisfies the declaration.
+#derive(Debug, Eq)
 pub(all) enum OutputTiming {
   Static
   Asynchronous
   ProducedIn(ClockDomainId)
-} derive(Debug, Eq)
+}
 
 ///|
 /// One input timing declaration keyed by canonical module-local node identity.
+#derive(Debug, Eq)
 pub struct InputTimingBinding {
   input : NodeId
   timing : InputTiming
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn InputTimingBinding::new(
@@ -46,10 +49,11 @@ pub fn InputTimingBinding::timing(self : InputTimingBinding) -> InputTiming {
 
 ///|
 /// One output timing declaration keyed by the exact public output name.
+#derive(Debug, Eq)
 pub struct OutputTimingBinding {
   output : String
   timing : OutputTiming
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn OutputTimingBinding::checked(

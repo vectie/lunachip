@@ -1,9 +1,10 @@
 ///|
+#derive(Debug, Eq)
 enum PreMapLogic {
   L0
   L1
   LX
-} derive(Debug, Eq)
+}
 
 ///|
 fn logic_not(value : PreMapLogic) -> PreMapLogic {

@@ -9,6 +9,7 @@ pub fn status_offsets() -> Array[UInt64] {
 
 ///|
 /// Decoded immutable snapshot; individual register reads are not atomic.
+#derive(Debug, ToJson)
 pub(all) struct Status {
   healthy : Bool
   busy : Bool
@@ -26,7 +27,7 @@ pub(all) struct Status {
   ddr_beats : UInt32
   provisional_board : Bool
   launch_sequence : UInt32
-} derive(Debug, ToJson)
+}
 
 ///|
 pub extend Status with @debug.Debug::{to_repr}

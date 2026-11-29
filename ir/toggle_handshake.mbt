@@ -5,6 +5,7 @@
 /// node that receives a CDC exemption. The enclosing module separately proves
 /// the exact source/destination state machine, synchronizer chains, reset
 /// contract, payload ownership, and hidden-fanout rules.
+#derive(Debug, Eq)
 pub struct ToggleHandshakePrimitive {
   id : CdcPrimitiveId
   name : String
@@ -29,7 +30,7 @@ pub struct ToggleHandshakePrimitive {
   destination_payload : ReadOnlyArray[NodeId]
   acknowledge_toggle : NodeId
   acknowledge_stages : ReadOnlyArray[NodeId]
-} derive(Debug, Eq)
+}
 
 ///|
 fn add_unique_toggle_node(

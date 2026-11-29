@@ -8,7 +8,8 @@ import {
 // Values
 
 // Errors
-type Phase6CliError derive(@debug.Debug)
+#derive(@debug.Debug)
+type Phase6CliError
 
 // Types and methods
 type FixtureChoice

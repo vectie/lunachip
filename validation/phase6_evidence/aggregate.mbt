@@ -1,12 +1,13 @@
 ///|
 /// Remaining groups are deliberately not represented by booleans supplied by
 /// callers. This reconciliation cannot promote cover evidence to a phase pass.
+#derive(Debug, Eq)
 pub(all) enum Phase6OpenGate {
   FetchedSymbolicSafetyAddressAndDependency
   ExplicitFairness8x8Completion
   RemainingWorkloadFaultAndSynthesisMatrix
   SameSnapshotFinalNativeAndToolAggregate
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend Phase6OpenGate with @moonbitlang/core/debug.Debug::{to_repr}

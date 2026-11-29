@@ -1,5 +1,6 @@
 ///|
 // Fresh fetched graph only; no direct-device IDs or observation roster.
+#derive(Eq)
 priv struct FetchedTransportProbe {
   source : @ir.Module
   production_digest : String
@@ -10,14 +11,15 @@ priv struct FetchedTransportProbe {
   candidates : ReadOnlyArray[TwoClientArbiterCandidate]
   events : ReadOnlyArray[QueueControlAlias]
   cone : ReadOnlyArray[@ir.Node]
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 priv struct FetchedTransportSequential {
   probe : FetchedTransportProbe
   hardware : @ir.Module
   original_to_local : ReadOnlyArray[@ir.NodeId?]
-} derive(Eq)
+}
 
 ///|
 priv struct FetchedTransportArbiter {

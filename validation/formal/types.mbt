@@ -1,12 +1,13 @@
 ///|
 /// Isolated FIFO proof targets. Negative targets are separate source bundles,
 /// so their deliberate defects cannot affect the valid FIFO proof.
+#derive(Debug, Eq)
 pub(all) enum FifoFormalFixture {
   ValidFifo
   BrokenFifoData
   BrokenResponseProtocol
   BrokenBounds
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FifoFormalFixture::id(self : FifoFormalFixture) -> String {
@@ -30,13 +31,15 @@ pub fn FifoFormalFixture::from_id(id : String) -> FifoFormalFixture? {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum GateTaskClass {
   BoundedSafetyTask
   UnboundedSafetyTask
   BoundedCoverTask
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub struct GateTask {
   name : String
   task : @formal_core.ProofTaskManifest
@@ -44,7 +47,7 @@ pub struct GateTask {
   bound : Int32
   timeout_seconds : Int32
   expected_status : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn GateTask::name(self : GateTask) -> String {
@@ -77,10 +80,11 @@ pub fn GateTask::expected_status(self : GateTask) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct FormalBundleArtifact {
   path : String
   content : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FormalBundleArtifact::path(self : FormalBundleArtifact) -> String {
@@ -93,13 +97,14 @@ pub fn FormalBundleArtifact::content(self : FormalBundleArtifact) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct FifoFormalBundle {
   fixture : FifoFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
   tasks : ReadOnlyArray[GateTask]
   job_json : String
   top_identifier : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FifoFormalBundle::fixture(self : FifoFormalBundle) -> FifoFormalFixture {
@@ -133,12 +138,13 @@ pub fn FifoFormalBundle::top_identifier(self : FifoFormalBundle) -> String {
 ///|
 /// Isolated three-stage synchronizer proof targets. Each negative fixture
 /// corrupts only one checked predicate in its own generated harness.
+#derive(Debug, Eq)
 pub(all) enum SynchronizerFormalFixture {
   ValidSynchronizer
   BrokenSynchronizerPipeline
   BrokenSynchronizerDestinationEdge
   BrokenSynchronizerConvergence
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SynchronizerFormalFixture::id(
@@ -167,6 +173,7 @@ pub fn SynchronizerFormalFixture::from_id(
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct SynchronizerFormalBundle {
   fixture : SynchronizerFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -174,7 +181,7 @@ pub struct SynchronizerFormalBundle {
   job_json : String
   top_identifier : String
   expected_failure : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SynchronizerFormalBundle::fixture(
@@ -219,18 +226,20 @@ pub fn SynchronizerFormalBundle::expected_failure(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum SbyEvidenceKind {
   BaseCounterexampleTrace
   InductionDiagnosticTrace
   CoverWitnessTrace
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct SbyEvidence {
   kind : SbyEvidenceKind
   name : String
   content : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SbyEvidence::checked(
@@ -266,10 +275,11 @@ pub fn SbyEvidence::content(self : SbyEvidence) -> String {
 /// A typed proof result plus the exact retained SBY trace, when present.
 /// Induction diagnostics remain attached even though their proof outcome is
 /// inconclusive rather than a reachable counterexample.
+#derive(Debug, Eq)
 pub struct MappedSbyResult {
   result : @formal_core.ProofResultManifest
   evidence : @formal_core.ArtifactRef?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn MappedSbyResult::result(

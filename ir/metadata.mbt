@@ -10,20 +10,22 @@ const MAX_CDC_PRIMITIVES : Int32 = 65536
 ///|
 /// A checked elaboration parameter value. Parameters are canonical metadata;
 /// they never become runtime hardware state implicitly.
+#derive(Debug, Eq)
 pub(all) enum ParameterValue {
   Boolean(Bool)
   Signed(Int64)
   Unsigned(UInt64)
   Text(String)
   SignalTypeValue(SignalType)
-} derive(Debug, Eq)
+}
 
 ///|
 /// One exact, typed parameter recorded by a MoonBit module generator.
+#derive(Debug, Eq)
 pub struct ModuleParameter {
   name : String
   value : ParameterValue
-} derive(Debug, Eq)
+}
 
 ///|
 /// Construct a named parameter. Canonical module metadata later sorts all
@@ -48,7 +50,8 @@ pub fn ModuleParameter::value(self : ModuleParameter) -> ParameterValue {
 
 ///|
 /// Stable module-local identity for aggregate reconstruction metadata.
-pub struct AggregateBindingId(Int32) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct AggregateBindingId(Int32)
 
 ///|
 pub fn AggregateBindingId::new(
@@ -68,27 +71,30 @@ pub fn AggregateBindingId::ordinal(self : AggregateBindingId) -> Int32 {
 
 ///|
 /// The semantic role of an aggregate binding.
+#derive(Debug, Eq)
 pub(all) enum AggregateBindingKind {
   InputPort
   OutputPort
   Internal
-} derive(Debug, Eq)
+}
 
 ///|
 /// One exact ground endpoint owned by an aggregate leaf.
+#derive(Debug, Eq)
 pub(all) enum AggregateLeafTarget {
   Node(NodeId)
   Output(String)
-} derive(Debug, Eq)
+}
 
 ///|
 /// One flattened leaf with its retained structural and ground identity.
+#derive(Debug, Eq)
 pub struct AggregateBoundLeaf {
   ordinal : Int32
   path : @aggregate.AggregatePath
   signal_type : SignalType
   target : AggregateLeafTarget
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AggregateBoundLeaf::ordinal(self : AggregateBoundLeaf) -> Int32 {
@@ -177,13 +183,14 @@ fn validate_aggregate_shape(
 
 ///|
 /// Canonical reconstruction metadata for one aggregate root.
+#derive(Debug, Eq)
 pub struct AggregateBinding {
   id : AggregateBindingId
   kind : AggregateBindingKind
   root : String
   shape : @aggregate.Aggregate[SignalType]
   leaves : ReadOnlyArray[AggregateBoundLeaf]
-} derive(Debug, Eq)
+}
 
 ///|
 /// Validate a recursive shape and bind one endpoint to every flattened leaf.
@@ -257,13 +264,14 @@ fn utf8_bytes_compare(left_bytes : Bytes, right_bytes : Bytes) -> Int32 {
 
 ///|
 /// Immutable canonical elaboration metadata owned by one module.
+#derive(Debug, Eq)
 pub struct ModuleMetadata {
   parameters : ReadOnlyArray[ModuleParameter]
   aggregate_bindings : ReadOnlyArray[AggregateBinding]
   input_timings : ReadOnlyArray[InputTimingBinding]
   output_timings : ReadOnlyArray[OutputTimingBinding]
   cdc_primitives : ReadOnlyArray[CdcPrimitive]
-} derive(Debug, Eq)
+}
 
 ///|
 /// Return empty metadata for compatibility constructors and ground-only code.

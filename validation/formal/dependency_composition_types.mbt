@@ -1,6 +1,7 @@
 ///|
 // Exact joint production extraction only. A native construction does not
 // establish independent authorization, ownership or a sequential proof.
+#derive(Debug, Eq)
 #warnings("-unused_value")
 priv struct DependencyCompositionPlan {
   generation : DependencyGenerationPlan
@@ -10,7 +11,7 @@ priv struct DependencyCompositionPlan {
   cone : ReadOnlyArray[@ir.Node]
   clock : @ir.NodeId
   reset : @ir.NodeId
-} derive(Debug, Eq)
+}
 
 ///|
 priv struct DependencyCompositionSequential {

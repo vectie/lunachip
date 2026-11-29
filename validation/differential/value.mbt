@@ -1,11 +1,12 @@
 ///|
 /// A normalized digital symbol. Differential validation intentionally knows
 /// only representation, never the operation semantics that produced a value.
+#derive(Debug, Eq)
 pub(all) enum LogicBit {
   Zero
   One
   Unknown
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn LogicBit::to_text(self : LogicBit) -> String {
@@ -18,9 +19,10 @@ pub fn LogicBit::to_text(self : LogicBit) -> String {
 
 ///|
 /// A width-bearing, MSB-first canonical `0/1/X` value.
+#derive(Debug, Eq)
 pub struct NormalizedValue {
   canonical : String
-} derive(Debug, Eq)
+}
 
 ///|
 /// Parse an MSB-first value. Lowercase `x` is accepted and normalized to `X`.
@@ -30,7 +32,7 @@ pub fn NormalizedValue::parse(
   if text.length() == 0 {
     raise EmptyValue
   }
-  let output = StringBuilder(size_hint=text.length())
+  let output = StringBuilder(capacity=text.length())
   for index, symbol in text {
     match symbol {
       '0' => output.write_char('0')
@@ -58,7 +60,7 @@ pub fn NormalizedValue::from_planes(
   if bits.length() != known.length() {
     raise PlaneWidthMismatch(bits=bits.length(), known=known.length())
   }
-  let output = StringBuilder(size_hint=bits.length())
+  let output = StringBuilder(capacity=bits.length())
   for index in 0..<bits.length() {
     let bit = bits[index]
     let known_bit = known[index]
@@ -92,7 +94,7 @@ pub fn NormalizedValue::to_text(self : NormalizedValue) -> String {
 ///|
 /// Canonical MSB-first value plane. Unknown payload bits are always zero.
 pub fn NormalizedValue::value_bits(self : NormalizedValue) -> String {
-  let output = StringBuilder(size_hint=self.canonical.length())
+  let output = StringBuilder(capacity=self.canonical.length())
   for symbol in self.canonical {
     output.write_char(if symbol == '1' { '1' } else { '0' })
   }
@@ -102,7 +104,7 @@ pub fn NormalizedValue::value_bits(self : NormalizedValue) -> String {
 ///|
 /// Canonical MSB-first known plane (`1` known, `0` unknown).
 pub fn NormalizedValue::known_mask(self : NormalizedValue) -> String {
-  let output = StringBuilder(size_hint=self.canonical.length())
+  let output = StringBuilder(capacity=self.canonical.length())
   for symbol in self.canonical {
     output.write_char(if symbol == 'X' { '0' } else { '1' })
   }
@@ -127,10 +129,11 @@ pub fn NormalizedValue::bit_from_msb(
 
 ///|
 /// The stable first reason two normalized values differ.
+#derive(Debug, Eq)
 pub(all) enum ValueDifference {
   Width(expected~ : Int32, actual~ : Int32)
   Bit(index_from_msb~ : Int32, expected~ : LogicBit, actual~ : LogicBit)
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn NormalizedValue::difference(

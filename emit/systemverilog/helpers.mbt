@@ -1,17 +1,19 @@
 ///|
+#derive(Eq)
 priv enum HelperKind {
   AddHelper
   SubHelper
   EqualHelper
   LessUnsignedHelper
   LessSignedHelper
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 priv struct HelperSpec {
   kind : HelperKind
   width : Int32
-} derive(Eq)
+}
 
 ///|
 fn helper_operation(kind : HelperKind) -> String {

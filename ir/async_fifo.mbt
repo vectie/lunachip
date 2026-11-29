@@ -1,14 +1,16 @@
 ///|
 /// Reset behavior supported by the first asynchronous-FIFO profile.
+#derive(Debug, Eq)
 pub(all) enum AsyncFifoResetPolicy {
   CoordinatedIdle
-} derive(Debug, Eq)
+}
 
 ///|
 /// Canonical declaration of one checked asynchronous FIFO.
 ///
 /// Pointer, flag, and synchronizer logic remains ordinary IR. Only the
 /// primitive-private storage read is represented by `AsyncFifoRead` nodes.
+#derive(Debug, Eq)
 pub struct AsyncFifoPrimitive {
   id : CdcPrimitiveId
   name : String
@@ -46,7 +48,7 @@ pub struct AsyncFifoPrimitive {
   nonempty_next : NodeId
   write_address : NodeId
   read_address : NodeId
-} derive(Debug, Eq)
+}
 
 ///|
 fn async_fifo_log2(depth : Int32) -> Int32 {

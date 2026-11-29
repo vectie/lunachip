@@ -84,7 +84,7 @@ fn sim_timingless_multi_domain() -> @ir.Module raise @ir.IrError {
 test "public simulator preparation rejects an ordinary two-flop crossing" {
   try @sim.Simulator::prepare(sim_two_flop_crossing()) catch {
     @sim.SimulatorError::CdcRejected(
-      UnsafeDependency(sink=RegisterNext(node), ..)
+      UnsafeDependency(sink=RegisterNext(node), ..),
     ) => assert_eq(node.ordinal(), 3)
     error => fail("unexpected simulator CDC error: \{Repr(error)}")
   } noraise {

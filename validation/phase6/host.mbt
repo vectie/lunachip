@@ -1,4 +1,5 @@
 ///|
+#derive(Eq)
 priv struct Request {
   write : UInt64
   address : UInt64
@@ -6,7 +7,7 @@ priv struct Request {
   mask : UInt64
   data : UInt64
   tag : UInt64
-} derive(Eq)
+}
 
 ///|
 priv struct Response {

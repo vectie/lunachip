@@ -1,5 +1,6 @@
 ///|
 /// Checked construction and access failures for LunaChip host aggregates.
+#derive(Debug, Eq)
 pub(all) suberror AggregateError {
   EmptyVec
   EmptyBundle
@@ -7,23 +8,25 @@ pub(all) suberror AggregateError {
   DuplicateFieldName(String)
   VecIndexOutOfBounds(index~ : Int32, length~ : Int32)
   LeafCountMismatch(expected~ : Int32, actual~ : Int32)
-} derive(Debug, Eq)
+}
 
 ///|
 /// One typed step from an aggregate root to a ground leaf.
 ///
 /// Bundle field names and vector indices are kept distinct, so debug tools do
 /// not need to parse a display string to recover aggregate structure.
+#derive(Debug, Eq)
 pub(all) enum AggregatePathSegment {
   Field(String)
   Index(Int32)
-} derive(Debug, Eq)
+}
 
 ///|
 /// An immutable path from an aggregate root to one ground leaf.
 ///
 /// The empty path identifies an aggregate that is itself a single leaf.
-pub struct AggregatePath(ReadOnlyArray[AggregatePathSegment]) derive(Debug, Eq)
+#derive(Debug, Eq)
+pub struct AggregatePath(ReadOnlyArray[AggregatePathSegment])
 
 ///|
 /// Return a root path with no segments.
@@ -48,11 +51,12 @@ pub fn AggregatePath::is_root(self : AggregatePath) -> Bool {
 
 ///|
 /// One value and its exact structural identity in deterministic flatten order.
+#derive(Debug, Eq)
 pub struct FlattenedLeaf[T] {
   ordinal : Int32
   path : AggregatePath
   value : T
-} derive(Debug, Eq)
+}
 
 ///|
 /// Return this leaf's zero-based depth-first ordinal.

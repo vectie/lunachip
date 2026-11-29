@@ -23,7 +23,7 @@ fn hex_digit(value : Int32) -> Char {
 ///|
 fn encode_text(text : String) -> String {
   let bytes = @utf8.encode(text)
-  let output = StringBuilder(size_hint=bytes.length() * 2)
+  let output = StringBuilder(capacity=bytes.length() * 2)
   for byte in bytes {
     let value = byte.to_int()
     output.write_char(hex_digit(value >> 4))

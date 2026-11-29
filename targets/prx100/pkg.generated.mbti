@@ -19,45 +19,49 @@ pub fn export_bundle(Profile) -> ReadOnlyArray[Artifact] raise
 
 pub fn export_byte_test(Profile) -> ReadOnlyArray[Artifact] raise
 
-pub fn request(Byte, UInt16, UInt, UInt) -> Bytes
+pub fn request(Byte, UInt16, UInt32, UInt32) -> Bytes
 
-pub fn shell(Profile, divisor? : Int) -> @ir.Module raise
+pub fn shell(Profile, divisor? : Int32) -> @ir.Module raise
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror BoardError {
-  InvalidDivisor(Int)
+  InvalidDivisor(Int32)
   InvalidFrame(String)
   MissingMapping(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn BoardError::equal(Self, Self) -> Bool
 pub fn BoardError::not_equal(Self, Self) -> Bool
 pub fn BoardError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct Artifact {
   path : String
   content : String
-} derive(Eq, @debug.Debug)
+}
 pub fn Artifact::equal(Self, Self) -> Bool
 pub fn Artifact::not_equal(Self, Self) -> Bool
 pub fn Artifact::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Profile {
   Smoke
   Array8
-} derive(Eq, @debug.Debug)
+}
 pub fn Profile::equal(Self, Self) -> Bool
 pub fn Profile::not_equal(Self, Self) -> Bool
-pub fn Profile::reduction(Self) -> Int
-pub fn Profile::rows(Self) -> Int
+pub fn Profile::reduction(Self) -> Int32
+pub fn Profile::rows(Self) -> Int32
 pub fn Profile::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Reply {
   opcode : Byte
   sequence : UInt16
   status : Byte
-  words : ReadOnlyArray[UInt]
-} derive(Eq, @debug.Debug)
+  words : ReadOnlyArray[UInt32]
+}
 pub fn Reply::equal(Self, Self) -> Bool
 pub fn Reply::not_equal(Self, Self) -> Bool
 pub fn Reply::to_repr(Self) -> @debug.Repr

@@ -1,5 +1,6 @@
 ///|
 /// A validated, immutable canonical RTL module.
+#derive(Debug, Eq)
 pub struct Module {
   name : String
   domains : ReadOnlyArray[ClockDomain]
@@ -7,7 +8,7 @@ pub struct Module {
   memories : ReadOnlyArray[MemorySpec]
   outputs : ReadOnlyArray[OutputPort]
   metadata : ModuleMetadata
-} derive(Debug, Eq)
+}
 
 ///|
 fn require_name(name : String, kind : String) -> Unit raise IrError {

@@ -1,8 +1,9 @@
 ///|
 /// Typed canonical manifest accompanying an exported formal-property snippet.
+#derive(Debug, Eq)
 pub struct FormalPropertyManifest {
   plan : FormalPropertyPlan
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FormalPropertyManifest::from_plan(

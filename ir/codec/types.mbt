@@ -3,6 +3,7 @@
 ///
 /// Line numbers are one-based. `NonCanonical` means the document could be
 /// decoded, but its bytes were not the one canonical encoding of that design.
+#derive(Debug, Eq)
 pub(all) suberror CodecError {
   UnexpectedEnd(expected~ : String)
   UnexpectedLine(line~ : Int32, expected~ : String, actual~ : String)
@@ -18,7 +19,7 @@ pub(all) suberror CodecError {
   UnsupportedAsynchronousReset(line~ : Int32)
   UnsupportedResetPolarity(line~ : Int32, polarity~ : String)
   NonCanonical
-} derive(Debug, Eq)
+}
 
 ///|
 /// A deterministic 64-bit content digest of canonical IR bytes.
@@ -26,7 +27,8 @@ pub(all) suberror CodecError {
 /// The bootstrap algorithm is FNV-1a-64. It is suitable for cache keys,
 /// reproducibility checks, and golden fixtures, but is not cryptographic and
 /// must not be used as a signature or adversarial collision boundary.
-pub struct ContentDigest64(UInt64) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct ContentDigest64(UInt64)
 
 ///|
 /// Return the raw unsigned digest value.

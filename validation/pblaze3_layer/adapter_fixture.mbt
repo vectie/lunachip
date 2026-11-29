@@ -1,17 +1,19 @@
 ///|
+#derive(FromJson)
 priv struct AdapterMemory {
   address : UInt64
   words : Array[UInt32]
-} derive(FromJson)
+}
 
 ///|
+#derive(FromJson)
 priv struct AdapterFixture {
   schema : String
   source_program : String
   program_words : Array[UInt32]
   assets : Array[AdapterMemory]
   outputs : Array[AdapterMemory]
-} derive(FromJson)
+}
 
 ///|
 fn adapter_range(memory : AdapterMemory) -> Unit raise {

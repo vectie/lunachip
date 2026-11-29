@@ -1,16 +1,18 @@
 ///|
 /// Identity shared by a stimulus artifact and every result derived from it.
 /// `design_sha256` is exactly 64 lowercase hexadecimal digits.
+#derive(Debug, Eq)
 pub struct DesignIdentity {
   semantic_version : String
   design_sha256 : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum DigestKind {
   DesignArtifactSha256
   StimulusArtifactSha256
-} derive(Debug, Eq)
+}
 
 ///|
 fn validate_digest(
@@ -56,10 +58,11 @@ pub fn DesignIdentity::design_sha256(self : DesignIdentity) -> String {
 /// Identity attached to a normalized result artifact. `stimulus_sha256` is the
 /// fixed lowercase SHA-256 of the stimulus bytes and remains external to those
 /// bytes themselves, avoiding a recursive digest.
+#derive(Debug, Eq)
 pub struct ResultIdentity {
   design : DesignIdentity
   stimulus_sha256 : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ResultIdentity::checked(
@@ -82,11 +85,12 @@ pub fn ResultIdentity::stimulus_sha256(self : ResultIdentity) -> String {
 
 ///|
 /// Stable fields checked before any observation is compared.
+#derive(Debug, Eq)
 pub(all) enum IdentityField {
   SemanticVersion
   DesignSha256
   StimulusSha256
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend DesignIdentity with @moonbitlang/core/debug.Debug::{to_repr}

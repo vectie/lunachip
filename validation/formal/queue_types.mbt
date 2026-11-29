@@ -14,6 +14,7 @@
 ///   )
 /// }
 /// ```
+#derive(Debug, Eq)
 pub(all) enum QueueFormalFixture {
   Conservation
   NegativePopulation
@@ -21,7 +22,7 @@ pub(all) enum QueueFormalFixture {
   NegativeHeldPayload
   PacketProvenance
   NegativePacketProvenance
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn QueueFormalFixture::id(self : QueueFormalFixture) -> String {
@@ -68,6 +69,7 @@ fn queue_packet_provenance_profile(fixture : QueueFormalFixture) -> Bool {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct QueueFormalBundle {
   fixture : QueueFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -75,7 +77,7 @@ pub struct QueueFormalBundle {
   job_json : String
   top_identifier : String
   expected_failure : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn QueueFormalBundle::fixture(

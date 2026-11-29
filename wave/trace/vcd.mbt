@@ -11,7 +11,7 @@ fn vcd_reference(signal : TraceSignal) -> String {
 ///|
 fn vcd_bits(value : @wave.LogicValue) -> String {
   let source = value.to_bit_string()
-  let builder = StringBuilder(size_hint=source.length())
+  let builder = StringBuilder(capacity=source.length())
   for code in source {
     if code == 'X' {
       builder.write_char('x')

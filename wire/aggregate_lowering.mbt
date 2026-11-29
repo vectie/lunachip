@@ -1,7 +1,7 @@
 ///|
 fn encode_aggregate_name_part(value : String) -> String {
   let bytes = @utf8.encode(value)
-  let builder = StringBuilder(size_hint=bytes.length() * 2)
+  let builder = StringBuilder(capacity=bytes.length() * 2)
   for byte in bytes {
     let encoded = byte.to_hex()
     if encoded.length() == 1 {

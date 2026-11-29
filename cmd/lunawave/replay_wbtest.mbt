@@ -65,7 +65,7 @@ test "LunaWave CLI retains both actual artifacts before reporting digest mismatc
         expected_matches=false,
         expected_digest~,
         actual_digest~,
-        output~
+        output~,
       ) => {
         assert_eq(expected_digest, digest_text(bundle.expected_result()))
         assert_eq(actual_digest, digest_text(expected.digest()))
@@ -94,7 +94,7 @@ test "LunaWave CLI fails an unreached stop even when the partial trace digest ma
         expected_matches=true,
         expected_digest~,
         actual_digest~,
-        output~
+        output~,
       ) => {
         assert_eq(expected_digest, actual_digest)
         assert_eq(output, directory + "/out")

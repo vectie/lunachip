@@ -93,7 +93,7 @@ fn replay_cdc_encode_text(value : String) -> String {
   if bytes.is_empty() {
     return "-"
   }
-  let builder = StringBuilder(size_hint=bytes.length() * 2)
+  let builder = StringBuilder(capacity=bytes.length() * 2)
   for byte in bytes {
     let encoded = byte.to_hex()
     if encoded.length() == 1 {
@@ -139,7 +139,7 @@ test "replay checked construction rejects an ordinary two-flop crossing" {
     )
   catch {
     @replay.ReplayError::CdcRejected(
-      UnsafeDependency(sink=RegisterNext(node), ..)
+      UnsafeDependency(sink=RegisterNext(node), ..),
     ) => assert_eq(node.ordinal(), 3)
     error => fail("unexpected checked replay CDC error: \{Repr(error)}")
   } noraise {
@@ -176,7 +176,7 @@ test "legacy unsafe replay parses losslessly but execution fails closed" {
   assert_eq(@replay.serialize(bundle), source)
   try @replay.execute(bundle) catch {
     @replay.ReplayExecutionError::CdcRejected(
-      UnsafeDependency(sink=RegisterNext(node), ..)
+      UnsafeDependency(sink=RegisterNext(node), ..),
     ) => assert_eq(node.ordinal(), 3)
     error => fail("unexpected replay execution CDC error: \{Repr(error)}")
   } noraise {

@@ -3,12 +3,13 @@
 /// device. Negative fixtures mutate a harness observation, not production RTL.
 /// DirectedFirstTerminal selects a separate legal Fence reachability example,
 /// not the symbolic safety task and not a proof of eventual completion.
+#derive(Debug, Eq)
 pub(all) enum FluxTileFormalFixture {
   PublicTransport
   NegativeRequestBounds
   NegativeRequestStability
   DirectedFirstTerminal
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FluxTileFormalFixture::id(self : FluxTileFormalFixture) -> String {
@@ -33,6 +34,7 @@ pub fn FluxTileFormalFixture::from_id(id : String) -> FluxTileFormalFixture? {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct FluxTileFormalBundle {
   fixture : FluxTileFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -40,7 +42,7 @@ pub struct FluxTileFormalBundle {
   job_json : String
   top_identifier : String
   expected_failure : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FluxTileFormalBundle::fixture(

@@ -10,54 +10,56 @@ import {
 }
 
 // Values
-pub fn normalize_clock_schedules(ArrayView[ClockSchedule], Int) -> NormalizedSchedule raise
+pub fn normalize_clock_schedules(ArrayView[ClockSchedule], Int32) -> NormalizedSchedule raise
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror ScheduleError {
   ZeroRationalDenominator(field~ : String)
-  ZeroClockPeriod(domain~ : Int)
+  ZeroClockPeriod(domain~ : Int32)
   EmptyClockSchedule
-  InvalidScheduleEdgeCount(Int)
-  InvalidScheduleEventLimit(Int)
-  DuplicateScheduleDomain(Int)
-  ScheduleEventLimitExceeded(requested~ : Int, maximum~ : Int)
+  InvalidScheduleEdgeCount(Int32)
+  InvalidScheduleEventLimit(Int32)
+  DuplicateScheduleDomain(Int32)
+  ScheduleEventLimitExceeded(requested~ : Int32, maximum~ : Int32)
   ScheduleArithmeticOverflow(operation~ : String)
-} derive(Eq, @debug.Debug)
+}
 pub fn ScheduleError::equal(Self, Self) -> Bool
 pub fn ScheduleError::not_equal(Self, Self) -> Bool
 pub fn ScheduleError::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror SimulatorError {
   CdcRejected(@cdc.CdcError)
-  UnsupportedWidth(node~ : Int, width~ : Int)
-  UnsupportedMemoryDepth(memory~ : String, depth~ : Int, maximum~ : Int)
-  UnsupportedTotalStateCells(total~ : UInt64, maximum~ : Int)
+  UnsupportedWidth(node~ : Int32, width~ : Int32)
+  UnsupportedMemoryDepth(memory~ : String, depth~ : Int32, maximum~ : Int32)
+  UnsupportedTotalStateCells(total~ : UInt64, maximum~ : Int32)
   UnknownInput(String)
-  InputWidthMismatch(name~ : String, expected~ : Int, actual~ : Int)
-  UnknownNode(Int)
+  InputWidthMismatch(name~ : String, expected~ : Int32, actual~ : Int32)
+  UnknownNode(Int32)
   UnknownOutput(String)
   UnknownClock(String)
   ExpectedClockInput(String)
-  MissingRegisterUpdate(Int)
-  MissingMemoryReadUpdate(node~ : Int)
-  MissingMemoryUpdate(memory~ : Int)
-  AsyncFifoAddressOutOfRange(primitive~ : Int, address~ : UInt64, depth~ : Int)
+  MissingRegisterUpdate(Int32)
+  MissingMemoryReadUpdate(node~ : Int32)
+  MissingMemoryUpdate(memory~ : Int32)
+  AsyncFifoAddressOutOfRange(primitive~ : Int32, address~ : UInt64, depth~ : Int32)
   UnknownMemory(String)
-  MemoryAddressUnknown(memory~ : String, role~ : @ir.MemoryPortRole, port~ : Int)
-  MemoryAddressOutOfRange(memory~ : String, role~ : @ir.MemoryPortRole, port~ : Int, address~ : UInt64, depth~ : Int)
-  MemoryWriteCollision(memory~ : String, address~ : UInt64, first_port~ : Int, second_port~ : Int)
-  MemoryCellOutOfRange(memory~ : String, index~ : Int, depth~ : Int)
+  MemoryAddressUnknown(memory~ : String, role~ : @ir.MemoryPortRole, port~ : Int32)
+  MemoryAddressOutOfRange(memory~ : String, role~ : @ir.MemoryPortRole, port~ : Int32, address~ : UInt64, depth~ : Int32)
+  MemoryWriteCollision(memory~ : String, address~ : UInt64, first_port~ : Int32, second_port~ : Int32)
+  MemoryCellOutOfRange(memory~ : String, index~ : Int32, depth~ : Int32)
   SnapshotDesignMismatch
   EmptyTimestampEvent
   EmptyInputDriveName
   DuplicateInputDrive(String)
-  DuplicateActiveDomain(Int)
-  UnknownClockDomainId(Int)
+  DuplicateActiveDomain(Int32)
+  UnknownClockDomainId(Int32)
   NonMonotonicTimestamp(previous~ : UInt64, actual~ : UInt64)
   TimestampOverflow
   EventOrdinalOverflow
-  DomainEdgeCountOverflow(Int)
-} derive(Eq, @debug.Debug)
+  DomainEdgeCountOverflow(Int32)
+}
 pub fn SimulatorError::equal(Self, Self) -> Bool
 pub fn SimulatorError::not_equal(Self, Self) -> Bool
 pub fn SimulatorError::to_repr(Self) -> @debug.Repr
@@ -65,25 +67,27 @@ pub fn SimulatorError::to_repr(Self) -> @debug.Repr
 // Types and methods
 type AsyncFifoReadBinding
 
+#derive(Eq, @debug.Debug)
 pub struct ClockSchedule {
   domain : @ir.ClockDomainId
   period : RationalTicks
   phase : RationalTicks
-  edge_count : Int
-} derive(Eq, @debug.Debug)
-pub fn ClockSchedule::checked(@ir.ClockDomainId, RationalTicks, RationalTicks, Int) -> Self raise ScheduleError
+  edge_count : Int32
+}
+pub fn ClockSchedule::checked(@ir.ClockDomainId, RationalTicks, RationalTicks, Int32) -> Self raise ScheduleError
 pub fn ClockSchedule::domain(Self) -> @ir.ClockDomainId
-pub fn ClockSchedule::edge_count(Self) -> Int
+pub fn ClockSchedule::edge_count(Self) -> Int32
 pub fn ClockSchedule::equal(Self, Self) -> Bool
 pub fn ClockSchedule::not_equal(Self, Self) -> Bool
 pub fn ClockSchedule::period(Self) -> RationalTicks
 pub fn ClockSchedule::phase(Self) -> RationalTicks
 pub fn ClockSchedule::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct InputDrive {
   name : String
   value : @semantics.LogicValue
-} derive(Eq, @debug.Debug)
+}
 pub fn InputDrive::checked(String, @semantics.LogicValue) -> Self raise SimulatorError
 pub fn InputDrive::equal(Self, Self) -> Bool
 pub fn InputDrive::name(Self) -> String
@@ -91,10 +95,11 @@ pub fn InputDrive::not_equal(Self, Self) -> Bool
 pub fn InputDrive::to_repr(Self) -> @debug.Repr
 pub fn InputDrive::value(Self) -> @semantics.LogicValue
 
+#derive(Eq, @debug.Debug)
 pub struct NormalizedSchedule {
   ticks_per_source_unit : UInt64
   events : ReadOnlyArray[TimestampEvent]
-} derive(Eq, @debug.Debug)
+}
 pub fn NormalizedSchedule::equal(Self, Self) -> Bool
 pub fn NormalizedSchedule::events(Self) -> ReadOnlyArray[TimestampEvent]
 pub fn NormalizedSchedule::not_equal(Self, Self) -> Bool
@@ -107,10 +112,11 @@ type PendingMemoryWrite
 
 type PreparedAsyncFifo
 
+#derive(Eq, @debug.Debug)
 pub struct RationalTicks {
   numerator : UInt64
   denominator : UInt64
-} derive(Eq, @debug.Debug)
+}
 pub fn RationalTicks::checked(UInt64, UInt64, field? : String) -> Self raise ScheduleError
 pub fn RationalTicks::denominator(Self) -> UInt64
 pub fn RationalTicks::equal(Self, Self) -> Bool
@@ -118,8 +124,9 @@ pub fn RationalTicks::not_equal(Self, Self) -> Bool
 pub fn RationalTicks::numerator(Self) -> UInt64
 pub fn RationalTicks::to_repr(Self) -> @debug.Repr
 
-pub struct SimulationTime(UInt64) derive(Compare, Eq, @debug.Debug)
-pub fn SimulationTime::compare(Self, Self) -> Int
+#derive(Compare, Eq, @debug.Debug)
+pub struct SimulationTime(UInt64)
+pub fn SimulationTime::compare(Self, Self) -> Int32
 pub fn SimulationTime::equal(Self, Self) -> Bool
 pub fn SimulationTime::from_uint64(UInt64) -> Self
 pub fn SimulationTime::next(Self) -> Self raise SimulatorError
@@ -150,7 +157,7 @@ pub fn Simulator::apply_event(Self, TimestampEvent) -> Unit raise
 pub fn Simulator::cycle(Self) -> @wave.CycleCounter
 pub fn Simulator::domain_edge_count(Self, @ir.ClockDomainId) -> UInt64 raise SimulatorError
 pub fn Simulator::event_ordinal(Self) -> UInt64
-pub fn Simulator::memory_cell(Self, String, Int) -> @semantics.LogicValue raise SimulatorError
+pub fn Simulator::memory_cell(Self, String, Int32) -> @semantics.LogicValue raise SimulatorError
 pub fn Simulator::output(Self, String) -> @semantics.LogicValue raise SimulatorError
 pub fn Simulator::prepare(@ir.Module) -> Self raise
 pub fn Simulator::restore(Self, SimulatorSnapshot) -> Unit raise SimulatorError
@@ -161,6 +168,7 @@ pub fn Simulator::snapshot(Self) -> SimulatorSnapshot
 pub fn Simulator::time(Self) -> SimulationTime
 pub fn Simulator::value(Self, @ir.NodeId) -> @semantics.LogicValue raise SimulatorError
 
+#derive(Eq, @debug.Debug)
 pub struct SimulatorSnapshot {
   hardware_module : @ir.Module
   values : ReadOnlyArray[@semantics.LogicValue]
@@ -170,7 +178,7 @@ pub struct SimulatorSnapshot {
   time : SimulationTime
   event_ordinal : UInt64
   domain_edge_counts : ReadOnlyArray[UInt64]
-} derive(Eq, @debug.Debug)
+}
 pub fn SimulatorSnapshot::cycle(Self) -> @wave.CycleCounter
 pub fn SimulatorSnapshot::equal(Self, Self) -> Bool
 pub fn SimulatorSnapshot::event_ordinal(Self) -> UInt64
@@ -178,11 +186,12 @@ pub fn SimulatorSnapshot::not_equal(Self, Self) -> Bool
 pub fn SimulatorSnapshot::time(Self) -> SimulationTime
 pub fn SimulatorSnapshot::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct TimestampEvent {
   time : SimulationTime
   drives : ReadOnlyArray[InputDrive]
   active_domains : ReadOnlyArray[@ir.ClockDomainId]
-} derive(Eq, @debug.Debug)
+}
 pub fn TimestampEvent::active_domains(Self) -> ReadOnlyArray[@ir.ClockDomainId]
 pub fn TimestampEvent::checked(SimulationTime, ArrayView[InputDrive], ArrayView[@ir.ClockDomainId]) -> Self raise SimulatorError
 pub fn TimestampEvent::drives(Self) -> ReadOnlyArray[InputDrive]

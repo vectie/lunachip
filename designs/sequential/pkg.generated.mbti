@@ -9,13 +9,13 @@ import {
 // Values
 pub fn aggregate_elastic_buffer(@aggregate.Aggregate[@ir.SignalType]) -> @ir.Module raise
 
-pub fn counter(Int) -> @ir.Module raise
+pub fn counter(Int32) -> @ir.Module raise
 
-pub fn elastic_buffer(Int) -> @ir.Module raise
+pub fn elastic_buffer(Int32) -> @ir.Module raise
 
 pub fn lfsr8() -> @ir.Module raise
 
-pub fn two_stage_pipeline(Int) -> @ir.Module raise
+pub fn two_stage_pipeline(Int32) -> @ir.Module raise
 
 // Errors
 

@@ -2,10 +2,11 @@
 /// Explicit byte-address aperture for external layer weights and DMA vectors.
 /// The default preserves the PRX100 28-bit request port. GiB2 uses a 32-bit
 /// request port and rejects every descriptor extending beyond 0x80000000.
+#derive(Eq, Debug)
 pub(all) enum MemoryAperture {
   MiB256
   GiB2
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend MemoryAperture with Eq::{equal, not_equal}

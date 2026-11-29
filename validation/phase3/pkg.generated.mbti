@@ -13,37 +13,40 @@ pub fn generate_bundle(FixturePlan) -> FixtureBundle raise
 
 pub fn standard_plan() -> ReadOnlyArray[FixturePlan]
 
-pub fn total_post_reset_cycles(ArrayView[FixturePlan]) -> Int
+pub fn total_post_reset_cycles(ArrayView[FixturePlan]) -> Int32
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror Phase3Error {
-  InvalidCycleCount(Int)
+  InvalidCycleCount(Int32)
   MissingTopModule
   MissingEmittedTopModule
-  MissingPortMapping(kind~ : String, ordinal~ : Int)
+  MissingPortMapping(kind~ : String, ordinal~ : Int32)
   MissingClockPort
   MultipleClockPorts
   MissingResetPort
   MultipleResetPorts
-  UnsupportedPortWidth(name~ : String, width~ : Int)
+  UnsupportedPortWidth(name~ : String, width~ : Int32)
   UnsupportedUnknownExpected(tap~ : String, cycle~ : UInt64)
-  InvalidResultTsv(reason~ : String, row~ : Int)
-} derive(Eq, @debug.Debug)
+  InvalidResultTsv(reason~ : String, row~ : Int32)
+}
 pub fn Phase3Error::equal(Self, Self) -> Bool
 pub fn Phase3Error::not_equal(Self, Self) -> Bool
 pub fn Phase3Error::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub struct BundleArtifact {
   path : String
   content : String
-} derive(Eq, @debug.Debug)
+}
 pub fn BundleArtifact::content(Self) -> String
 pub fn BundleArtifact::equal(Self, Self) -> Bool
 pub fn BundleArtifact::not_equal(Self, Self) -> Bool
 pub fn BundleArtifact::path(Self) -> String
 pub fn BundleArtifact::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FixtureBundle {
   plan : FixturePlan
   design : @ir.Design
@@ -56,7 +59,7 @@ pub struct FixtureBundle {
   stimulus_tsv : String
   expected_tsv : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Eq, @debug.Debug)
+}
 pub fn FixtureBundle::artifacts(Self) -> ReadOnlyArray[BundleArtifact]
 pub fn FixtureBundle::compare_actual(Self, @differential.ObservationSet) -> @differential.Comparison
 pub fn FixtureBundle::compare_actual_tsv(Self, String) -> @differential.Comparison raise
@@ -75,6 +78,7 @@ pub fn FixtureBundle::stimulus(Self) -> @differential.StimulusSequence
 pub fn FixtureBundle::stimulus_tsv(Self) -> String
 pub fn FixtureBundle::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum FixtureKind {
   CombinationalLogic
   Arithmetic
@@ -82,32 +86,34 @@ pub(all) enum FixtureKind {
   Pipeline
   Lfsr
   ReadyValid
-} derive(Eq, @debug.Debug)
+}
 pub fn FixtureKind::equal(Self, Self) -> Bool
 pub fn FixtureKind::id(Self) -> String
 pub fn FixtureKind::not_equal(Self, Self) -> Bool
 pub fn FixtureKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FixturePlan {
   kind : FixtureKind
   seed : UInt64
-  post_reset_cycles : Int
-} derive(Eq, @debug.Debug)
-pub fn FixturePlan::checked(FixtureKind, UInt64, Int) -> Self raise Phase3Error
+  post_reset_cycles : Int32
+}
+pub fn FixturePlan::checked(FixtureKind, UInt64, Int32) -> Self raise Phase3Error
 pub fn FixturePlan::equal(Self, Self) -> Bool
 pub fn FixturePlan::kind(Self) -> FixtureKind
 pub fn FixturePlan::not_equal(Self, Self) -> Bool
-pub fn FixturePlan::post_reset_cycles(Self) -> Int
+pub fn FixturePlan::post_reset_cycles(Self) -> Int32
 pub fn FixturePlan::seed(Self) -> UInt64
 pub fn FixturePlan::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct HarnessPort {
   source_name : String
   emitted_name : String
   direction : PortDirection
-  width : Int
+  width : Int32
   signal_type : @ir.SignalType
-} derive(Eq, @debug.Debug)
+}
 pub fn HarnessPort::direction(Self) -> PortDirection
 pub fn HarnessPort::emitted_name(Self) -> String
 pub fn HarnessPort::equal(Self, Self) -> Bool
@@ -115,12 +121,13 @@ pub fn HarnessPort::not_equal(Self, Self) -> Bool
 pub fn HarnessPort::signal_type(Self) -> @ir.SignalType
 pub fn HarnessPort::source_name(Self) -> String
 pub fn HarnessPort::to_repr(Self) -> @debug.Repr
-pub fn HarnessPort::width(Self) -> Int
+pub fn HarnessPort::width(Self) -> Int32
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PortDirection {
   Input
   Output
-} derive(Eq, @debug.Debug)
+}
 pub fn PortDirection::equal(Self, Self) -> Bool
 pub fn PortDirection::not_equal(Self, Self) -> Bool
 pub fn PortDirection::to_repr(Self) -> @debug.Repr

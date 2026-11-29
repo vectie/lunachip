@@ -1,8 +1,9 @@
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) struct Artifact {
   path : String
   content : String
-} derive(Eq, @debug.Debug)
+}
 
 ///|
 pub extend Artifact with Eq::{equal, not_equal}

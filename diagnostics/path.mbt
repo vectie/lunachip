@@ -1,6 +1,7 @@
 ///|
 /// A typed component in a semantic location. These values identify hardware
 /// concepts and remain independent of filesystem layout and emitted RTL names.
+#derive(Debug, Eq)
 pub(all) enum SemanticPathSegment {
   Design(String)
   Module(String)
@@ -10,7 +11,7 @@ pub(all) enum SemanticPathSegment {
   Memory(Int32)
   Field(String)
   Operation(String)
-} derive(Debug, Eq)
+}
 
 ///|
 fn segment_error(segment : SemanticPathSegment) -> DiagnosticConstructionError? {
@@ -36,7 +37,8 @@ fn segment_error(segment : SemanticPathSegment) -> DiagnosticConstructionError? 
 ///|
 /// An immutable, validated semantic route from design root to the diagnosed
 /// object. An empty path denotes the root.
-pub struct SemanticPath(ReadOnlyArray[SemanticPathSegment]) derive(Debug, Eq)
+#derive(Debug, Eq)
+pub struct SemanticPath(ReadOnlyArray[SemanticPathSegment])
 
 ///|
 pub fn SemanticPath::root() -> SemanticPath {

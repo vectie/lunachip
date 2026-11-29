@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub struct FormalGateReceipt {
   execution_manifest_sha256 : String
   runner_exit_status : Int32
@@ -8,7 +9,7 @@ pub struct FormalGateReceipt {
   output_digests_artifact : @formal_core.ArtifactRef
   provenance_artifact : @formal_core.ArtifactRef
   evidence : @formal_core.ArtifactRef?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FormalGateReceipt::checked(

@@ -1,5 +1,6 @@
 ///|
 /// Checked failures raised while constructing canonical differential artifacts.
+#derive(Debug, Eq)
 pub(all) suberror DifferentialError {
   EmptySemanticVersion
   InvalidDigestLength(kind~ : DigestKind, length~ : Int32)
@@ -14,12 +15,12 @@ pub(all) suberror DifferentialError {
     event~ : UInt64,
     cycle~ : UInt64,
     phase~ : ObservationPhase,
-    tap~ : String
+    tap~ : String,
   )
   InconsistentObservationEventCycle(
     event~ : UInt64,
     first_cycle~ : UInt64,
-    actual_cycle~ : UInt64
+    actual_cycle~ : UInt64,
   )
   NonMonotonicObservationCycle(index~ : Int32)
   NonMonotonicStimulus(index~ : Int32)
@@ -35,7 +36,7 @@ pub(all) suberror DifferentialError {
   InvalidCanonicalText(line~ : Int32, value~ : String)
   UnsupportedCanonicalVersion(version~ : String)
   NonCanonicalArtifact
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend DifferentialError with @moonbitlang/core/debug.Debug::{to_repr}

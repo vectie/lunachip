@@ -1,22 +1,24 @@
 ///|
 /// Failures raised when canonical IR cannot be represented by the conservative
 /// LunaChip SystemVerilog subset without changing its semantics.
+#derive(Debug, Eq)
 pub(all) suberror EmitError {
   CdcRejected(@cdc.CdcError)
   MissingTopModule(String)
   UnsupportedExplicitRegisterInitial(
     module_name~ : String,
     node~ : Int32,
-    value~ : UInt64
+    value~ : UInt64,
   )
   DuplicateEmittedIdentifier(module_name~ : String, identifier~ : String)
   InvalidNodeReference(module_name~ : String, node~ : Int32)
   InvalidMemoryReference(module_name~ : String, memory~ : Int32)
   UnreachableNode(module_name~ : String, node~ : Int32)
-} derive(Debug, Eq)
+}
 
 ///|
 /// The semantic role of one emitted-name mapping.
+#derive(Debug, Eq)
 pub(all) enum SymbolKind {
   Module
   Node
@@ -24,20 +26,21 @@ pub(all) enum SymbolKind {
   OutputPort
   Memory
   AsyncFifoLane
-} derive(Debug, Eq)
+}
 
 ///|
 /// A stable mapping from a canonical IR identity to one SystemVerilog name.
 /// `local_ordinal` is `-1` for a module, a NodeId for nodes and input ports,
 /// the canonical output-array index for output ports, a MemoryId for memory,
 /// and the owning AsyncFifoRead NodeId for an asynchronous-FIFO lane.
+#derive(Debug, Eq)
 pub struct NameMapping {
   kind : SymbolKind
   module_ordinal : Int32
   local_ordinal : Int32
   source_name : String
   identifier : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn NameMapping::kind(self : NameMapping) -> SymbolKind {
@@ -69,17 +72,19 @@ pub fn NameMapping::identifier(self : NameMapping) -> String {
 /// value. Declaration initialization is intentionally omitted, so a four-state
 /// simulator observes X while synthesis remains target-independent. Explicit
 /// IR initial values are rejected rather than silently discarded.
+#derive(Debug, Eq)
 pub(all) enum RegisterInitializationPolicy {
   ImplicitFourStateXRejectExplicitInitial
-} derive(Debug, Eq)
+}
 
 ///|
 /// Canonical name/source manifest accompanying emitted RTL.
+#derive(Debug, Eq)
 pub struct NameManifest {
   top_module_ordinal : Int32
   mappings : ReadOnlyArray[NameMapping]
   initialization_policy : RegisterInitializationPolicy
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn NameManifest::top_module_ordinal(self : NameManifest) -> Int32 {
@@ -102,12 +107,13 @@ pub fn NameManifest::initialization_policy(
 
 ///|
 /// One lintable file containing exactly one canonical module.
+#derive(Debug, Eq)
 pub struct EmittedModule {
   module_ordinal : Int32
   identifier : String
   filename : String
   source : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn EmittedModule::module_ordinal(self : EmittedModule) -> Int32 {
@@ -134,11 +140,12 @@ pub fn EmittedModule::source(self : EmittedModule) -> String {
 /// `modules` is the strict-lint interface: every artifact contains exactly one
 /// module and its filename matches the emitted module identifier. `source` is
 /// a deterministic concatenated convenience view.
+#derive(Debug, Eq)
 pub struct EmittedDesign {
   source : String
   modules : ReadOnlyArray[EmittedModule]
   manifest : NameManifest
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn EmittedDesign::source(self : EmittedDesign) -> String {

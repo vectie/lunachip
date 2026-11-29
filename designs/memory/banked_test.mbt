@@ -85,7 +85,7 @@ test "general bank count isolates banks and rejects invalid selectors" {
       role=ReadPort,
       port=0,
       address=3UL,
-      depth=3
+      depth=3,
     ) => ()
     error => fail("unexpected bounds error: \{Repr(error)}")
   } noraise {

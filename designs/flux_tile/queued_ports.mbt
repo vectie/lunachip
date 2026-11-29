@@ -1,7 +1,8 @@
 ///|
+#derive(Debug, Eq)
 pub(all) suberror QueuedTileError {
   InvalidQueueDepth(value~ : Int32, minimum~ : Int32, maximum~ : Int32)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend QueuedTileError with @debug.Debug::{to_repr}

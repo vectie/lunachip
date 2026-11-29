@@ -476,11 +476,11 @@ test "schema-2 parser rejects malformed unknown and noncanonical records" {
       DuplicateFormalClockSignal(_) if expected == "duplicate-signal" => ()
       UnknownTimingAssumptionLabel(
         kind=LegalTransitionAssumption,
-        name="missing"
+        name="missing",
       ) if expected == "label" => ()
       DuplicateTimingAssumptionLabel(
         kind=FairnessAssumption,
-        name="clock_a_fair"
+        name="clock_a_fair",
       ) if expected == "duplicate-label" => ()
       NonCanonicalArtifact if expected == "order" => ()
       _ => fail("unexpected schema-2 rejection for \{expected}")
@@ -550,7 +550,7 @@ test "timed task rejects labels not declared as task assumptions" {
   try task.with_timing_contract(timing_contract()) catch {
     @formal.FormalError::UnknownTimingAssumptionLabel(
       kind=FairnessAssumption,
-      name="clock_a_fair"
+      name="clock_a_fair",
     ) => ()
     _ => fail("expected unknown timing assumption label")
   } noraise {
@@ -743,7 +743,7 @@ test "result constructors enforce task mode" {
   catch {
     @formal.FormalError::ResultModeMismatch(
       mode="bounded-cover",
-      result="bounded-pass"
+      result="bounded-pass",
     ) => ()
     _ => fail("expected cover/safety result mismatch")
   } noraise {

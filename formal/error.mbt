@@ -1,5 +1,6 @@
 ///|
 /// Stable failures raised while constructing or decoding formal artifacts.
+#derive(Debug, Eq)
 pub(all) suberror FormalError {
   EmptyField(String)
   InvalidDigestLength(role~ : DigestRole, length~ : Int32)
@@ -41,22 +42,24 @@ pub(all) suberror FormalError {
   UnsupportedCanonicalVersion(kind~ : String, version~ : String)
   NonCanonicalArtifact
   TaskDigestMismatch(expected~ : String, actual~ : String)
-} derive(Debug, Eq)
+}
 
 ///|
 /// The semantic role of a SHA-256 value in a formal artifact.
+#derive(Debug, Eq)
 pub(all) enum DigestRole {
   TargetArtifact
   TaskManifest
   CounterexampleArtifact
-} derive(Debug, Eq)
+}
 
 ///|
 /// Namespace used while checking canonical assumption/property name lists.
+#derive(Debug, Eq)
 pub(all) enum ManifestNameKind {
   AssumptionName
   PropertyName
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend FormalError with @moonbitlang/core/debug.Debug::{to_repr}

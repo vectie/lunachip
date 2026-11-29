@@ -18,27 +18,30 @@ pub fn generate_negative_bundle(NegativeFixtureKind) -> NegativeFixtureBundle ra
 
 pub fn standard_plan() -> ReadOnlyArray[FixturePlan]
 
-pub fn total_post_reset_cycles(ArrayView[FixturePlan]) -> Int
+pub fn total_post_reset_cycles(ArrayView[FixturePlan]) -> Int32
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror Phase4Error {
-  InvalidCycleCount(Int)
+  InvalidCycleCount(Int32)
   MissingTopModule
   UnknownExpected(tap~ : String, cycle~ : UInt64)
-} derive(Eq, @debug.Debug)
+}
 pub fn Phase4Error::equal(Self, Self) -> Bool
 pub fn Phase4Error::not_equal(Self, Self) -> Bool
 pub fn Phase4Error::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct BundleArtifact {
   path : String
   content : String
-} derive(Eq, @debug.Debug)
+}
 pub fn BundleArtifact::equal(Self, Self) -> Bool
 pub fn BundleArtifact::not_equal(Self, Self) -> Bool
 pub fn BundleArtifact::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FixtureBundle {
   plan : FixturePlan
   design : @ir.Design
@@ -51,7 +54,7 @@ pub struct FixtureBundle {
   stimulus_tsv : String
   expected_tsv : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Eq, @debug.Debug)
+}
 pub fn FixtureBundle::artifacts(Self) -> ReadOnlyArray[BundleArtifact]
 pub fn FixtureBundle::compare_actual_tsv(Self, String) -> @differential.Comparison raise
 pub fn FixtureBundle::design(Self) -> @ir.Design
@@ -69,6 +72,7 @@ pub fn FixtureBundle::stimulus(Self) -> @differential.StimulusSequence
 pub fn FixtureBundle::stimulus_tsv(Self) -> String
 pub fn FixtureBundle::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum FixtureKind {
   WholeReadOld
   WholeReadNew
@@ -78,22 +82,23 @@ pub(all) enum FixtureKind {
   NonPowerOfTwo
   Enables
   LowerPortIdWins
-} derive(Eq, @debug.Debug)
+}
 pub fn FixtureKind::equal(Self, Self) -> Bool
 pub fn FixtureKind::id(Self) -> String
 pub fn FixtureKind::not_equal(Self, Self) -> Bool
 pub fn FixtureKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FixturePlan {
   kind : FixtureKind
   seed : UInt64
-  post_reset_cycles : Int
-} derive(Eq, @debug.Debug)
-pub fn FixturePlan::checked(FixtureKind, UInt64, Int) -> Self raise Phase4Error
+  post_reset_cycles : Int32
+}
+pub fn FixturePlan::checked(FixtureKind, UInt64, Int32) -> Self raise Phase4Error
 pub fn FixturePlan::equal(Self, Self) -> Bool
 pub fn FixturePlan::kind(Self) -> FixtureKind
 pub fn FixturePlan::not_equal(Self, Self) -> Bool
-pub fn FixturePlan::post_reset_cycles(Self) -> Int
+pub fn FixturePlan::post_reset_cycles(Self) -> Int32
 pub fn FixturePlan::seed(Self) -> UInt64
 pub fn FixturePlan::to_repr(Self) -> @debug.Repr
 
@@ -108,10 +113,11 @@ pub fn NegativeFixtureBundle::harness_json(Self) -> String
 pub fn NegativeFixtureBundle::kind(Self) -> NegativeFixtureKind
 pub fn NegativeFixtureBundle::stimulus_tsv(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum NegativeFixtureKind {
   FaultOutOfBounds
   DynamicRejectCollision
-} derive(Eq, @debug.Debug)
+}
 pub fn NegativeFixtureKind::equal(Self, Self) -> Bool
 pub fn NegativeFixtureKind::failure_marker(Self) -> String
 pub fn NegativeFixtureKind::id(Self) -> String

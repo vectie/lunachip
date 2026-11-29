@@ -1,4 +1,5 @@
 ///|
+#derive(Debug)
 suberror LunaWaveCliError {
   Usage(String)
   ExistingOutput(path~ : String)
@@ -7,9 +8,9 @@ suberror LunaWaveCliError {
     expected_matches~ : Bool,
     expected_digest~ : String,
     actual_digest~ : String,
-    output~ : String
+    output~ : String,
   )
-} derive(Debug)
+}
 
 ///|
 fn usage() -> String {
@@ -69,7 +70,7 @@ fn main {
   println(run_command(@env.args()[1:])) catch {
     error => {
       println("lunawave: \{Repr(error)}")
-      @sys.exit(1)
+      @env.exit(1)
     }
   }
 }

@@ -72,6 +72,7 @@ test "asynchronous FIFO monitor emits one watched-token scoreboard only" {
 }
 
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoWatchModel {
   occupancy : Int32
   active : Bool
@@ -81,7 +82,7 @@ struct AsyncFifoWatchModel {
   ordering_error : Bool
   data_error : Bool
   covered : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 fn async_fifo_watch_step(

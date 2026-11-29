@@ -71,6 +71,7 @@ pub fn standard_toggle_formal_bundles() -> ReadOnlyArray[ToggleFormalBundle] rai
 pub fn verify_task_property_binding(@vectie/lunachip/formal.ProofTaskManifest, @vectie/lunachip/formal.FormalPropertyManifest) -> Unit raise FormalGateError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror FormalGateError {
   MissingTopModule
   MissingPort(kind~ : String, name~ : String)
@@ -92,27 +93,29 @@ pub(all) suberror FormalGateError {
   InvalidSynchronizerBundle(String)
   InvalidToggleHandshakeBundle(String)
   InvalidAsyncFifoFormalBundle(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalGateError::equal(Self, Self) -> Bool
 pub fn FormalGateError::not_equal(Self, Self) -> Bool
 pub fn FormalGateError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
-type AsyncFifoDeadlineDerivation derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoDeadlineDerivation
 pub fn AsyncFifoDeadlineDerivation::equal(Self, Self) -> Bool
 pub fn AsyncFifoDeadlineDerivation::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoDeadlineDerivation::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct AsyncFifoFormalBundle {
   fixture : AsyncFifoFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
   tasks : ReadOnlyArray[GateTask]
   job_json : String
   expected_failure : String
-  completion_bound : Int
-} derive(Eq, @debug.Debug)
+  completion_bound : Int32
+}
 pub fn AsyncFifoFormalBundle::artifacts(Self) -> ReadOnlyArray[FormalBundleArtifact]
-pub fn AsyncFifoFormalBundle::completion_bound(Self) -> Int
+pub fn AsyncFifoFormalBundle::completion_bound(Self) -> Int32
 pub fn AsyncFifoFormalBundle::equal(Self, Self) -> Bool
 pub fn AsyncFifoFormalBundle::expected_failure(Self) -> String
 pub fn AsyncFifoFormalBundle::fixture(Self) -> AsyncFifoFormalFixture
@@ -121,11 +124,13 @@ pub fn AsyncFifoFormalBundle::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoFormalBundle::tasks(Self) -> ReadOnlyArray[GateTask]
 pub fn AsyncFifoFormalBundle::to_repr(Self) -> @debug.Repr
 
-type AsyncFifoFormalDut derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoFormalDut
 pub fn AsyncFifoFormalDut::equal(Self, Self) -> Bool
 pub fn AsyncFifoFormalDut::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoFormalDut::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AsyncFifoFormalFixture {
   ValidAsyncFifo
   BrokenAsyncFifoGray
@@ -136,18 +141,20 @@ pub(all) enum AsyncFifoFormalFixture {
   BrokenAsyncFifoWritePipeline
   BrokenAsyncFifoWriteAddressBounds
   BrokenAsyncFifoReadAddressBounds
-} derive(Eq, @debug.Debug)
+}
 pub fn AsyncFifoFormalFixture::equal(Self, Self) -> Bool
 pub fn AsyncFifoFormalFixture::from_id(String) -> Self?
 pub fn AsyncFifoFormalFixture::id(Self) -> String
 pub fn AsyncFifoFormalFixture::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoFormalFixture::to_repr(Self) -> @debug.Repr
 
-type AsyncFifoFormalObservation derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoFormalObservation
 pub fn AsyncFifoFormalObservation::equal(Self, Self) -> Bool
 pub fn AsyncFifoFormalObservation::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoFormalObservation::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct DependencyFormalBundle {
   fixture : DependencyFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -155,7 +162,7 @@ pub struct DependencyFormalBundle {
   job_json : String
   top_identifier : String
   expected_failure : String
-} derive(Eq, @debug.Debug)
+}
 pub fn DependencyFormalBundle::artifacts(Self) -> ReadOnlyArray[FormalBundleArtifact]
 pub fn DependencyFormalBundle::equal(Self, Self) -> Bool
 pub fn DependencyFormalBundle::expected_failure(Self) -> String
@@ -166,30 +173,33 @@ pub fn DependencyFormalBundle::tasks(Self) -> ReadOnlyArray[GateTask]
 pub fn DependencyFormalBundle::to_repr(Self) -> @debug.Repr
 pub fn DependencyFormalBundle::top_identifier(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DependencyFormalFixture {
   LatestWriter
   LatestWriterGenerationSupport
   NegativeFailedGeneration
   NegativeNewIntentPriority
   NegativeInnerIdentity
-} derive(Eq, @debug.Debug)
+}
 pub fn DependencyFormalFixture::equal(Self, Self) -> Bool
 pub fn DependencyFormalFixture::from_id(String) -> Self?
 pub fn DependencyFormalFixture::id(Self) -> String
 pub fn DependencyFormalFixture::not_equal(Self, Self) -> Bool
 pub fn DependencyFormalFixture::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DirectCompletionFixture {
   Eventual
   UsefulStore
   NegativeDeadline
-} derive(Eq, @debug.Debug)
+}
 pub fn DirectCompletionFixture::equal(Self, Self) -> Bool
 pub fn DirectCompletionFixture::from_id(String) -> Self?
 pub fn DirectCompletionFixture::id(Self) -> String
 pub fn DirectCompletionFixture::not_equal(Self, Self) -> Bool
 pub fn DirectCompletionFixture::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct DirectCompletionFormalBundle {
   fixture : DirectCompletionFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -197,7 +207,7 @@ pub struct DirectCompletionFormalBundle {
   job_json : String
   top_identifier : String
   expected_failure : String
-} derive(Eq, @debug.Debug)
+}
 pub fn DirectCompletionFormalBundle::artifacts(Self) -> ReadOnlyArray[FormalBundleArtifact]
 pub fn DirectCompletionFormalBundle::equal(Self, Self) -> Bool
 pub fn DirectCompletionFormalBundle::expected_failure(Self) -> String
@@ -208,13 +218,14 @@ pub fn DirectCompletionFormalBundle::tasks(Self) -> ReadOnlyArray[GateTask]
 pub fn DirectCompletionFormalBundle::to_repr(Self) -> @debug.Repr
 pub fn DirectCompletionFormalBundle::top_identifier(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub struct FifoFormalBundle {
   fixture : FifoFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
   tasks : ReadOnlyArray[GateTask]
   job_json : String
   top_identifier : String
-} derive(Eq, @debug.Debug)
+}
 pub fn FifoFormalBundle::artifacts(Self) -> ReadOnlyArray[FormalBundleArtifact]
 pub fn FifoFormalBundle::equal(Self, Self) -> Bool
 pub fn FifoFormalBundle::fixture(Self) -> FifoFormalFixture
@@ -224,18 +235,20 @@ pub fn FifoFormalBundle::tasks(Self) -> ReadOnlyArray[GateTask]
 pub fn FifoFormalBundle::to_repr(Self) -> @debug.Repr
 pub fn FifoFormalBundle::top_identifier(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum FifoFormalFixture {
   ValidFifo
   BrokenFifoData
   BrokenResponseProtocol
   BrokenBounds
-} derive(Eq, @debug.Debug)
+}
 pub fn FifoFormalFixture::equal(Self, Self) -> Bool
 pub fn FifoFormalFixture::from_id(String) -> Self?
 pub fn FifoFormalFixture::id(Self) -> String
 pub fn FifoFormalFixture::not_equal(Self, Self) -> Bool
 pub fn FifoFormalFixture::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FluxTileFormalBundle {
   fixture : FluxTileFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -243,7 +256,7 @@ pub struct FluxTileFormalBundle {
   job_json : String
   top_identifier : String
   expected_failure : String
-} derive(Eq, @debug.Debug)
+}
 pub fn FluxTileFormalBundle::artifacts(Self) -> ReadOnlyArray[FormalBundleArtifact]
 pub fn FluxTileFormalBundle::equal(Self, Self) -> Bool
 pub fn FluxTileFormalBundle::expected_failure(Self) -> String
@@ -254,82 +267,89 @@ pub fn FluxTileFormalBundle::tasks(Self) -> ReadOnlyArray[GateTask]
 pub fn FluxTileFormalBundle::to_repr(Self) -> @debug.Repr
 pub fn FluxTileFormalBundle::top_identifier(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum FluxTileFormalFixture {
   PublicTransport
   NegativeRequestBounds
   NegativeRequestStability
   DirectedFirstTerminal
-} derive(Eq, @debug.Debug)
+}
 pub fn FluxTileFormalFixture::equal(Self, Self) -> Bool
 pub fn FluxTileFormalFixture::from_id(String) -> Self?
 pub fn FluxTileFormalFixture::id(Self) -> String
 pub fn FluxTileFormalFixture::not_equal(Self, Self) -> Bool
 pub fn FluxTileFormalFixture::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct FormalBundleArtifact {
   path : String
   content : String
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalBundleArtifact::content(Self) -> String
 pub fn FormalBundleArtifact::equal(Self, Self) -> Bool
 pub fn FormalBundleArtifact::not_equal(Self, Self) -> Bool
 pub fn FormalBundleArtifact::path(Self) -> String
 pub fn FormalBundleArtifact::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FormalGateReceipt {
   execution_manifest_sha256 : String
-  runner_exit_status : Int
+  runner_exit_status : Int32
   result : @vectie/lunachip/formal.ProofResultManifest
   status_artifact : @vectie/lunachip/formal.ArtifactRef
   tool_versions_artifact : @vectie/lunachip/formal.ArtifactRef
   output_digests_artifact : @vectie/lunachip/formal.ArtifactRef
   provenance_artifact : @vectie/lunachip/formal.ArtifactRef
   evidence : @vectie/lunachip/formal.ArtifactRef?
-} derive(Eq, @debug.Debug)
-pub fn FormalGateReceipt::checked(String, Int, @vectie/lunachip/formal.ProofResultManifest, @vectie/lunachip/formal.ArtifactRef, @vectie/lunachip/formal.ArtifactRef, @vectie/lunachip/formal.ArtifactRef, @vectie/lunachip/formal.ArtifactRef, @vectie/lunachip/formal.ArtifactRef?) -> Self raise FormalGateError
+}
+pub fn FormalGateReceipt::checked(String, Int32, @vectie/lunachip/formal.ProofResultManifest, @vectie/lunachip/formal.ArtifactRef, @vectie/lunachip/formal.ArtifactRef, @vectie/lunachip/formal.ArtifactRef, @vectie/lunachip/formal.ArtifactRef, @vectie/lunachip/formal.ArtifactRef?) -> Self raise FormalGateError
 pub fn FormalGateReceipt::equal(Self, Self) -> Bool
 pub fn FormalGateReceipt::not_equal(Self, Self) -> Bool
 pub fn FormalGateReceipt::result(Self) -> @vectie/lunachip/formal.ProofResultManifest
 pub fn FormalGateReceipt::to_canonical_text(Self) -> String
 pub fn FormalGateReceipt::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct GateTask {
   name : String
   task : @vectie/lunachip/formal.ProofTaskManifest
   task_class : GateTaskClass
-  bound : Int
-  timeout_seconds : Int
+  bound : Int32
+  timeout_seconds : Int32
   expected_status : String
-} derive(Eq, @debug.Debug)
-pub fn GateTask::bound(Self) -> Int
+}
+pub fn GateTask::bound(Self) -> Int32
 pub fn GateTask::equal(Self, Self) -> Bool
 pub fn GateTask::expected_status(Self) -> String
 pub fn GateTask::name(Self) -> String
 pub fn GateTask::not_equal(Self, Self) -> Bool
 pub fn GateTask::task(Self) -> @vectie/lunachip/formal.ProofTaskManifest
 pub fn GateTask::task_class(Self) -> GateTaskClass
-pub fn GateTask::timeout_seconds(Self) -> Int
+pub fn GateTask::timeout_seconds(Self) -> Int32
 pub fn GateTask::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum GateTaskClass {
   BoundedSafetyTask
   UnboundedSafetyTask
   BoundedCoverTask
-} derive(Eq, @debug.Debug)
+}
 pub fn GateTaskClass::equal(Self, Self) -> Bool
 pub fn GateTaskClass::not_equal(Self, Self) -> Bool
 pub fn GateTaskClass::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct MappedSbyResult {
   result : @vectie/lunachip/formal.ProofResultManifest
   evidence : @vectie/lunachip/formal.ArtifactRef?
-} derive(Eq, @debug.Debug)
+}
 pub fn MappedSbyResult::equal(Self, Self) -> Bool
 pub fn MappedSbyResult::evidence(Self) -> @vectie/lunachip/formal.ArtifactRef?
 pub fn MappedSbyResult::not_equal(Self, Self) -> Bool
 pub fn MappedSbyResult::result(Self) -> @vectie/lunachip/formal.ProofResultManifest
 pub fn MappedSbyResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct QueueFormalBundle {
   fixture : QueueFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -337,7 +357,7 @@ pub struct QueueFormalBundle {
   job_json : String
   top_identifier : String
   expected_failure : String
-} derive(Eq, @debug.Debug)
+}
 pub fn QueueFormalBundle::artifacts(Self) -> ReadOnlyArray[FormalBundleArtifact]
 pub fn QueueFormalBundle::equal(Self, Self) -> Bool
 pub fn QueueFormalBundle::expected_failure(Self) -> String
@@ -348,6 +368,7 @@ pub fn QueueFormalBundle::tasks(Self) -> ReadOnlyArray[GateTask]
 pub fn QueueFormalBundle::to_repr(Self) -> @debug.Repr
 pub fn QueueFormalBundle::top_identifier(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum QueueFormalFixture {
   Conservation
   NegativePopulation
@@ -355,18 +376,19 @@ pub(all) enum QueueFormalFixture {
   NegativeHeldPayload
   PacketProvenance
   NegativePacketProvenance
-} derive(Eq, @debug.Debug)
+}
 pub fn QueueFormalFixture::equal(Self, Self) -> Bool
 pub fn QueueFormalFixture::from_id(String) -> Self?
 pub fn QueueFormalFixture::id(Self) -> String
 pub fn QueueFormalFixture::not_equal(Self, Self) -> Bool
 pub fn QueueFormalFixture::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SbyEvidence {
   kind : SbyEvidenceKind
   name : String
   content : String
-} derive(Eq, @debug.Debug)
+}
 pub fn SbyEvidence::checked(SbyEvidenceKind, String, String) -> Self raise FormalGateError
 pub fn SbyEvidence::content(Self) -> String
 pub fn SbyEvidence::equal(Self, Self) -> Bool
@@ -375,15 +397,17 @@ pub fn SbyEvidence::name(Self) -> String
 pub fn SbyEvidence::not_equal(Self, Self) -> Bool
 pub fn SbyEvidence::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SbyEvidenceKind {
   BaseCounterexampleTrace
   InductionDiagnosticTrace
   CoverWitnessTrace
-} derive(Eq, @debug.Debug)
+}
 pub fn SbyEvidenceKind::equal(Self, Self) -> Bool
 pub fn SbyEvidenceKind::not_equal(Self, Self) -> Bool
 pub fn SbyEvidenceKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct SynchronizerFormalBundle {
   fixture : SynchronizerFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -391,7 +415,7 @@ pub struct SynchronizerFormalBundle {
   job_json : String
   top_identifier : String
   expected_failure : String
-} derive(Eq, @debug.Debug)
+}
 pub fn SynchronizerFormalBundle::artifacts(Self) -> ReadOnlyArray[FormalBundleArtifact]
 pub fn SynchronizerFormalBundle::equal(Self, Self) -> Bool
 pub fn SynchronizerFormalBundle::expected_failure(Self) -> String
@@ -402,18 +426,20 @@ pub fn SynchronizerFormalBundle::tasks(Self) -> ReadOnlyArray[GateTask]
 pub fn SynchronizerFormalBundle::to_repr(Self) -> @debug.Repr
 pub fn SynchronizerFormalBundle::top_identifier(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SynchronizerFormalFixture {
   ValidSynchronizer
   BrokenSynchronizerPipeline
   BrokenSynchronizerDestinationEdge
   BrokenSynchronizerConvergence
-} derive(Eq, @debug.Debug)
+}
 pub fn SynchronizerFormalFixture::equal(Self, Self) -> Bool
 pub fn SynchronizerFormalFixture::from_id(String) -> Self?
 pub fn SynchronizerFormalFixture::id(Self) -> String
 pub fn SynchronizerFormalFixture::not_equal(Self, Self) -> Bool
 pub fn SynchronizerFormalFixture::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct ToggleFormalBundle {
   fixture : ToggleFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -421,10 +447,10 @@ pub struct ToggleFormalBundle {
   job_json : String
   top_identifier : String
   expected_failure : String
-  completion_bound : Int
-} derive(Eq, @debug.Debug)
+  completion_bound : Int32
+}
 pub fn ToggleFormalBundle::artifacts(Self) -> ReadOnlyArray[FormalBundleArtifact]
-pub fn ToggleFormalBundle::completion_bound(Self) -> Int
+pub fn ToggleFormalBundle::completion_bound(Self) -> Int32
 pub fn ToggleFormalBundle::equal(Self, Self) -> Bool
 pub fn ToggleFormalBundle::expected_failure(Self) -> String
 pub fn ToggleFormalBundle::fixture(Self) -> ToggleFormalFixture
@@ -434,6 +460,7 @@ pub fn ToggleFormalBundle::tasks(Self) -> ReadOnlyArray[GateTask]
 pub fn ToggleFormalBundle::to_repr(Self) -> @debug.Repr
 pub fn ToggleFormalBundle::top_identifier(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ToggleFormalFixture {
   ValidToggleScalar2
   ValidToggleRecord3
@@ -444,7 +471,7 @@ pub(all) enum ToggleFormalFixture {
   BrokenToggleDuplicate
   BrokenToggleDataIntegrity
   BrokenToggleCompletion
-} derive(Eq, @debug.Debug)
+}
 pub fn ToggleFormalFixture::equal(Self, Self) -> Bool
 pub fn ToggleFormalFixture::from_id(String) -> Self?
 pub fn ToggleFormalFixture::id(Self) -> String

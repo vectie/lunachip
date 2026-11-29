@@ -39,12 +39,13 @@ pub fn request(
 }
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) struct Reply {
   opcode : Byte
   sequence : UInt16
   status : Byte
   words : ReadOnlyArray[UInt32]
-} derive(Eq, @debug.Debug)
+}
 
 ///|
 /// Validate every envelope field before exposing response words.

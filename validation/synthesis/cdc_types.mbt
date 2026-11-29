@@ -1,13 +1,14 @@
 ///|
 /// A deterministic synthesis bundle for one resetless asynchronous-input
 /// single-bit synchronizer built through the public LunaWire API.
+#derive(Debug, Eq)
 pub struct CdcSynthesisBundle {
   stage_count : Int32
   design : @ir.Design
   emitted : @systemverilog.EmittedDesign
   expected_shape_json : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn CdcSynthesisBundle::stage_count(self : CdcSynthesisBundle) -> Int32 {

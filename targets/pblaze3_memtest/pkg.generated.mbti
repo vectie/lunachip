@@ -7,9 +7,9 @@ import {
 }
 
 // Values
-pub fn controller(beats? : UInt, base_address? : UInt) -> @ir.Module raise
+pub fn controller(beats? : UInt32, base_address? : UInt32) -> @ir.Module raise
 
-pub fn mig_reader(log_beats? : Int) -> @ir.Module raise
+pub fn mig_reader(log_beats? : Int32) -> @ir.Module raise
 
 pub fn wrapper(@ir.Module, @systemverilog.EmittedDesign, @ir.Module, @systemverilog.EmittedDesign, replay? : Bool) -> String raise
 

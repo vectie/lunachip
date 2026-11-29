@@ -1,9 +1,10 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum SyncFixtureKind {
   AsyncTwoStage
   TimedThreeStage
   TimedFourStage
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SyncFixtureKind::id(self : SyncFixtureKind) -> String {
@@ -15,10 +16,11 @@ pub fn SyncFixtureKind::id(self : SyncFixtureKind) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct BundleArtifact {
   path : String
   content : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn BundleArtifact::path(self : BundleArtifact) -> String {
@@ -31,13 +33,14 @@ pub fn BundleArtifact::content(self : BundleArtifact) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct AtomicMismatch {
   time : UInt64
   boundary : UInt64
   output : String
   expected : String
   actual : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AtomicMismatch::time(self : AtomicMismatch) -> UInt64 {
@@ -65,6 +68,7 @@ pub fn AtomicMismatch::actual(self : AtomicMismatch) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct SyncFixtureBundle {
   kind : SyncFixtureKind
   design : @ir.Design
@@ -73,7 +77,7 @@ pub struct SyncFixtureBundle {
   expected_tsv : String
   sequential_tsv : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SyncFixtureBundle::kind(self : SyncFixtureBundle) -> SyncFixtureKind {
@@ -117,6 +121,7 @@ pub fn SyncFixtureBundle::artifacts(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) suberror SyncFixtureError {
   MissingTopModule
   MissingDomainClock(Int32)
@@ -125,7 +130,7 @@ pub(all) suberror SyncFixtureError {
   ExpectedExactMatch
   UnexpectedMismatch(AtomicMismatch)
   MissingRequiredNegativeMismatch
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend SyncFixtureKind with @moonbitlang/core/debug.Debug::{to_repr}

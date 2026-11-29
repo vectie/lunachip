@@ -1,9 +1,10 @@
 ///|
 /// Separate elaboration identities for initial smoke and retained array shape.
+#derive(Eq, @debug.Debug)
 pub(all) enum Profile {
   Smoke
   Array8
-} derive(Eq, @debug.Debug)
+}
 
 ///|
 pub fn Profile::rows(self : Profile) -> Int32 {
@@ -35,17 +36,19 @@ pub fn core(profile : Profile) -> @ir.Module raise {
 }
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) suberror BoardError {
   InvalidDivisor(Int32)
   InvalidFrame(String)
   MissingMapping(String)
-} derive(Eq, @debug.Debug)
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) struct Artifact {
   path : String
   content : String
-} derive(Eq, @debug.Debug)
+}
 
 ///|
 fn number(

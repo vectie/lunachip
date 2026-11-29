@@ -1,6 +1,7 @@
 ///|
 // Exact control/storage closure with only independently reviewed arithmetic
 // production values abstracted. No assumption, monitor, exporter or proof.
+#derive(Debug, Eq)
 #warnings("-unused_value")
 priv struct StoreStorageProjectionPlan {
   probe : StorePreservationProbe
@@ -10,7 +11,7 @@ priv struct StoreStorageProjectionPlan {
   seeds : ReadOnlyArray[@ir.NodeId]
   selected : ReadOnlyArray[@ir.Node]
   memories : ReadOnlyArray[@ir.MemorySpec]
-} derive(Debug, Eq)
+}
 
 ///|
 #warnings("-unused_field")

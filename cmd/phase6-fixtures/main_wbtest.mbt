@@ -36,7 +36,7 @@ test "phase6 fixture audit propagates malformed result errors" {
   try audit_source(@phase6.generate_bundle(), "malformed") catch {
     @verilator.HarnessError::InvalidResultTsv(
       reason="missing final newline",
-      row=0
+      row=0,
     ) => ()
     other => fail("unexpected malformed result error: \{Repr(other)}")
   } noraise {

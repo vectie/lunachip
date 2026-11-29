@@ -1,10 +1,11 @@
 ///|
+#derive(Debug, ToJson)
 pub(all) struct FloatComparison {
   words : Int32
   exact_words : Int32
   maximum_absolute_error : Double
   maximum_relative_error_above_floor : Double
-} derive(Debug, ToJson)
+}
 
 ///|
 pub extend FloatComparison with @debug.Debug::{to_repr}

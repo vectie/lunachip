@@ -3,6 +3,7 @@
 ///
 /// Deliberately, this type has no `Proved` constructor. `BoundedPass` means
 /// only that no counterexample was found through the recorded finite bound.
+#derive(Debug, Eq)
 pub(all) enum BoundedProofOutcome {
   BoundedPass
   SafetyCounterexample(ArtifactRef)
@@ -10,7 +11,7 @@ pub(all) enum BoundedProofOutcome {
   NoCoverWitnessWithinBound
   BoundedInconclusive(String)
   BoundedToolError(String)
-} derive(Debug, Eq)
+}
 
 ///|
 fn bounded_result_text(outcome : BoundedProofOutcome) -> String {
@@ -55,11 +56,12 @@ fn validate_bounded_outcome(
 ///|
 /// A bounded result whose task and outcome are mode-checked before it becomes
 /// serializable.
+#derive(Debug, Eq)
 pub struct BoundedProofResult {
   task : BoundedProofTask
   task_sha256 : String
   outcome : BoundedProofOutcome
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn BoundedProofResult::checked(
@@ -89,12 +91,13 @@ pub fn BoundedProofResult::outcome(
 
 ///|
 /// Outcomes possible only for an unbounded safety task.
+#derive(Debug, Eq)
 pub(all) enum UnboundedProofOutcome {
   Proved
   UnboundedCounterexample(ArtifactRef)
   UnboundedInconclusive(String)
   UnboundedToolError(String)
-} derive(Debug, Eq)
+}
 
 ///|
 fn unbounded_result_text(outcome : UnboundedProofOutcome) -> String {
@@ -122,11 +125,12 @@ fn validate_unbounded_outcome(
 ///|
 /// An unbounded safety result. This is the only serializable result type that
 /// can contain `Proved`.
+#derive(Debug, Eq)
 pub struct UnboundedProofResult {
   task : UnboundedProofTask
   task_sha256 : String
   outcome : UnboundedProofOutcome
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn UnboundedProofResult::checked(
@@ -158,10 +162,11 @@ pub fn UnboundedProofResult::outcome(
 
 ///|
 /// Parsed result manifests preserve the bounded/unbounded evidence boundary.
+#derive(Debug, Eq)
 pub(all) enum ProofResultManifest {
   BoundedResult(BoundedProofResult)
   UnboundedResult(UnboundedProofResult)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend BoundedProofOutcome with @moonbitlang/core/debug.Debug::{to_repr}

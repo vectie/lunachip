@@ -7,7 +7,7 @@ const DOMAIN_SCHEMA_VERSION : Int32 = 4
 ///|
 fn encode_name(name : String) -> String {
   let bytes = @utf8.encode(name)
-  let builder = StringBuilder(size_hint=bytes.length() * 2)
+  let builder = StringBuilder(capacity=bytes.length() * 2)
   for byte in bytes {
     let encoded = byte.to_hex()
     if encoded.length() == 1 {

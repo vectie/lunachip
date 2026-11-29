@@ -13,5 +13,5 @@ license = "Apache-2.0"
 preferred_target = "native"
 
 import {
-  "moonbitlang/x@0.5.1",
+  "moonbitlang/x@0.5.9",
 }

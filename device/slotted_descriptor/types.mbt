@@ -2,6 +2,7 @@
 /// A syntax-valid draft 0.2 descriptor with explicit two-slot selections.
 /// Dimensions fit UInt13 and selectors fit UInt1. Device-dependent shapes,
 /// unused fields, dependencies and address bounds are validated by hardware.
+#derive(Debug, Eq)
 pub(all) struct Descriptor {
   opcode : @descriptor.Opcode
   id : UInt32
@@ -13,11 +14,12 @@ pub(all) struct Descriptor {
   a_slot : UInt32
   b_slot : UInt32
   c_slot : UInt32
-} derive(Debug, Eq)
+}
 
 ///|
 /// Decode priority is length, version, reserved fields, opcode, dimensions.
 /// Encoding checks dimension and selector widths before narrowing any value.
+#derive(Debug, Eq)
 pub(all) suberror DescriptorError {
   InvalidLength(actual~ : Int32)
   UnsupportedVersion(major~ : UInt32, minor~ : UInt32)
@@ -26,7 +28,7 @@ pub(all) suberror DescriptorError {
   UnsupportedOpcode(value~ : UInt32)
   DimensionOutOfRange(field~ : String, value~ : UInt32)
   SlotOutOfRange(field~ : String, value~ : UInt32)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend Descriptor with @debug.Debug::{to_repr}

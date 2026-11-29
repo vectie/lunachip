@@ -40,7 +40,7 @@ fn direct8_engine_compute_bindings(
     is Mux(
       select=compute_accept,
       when_true=compute_start,
-      when_false=compute_next
+      when_false=compute_next,
     ) &&
     compute_accept == queue_control_binding(fixture, EngineAccept(1)).node &&
     dependency_generation_node(source, compute_start).kind()

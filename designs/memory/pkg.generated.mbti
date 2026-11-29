@@ -17,54 +17,57 @@ pub fn synchronous_fifo(@wire.ModuleBuilder, FifoConfig, @wire.ClockDomain, @wir
 pub fn synchronous_fifo_module(FifoConfig) -> @ir.Module raise
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror MemoryComponentError {
   EmptyComponentName
-  InvalidFifoDepth(Int)
-  FifoDepthNotPowerOfTwo(Int)
-  InvalidBankCount(Int)
-  BankCountNotPowerOfTwo(Int)
-  InvalidRowsPerBank(Int)
+  InvalidFifoDepth(Int32)
+  FifoDepthNotPowerOfTwo(Int32)
+  InvalidBankCount(Int32)
+  BankCountNotPowerOfTwo(Int32)
+  InvalidRowsPerBank(Int32)
   InvalidElementType
-  InvalidMaskGranularity(element_width~ : Int, granularity~ : Int)
+  InvalidMaskGranularity(element_width~ : Int32, granularity~ : Int32)
   MissingMaskSignal
   UnexpectedMaskSignal
   ExpectedControlPort(String)
   ExpectedElementPort(String)
-  ExpectedBankPort(port~ : String, width~ : Int)
-  ExpectedRowPort(port~ : String, width~ : Int)
-  ExpectedMaskPort(width~ : Int)
+  ExpectedBankPort(port~ : String, width~ : Int32)
+  ExpectedRowPort(port~ : String, width~ : Int32)
+  ExpectedMaskPort(width~ : Int32)
   UnsupportedBankedCollisionPolicy(@ir.MemoryReadWritePolicy)
-} derive(Eq, @debug.Debug)
+}
 pub fn MemoryComponentError::equal(Self, Self) -> Bool
 pub fn MemoryComponentError::not_equal(Self, Self) -> Bool
 pub fn MemoryComponentError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum BankCountContract {
   PowerOfTwoBanks
   GeneralBankCount
-} derive(Eq, @debug.Debug)
+}
 pub fn BankCountContract::equal(Self, Self) -> Bool
 pub fn BankCountContract::not_equal(Self, Self) -> Bool
 pub fn BankCountContract::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct BankedMemoryConfig {
   name : String
   element_type : @ir.SignalType
-  bank_count : Int
+  bank_count : Int32
   rows_per_bank : @ir.MemoryDepth
   bank_contract : BankCountContract
   write_mask : BankedWriteMask
   read_write_policy : @ir.MemoryReadWritePolicy
   bank_width : @ir.Width
-} derive(Eq, @debug.Debug)
+}
 pub fn BankedMemoryConfig::bank_contract(Self) -> BankCountContract
-pub fn BankedMemoryConfig::bank_count(Self) -> Int
+pub fn BankedMemoryConfig::bank_count(Self) -> Int32
 pub fn BankedMemoryConfig::bank_width(Self) -> @ir.Width
 pub fn BankedMemoryConfig::element_type(Self) -> @ir.SignalType
 pub fn BankedMemoryConfig::equal(Self, Self) -> Bool
 pub fn BankedMemoryConfig::name(Self) -> String
-pub fn BankedMemoryConfig::new(String, @ir.SignalType, Int, Int, BankCountContract, BankedWriteMask, @ir.MemoryReadWritePolicy) -> Self raise MemoryComponentError
+pub fn BankedMemoryConfig::new(String, @ir.SignalType, Int32, Int32, BankCountContract, BankedWriteMask, @ir.MemoryReadWritePolicy) -> Self raise MemoryComponentError
 pub fn BankedMemoryConfig::not_equal(Self, Self) -> Bool
 pub fn BankedMemoryConfig::read_write_policy(Self) -> @ir.MemoryReadWritePolicy
 pub fn BankedMemoryConfig::row_width(Self) -> @ir.Width
@@ -87,35 +90,38 @@ pub fn BankedMemorySignals::response_valid(Self) -> @wire.Signal
 pub fn BankedMemorySignals::write_accepted(Self) -> @wire.Signal
 pub fn BankedMemorySignals::write_bank_valid(Self) -> @wire.Signal
 
+#derive(Eq, @debug.Debug)
 pub(all) enum BankedWriteMask {
   WholeElement
-  Granular(Int)
-} derive(Eq, @debug.Debug)
+  Granular(Int32)
+}
 pub fn BankedWriteMask::equal(Self, Self) -> Bool
 pub fn BankedWriteMask::not_equal(Self, Self) -> Bool
 pub fn BankedWriteMask::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FifoConfig {
   name : String
   element_type : @ir.SignalType
   depth : @ir.MemoryDepth
   depth_contract : FifoDepthContract
   occupancy_width : @ir.Width
-} derive(Eq, @debug.Debug)
+}
 pub fn FifoConfig::depth(Self) -> @ir.MemoryDepth
 pub fn FifoConfig::depth_contract(Self) -> FifoDepthContract
 pub fn FifoConfig::element_type(Self) -> @ir.SignalType
 pub fn FifoConfig::equal(Self, Self) -> Bool
 pub fn FifoConfig::name(Self) -> String
-pub fn FifoConfig::new(String, @ir.SignalType, Int, FifoDepthContract) -> Self raise MemoryComponentError
+pub fn FifoConfig::new(String, @ir.SignalType, Int32, FifoDepthContract) -> Self raise MemoryComponentError
 pub fn FifoConfig::not_equal(Self, Self) -> Bool
 pub fn FifoConfig::occupancy_width(Self) -> @ir.Width
 pub fn FifoConfig::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum FifoDepthContract {
   PowerOfTwo
   GeneralDepth
-} derive(Eq, @debug.Debug)
+}
 pub fn FifoDepthContract::equal(Self, Self) -> Bool
 pub fn FifoDepthContract::not_equal(Self, Self) -> Bool
 pub fn FifoDepthContract::to_repr(Self) -> @debug.Repr

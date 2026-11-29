@@ -1,10 +1,11 @@
 ///|
 /// Phase 5 asynchronous-FIFO pre-map synthesis fixtures.
+#derive(Debug, Eq)
 pub(all) enum AsyncFifoSynthesisKind {
   ScalarDepth4Stages2
   AggregateDepth4Stages3
   ScalarDepth8Stages4
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AsyncFifoSynthesisKind::id(self : AsyncFifoSynthesisKind) -> String {
@@ -84,9 +85,10 @@ pub fn async_fifo_synthesis_matrix() -> ReadOnlyArray[AsyncFifoSynthesisKind] {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct AsyncFifoSynthesisBundle {
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AsyncFifoSynthesisBundle::artifacts(

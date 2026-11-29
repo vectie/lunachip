@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum SynthesisKind {
   SingleReadOld
   SingleReadNew
@@ -9,7 +10,7 @@ pub(all) enum SynthesisKind {
   MultiwriteReject
   Fifo
   BankedMemory
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SynthesisKind::id(self : SynthesisKind) -> String {
@@ -50,19 +51,21 @@ pub fn synthesis_matrix() -> ReadOnlyArray[SynthesisKind] {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct BundleArtifact {
   path : String
   content : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub struct SynthesisBundle {
   kind : SynthesisKind
   design : @ir.Design
   emitted : @systemverilog.EmittedDesign
   job_json : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SynthesisBundle::kind(self : SynthesisBundle) -> SynthesisKind {
@@ -94,10 +97,11 @@ pub fn SynthesisBundle::artifacts(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) suberror SynthesisFixtureError {
   MissingTopModule
   MissingEmittedTopModule
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend SynthesisKind with @moonbitlang/core/debug.Debug::{to_repr}

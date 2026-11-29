@@ -7,7 +7,7 @@ import {
 }
 
 // Values
-pub fn representative_workload(Int) -> PreparedWorkload raise
+pub fn representative_workload(Int32) -> PreparedWorkload raise
 
 // Errors
 
@@ -17,15 +17,15 @@ pub struct PreparedWorkload {
   lhs : @semantics.LogicValue
   rhs : @semantics.LogicValue
   expected : UInt64
-  stages : Int
-  nodes : Int
+  stages : Int32
+  nodes : Int32
 }
 pub fn PreparedWorkload::expected(Self) -> UInt64
 pub fn PreparedWorkload::hardware_module(Self) -> @ir.Module
 pub fn PreparedWorkload::lhs(Self) -> @semantics.LogicValue
-pub fn PreparedWorkload::nodes(Self) -> Int
+pub fn PreparedWorkload::nodes(Self) -> Int32
 pub fn PreparedWorkload::rhs(Self) -> @semantics.LogicValue
-pub fn PreparedWorkload::stages(Self) -> Int
+pub fn PreparedWorkload::stages(Self) -> Int32
 
 // Type aliases
 

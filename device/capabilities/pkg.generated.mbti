@@ -8,27 +8,28 @@ import {
 // Values
 
 // Errors
+#derive(@debug.Debug)
 pub(all) suberror CapabilityError {
-  InvalidRows(value~ : Int)
-  InvalidColumns(value~ : Int)
-  InvalidMaxReduction(value~ : Int)
+  InvalidRows(value~ : Int32)
+  InvalidColumns(value~ : Int32)
+  InvalidMaxReduction(value~ : Int32)
   InvalidHostBytes(value~ : UInt64)
-  InvalidRingDepth(value~ : Int)
-  InvalidQueueDepth(value~ : Int)
-} derive(@debug.Debug)
+  InvalidRingDepth(value~ : Int32)
+  InvalidQueueDepth(value~ : Int32)
+}
 pub fn CapabilityError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
 pub struct Capabilities {
-  rows : Int
-  columns : Int
-  max_reduction : Int
+  rows : Int32
+  columns : Int32
+  max_reduction : Int32
   host_bytes : UInt64
-  ring_depth : Int
-  queue_depth : Int
+  ring_depth : Int32
+  queue_depth : Int32
 }
 pub fn Capabilities::manifest(Self) -> String
-pub fn Capabilities::new(rows~ : Int, columns~ : Int, max_reduction~ : Int, host_bytes~ : UInt64, ring_depth~ : Int, queue_depth~ : Int) -> Self raise CapabilityError
+pub fn Capabilities::new(rows~ : Int32, columns~ : Int32, max_reduction~ : Int32, host_bytes~ : UInt64, ring_depth~ : Int32, queue_depth~ : Int32) -> Self raise CapabilityError
 
 // Type aliases
 

@@ -1,9 +1,10 @@
 ///|
 /// One named value in an elaboration-time `Bundle`.
+#derive(Debug, Eq)
 pub struct BundleField[T] {
   name : String
   value : T
-} derive(Debug, Eq)
+}
 
 ///|
 /// Return the exact, case-sensitive UTF-8 field name.
@@ -22,7 +23,8 @@ pub fn[T] BundleField::value(self : BundleField[T]) -> T {
 ///
 /// Field order is layout order. Names are exact, nonempty, and unique; no map
 /// iteration participates in flattening or reconstruction.
-pub struct Bundle[T](ReadOnlyArray[BundleField[T]]) derive(Debug, Eq)
+#derive(Debug, Eq)
+pub struct Bundle[T](ReadOnlyArray[BundleField[T]])
 
 ///|
 /// Validate named values and snapshot them in declaration order.

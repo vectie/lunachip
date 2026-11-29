@@ -1,7 +1,8 @@
 ///|
+#derive(Debug, Eq)
 enum AsyncFifoSynthesisCheckCommand {
   Check(String, String, String, String, String)
-} derive(Debug, Eq)
+}
 
 ///|
 fn parse_async_fifo_synthesis_check_command(

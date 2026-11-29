@@ -1,9 +1,10 @@
 ///|
+#derive(Debug)
 suberror Phase6CliError {
   Usage(String)
   ExistingOutput(path~ : String)
   AuditMismatch(fixture~ : String, identity~ : @differential.MismatchIdentity)
-} derive(Debug)
+}
 
 ///|
 enum FixtureChoice {

@@ -2,9 +2,9 @@
 package "vectie/lunachip/validation/prx100_projection"
 
 // Values
-pub fn audit(String, String, Int) -> Unit raise
+pub fn audit(String, String, Int32) -> Unit raise
 
-pub fn audit_core(String, String, Int) -> Unit raise
+pub fn audit_core(String, String, Int32) -> Unit raise
 
 pub fn bridge_replay_bundle() -> ReadOnlyArray[@vectie/lunachip/targets/prx100_projection.Artifact] raise
 

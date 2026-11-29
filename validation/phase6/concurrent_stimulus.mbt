@@ -1,10 +1,11 @@
 ///|
+#derive(Eq)
 priv struct CompletionSnapshot {
   id : UInt64
   fault : UInt64
   bytes : UInt64
   address : UInt64
-} derive(Eq)
+}
 
 ///|
 fn completion_snapshot(simulator : @sim.Simulator) -> CompletionSnapshot raise {

@@ -1,5 +1,6 @@
 ///|
 /// Stable failures raised while constructing or decoding replay artifacts.
+#derive(Debug, Eq)
 pub(all) suberror ReplayError {
   CdcRejected(@cdc.CdcError)
   EmptySemanticVersion
@@ -33,11 +34,12 @@ pub(all) suberror ReplayError {
   UnsupportedVersion(String)
   InvalidCanonicalIr(String)
   NonCanonical
-} derive(Debug, Eq)
+}
 
 ///|
 /// Stable failures that can occur after a replay bundle has been decoded.
 /// Decoding is lossless migration; execution separately rejects unsafe IR.
+#derive(Debug, Eq)
 pub(all) suberror ReplayExecutionError {
   CdcRejected(@cdc.CdcError)
   MissingTopModule
@@ -47,23 +49,24 @@ pub(all) suberror ReplayExecutionError {
     path~ : String,
     name~ : String,
     expected~ : Int32,
-    actual~ : Int32
+    actual~ : Int32,
   )
   ScheduledCycleMismatch(
     boundary~ : UInt64,
     expected~ : UInt64,
-    actual~ : UInt64
+    actual~ : UInt64,
   )
-} derive(Debug, Eq)
+}
 
 ///|
 /// Complete deterministic result of replay execution.
+#derive(Debug, Eq)
 pub struct ReplayResult {
   trace : @trace.Trace
   digest : ReplayDigest
   expected_matches : Bool
   stop_reached : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ReplayResult::trace(self : ReplayResult) -> @trace.Trace {
@@ -87,10 +90,11 @@ pub fn ReplayResult::stop_reached(self : ReplayResult) -> Bool {
 
 ///|
 /// A named, deterministic semantic option.
+#derive(Debug, Eq)
 pub struct ReplayOption {
   key : String
   value : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ReplayOption::checked(
@@ -116,10 +120,11 @@ pub fn ReplayOption::value(self : ReplayOption) -> String {
 ///|
 /// A checked digest reference. Phase 2 deliberately supports only the same
 /// deterministic FNV-1a-64 bootstrap algorithm as canonical IR.
+#derive(Debug, Eq)
 pub struct ReplayDigest {
   algorithm : String
   hex : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ReplayDigest::checked(
@@ -152,10 +157,11 @@ pub fn ReplayDigest::hex(self : ReplayDigest) -> String {
 
 ///|
 /// One named input value inside a simultaneous drive event.
+#derive(Debug, Eq)
 pub struct NamedInput {
   name : String
   value : @wave.LogicValue
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn NamedInput::checked(
@@ -180,18 +186,20 @@ pub fn NamedInput::value(self : NamedInput) -> @wave.LogicValue {
 
 ///|
 /// The action applied at one replay boundary.
+#derive(Debug, Eq)
 pub(all) enum ReplayAction {
   Drive(ReadOnlyArray[NamedInput])
   RisingEdge(String)
-} derive(Debug, Eq)
+}
 
 ///|
 /// One ordered deterministic replay stimulus.
+#derive(Debug, Eq)
 pub struct ReplayStimulus {
   cycle : UInt64
   boundary : UInt64
   action : ReplayAction
-} derive(Debug, Eq)
+}
 
 ///|
 /// Construct a simultaneous named-input drive, canonicalized by input name.
@@ -215,19 +223,21 @@ pub fn ReplayStimulus::drive(
 
 ///|
 /// The canonical replay artifact generation.
+#derive(Debug, Eq)
 pub(all) enum ReplaySchema {
   Legacy1
   Atomic2
-} derive(Debug, Eq)
+}
 
 ///|
 /// One canonical schema-2 atomic timestamp event.
+#derive(Debug, Eq)
 pub struct AtomicReplayEvent {
   time : UInt64
   boundary : UInt64
   drives : ReadOnlyArray[NamedInput]
   domains : ReadOnlyArray[@ir.ClockDomainId]
-} derive(Debug, Eq)
+}
 
 ///|
 /// Construct an event and canonicalize drives and domains independently.
@@ -316,16 +326,18 @@ pub fn ReplayStimulus::action(self : ReplayStimulus) -> ReplayAction {
 
 ///|
 /// A deterministic replay termination rule.
+#derive(Debug, Eq)
 pub(all) enum StopCondition {
   AfterBoundary(UInt64)
   AtCycle(UInt64)
   AtTime(UInt64)
   AtDomainEdge(domain~ : @ir.ClockDomainId, count~ : UInt64)
   OutputEquals(name~ : String, value~ : @wave.LogicValue)
-} derive(Debug, Eq)
+}
 
 ///|
 /// Immutable replay artifact carrying canonical hardware and stimulus context.
+#derive(Debug, Eq)
 pub struct ReplayBundle {
   schema : ReplaySchema
   canonical_ir : String
@@ -338,7 +350,7 @@ pub struct ReplayBundle {
   stop : StopCondition
   taps : ReadOnlyArray[@trace.TraceSignal]
   expected_result : ReplayDigest
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ReplayBundle::schema(self : ReplayBundle) -> ReplaySchema {

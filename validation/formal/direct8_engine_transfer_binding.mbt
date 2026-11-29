@@ -54,7 +54,7 @@ fn direct8_engine_transfer_bindings(
       is Mux(
         select=advance_last,
         when_true=incremented_row,
-        when_false=held_row
+        when_false=held_row,
       ) &&
       held_row == row &&
       dependency_generation_node(source, advance_last).kind()
@@ -74,7 +74,7 @@ fn direct8_engine_transfer_bindings(
       is Mux(
         select=column_accept,
         when_true=column_zero,
-        when_false=column_update
+        when_false=column_update,
       ) &&
       column_accept == accept &&
       fetched_transport_constant(source, column_zero, 13, 0UL) &&
@@ -82,7 +82,7 @@ fn direct8_engine_transfer_bindings(
       is Mux(
         select=column_advance,
         when_true=advanced_column,
-        when_false=held_column
+        when_false=held_column,
       ) &&
       column_advance == advance &&
       held_column == column &&

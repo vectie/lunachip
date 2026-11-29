@@ -1,6 +1,7 @@
 ///|
 /// VendorBaseline reproduces the supplied 4GiB configuration for comparison.
 /// The other modes target the user's provisional eight 256MiB components.
+#derive(Eq, @debug.Debug)
 pub(all) enum BuildMode {
   VendorBaseline
   DdrSmoke
@@ -11,13 +12,14 @@ pub(all) enum BuildMode {
   DdrMigIla
   DdrXdmaIla
   AcceleratorCoreIla
-} derive(Eq, @debug.Debug)
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) suberror BoardError {
   InvalidProfile(String)
   InvalidVendorInput(String)
-} derive(Eq, @debug.Debug)
+}
 
 ///|
 pub fn parse_mode(text : String) -> BuildMode raise BoardError {

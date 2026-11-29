@@ -191,7 +191,7 @@ fn cli_test_artifacts(
   directory : String,
   result : @replay.ReplayResult,
 ) -> Unit raise {
-  let files = @fs.read_dir(directory + "/out")
+  let files = @fs.read_dir(directory + "/out").to_owned()
   files.sort()
   assert_eq(files, ["trace.txt", "trace.vcd"])
   assert_eq(

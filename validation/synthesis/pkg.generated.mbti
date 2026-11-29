@@ -12,13 +12,13 @@ pub fn async_fifo_synthesis_matrix() -> ReadOnlyArray[AsyncFifoSynthesisKind]
 
 pub fn audit_async_fifo_pre_map_json(String, String) -> AsyncFifoPreMapReport raise
 
-pub fn cdc_bit_synchronizer_stage_counts() -> ReadOnlyArray[Int]
+pub fn cdc_bit_synchronizer_stage_counts() -> ReadOnlyArray[Int32]
 
 pub fn finalize_async_fifo_synthesis_evidence(String, String, String, String) -> AsyncFifoSynthesisEvidenceReport raise
 
 pub fn generate_async_fifo_synthesis_bundle(AsyncFifoSynthesisKind) -> AsyncFifoSynthesisBundle raise
 
-pub fn generate_bit_synchronizer_bundle(Int) -> CdcSynthesisBundle raise
+pub fn generate_bit_synchronizer_bundle(Int32) -> CdcSynthesisBundle raise
 
 pub fn generate_bundle(SynthesisKind) -> SynthesisBundle raise
 
@@ -33,66 +33,77 @@ pub fn synthesis_matrix() -> ReadOnlyArray[SynthesisKind]
 pub fn toggle_synthesis_matrix() -> ReadOnlyArray[ToggleSynthesisKind]
 
 // Errors
-type AsyncFifoPreMapError derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoPreMapError
 pub fn AsyncFifoPreMapError::equal(Self, Self) -> Bool
 pub fn AsyncFifoPreMapError::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoPreMapError::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror SynthesisFixtureError {
   MissingTopModule
   MissingEmittedTopModule
-} derive(Eq, @debug.Debug)
+}
 pub fn SynthesisFixtureError::equal(Self, Self) -> Bool
 pub fn SynthesisFixtureError::not_equal(Self, Self) -> Bool
 pub fn SynthesisFixtureError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
-type AsyncFifoDomainRole derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoDomainRole
 pub fn AsyncFifoDomainRole::equal(Self, Self) -> Bool
 pub fn AsyncFifoDomainRole::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoDomainRole::to_repr(Self) -> @debug.Repr
 
-type AsyncFifoEvidenceCheck derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoEvidenceCheck
 pub fn AsyncFifoEvidenceCheck::equal(Self, Self) -> Bool
 pub fn AsyncFifoEvidenceCheck::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoEvidenceCheck::to_repr(Self) -> @debug.Repr
 
-type AsyncFifoEvidenceCheckStatus derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoEvidenceCheckStatus
 pub fn AsyncFifoEvidenceCheckStatus::equal(Self, Self) -> Bool
 pub fn AsyncFifoEvidenceCheckStatus::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoEvidenceCheckStatus::to_repr(Self) -> @debug.Repr
 
-type AsyncFifoEvidenceClaims derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoEvidenceClaims
 pub fn AsyncFifoEvidenceClaims::equal(Self, Self) -> Bool
 pub fn AsyncFifoEvidenceClaims::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoEvidenceClaims::to_repr(Self) -> @debug.Repr
 
-type AsyncFifoEvidenceCounts derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoEvidenceCounts
 pub fn AsyncFifoEvidenceCounts::equal(Self, Self) -> Bool
 pub fn AsyncFifoEvidenceCounts::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoEvidenceCounts::to_repr(Self) -> @debug.Repr
 
-type AsyncFifoEvidenceInputBinding derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoEvidenceInputBinding
 pub fn AsyncFifoEvidenceInputBinding::equal(Self, Self) -> Bool
 pub fn AsyncFifoEvidenceInputBinding::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoEvidenceInputBinding::to_repr(Self) -> @debug.Repr
 
-type AsyncFifoEvidenceInputs derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoEvidenceInputs
 pub fn AsyncFifoEvidenceInputs::equal(Self, Self) -> Bool
 pub fn AsyncFifoEvidenceInputs::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoEvidenceInputs::to_repr(Self) -> @debug.Repr
 
-type AsyncFifoLaneRole derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoLaneRole
 pub fn AsyncFifoLaneRole::equal(Self, Self) -> Bool
 pub fn AsyncFifoLaneRole::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoLaneRole::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct AsyncFifoPreMapIssue {
   code : String
   role : String
   expected : String
   observed : String
-} derive(Eq, @debug.Debug)
+}
 pub fn AsyncFifoPreMapIssue::code(Self) -> String
 pub fn AsyncFifoPreMapIssue::equal(Self, Self) -> Bool
 pub fn AsyncFifoPreMapIssue::expected(Self) -> String
@@ -101,39 +112,44 @@ pub fn AsyncFifoPreMapIssue::observed(Self) -> String
 pub fn AsyncFifoPreMapIssue::role(Self) -> String
 pub fn AsyncFifoPreMapIssue::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct AsyncFifoPreMapReport {
   fixture : String
   top_module : String
   creator : String
   checks : Array[String]
   issues : Array[AsyncFifoPreMapIssue]
-  sequential_bits : Int
-  memory_bits : Int
-} derive(Eq, @debug.Debug)
+  sequential_bits : Int32
+  memory_bits : Int32
+}
 pub fn AsyncFifoPreMapReport::equal(Self, Self) -> Bool
 pub fn AsyncFifoPreMapReport::issues(Self) -> ReadOnlyArray[AsyncFifoPreMapIssue]
 pub fn AsyncFifoPreMapReport::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoPreMapReport::to_canonical_json(Self) -> String
 pub fn AsyncFifoPreMapReport::to_repr(Self) -> @debug.Repr
 
-type AsyncFifoResetRole derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoResetRole
 pub fn AsyncFifoResetRole::equal(Self, Self) -> Bool
 pub fn AsyncFifoResetRole::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoResetRole::to_repr(Self) -> @debug.Repr
 
-type AsyncFifoRoleInventoryV2 derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoRoleInventoryV2
 pub fn AsyncFifoRoleInventoryV2::equal(Self, Self) -> Bool
 pub fn AsyncFifoRoleInventoryV2::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoRoleInventoryV2::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct AsyncFifoSynthesisBundle {
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Eq, @debug.Debug)
+}
 pub fn AsyncFifoSynthesisBundle::artifacts(Self) -> ReadOnlyArray[BundleArtifact]
 pub fn AsyncFifoSynthesisBundle::equal(Self, Self) -> Bool
 pub fn AsyncFifoSynthesisBundle::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoSynthesisBundle::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct AsyncFifoSynthesisEvidenceReport {
   fixture : String
   top_module : String
@@ -144,7 +160,7 @@ pub struct AsyncFifoSynthesisEvidenceReport {
   counts : AsyncFifoEvidenceCounts
   claims : AsyncFifoEvidenceClaims
   pass : Bool
-} derive(Eq, @debug.Debug)
+}
 pub fn AsyncFifoSynthesisEvidenceReport::equal(Self, Self) -> Bool
 pub fn AsyncFifoSynthesisEvidenceReport::issues(Self) -> ReadOnlyArray[AsyncFifoPreMapIssue]
 pub fn AsyncFifoSynthesisEvidenceReport::not_equal(Self, Self) -> Bool
@@ -152,84 +168,95 @@ pub fn AsyncFifoSynthesisEvidenceReport::passed(Self) -> Bool
 pub fn AsyncFifoSynthesisEvidenceReport::to_canonical_json(Self) -> String
 pub fn AsyncFifoSynthesisEvidenceReport::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AsyncFifoSynthesisKind {
   ScalarDepth4Stages2
   AggregateDepth4Stages3
   ScalarDepth8Stages4
-} derive(Eq, @debug.Debug)
+}
 pub fn AsyncFifoSynthesisKind::equal(Self, Self) -> Bool
 pub fn AsyncFifoSynthesisKind::id(Self) -> String
 pub fn AsyncFifoSynthesisKind::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoSynthesisKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct BundleArtifact {
   path : String
   content : String
-} derive(Eq, @debug.Debug)
+}
 pub fn BundleArtifact::equal(Self, Self) -> Bool
 pub fn BundleArtifact::not_equal(Self, Self) -> Bool
 pub fn BundleArtifact::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct CdcSynthesisBundle {
-  stage_count : Int
+  stage_count : Int32
   design : @ir.Design
   emitted : @systemverilog.EmittedDesign
   expected_shape_json : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Eq, @debug.Debug)
+}
 pub fn CdcSynthesisBundle::artifacts(Self) -> ReadOnlyArray[BundleArtifact]
 pub fn CdcSynthesisBundle::design(Self) -> @ir.Design
 pub fn CdcSynthesisBundle::emitted(Self) -> @systemverilog.EmittedDesign
 pub fn CdcSynthesisBundle::equal(Self, Self) -> Bool
 pub fn CdcSynthesisBundle::expected_shape_json(Self) -> String
 pub fn CdcSynthesisBundle::not_equal(Self, Self) -> Bool
-pub fn CdcSynthesisBundle::stage_count(Self) -> Int
+pub fn CdcSynthesisBundle::stage_count(Self) -> Int32
 pub fn CdcSynthesisBundle::to_repr(Self) -> @debug.Repr
 
-type PreMapBit derive(Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
+type PreMapBit
 pub fn PreMapBit::equal(Self, Self) -> Bool
-pub fn PreMapBit::hash(Self) -> Int
+pub fn PreMapBit::hash(Self) -> Int32
 pub fn PreMapBit::hash_combine(Self, Hasher) -> Unit
 pub fn PreMapBit::not_equal(Self, Self) -> Bool
 pub fn PreMapBit::to_repr(Self) -> @debug.Repr
 
-type PreMapCell derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type PreMapCell
 pub fn PreMapCell::equal(Self, Self) -> Bool
 pub fn PreMapCell::not_equal(Self, Self) -> Bool
 pub fn PreMapCell::to_repr(Self) -> @debug.Repr
 
-type PreMapDocument derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type PreMapDocument
 pub fn PreMapDocument::equal(Self, Self) -> Bool
 pub fn PreMapDocument::not_equal(Self, Self) -> Bool
 pub fn PreMapDocument::to_repr(Self) -> @debug.Repr
 
-type PreMapLogic derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type PreMapLogic
 pub fn PreMapLogic::equal(Self, Self) -> Bool
 pub fn PreMapLogic::not_equal(Self, Self) -> Bool
 pub fn PreMapLogic::to_repr(Self) -> @debug.Repr
 
-type PreMapModule derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type PreMapModule
 pub fn PreMapModule::equal(Self, Self) -> Bool
 pub fn PreMapModule::not_equal(Self, Self) -> Bool
 pub fn PreMapModule::to_repr(Self) -> @debug.Repr
 
-type PreMapPort derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type PreMapPort
 pub fn PreMapPort::equal(Self, Self) -> Bool
 pub fn PreMapPort::not_equal(Self, Self) -> Bool
 pub fn PreMapPort::to_repr(Self) -> @debug.Repr
 
-type PreMapSignal derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type PreMapSignal
 pub fn PreMapSignal::equal(Self, Self) -> Bool
 pub fn PreMapSignal::not_equal(Self, Self) -> Bool
 pub fn PreMapSignal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct SynthesisBundle {
   kind : SynthesisKind
   design : @ir.Design
   emitted : @systemverilog.EmittedDesign
   job_json : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Eq, @debug.Debug)
+}
 pub fn SynthesisBundle::artifacts(Self) -> ReadOnlyArray[BundleArtifact]
 pub fn SynthesisBundle::design(Self) -> @ir.Design
 pub fn SynthesisBundle::emitted(Self) -> @systemverilog.EmittedDesign
@@ -239,6 +266,7 @@ pub fn SynthesisBundle::kind(Self) -> SynthesisKind
 pub fn SynthesisBundle::not_equal(Self, Self) -> Bool
 pub fn SynthesisBundle::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SynthesisKind {
   SingleReadOld
   SingleReadNew
@@ -249,20 +277,21 @@ pub(all) enum SynthesisKind {
   MultiwriteReject
   Fifo
   BankedMemory
-} derive(Eq, @debug.Debug)
+}
 pub fn SynthesisKind::equal(Self, Self) -> Bool
 pub fn SynthesisKind::id(Self) -> String
 pub fn SynthesisKind::not_equal(Self, Self) -> Bool
 pub fn SynthesisKind::requires_inferred_memory(Self) -> Bool
 pub fn SynthesisKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct ToggleSynthesisBundle {
   kind : ToggleSynthesisKind
   design : @ir.Design
   emitted : @systemverilog.EmittedDesign
   expected_shape_json : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Eq, @debug.Debug)
+}
 pub fn ToggleSynthesisBundle::artifacts(Self) -> ReadOnlyArray[BundleArtifact]
 pub fn ToggleSynthesisBundle::design(Self) -> @ir.Design
 pub fn ToggleSynthesisBundle::emitted(Self) -> @systemverilog.EmittedDesign
@@ -272,16 +301,17 @@ pub fn ToggleSynthesisBundle::kind(Self) -> ToggleSynthesisKind
 pub fn ToggleSynthesisBundle::not_equal(Self, Self) -> Bool
 pub fn ToggleSynthesisBundle::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ToggleSynthesisKind {
   Scalar2Stage
   Record3Stage
   Record4Stage
-} derive(Eq, @debug.Debug)
+}
 pub fn ToggleSynthesisKind::equal(Self, Self) -> Bool
 pub fn ToggleSynthesisKind::id(Self) -> String
 pub fn ToggleSynthesisKind::not_equal(Self, Self) -> Bool
-pub fn ToggleSynthesisKind::payload_leaf_count(Self) -> Int
-pub fn ToggleSynthesisKind::stage_count(Self) -> Int
+pub fn ToggleSynthesisKind::payload_leaf_count(Self) -> Int32
+pub fn ToggleSynthesisKind::stage_count(Self) -> Int32
 pub fn ToggleSynthesisKind::to_repr(Self) -> @debug.Repr
 
 // Type aliases

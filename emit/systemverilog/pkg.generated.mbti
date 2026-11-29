@@ -11,25 +11,27 @@ import {
 pub fn emit_design(@ir.Design) -> EmittedDesign raise EmitError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror EmitError {
   CdcRejected(@cdc.CdcError)
   MissingTopModule(String)
-  UnsupportedExplicitRegisterInitial(module_name~ : String, node~ : Int, value~ : UInt64)
+  UnsupportedExplicitRegisterInitial(module_name~ : String, node~ : Int32, value~ : UInt64)
   DuplicateEmittedIdentifier(module_name~ : String, identifier~ : String)
-  InvalidNodeReference(module_name~ : String, node~ : Int)
-  InvalidMemoryReference(module_name~ : String, memory~ : Int)
-  UnreachableNode(module_name~ : String, node~ : Int)
-} derive(Eq, @debug.Debug)
+  InvalidNodeReference(module_name~ : String, node~ : Int32)
+  InvalidMemoryReference(module_name~ : String, memory~ : Int32)
+  UnreachableNode(module_name~ : String, node~ : Int32)
+}
 pub fn EmitError::equal(Self, Self) -> Bool
 pub fn EmitError::not_equal(Self, Self) -> Bool
 pub fn EmitError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub struct EmittedDesign {
   source : String
   modules : ReadOnlyArray[EmittedModule]
   manifest : NameManifest
-} derive(Eq, @debug.Debug)
+}
 pub fn EmittedDesign::equal(Self, Self) -> Bool
 pub fn EmittedDesign::manifest(Self) -> NameManifest
 pub fn EmittedDesign::modules(Self) -> ReadOnlyArray[EmittedModule]
@@ -37,56 +39,61 @@ pub fn EmittedDesign::not_equal(Self, Self) -> Bool
 pub fn EmittedDesign::source(Self) -> String
 pub fn EmittedDesign::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct EmittedModule {
-  module_ordinal : Int
+  module_ordinal : Int32
   identifier : String
   filename : String
   source : String
-} derive(Eq, @debug.Debug)
+}
 pub fn EmittedModule::equal(Self, Self) -> Bool
 pub fn EmittedModule::filename(Self) -> String
 pub fn EmittedModule::identifier(Self) -> String
-pub fn EmittedModule::module_ordinal(Self) -> Int
+pub fn EmittedModule::module_ordinal(Self) -> Int32
 pub fn EmittedModule::not_equal(Self, Self) -> Bool
 pub fn EmittedModule::source(Self) -> String
 pub fn EmittedModule::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct NameManifest {
-  top_module_ordinal : Int
+  top_module_ordinal : Int32
   mappings : ReadOnlyArray[NameMapping]
   initialization_policy : RegisterInitializationPolicy
-} derive(Eq, @debug.Debug)
+}
 pub fn NameManifest::equal(Self, Self) -> Bool
 pub fn NameManifest::initialization_policy(Self) -> RegisterInitializationPolicy
 pub fn NameManifest::mappings(Self) -> ReadOnlyArray[NameMapping]
 pub fn NameManifest::not_equal(Self, Self) -> Bool
 pub fn NameManifest::to_canonical_text(Self) -> String
 pub fn NameManifest::to_repr(Self) -> @debug.Repr
-pub fn NameManifest::top_module_ordinal(Self) -> Int
+pub fn NameManifest::top_module_ordinal(Self) -> Int32
 
+#derive(Eq, @debug.Debug)
 pub struct NameMapping {
   kind : SymbolKind
-  module_ordinal : Int
-  local_ordinal : Int
+  module_ordinal : Int32
+  local_ordinal : Int32
   source_name : String
   identifier : String
-} derive(Eq, @debug.Debug)
+}
 pub fn NameMapping::equal(Self, Self) -> Bool
 pub fn NameMapping::identifier(Self) -> String
 pub fn NameMapping::kind(Self) -> SymbolKind
-pub fn NameMapping::local_ordinal(Self) -> Int
-pub fn NameMapping::module_ordinal(Self) -> Int
+pub fn NameMapping::local_ordinal(Self) -> Int32
+pub fn NameMapping::module_ordinal(Self) -> Int32
 pub fn NameMapping::not_equal(Self, Self) -> Bool
 pub fn NameMapping::source_name(Self) -> String
 pub fn NameMapping::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum RegisterInitializationPolicy {
   ImplicitFourStateXRejectExplicitInitial
-} derive(Eq, @debug.Debug)
+}
 pub fn RegisterInitializationPolicy::equal(Self, Self) -> Bool
 pub fn RegisterInitializationPolicy::not_equal(Self, Self) -> Bool
 pub fn RegisterInitializationPolicy::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SymbolKind {
   Module
   Node
@@ -94,7 +101,7 @@ pub(all) enum SymbolKind {
   OutputPort
   Memory
   AsyncFifoLane
-} derive(Eq, @debug.Debug)
+}
 pub fn SymbolKind::equal(Self, Self) -> Bool
 pub fn SymbolKind::not_equal(Self, Self) -> Bool
 pub fn SymbolKind::to_repr(Self) -> @debug.Repr

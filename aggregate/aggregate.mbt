@@ -4,11 +4,12 @@
 /// `Leaf` may hold a signal type, a LunaWire signal, a simulated logic value,
 /// or any other host value. Vectors and bundles retain structural metadata and
 /// never imply a packed bit representation.
+#derive(Debug, Eq)
 pub(all) enum Aggregate[T] {
   Leaf(T)
   Vector(Vec[Aggregate[T]])
   Record(Bundle[Aggregate[T]])
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend Aggregate with @moonbitlang/core/debug.Debug::{to_repr}

@@ -1,5 +1,6 @@
 ///|
 /// Stable failures raised while constructing or decoding trace artifacts.
+#derive(Debug, Eq)
 pub(all) suberror TraceError {
   EmptyPath
   EmptyName
@@ -11,7 +12,7 @@ pub(all) suberror TraceError {
     path~ : String,
     name~ : String,
     expected~ : Int32,
-    actual~ : Int32
+    actual~ : Int32,
   )
   MissingSample(path~ : String, name~ : String)
   NonMonotonicBoundary
@@ -50,18 +51,19 @@ pub(all) suberror TraceError {
   InvalidVcdIdentifier(index~ : Int32, actual~ : String)
   InvalidSourceMetadata(line~ : Int32, field~ : String)
   NonCanonical
-} derive(Debug, Eq)
+}
 
 ///|
 /// A canonical trace signal identity.
 ///
 /// `path` names the owning hierarchy and `name` names the signal within that
 /// hierarchy. They stay separate so no separator convention can alias names.
+#derive(Debug, Eq)
 pub struct TraceSignal {
   path : String
   name : String
   width : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 /// Construct a checked trace signal identity.
@@ -99,11 +101,12 @@ pub fn TraceSignal::width(self : TraceSignal) -> Int32 {
 
 ///|
 /// A value sampled for one canonical signal at an event boundary.
+#derive(Debug, Eq)
 pub struct TraceSample {
   path : String
   name : String
   value : @wave.LogicValue
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn TraceSample::new(
@@ -131,20 +134,22 @@ pub fn TraceSample::value(self : TraceSample) -> @wave.LogicValue {
 
 ///|
 /// The semantic event whose settled state is captured by a trace frame.
+#derive(Debug, Eq)
 pub(all) enum TraceEvent {
   Initial
   Settled
   InputDriven(String)
   RisingEdge(String)
   Marker(String)
-} derive(Debug, Eq)
+}
 
 ///|
 /// One changed signal value, addressed by canonical signal-table index.
+#derive(Debug, Eq)
 pub struct TraceChange {
   signal_index : Int32
   value : @wave.LogicValue
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn TraceChange::signal_index(self : TraceChange) -> Int32 {
@@ -168,12 +173,13 @@ pub fn TraceChange::value(self : TraceChange) -> @wave.LogicValue {
 
 ///|
 /// One preserved event boundary. Empty `changes` is meaningful and retained.
+#derive(Debug, Eq)
 pub struct TraceFrame {
   cycle : UInt64
   boundary : UInt64
   event : TraceEvent
   changes : ReadOnlyArray[TraceChange]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn TraceFrame::cycle(self : TraceFrame) -> UInt64 {
@@ -182,17 +188,19 @@ pub fn TraceFrame::cycle(self : TraceFrame) -> UInt64 {
 
 ///|
 /// Canonical native trace schema generation.
+#derive(Debug, Eq)
 pub(all) enum TraceSchema {
   Legacy1
   Atomic2
-} derive(Debug, Eq)
+}
 
 ///|
 /// The embedded canonical-IR digest bound into schema 2.
+#derive(Debug, Eq)
 pub struct TraceDigest {
   algorithm : String
   hex : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn TraceDigest::checked(
@@ -225,10 +233,11 @@ pub fn TraceDigest::hex(self : TraceDigest) -> String {
 
 ///|
 /// One canonical schema-2 clock-domain table entry.
+#derive(Debug, Eq)
 pub struct TraceDomain {
   id : Int32
   clock : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn TraceDomain::checked(
@@ -257,16 +266,18 @@ pub fn TraceDomain::clock(self : TraceDomain) -> String {
 ///|
 /// Semantic kind of one schema-2 frame. `Legacy` is used only by explicit
 /// schema-1 migration and retains the old event without inventing atomicity.
+#derive(Debug, Eq)
 pub(all) enum AtomicTraceEvent {
   AtomicInitial
   AtomicBatch
   AtomicMarker(String)
   Legacy(TraceEvent)
-} derive(Debug, Eq)
+}
 
 ///|
 /// One exact-time schema-2 frame. Drives and domains describe one atomic
 /// timestamp batch; empty changes remain meaningful and are retained.
+#derive(Debug, Eq)
 pub struct AtomicTraceFrame {
   time : UInt64
   boundary : UInt64
@@ -274,7 +285,7 @@ pub struct AtomicTraceFrame {
   drives : ReadOnlyArray[String]
   active_domains : ReadOnlyArray[Int32]
   changes : ReadOnlyArray[TraceChange]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AtomicTraceFrame::checked(
@@ -343,6 +354,7 @@ pub fn TraceFrame::changes(self : TraceFrame) -> ReadOnlyArray[TraceChange] {
 
 ///|
 /// An immutable deterministic native trace artifact.
+#derive(Debug, Eq)
 pub struct Trace {
   schema : TraceSchema
   signals : ReadOnlyArray[TraceSignal]
@@ -352,7 +364,7 @@ pub struct Trace {
   timebase : UInt64?
   domains : ReadOnlyArray[TraceDomain]
   atomic_frames : ReadOnlyArray[AtomicTraceFrame]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Trace::schema(self : Trace) -> TraceSchema {

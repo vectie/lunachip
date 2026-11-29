@@ -1,16 +1,18 @@
 ///|
 /// Stable failures raised by deterministic simulation time.
+#derive(Debug, Eq)
 pub(all) suberror SimulationTimeError {
   CycleOverflow
-} derive(Debug, Eq)
+}
 
 ///|
 /// Immutable, deterministic simulation-cycle counter.
 ///
 /// The counter is simulation state only. It never observes wall-clock time.
+#derive(Debug, Eq)
 pub struct CycleCounter {
   priv value : UInt64
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn CycleCounter::zero() -> CycleCounter {

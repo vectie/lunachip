@@ -1,6 +1,6 @@
 ///|
 fn number(text : String) -> UInt64 raise {
-  @string.parse_uint64(text, base=0)
+  @string.parse_uint64(text, radix=0)
 }
 
 ///|

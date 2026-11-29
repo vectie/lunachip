@@ -102,7 +102,7 @@ test "formal binding derivation rejects an ordinary two-flop crossing" {
     )
   catch {
     @systemverilog.IntegrationError::CdcRejected(
-      UnsafeDependency(sink=RegisterNext(node), ..)
+      UnsafeDependency(sink=RegisterNext(node), ..),
     ) => assert_eq(node.ordinal(), 3)
     error => fail("unexpected formal binding CDC error: \{Repr(error)}")
   } noraise {
@@ -125,7 +125,7 @@ test "formal binding derivation rejects timing-less multi-domain IR" {
     )
   catch {
     @systemverilog.IntegrationError::CdcRejected(
-      TimingUnavailable(module_name~)
+      TimingUnavailable(module_name~),
     ) => assert_eq(module_name, "FormalTiminglessMultiDomain")
     error => fail("unexpected formal binding timing error: \{Repr(error)}")
   } noraise {
@@ -148,7 +148,7 @@ test "formal integration rejects an ordinary two-flop crossing" {
     )
   catch {
     @systemverilog.IntegrationError::CdcRejected(
-      UnsafeDependency(sink=RegisterNext(node), ..)
+      UnsafeDependency(sink=RegisterNext(node), ..),
     ) => assert_eq(node.ordinal(), 3)
     error => fail("unexpected formal integration CDC error: \{Repr(error)}")
   } noraise {
@@ -171,7 +171,7 @@ test "formal integration rejects timing-less multi-domain IR" {
     )
   catch {
     @systemverilog.IntegrationError::CdcRejected(
-      TimingUnavailable(module_name~)
+      TimingUnavailable(module_name~),
     ) => assert_eq(module_name, "FormalTiminglessMultiDomain")
     error => fail("unexpected formal integration timing error: \{Repr(error)}")
   } noraise {

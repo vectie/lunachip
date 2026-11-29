@@ -3,10 +3,11 @@
 ///
 /// `predicate_calls` includes the initial verification call. One-minimal means
 /// removing any one remaining action makes the supplied predicate false.
+#derive(Debug, Eq)
 pub struct ReductionResult {
   fixture : StimulusSequence
   predicate_calls : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ReductionResult::fixture(self : ReductionResult) -> StimulusSequence {

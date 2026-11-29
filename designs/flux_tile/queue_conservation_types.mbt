@@ -4,6 +4,7 @@
 /// indices are loader 0, compute 1, storer 2. Distinct roles may alias a node;
 /// roles themselves are unique. Direct q3 has115 references; fetched q2 has102.
 /// This metadata does not add hardware or establish a formal result.
+#derive(Debug, Eq)
 pub(all) enum QueueConservationRole {
   FifoPushValid(Int32)
   FifoPushReady(Int32)
@@ -52,17 +53,18 @@ pub(all) enum QueueConservationRole {
   EngineTicket(Int32)
   EngineTerminal(Int32)
   EngineFault(Int32)
-} derive(Debug, Eq)
+}
 
 ///|
 /// Immutable role, canonical node and exact ground type captured at the
 /// authoritative construction seam. Resolve backend names from the emitted
 /// name manifest; do not guess node ordinals or add device debug ports.
+#derive(Debug, Eq)
 pub struct QueueConservationObservation {
   role : QueueConservationRole
   node : @ir.NodeId
   signal_type : @ir.SignalType
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn QueueConservationObservation::role(
@@ -89,10 +91,11 @@ pub fn QueueConservationObservation::signal_type(
 /// The unchanged ordinary hardware with queue conservation
 /// references. Construction exports no properties or proof
 /// evidence and does not alter the separate 48-role dependency fixture.
+#derive(Debug, Eq)
 pub struct QueueConservationFixture {
   hardware : @ir.Module
   observations : ReadOnlyArray[QueueConservationObservation]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn QueueConservationFixture::hardware(

@@ -1,10 +1,11 @@
 ///|
 /// The formal role of a one-bit predicate.
+#derive(Debug, Eq)
 pub(all) enum FormalPropertyKind {
   Assertion
   Assumption
   Cover
-} derive(Debug, Eq)
+}
 
 ///|
 /// An explicit sampling domain for a formal property.
@@ -12,9 +13,10 @@ pub(all) enum FormalPropertyKind {
 /// The current conservative backend supports rising-edge, pre-state sampling.
 /// Keeping this as an owned type prevents a caller from silently relying on an
 /// ambient clock or on post-edge procedural ordering.
+#derive(Debug, Eq)
 pub struct ObservationDomain {
   clock : @property.PropertySignal
-} derive(Debug, Eq)
+}
 
 ///|
 /// Construct the current supported rising-edge, pre-state observation domain.
@@ -52,10 +54,11 @@ pub fn ObservationDomain::canonical_name(_self : ObservationDomain) -> String {
 /// `WhenKnownHighAsynchronous` maps to SVA `disable iff (signal === 1'b1)`.
 /// Unknown never disables the property, and the disable expression is sampled
 /// with SVA's asynchronous disable semantics rather than edge-synchronously.
+#derive(Debug, Eq)
 pub(all) enum DisableBehavior {
   NeverDisabled
   WhenKnownHighAsynchronous(@property.PropertySignal)
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn DisableBehavior::when_known_high_asynchronous(
@@ -83,6 +86,7 @@ fn validate_property_signal(
 
 ///|
 /// One checked property ready for formal export.
+#derive(Debug, Eq)
 pub struct FormalProperty {
   id : @property.PropertyId
   name : String
@@ -90,7 +94,7 @@ pub struct FormalProperty {
   predicate : @property.PropertySignal
   domain : ObservationDomain
   disable : DisableBehavior
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FormalProperty::checked(
@@ -194,9 +198,10 @@ fn compare_formal_property(
 
 ///|
 /// An immutable formal plan in ascending stable property-ID order.
+#derive(Debug, Eq)
 pub struct FormalPropertyPlan {
   properties : ReadOnlyArray[FormalProperty]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FormalPropertyPlan::checked(
@@ -230,10 +235,11 @@ pub fn FormalPropertyPlan::properties(
 ///|
 /// A checked binding from canonical property signal identity to a conservative
 /// SystemVerilog identifier already emitted in the containing module.
+#derive(Debug, Eq)
 pub struct FormalSignalBinding {
   signal : @property.PropertySignal
   identifier : String
-} derive(Debug, Eq)
+}
 
 ///|
 fn is_ascii_letter(value : UInt16) -> Bool {

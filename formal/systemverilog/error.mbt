@@ -1,5 +1,6 @@
 ///|
 /// Checked failures at the formal/SystemVerilog integration boundary.
+#derive(Debug, Eq)
 pub(all) suberror IntegrationError {
   CdcRejected(@cdc.CdcError)
   FormalContract(@formal.FormalError)
@@ -29,7 +30,7 @@ pub(all) suberror IntegrationError {
   ExpectedOneBitSignal(role~ : String, signal~ : @property.PropertySignal)
   MissingEndmodule
   MultipleEndmodule
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend IntegrationError with @moonbitlang/core/debug.Debug::{to_repr}

@@ -1,6 +1,7 @@
 ///|
 /// Stable identity in one module's ordered CDC-primitive table.
-pub struct CdcPrimitiveId(Int32) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct CdcPrimitiveId(Int32)
 
 ///|
 pub fn CdcPrimitiveId::new(ordinal : Int32) -> CdcPrimitiveId raise IrError {
@@ -18,10 +19,11 @@ pub fn CdcPrimitiveId::ordinal(self : CdcPrimitiveId) -> Int32 {
 
 ///|
 /// The provenance class declared at a CDC primitive's source boundary.
+#derive(Debug, Eq)
 pub(all) enum CdcSourceDomain {
   AsynchronousSource
   SourceDomain(ClockDomainId)
-} derive(Debug, Eq)
+}
 
 ///|
 /// A checked declaration for one structural single-bit synchronizer.
@@ -29,6 +31,7 @@ pub(all) enum CdcSourceDomain {
 /// The enclosing module proves the exact register-chain structure, domain,
 /// reset, stage ownership, and intermediate fanout. Merely constructing this
 /// value grants no CDC exemption.
+#derive(Debug, Eq)
 pub struct BitSynchronizerPrimitive {
   id : CdcPrimitiveId
   name : String
@@ -37,7 +40,7 @@ pub struct BitSynchronizerPrimitive {
   destination : ClockDomainId
   stages : ReadOnlyArray[NodeId]
   reset : ResetSpec?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn BitSynchronizerPrimitive::checked(
@@ -138,11 +141,12 @@ pub fn BitSynchronizerPrimitive::reset(
 ///|
 /// Canonical CDC primitive declarations. Later Phase 5 variants extend this
 /// closed table without adding annotations or alternate validation paths.
+#derive(Debug, Eq)
 pub(all) enum CdcPrimitive {
   BitSynchronizer(BitSynchronizerPrimitive)
   ToggleHandshake(ToggleHandshakePrimitive)
   AsyncFifo(AsyncFifoPrimitive)
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn CdcPrimitive::id(self : CdcPrimitive) -> CdcPrimitiveId {

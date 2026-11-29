@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum FixtureKind {
   WholeReadOld
   WholeReadNew
@@ -8,7 +9,7 @@ pub(all) enum FixtureKind {
   NonPowerOfTwo
   Enables
   LowerPortIdWins
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FixtureKind::id(self : FixtureKind) -> String {
@@ -25,10 +26,11 @@ pub fn FixtureKind::id(self : FixtureKind) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum NegativeFixtureKind {
   FaultOutOfBounds
   DynamicRejectCollision
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn NegativeFixtureKind::id(self : NegativeFixtureKind) -> String {
@@ -49,11 +51,12 @@ pub fn NegativeFixtureKind::failure_marker(
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct FixturePlan {
   kind : FixtureKind
   seed : UInt64
   post_reset_cycles : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FixturePlan::checked(
@@ -122,12 +125,14 @@ pub fn total_post_reset_cycles(plans : ArrayView[FixturePlan]) -> Int32 {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct BundleArtifact {
   path : String
   content : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub struct FixtureBundle {
   plan : FixturePlan
   design : @ir.Design
@@ -140,7 +145,7 @@ pub struct FixtureBundle {
   stimulus_tsv : String
   expected_tsv : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FixtureBundle::plan(self : FixtureBundle) -> FixturePlan {
@@ -244,11 +249,12 @@ pub fn FixtureBundle::artifacts(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) suberror Phase4Error {
   InvalidCycleCount(Int32)
   MissingTopModule
   UnknownExpected(tap~ : String, cycle~ : UInt64)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend FixtureKind with @moonbitlang/core/debug.Debug::{to_repr}

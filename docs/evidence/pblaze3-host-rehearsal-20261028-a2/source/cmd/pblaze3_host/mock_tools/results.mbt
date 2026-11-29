@@ -1,8 +1,9 @@
 ///|
+#derive(FromJson)
 priv struct ResultRegion {
   address : UInt32
   words : Array[UInt32]
-} derive(FromJson)
+}
 
 ///|
 /// A test-owned result schedule, applied only after the mock accepts START.
@@ -48,7 +49,7 @@ fn store_results(device : String, mode : String) -> Unit raise {
 ///|
 fn stored_number(path : String, default~ : UInt64 = 0) -> UInt64 raise {
   if @fs.path_exists(path) {
-    @string.parse_uint64(@fs.read_file_to_string(path), base=0)
+    @string.parse_uint64(@fs.read_file_to_string(path), radix=0)
   } else {
     default
   }

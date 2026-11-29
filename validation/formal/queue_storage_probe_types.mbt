@@ -1,6 +1,7 @@
 ///|
 // Original storage/read state and both port-control specifications. This is
 // inspection metadata, not a free read-result input or a copied memory.
+#derive(Debug, Eq)
 priv struct QueueStorageLane {
   lane : Int32
   memory : @ir.MemorySpec
@@ -10,9 +11,10 @@ priv struct QueueStorageLane {
   read_pointer : DependencyComputeRoot
   write_pointer : DependencyComputeRoot
   public_data : @ir.NodeId
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 priv enum QueueStorageProbeOrigin {
   RootNext(String)
   RootReset(String)
@@ -24,24 +26,27 @@ priv enum QueueStorageProbeOrigin {
   WriteAddress(Int32)
   WriteData(Int32)
   WriteEnable(Int32)
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 priv struct QueueStorageProbeSeed {
   origin : QueueStorageProbeOrigin
   node : @ir.NodeId
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 priv struct QueueStorageProbeCandidate {
   original : @ir.Node
   memory : @ir.MemorySpec?
   // Every causal seed index, in deterministic seed order.
   provenance : ReadOnlyArray[Int32]
-} derive(Debug, Eq)
+}
 
 ///|
 // No accepted cuts, materialized module, exporter, task or proof result.
+#derive(Debug, Eq)
 #warnings("-unused_value")
 priv struct QueueStorageProbe {
   roots : ReadOnlyArray[DependencyComputeRoot]
@@ -53,4 +58,4 @@ priv struct QueueStorageProbe {
   clock : @ir.NodeId
   reset : @ir.NodeId
   production_digest : String
-} derive(Debug, Eq)
+}

@@ -6,9 +6,9 @@ import {
 }
 
 // Values
-pub fn audit_byte_replay(String, String, Int) -> Unit raise
+pub fn audit_byte_replay(String, String, Int32) -> Unit raise
 
-pub fn audit_uart_replay(String, String, Int) -> Unit raise
+pub fn audit_uart_replay(String, String, Int32) -> Unit raise
 
 pub fn generate_byte_bundle() -> ReadOnlyArray[@prx100.Artifact] raise
 

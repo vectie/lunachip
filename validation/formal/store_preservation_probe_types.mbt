@@ -1,6 +1,7 @@
 ///|
 // Candidate inspection only: no leaf below is authorization to cut storage,
 // progress, admission, ownership or a derived controller event.
+#derive(Debug, Eq)
 priv enum StorePreservationProbeOrigin {
   RootNext(@flux_tile.StorePreservationRole)
   RootReset(@flux_tile.StorePreservationRole)
@@ -13,7 +14,7 @@ priv enum StorePreservationProbeOrigin {
   WriteData(Int32, @ir.MemoryWritePortId)
   WriteEnable(Int32, @ir.MemoryWritePortId)
   WriteMask(Int32, @ir.MemoryWritePortId)
-} derive(Debug, Eq)
+}
 
 ///|
 fn store_preservation_probe_role_type(
@@ -129,27 +130,31 @@ fn store_preservation_probe_event_roles() -> Array[
 }
 
 ///|
+#derive(Debug, Eq)
 priv struct StorePreservationProbeSeed {
   origin : StorePreservationProbeOrigin
   node : @ir.NodeId
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 priv struct StorePreservationProbeRoot {
   binding : @flux_tile.StorePreservationObservation
   original : @ir.Node
   spec : @ir.RegisterSpec
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 priv struct StorePreservationProbeCandidate {
   original : @ir.Node
   memory : @ir.MemorySpec?
   // Exact seed indices, in seed order, not guessed semantic classifications.
   provenance : ReadOnlyArray[Int32]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 #warnings("-unused_value")
 priv struct StorePreservationProbe {
   source : @ir.Module
@@ -163,4 +168,4 @@ priv struct StorePreservationProbe {
   seeds : ReadOnlyArray[StorePreservationProbeSeed]
   candidates : ReadOnlyArray[StorePreservationProbeCandidate]
   cone : ReadOnlyArray[@ir.Node]
-} derive(Debug, Eq)
+}

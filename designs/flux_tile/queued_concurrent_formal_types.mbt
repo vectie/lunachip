@@ -5,6 +5,7 @@
 /// FIFO atomicity, retirement ordering and physical leases require later views.
 /// Latched compute shape is available across Issue, but this view alone proves
 /// neither command identity nor dependency authorization: it exports references.
+#derive(Debug, Eq)
 pub(all) enum QueuedConcurrentFormalRole {
   HeadLane(Int32)
   HeadState
@@ -39,17 +40,18 @@ pub(all) enum QueuedConcurrentFormalRole {
   ComputeLatchedRows
   ComputeLatchedColumns
   ComputeLatchedReduction
-} derive(Debug, Eq)
+}
 
 ///|
 /// One immutable reference captured from the authoritative construction seam.
 /// Resolve the actual NodeId with the backend's typed emitted-name manifest;
 /// do not infer numeric ordinals, RTL hierarchy or hardware dependency truth.
+#derive(Debug, Eq)
 pub struct QueuedConcurrentFormalObservation {
   role : QueuedConcurrentFormalRole
   node : @ir.NodeId
   signal_type : @ir.SignalType
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn QueuedConcurrentFormalObservation::role(
@@ -75,10 +77,11 @@ pub fn QueuedConcurrentFormalObservation::signal_type(
 ///|
 /// An ordinary fixed directq3 or fetchedq2 module and dependency-only references.
 /// Constructing this view does not export a property or produce proof evidence.
+#derive(Debug, Eq)
 pub struct QueuedConcurrentFormalFixture {
   hardware : @ir.Module
   observations : ReadOnlyArray[QueuedConcurrentFormalObservation]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn QueuedConcurrentFormalFixture::hardware(

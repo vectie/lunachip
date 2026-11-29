@@ -3,7 +3,8 @@
 ///
 /// Its length is host metadata rather than runtime hardware state. Construction
 /// snapshots the supplied array so later caller mutation cannot change layout.
-pub struct Vec[T](ReadOnlyArray[T]) derive(Debug, Eq)
+#derive(Debug, Eq)
+pub struct Vec[T](ReadOnlyArray[T])
 
 ///|
 /// Validate and snapshot a nonempty vector.

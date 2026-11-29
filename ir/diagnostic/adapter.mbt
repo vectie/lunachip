@@ -321,7 +321,7 @@ fn error_message(error : @ir.IrError) -> String {
       expected~,
       source~,
       held~,
-      destination~
+      destination~,
     ) =>
       "toggle handshake \{primitive} expected \{expected} payload leaves; source=\{source}, held=\{held}, destination=\{destination}"
     ToggleHandshakeDuplicateNode(primitive~, node~) =>
@@ -349,7 +349,7 @@ fn error_message(error : @ir.IrError) -> String {
       expected~,
       source~,
       raw~,
-      visible~
+      visible~,
     ) =>
       "asynchronous FIFO \{primitive} expected \{expected} payload leaves; source=\{source}, raw=\{raw}, visible=\{visible}"
     AsyncFifoPayloadWidth(primitive~, actual~) =>

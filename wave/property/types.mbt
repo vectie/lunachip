@@ -1,5 +1,6 @@
 ///|
 /// Stable failures raised while constructing or evaluating a property plan.
+#derive(Debug, Eq)
 pub(all) suberror PropertyError {
   InvalidPropertyId(Int32)
   EmptyPropertyName
@@ -12,13 +13,14 @@ pub(all) suberror PropertyError {
   PredicateWidthMismatch(
     property_id~ : Int32,
     expected~ : Int32,
-    actual~ : Int32
+    actual~ : Int32,
   )
-} derive(Debug, Eq)
+}
 
 ///|
 /// A stable property ordinal chosen by the elaborator or caller.
-pub struct PropertyId(Int32) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct PropertyId(Int32)
 
 ///|
 /// Construct a non-negative property identifier.
@@ -43,10 +45,11 @@ pub fn PropertyId::ordinal(self : PropertyId) -> Int32 {
 /// A node signal is identified by its module path and module-local IR node ID.
 /// Keeping the two forms distinct prevents string conventions from aliasing an
 /// IR identity.
+#derive(Debug, Eq)
 pub(all) enum PropertySignal {
   Named(path~ : String, name~ : String)
   Node(module_path~ : String, node~ : @ir.NodeId)
-} derive(Debug, Eq)
+}
 
 ///|
 fn PropertySignal::validate(self : PropertySignal) -> Unit raise PropertyError {
@@ -95,19 +98,21 @@ pub fn PropertySignal::node(
 
 ///|
 /// The property operation evaluated at an event boundary.
+#derive(Debug, Eq)
 pub(all) enum PropertyKind {
   Assertion
   Cover
-} derive(Debug, Eq)
+}
 
 ///|
 /// One immutable property declaration.
+#derive(Debug, Eq)
 pub struct PropertySpec {
   id : PropertyId
   name : String
   kind : PropertyKind
   predicate : PropertySignal
-} derive(Debug, Eq)
+}
 
 ///|
 /// Construct a checked property declaration.
@@ -146,17 +151,19 @@ pub fn PropertySpec::predicate(self : PropertySpec) -> PropertySignal {
 
 ///|
 /// The simulator boundary at which a predicate was evaluated.
+#derive(Debug, Eq)
 pub(all) enum ObservationPoint {
   PreEdge
   PostEdge
-} derive(Debug, Eq)
+}
 
 ///|
 /// Stable machine-readable assertion failure categories.
+#derive(Debug, Eq)
 pub(all) enum AssertionFailureReason {
   PredicateFalse
   PredicateUnknown
-} derive(Debug, Eq)
+}
 
 ///|
 /// Return the permanent diagnostic identifier for an assertion outcome.
@@ -174,10 +181,11 @@ pub fn AssertionFailureReason::stable_code(
 ///
 /// `code` is stable across message wording and serialization changes:
 /// `LC2001` denotes a known-false predicate and `LC2002` an unknown predicate.
+#derive(Debug, Eq)
 pub struct AssertionFailure {
   reason : AssertionFailureReason
   actual : @semantics.LogicValue
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AssertionFailure::code(self : AssertionFailure) -> String {
@@ -205,16 +213,18 @@ pub fn AssertionFailure::actual(
 /// fails closed with `LC2002`. Cover points hit only on known one. Known zero
 /// is a miss and unknown is preserved as inconclusive rather than counted as a
 /// hit or silently collapsed into a miss.
+#derive(Debug, Eq)
 pub(all) enum PropertyOutcome {
   AssertionPass
   AssertionFail(AssertionFailure)
   CoverHit
   CoverMiss
   CoverUnknown
-} derive(Debug, Eq)
+}
 
 ///|
 /// One deterministic, cycle-stamped property observation.
+#derive(Debug, Eq)
 pub struct PropertyObservation {
   property_id : PropertyId
   property_name : String
@@ -223,7 +233,7 @@ pub struct PropertyObservation {
   boundary : UInt64
   point : ObservationPoint
   outcome : PropertyOutcome
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn PropertyObservation::property_id(
@@ -270,10 +280,11 @@ pub fn PropertyObservation::outcome(
 
 ///|
 /// One signal value supplied for a property evaluation boundary.
+#derive(Debug, Eq)
 pub struct PropertySample {
   signal : PropertySignal
   value : @semantics.LogicValue
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn PropertySample::new(
@@ -299,9 +310,10 @@ pub fn PropertySample::value(self : PropertySample) -> @semantics.LogicValue {
 ///
 /// The caller owns and passes this plan explicitly. LunaWave does not maintain
 /// an ambient process-wide property registry.
+#derive(Debug, Eq)
 pub struct PropertyPlan {
   properties : ReadOnlyArray[PropertySpec]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn PropertyPlan::properties(

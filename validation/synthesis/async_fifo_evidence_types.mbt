@@ -1,31 +1,36 @@
 ///|
+#derive(Debug, Eq)
 enum AsyncFifoEvidenceCheckStatus {
   EvidenceCheckPass
   EvidenceCheckFail
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoEvidenceCheck {
   name : String
   status : AsyncFifoEvidenceCheckStatus
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoEvidenceInputBinding {
   sha256 : String
   bytes : Int32
   nonempty : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoEvidenceInputs {
   inventory_json : AsyncFifoEvidenceInputBinding
   pre_map_json : AsyncFifoEvidenceInputBinding
   pre_map_rtlil : AsyncFifoEvidenceInputBinding
   yosys_lock : AsyncFifoEvidenceInputBinding
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoEvidenceCounts {
   checks_total : Int32
   checks_passed : Int32
@@ -33,9 +38,10 @@ struct AsyncFifoEvidenceCounts {
   issues : Int32
   sequential_bits : Int32
   memory_bits : Int32
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoEvidenceClaims {
   pre_map_typed_graph : Bool
   two_state_role_equivalence : Bool
@@ -46,12 +52,13 @@ struct AsyncFifoEvidenceClaims {
   physical_cdc : Bool
   metastability : Bool
   four_state_equivalence : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 /// Final, provenance-bound Phase 5 asynchronous-FIFO synthesis evidence.
 /// This is distinct from `AsyncFifoPreMapReport`, whose serializer remains an
 /// intentionally incomplete diagnostic artifact.
+#derive(Debug, Eq)
 pub struct AsyncFifoSynthesisEvidenceReport {
   fixture : String
   top_module : String
@@ -62,7 +69,7 @@ pub struct AsyncFifoSynthesisEvidenceReport {
   counts : AsyncFifoEvidenceCounts
   claims : AsyncFifoEvidenceClaims
   pass : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AsyncFifoSynthesisEvidenceReport::passed(

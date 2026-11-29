@@ -1,9 +1,10 @@
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoInitializationSample {
   protocol_active : Bool
   scheduled_source_valid : Bool
   requested_source_valid : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 fn AsyncFifoInitializationSample::strictly_allowed(

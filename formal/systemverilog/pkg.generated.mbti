@@ -15,6 +15,7 @@ pub fn derive_bindings(@ir.Design, @vectie/lunachip/emit/systemverilog.EmittedDe
 pub fn integrate(@ir.Design, @vectie/lunachip/emit/systemverilog.EmittedDesign, TopModulePath, @formal.FormalPropertyPlan) -> FormalizedDesign raise IntegrationError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror IntegrationError {
   CdcRejected(@cdc.CdcError)
   FormalContract(@formal.FormalError)
@@ -22,43 +23,44 @@ pub(all) suberror IntegrationError {
   EmittedDesignMismatch
   EmptyTopModulePath
   TopModulePathMismatch(expected~ : String, actual~ : String)
-  EmittedModuleCountMismatch(expected~ : Int, actual~ : Int)
-  ManifestModuleCountMismatch(expected~ : Int, actual~ : Int)
-  InvalidManifestTopOrdinal(Int)
+  EmittedModuleCountMismatch(expected~ : Int32, actual~ : Int32)
+  ManifestModuleCountMismatch(expected~ : Int32, actual~ : Int32)
+  InvalidManifestTopOrdinal(Int32)
   ManifestTopMismatch(expected~ : String, actual~ : String)
-  MissingModuleMapping(Int)
-  DuplicateModuleMapping(Int)
-  ModuleMappingMismatch(module_ordinal~ : Int, field~ : String)
-  MissingEmittedModule(Int)
-  DuplicateEmittedModule(Int)
-  EmittedModuleMismatch(module_ordinal~ : Int, field~ : String)
+  MissingModuleMapping(Int32)
+  DuplicateModuleMapping(Int32)
+  ModuleMappingMismatch(module_ordinal~ : Int32, field~ : String)
+  MissingEmittedModule(Int32)
+  DuplicateEmittedModule(Int32)
+  EmittedModuleMismatch(module_ordinal~ : Int32, field~ : String)
   SignalOutsideTopModulePath(expected~ : String, actual~ : String)
-  UnknownTopNode(Int)
-  MissingNodeMapping(Int)
-  DuplicateNodeMapping(Int)
-  InvalidNodeMapping(node~ : Int, field~ : String)
-  InvalidNamedMapping(name~ : String, kind~ : String, ordinal~ : Int)
+  UnknownTopNode(Int32)
+  MissingNodeMapping(Int32)
+  DuplicateNodeMapping(Int32)
+  InvalidNodeMapping(node~ : Int32, field~ : String)
+  InvalidNamedMapping(name~ : String, kind~ : String, ordinal~ : Int32)
   MissingNamedSignal(path~ : String, name~ : String)
-  AmbiguousNamedSignal(path~ : String, name~ : String, matches~ : Int)
+  AmbiguousNamedSignal(path~ : String, name~ : String, matches~ : Int32)
   ExpectedClockSignal(@property.PropertySignal)
   ExpectedOneBitSignal(role~ : String, signal~ : @property.PropertySignal)
   MissingEndmodule
   MultipleEndmodule
-} derive(Eq, @debug.Debug)
+}
 pub fn IntegrationError::equal(Self, Self) -> Bool
 pub fn IntegrationError::not_equal(Self, Self) -> Bool
 pub fn IntegrationError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub struct FormalizedDesign {
   top_path : TopModulePath
-  top_module_ordinal : Int
+  top_module_ordinal : Int32
   modules : ReadOnlyArray[FormalizedModule]
   property_export : @formal.FormalExport
   top_artifact : @formal.ArtifactRef
   source_set_identity : String
   source_set_sha256 : String
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalizedDesign::equal(Self, Self) -> Bool
 pub fn FormalizedDesign::modules(Self) -> ReadOnlyArray[FormalizedModule]
 pub fn FormalizedDesign::not_equal(Self, Self) -> Bool
@@ -69,26 +71,28 @@ pub fn FormalizedDesign::source_set_sha256(Self) -> String
 pub fn FormalizedDesign::to_repr(Self) -> @debug.Repr
 pub fn FormalizedDesign::top_artifact(Self) -> @formal.ArtifactRef
 pub fn FormalizedDesign::top_module(Self) -> FormalizedModule
-pub fn FormalizedDesign::top_module_ordinal(Self) -> Int
+pub fn FormalizedDesign::top_module_ordinal(Self) -> Int32
 pub fn FormalizedDesign::top_path(Self) -> TopModulePath
 
+#derive(Eq, @debug.Debug)
 pub struct FormalizedModule {
-  module_ordinal : Int
+  module_ordinal : Int32
   identifier : String
   filename : String
   source : String
   sha256 : String
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalizedModule::equal(Self, Self) -> Bool
 pub fn FormalizedModule::filename(Self) -> String
 pub fn FormalizedModule::identifier(Self) -> String
-pub fn FormalizedModule::module_ordinal(Self) -> Int
+pub fn FormalizedModule::module_ordinal(Self) -> Int32
 pub fn FormalizedModule::not_equal(Self, Self) -> Bool
 pub fn FormalizedModule::sha256(Self) -> String
 pub fn FormalizedModule::source(Self) -> String
 pub fn FormalizedModule::to_repr(Self) -> @debug.Repr
 
-pub struct TopModulePath(String) derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+pub struct TopModulePath(String)
 pub fn TopModulePath::checked(@ir.Design, String) -> Self raise IntegrationError
 pub fn TopModulePath::equal(Self, Self) -> Bool
 pub fn TopModulePath::not_equal(Self, Self) -> Bool

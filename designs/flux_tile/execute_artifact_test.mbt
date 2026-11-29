@@ -46,7 +46,7 @@ test "execute tile rejects invalid elaboration parameters before building hardwa
       @flux_tile.ExecuteTileError::InvalidParameter(
         name=actual_name,
         value=actual_value,
-        maximum=actual_maximum
+        maximum=actual_maximum,
       ) => {
         assert_eq(actual_name, name)
         assert_eq(actual_value, value)

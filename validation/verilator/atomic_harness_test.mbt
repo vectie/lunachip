@@ -295,7 +295,7 @@ test "atomic harness rejects width and clock binding drift" {
     @verilator.HarnessError::AtomicStimulusPortWidthMismatch(
       name="payload_in_exact",
       expected=64,
-      actual=63
+      actual=63,
     ) => ()
     _ => fail("expected exact drive width rejection")
   } noraise {
@@ -339,7 +339,7 @@ test "atomic harness rejects width and clock binding drift" {
     @verilator.HarnessError::AtomicPortSignalWidthMismatch(
       name="payload_in_exact",
       port=63,
-      signal=64
+      signal=64,
     ) => ()
     _ => fail("expected port/signal width rejection")
   } noraise {

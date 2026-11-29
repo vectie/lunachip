@@ -1,28 +1,32 @@
 ///|
 // Discovery only: immutable references to the unchanged production graph.
 // No transfer module, ghost invariant, assumption or proof is constructed.
+#derive(Debug, Eq)
 priv struct DependencyGenerationBinding {
   role : @flux_tile.QueuedConcurrentFormalRole
   node : @ir.NodeId
   signal_type : @ir.SignalType
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 priv struct DependencyGenerationRoot {
   binding : DependencyGenerationBinding
   spec : @ir.RegisterSpec
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 priv struct DependencyGenerationCut {
   node : @ir.NodeId
   signal_type : @ir.SignalType
   roles : ReadOnlyArray[String]
-} derive(Debug, Eq)
+}
 
 ///|
 // Equality/debug are used by the white-box discovery checkpoint, before the
 // independent lemma exporter consumes this private implementation slice.
+#derive(Debug, Eq)
 #warnings("-unused_value")
 priv struct DependencyGenerationPlan {
   roots : ReadOnlyArray[DependencyGenerationRoot]
@@ -35,7 +39,7 @@ priv struct DependencyGenerationPlan {
   public_halted : @ir.NodeId
   raw_poison : @ir.NodeId
   decoder_bindings : ReadOnlyArray[DependencyGenerationDecoderBinding]
-} derive(Debug, Eq)
+}
 
 ///|
 fn dependency_generation_bindings(

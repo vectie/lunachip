@@ -1,23 +1,26 @@
 ///|
+#derive(FromJson)
 priv struct Region {
   name : String
   address : UInt32
   words : Array[UInt32]
-} derive(FromJson)
+}
 
 ///|
+#derive(FromJson)
 priv struct Job {
   name : String
   program_words : Array[UInt32]
   assets : Array[Region]
   scratch_words : Array[UInt32]?
   outputs : Array[Region]
-} derive(FromJson)
+}
 
 ///|
+#derive(FromJson)
 priv struct Bundle {
   jobs : Array[Job]
-} derive(FromJson)
+}
 
 ///|
 fn encoded_words(words : Array[UInt32]) -> Bytes {

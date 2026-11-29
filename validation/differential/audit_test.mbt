@@ -199,7 +199,7 @@ test "observation duplicate identity is rejected after UTF-8 sorting" {
       event~,
       cycle~,
       phase~,
-      tap~
+      tap~,
     ) => {
       assert_eq(event, 2)
       assert_eq(cycle, 3)
@@ -223,7 +223,7 @@ test "observation events map to one monotonic cycle" {
     @differential.DifferentialError::InconsistentObservationEventCycle(
       event~,
       first_cycle~,
-      actual_cycle~
+      actual_cycle~,
     ) => {
       assert_eq(event, 0)
       assert_eq(first_cycle, 0)

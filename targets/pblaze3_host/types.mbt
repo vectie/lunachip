@@ -1,6 +1,7 @@
 ///|
 /// Host-visible board contract. The 2 GiB aperture is physically verified;
 /// this manifest alone does not establish the live image or device identity.
+#derive(Debug, Eq, ToJson, FromJson)
 pub(all) struct Manifest {
   schema : Int32
   target : String
@@ -11,7 +12,7 @@ pub(all) struct Manifest {
   axi_lite_translation : UInt64
   register_window_bytes : UInt64
   abi_version : UInt32
-} derive(Debug, Eq, ToJson, FromJson)
+}
 
 ///|
 pub extend Manifest with @debug.Debug::{to_repr}
@@ -27,6 +28,7 @@ pub extend Manifest with @json.FromJson::{from_json}
 
 ///|
 /// Errors are reported before an invalid request reaches a transport.
+#derive(Debug)
 pub(all) suberror HostError {
   InvalidManifest(field~ : String)
   InvalidRange(address~ : UInt64, length~ : UInt64)
@@ -38,7 +40,7 @@ pub(all) suberror HostError {
   NonfiniteFloat(index~ : Int32, reference~ : Bool)
   FloatMismatch(index~ : Int32, expected~ : Double, actual~ : Double)
   TransportFailure(message~ : String)
-} derive(Debug)
+}
 
 ///|
 pub extend HostError with @debug.Debug::{to_repr}
@@ -53,12 +55,13 @@ pub(all) struct Transport {
 
 ///|
 /// One bounded userspace-tool operation, with separate executable and arguments.
+#derive(Debug, ToJson)
 pub(all) struct Command {
   program : String
   arguments : Array[String]
   expected_bytes : Int32
   timeout_ms : Int32
-} derive(Debug, ToJson)
+}
 
 ///|
 pub extend Command with @debug.Debug::{to_repr}

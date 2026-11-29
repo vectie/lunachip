@@ -1,11 +1,12 @@
 ///|
 /// One canonical mapping in a formal-property export.
+#derive(Debug, Eq)
 pub struct ExportedProperty {
   id : @property.PropertyId
   source_name : String
   stable_name : String
   kind : FormalPropertyKind
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ExportedProperty::id(self : ExportedProperty) -> @property.PropertyId {
@@ -30,11 +31,12 @@ pub fn ExportedProperty::kind(self : ExportedProperty) -> FormalPropertyKind {
 ///|
 /// A deterministic property snippet intended for insertion immediately before
 /// the containing module's `endmodule`, plus its canonical manifest.
+#derive(Debug, Eq)
 pub struct FormalExport {
   source : String
   property_manifest : FormalPropertyManifest
   properties : ReadOnlyArray[ExportedProperty]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FormalExport::source(self : FormalExport) -> String {

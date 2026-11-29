@@ -1,18 +1,20 @@
 ///|
 /// A canonical bit in Yosys JSON. Connection arrays are least-significant bit
 /// first; constants remain typed so an unknown cannot be mistaken for a wire.
+#derive(Debug, Eq, Hash)
 enum PreMapBit {
   Wire(Int32)
   Zero
   One
   Unknown
   HighImpedance
-} derive(Debug, Eq, Hash)
+}
 
 ///|
+#derive(Debug, Eq)
 struct PreMapSignal {
   bits : Array[PreMapBit]
-} derive(Debug, Eq)
+}
 
 ///|
 fn PreMapSignal::width(self : PreMapSignal) -> Int32 {
@@ -20,50 +22,57 @@ fn PreMapSignal::width(self : PreMapSignal) -> Int32 {
 }
 
 ///|
+#derive(Debug, Eq)
 struct PreMapPort {
   direction : String
   signal : PreMapSignal
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct PreMapCell {
   name : String
   cell_type : String
   parameters : Map[String, String]
   connections : Map[String, PreMapSignal]
   directions : Map[String, String]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct PreMapModule {
   name : String
   ports : Map[String, PreMapPort]
   cells : Array[PreMapCell]
   netnames : Map[String, PreMapSignal]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct PreMapDocument {
   creator : String
   hardware_module : PreMapModule
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoResetRole {
   signal : String
   kind : String
   polarity : String
   value : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoDomainRole {
   clock : String
   edge : String
   reset : AsyncFifoResetRole
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoLaneRole {
   index : Int32
   memory : String
@@ -71,9 +80,10 @@ struct AsyncFifoLaneRole {
   source_payload : String
   raw_read : String
   visible_payload : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoRoleInventoryV2 {
   fixture : String
   top_module : String
@@ -106,17 +116,19 @@ struct AsyncFifoRoleInventoryV2 {
   read_gray_pipeline : Array[String]
   write_gray_pipeline : Array[String]
   lanes : Array[AsyncFifoLaneRole]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub struct AsyncFifoPreMapIssue {
   code : String
   role : String
   expected : String
   observed : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub struct AsyncFifoPreMapReport {
   fixture : String
   top_module : String
@@ -125,7 +137,7 @@ pub struct AsyncFifoPreMapReport {
   issues : Array[AsyncFifoPreMapIssue]
   sequential_bits : Int32
   memory_bits : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 fn AsyncFifoPreMapReport::completed_checks_passed(
@@ -162,13 +174,14 @@ pub fn AsyncFifoPreMapIssue::observed(self : AsyncFifoPreMapIssue) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 suberror AsyncFifoPreMapError {
   InvalidJson(String)
   UnknownKey(path~ : String, key~ : String)
   MissingKey(path~ : String, key~ : String)
   WrongType(path~ : String, expected~ : String)
   InvalidValue(path~ : String, value~ : String)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend PreMapBit with @moonbitlang/core/debug.Debug::{to_repr}

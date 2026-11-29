@@ -17,11 +17,12 @@ priv struct RecordsPre {
 }
 
 ///|
+#derive(Debug, Eq)
 priv struct RecordsResponse {
   tag : UInt64
   data : UInt64
   delay : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 fn records_put(

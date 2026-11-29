@@ -21,79 +21,82 @@ pub fn serialize_source_map(TraceSourceMap) -> String
 pub fn to_vcd(Trace) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror TraceError {
   EmptyPath
   EmptyName
-  InvalidWidth(Int)
+  InvalidWidth(Int32)
   DuplicateSignal(path~ : String, name~ : String)
   UnknownSignal(path~ : String, name~ : String)
   DuplicateSample(path~ : String, name~ : String)
-  SampleWidthMismatch(path~ : String, name~ : String, expected~ : Int, actual~ : Int)
+  SampleWidthMismatch(path~ : String, name~ : String, expected~ : Int32, actual~ : Int32)
   MissingSample(path~ : String, name~ : String)
   NonMonotonicBoundary
   EmptySemanticVersion
   UnsupportedTraceDigestAlgorithm(String)
   InvalidTraceDigestHex(String)
   InvalidTraceTimebase(UInt64)
-  InvalidTraceDomainId(Int)
+  InvalidTraceDomainId(Int32)
   EmptyTraceDomainClock
-  DuplicateTraceDomainId(Int)
+  DuplicateTraceDomainId(Int32)
   DuplicateTraceDomainClock(String)
   EmptyAtomicBatch
   EmptyTraceDriveName
   DuplicateTraceDrive(String)
-  DuplicateActiveTraceDomain(Int)
-  UnknownActiveTraceDomain(Int)
-  InvalidTraceChangeIndex(Int)
-  DuplicateTraceChange(Int)
+  DuplicateActiveTraceDomain(Int32)
+  UnknownActiveTraceDomain(Int32)
+  InvalidTraceChangeIndex(Int32)
+  DuplicateTraceChange(Int32)
   NonMonotonicTraceTime(previous~ : UInt64, actual~ : UInt64)
   NonMonotonicAtomicBoundary(previous~ : UInt64, actual~ : UInt64)
   InvalidAtomicInitialFrame
   InvalidAtomicEventMembers
   DuplicateAtomicInitialFrame
   MigrationRequiresSchema1
-  TraceResourceLimitExceeded(kind~ : String, maximum~ : Int, actual~ : Int)
-  InvalidInteger(line~ : Int, field~ : String, value~ : String)
-  InvalidEncodedText(line~ : Int, value~ : String)
-  InvalidUtf8Text(line~ : Int)
+  TraceResourceLimitExceeded(kind~ : String, maximum~ : Int32, actual~ : Int32)
+  InvalidInteger(line~ : Int32, field~ : String, value~ : String)
+  InvalidEncodedText(line~ : Int32, value~ : String)
+  InvalidUtf8Text(line~ : Int32)
   UnexpectedEnd(expected~ : String)
-  UnexpectedLine(line~ : Int, expected~ : String, actual~ : String)
+  UnexpectedLine(line~ : Int32, expected~ : String, actual~ : String)
   UnsupportedVersion(String)
-  UnknownSourceMapSignal(Int)
-  DuplicateSourceMapSignal(Int)
-  MissingSourceMapSignal(Int)
-  SourceMapSignalMismatch(Int)
-  InvalidVcdIdentifier(index~ : Int, actual~ : String)
-  InvalidSourceMetadata(line~ : Int, field~ : String)
+  UnknownSourceMapSignal(Int32)
+  DuplicateSourceMapSignal(Int32)
+  MissingSourceMapSignal(Int32)
+  SourceMapSignalMismatch(Int32)
+  InvalidVcdIdentifier(index~ : Int32, actual~ : String)
+  InvalidSourceMetadata(line~ : Int32, field~ : String)
   NonCanonical
-} derive(Eq, @debug.Debug)
+}
 pub fn TraceError::equal(Self, Self) -> Bool
 pub fn TraceError::not_equal(Self, Self) -> Bool
 pub fn TraceError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum AtomicTraceEvent {
   AtomicInitial
   AtomicBatch
   AtomicMarker(String)
   Legacy(TraceEvent)
-} derive(Eq, @debug.Debug)
+}
 pub fn AtomicTraceEvent::equal(Self, Self) -> Bool
 pub fn AtomicTraceEvent::not_equal(Self, Self) -> Bool
 pub fn AtomicTraceEvent::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct AtomicTraceFrame {
   time : UInt64
   boundary : UInt64
   event : AtomicTraceEvent
   drives : ReadOnlyArray[String]
-  active_domains : ReadOnlyArray[Int]
+  active_domains : ReadOnlyArray[Int32]
   changes : ReadOnlyArray[TraceChange]
-} derive(Eq, @debug.Debug)
-pub fn AtomicTraceFrame::active_domains(Self) -> ReadOnlyArray[Int]
+}
+pub fn AtomicTraceFrame::active_domains(Self) -> ReadOnlyArray[Int32]
 pub fn AtomicTraceFrame::boundary(Self) -> UInt64
 pub fn AtomicTraceFrame::changes(Self) -> ReadOnlyArray[TraceChange]
-pub fn AtomicTraceFrame::checked(UInt64, UInt64, AtomicTraceEvent, ArrayView[String], ArrayView[Int], ArrayView[TraceChange]) -> Self raise TraceError
+pub fn AtomicTraceFrame::checked(UInt64, UInt64, AtomicTraceEvent, ArrayView[String], ArrayView[Int32], ArrayView[TraceChange]) -> Self raise TraceError
 pub fn AtomicTraceFrame::drives(Self) -> ReadOnlyArray[String]
 pub fn AtomicTraceFrame::equal(Self, Self) -> Bool
 pub fn AtomicTraceFrame::event(Self) -> AtomicTraceEvent
@@ -101,6 +104,7 @@ pub fn AtomicTraceFrame::not_equal(Self, Self) -> Bool
 pub fn AtomicTraceFrame::time(Self) -> UInt64
 pub fn AtomicTraceFrame::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct Trace {
   schema : TraceSchema
   signals : ReadOnlyArray[TraceSignal]
@@ -110,7 +114,7 @@ pub struct Trace {
   timebase : UInt64?
   domains : ReadOnlyArray[TraceDomain]
   atomic_frames : ReadOnlyArray[AtomicTraceFrame]
-} derive(Eq, @debug.Debug)
+}
 pub fn Trace::atomic_frames(Self) -> ReadOnlyArray[AtomicTraceFrame]
 pub fn Trace::checked_atomic(String, TraceDigest, UInt64, ArrayView[TraceDomain], ArrayView[TraceSignal], ArrayView[AtomicTraceFrame]) -> Self raise TraceError
 pub fn Trace::domains(Self) -> ReadOnlyArray[TraceDomain]
@@ -124,21 +128,23 @@ pub fn Trace::signals(Self) -> ReadOnlyArray[TraceSignal]
 pub fn Trace::timebase(Self) -> UInt64?
 pub fn Trace::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct TraceChange {
-  signal_index : Int
+  signal_index : Int32
   value : @semantics.LogicValue
-} derive(Eq, @debug.Debug)
+}
 pub fn TraceChange::equal(Self, Self) -> Bool
-pub fn TraceChange::new(Int, @semantics.LogicValue) -> Self
+pub fn TraceChange::new(Int32, @semantics.LogicValue) -> Self
 pub fn TraceChange::not_equal(Self, Self) -> Bool
-pub fn TraceChange::signal_index(Self) -> Int
+pub fn TraceChange::signal_index(Self) -> Int32
 pub fn TraceChange::to_repr(Self) -> @debug.Repr
 pub fn TraceChange::value(Self) -> @semantics.LogicValue
 
+#derive(Eq, @debug.Debug)
 pub struct TraceDigest {
   algorithm : String
   hex : String
-} derive(Eq, @debug.Debug)
+}
 pub fn TraceDigest::algorithm(Self) -> String
 pub fn TraceDigest::checked(String, String) -> Self raise TraceError
 pub fn TraceDigest::equal(Self, Self) -> Bool
@@ -146,34 +152,37 @@ pub fn TraceDigest::hex(Self) -> String
 pub fn TraceDigest::not_equal(Self, Self) -> Bool
 pub fn TraceDigest::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct TraceDomain {
-  id : Int
+  id : Int32
   clock : String
-} derive(Eq, @debug.Debug)
-pub fn TraceDomain::checked(Int, String) -> Self raise TraceError
+}
+pub fn TraceDomain::checked(Int32, String) -> Self raise TraceError
 pub fn TraceDomain::clock(Self) -> String
 pub fn TraceDomain::equal(Self, Self) -> Bool
-pub fn TraceDomain::id(Self) -> Int
+pub fn TraceDomain::id(Self) -> Int32
 pub fn TraceDomain::not_equal(Self, Self) -> Bool
 pub fn TraceDomain::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TraceEvent {
   Initial
   Settled
   InputDriven(String)
   RisingEdge(String)
   Marker(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn TraceEvent::equal(Self, Self) -> Bool
 pub fn TraceEvent::not_equal(Self, Self) -> Bool
 pub fn TraceEvent::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct TraceFrame {
   cycle : UInt64
   boundary : UInt64
   event : TraceEvent
   changes : ReadOnlyArray[TraceChange]
-} derive(Eq, @debug.Debug)
+}
 pub fn TraceFrame::boundary(Self) -> UInt64
 pub fn TraceFrame::changes(Self) -> ReadOnlyArray[TraceChange]
 pub fn TraceFrame::cycle(Self) -> UInt64
@@ -193,11 +202,12 @@ pub fn TraceRecorder::finish(Self) -> Trace
 pub fn TraceRecorder::new(ArrayView[TraceSignal]) -> Self raise TraceError
 pub fn TraceRecorder::record(Self, UInt64, UInt64, TraceEvent, ArrayView[TraceSample]) -> Unit raise TraceError
 
+#derive(Eq, @debug.Debug)
 pub struct TraceSample {
   path : String
   name : String
   value : @semantics.LogicValue
-} derive(Eq, @debug.Debug)
+}
 pub fn TraceSample::equal(Self, Self) -> Bool
 pub fn TraceSample::name(Self) -> String
 pub fn TraceSample::new(String, String, @semantics.LogicValue) -> Self
@@ -206,58 +216,63 @@ pub fn TraceSample::path(Self) -> String
 pub fn TraceSample::to_repr(Self) -> @debug.Repr
 pub fn TraceSample::value(Self) -> @semantics.LogicValue
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TraceSchema {
   Legacy1
   Atomic2
-} derive(Eq, @debug.Debug)
+}
 pub fn TraceSchema::equal(Self, Self) -> Bool
 pub fn TraceSchema::not_equal(Self, Self) -> Bool
 pub fn TraceSchema::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct TraceSignal {
   path : String
   name : String
-  width : Int
-} derive(Eq, @debug.Debug)
-pub fn TraceSignal::checked(String, String, Int) -> Self raise TraceError
+  width : Int32
+}
+pub fn TraceSignal::checked(String, String, Int32) -> Self raise TraceError
 pub fn TraceSignal::equal(Self, Self) -> Bool
 pub fn TraceSignal::name(Self) -> String
 pub fn TraceSignal::not_equal(Self, Self) -> Bool
 pub fn TraceSignal::path(Self) -> String
 pub fn TraceSignal::to_repr(Self) -> @debug.Repr
-pub fn TraceSignal::width(Self) -> Int
+pub fn TraceSignal::width(Self) -> Int32
 
+#derive(Eq, @debug.Debug)
 pub struct TraceSourceBinding {
-  signal_index : Int
+  signal_index : Int32
   semantic_path : @diagnostics.SemanticPath
   source_span : @diagnostics.SourceSpan?
-} derive(Eq, @debug.Debug)
+}
 pub fn TraceSourceBinding::equal(Self, Self) -> Bool
-pub fn TraceSourceBinding::new(Int, @diagnostics.SemanticPath, @diagnostics.SourceSpan?) -> Self
+pub fn TraceSourceBinding::new(Int32, @diagnostics.SemanticPath, @diagnostics.SourceSpan?) -> Self
 pub fn TraceSourceBinding::not_equal(Self, Self) -> Bool
 pub fn TraceSourceBinding::semantic_path(Self) -> @diagnostics.SemanticPath
-pub fn TraceSourceBinding::signal_index(Self) -> Int
+pub fn TraceSourceBinding::signal_index(Self) -> Int32
 pub fn TraceSourceBinding::source_span(Self) -> @diagnostics.SourceSpan?
 pub fn TraceSourceBinding::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct TraceSourceEntry {
-  signal_index : Int
+  signal_index : Int32
   signal : TraceSignal
   semantic_path : @diagnostics.SemanticPath
   source_span : @diagnostics.SourceSpan?
-} derive(Eq, @debug.Debug)
+}
 pub fn TraceSourceEntry::equal(Self, Self) -> Bool
 pub fn TraceSourceEntry::not_equal(Self, Self) -> Bool
 pub fn TraceSourceEntry::semantic_path(Self) -> @diagnostics.SemanticPath
 pub fn TraceSourceEntry::signal(Self) -> TraceSignal
-pub fn TraceSourceEntry::signal_index(Self) -> Int
+pub fn TraceSourceEntry::signal_index(Self) -> Int32
 pub fn TraceSourceEntry::source_span(Self) -> @diagnostics.SourceSpan?
 pub fn TraceSourceEntry::to_repr(Self) -> @debug.Repr
 pub fn TraceSourceEntry::vcd_identifier(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub struct TraceSourceMap {
   entries : ReadOnlyArray[TraceSourceEntry]
-} derive(Eq, @debug.Debug)
+}
 pub fn TraceSourceMap::checked(Trace, ArrayView[TraceSourceBinding]) -> Self raise TraceError
 pub fn TraceSourceMap::entries(Self) -> ReadOnlyArray[TraceSourceEntry]
 pub fn TraceSourceMap::equal(Self, Self) -> Bool

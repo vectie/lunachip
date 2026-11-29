@@ -1,10 +1,11 @@
 ///|
 // Private aliases into the production cone, not new inputs or a second decoder.
+#derive(Debug, Eq)
 priv struct DependencyGenerationDecoderBinding {
   name : String
   node : @ir.NodeId
   signal_type : @ir.SignalType
-} derive(Debug, Eq)
+}
 
 ///|
 fn dependency_generation_decoder_mux(

@@ -56,7 +56,7 @@ test "dynamic Reject faults LunaWave before commit and emits an assertion" {
       memory="storage",
       address=2UL,
       first_port=0,
-      second_port=1
+      second_port=1,
     ) => ()
     error => fail("unexpected collision error: \{Repr(error)}")
   } noraise {

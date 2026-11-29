@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum AsyncFifoFormalFixture {
   ValidAsyncFifo
   BrokenAsyncFifoGray
@@ -9,7 +10,7 @@ pub(all) enum AsyncFifoFormalFixture {
   BrokenAsyncFifoWritePipeline
   BrokenAsyncFifoWriteAddressBounds
   BrokenAsyncFifoReadAddressBounds
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AsyncFifoFormalFixture::id(self : AsyncFifoFormalFixture) -> String {
@@ -46,6 +47,7 @@ pub fn AsyncFifoFormalFixture::from_id(id : String) -> AsyncFifoFormalFixture? {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct AsyncFifoFormalBundle {
   fixture : AsyncFifoFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -53,7 +55,7 @@ pub struct AsyncFifoFormalBundle {
   job_json : String
   expected_failure : String
   completion_bound : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AsyncFifoFormalBundle::fixture(

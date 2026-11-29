@@ -11,7 +11,7 @@ import {
 // Values
 pub fn aggregate_leaf_name(String, @aggregate.AggregatePath) -> String raise @ir.IrError
 
-pub fn bits(Int) -> @ir.SignalType raise @ir.IrError
+pub fn bits(Int32) -> @ir.SignalType raise @ir.IrError
 
 pub fn clock() -> @ir.SignalType
 
@@ -19,11 +19,12 @@ pub fn reset() -> @ir.SignalType
 
 pub fn single_design(String, @ir.Module) -> @ir.Design raise @ir.IrError
 
-pub fn sint(Int) -> @ir.SignalType raise @ir.IrError
+pub fn sint(Int32) -> @ir.SignalType raise @ir.IrError
 
-pub fn uint(Int) -> @ir.SignalType raise @ir.IrError
+pub fn uint(Int32) -> @ir.SignalType raise @ir.IrError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror WireError {
   BuilderFinished
   ForeignSignal
@@ -34,12 +35,12 @@ pub(all) suberror WireError {
   ForeignReset
   DuplicateDriver(String)
   UndrivenOutput(String)
-  DuplicateNextDriver(Int)
-  UndrivenRegister(Int)
+  DuplicateNextDriver(Int32)
+  UndrivenRegister(Int32)
   DuplicateAggregateBinding(String)
   AggregateShapeMismatch
   CdcRejected(@cdc.CdcError)
-} derive(Eq, @debug.Debug)
+}
 pub fn WireError::equal(Self, Self) -> Bool
 pub fn WireError::not_equal(Self, Self) -> Bool
 pub fn WireError::to_repr(Self) -> @debug.Repr
@@ -73,7 +74,7 @@ pub fn ClockDomain::id(Self) -> @ir.ClockDomainId
 
 pub struct Memory {
   owner : Array[Unit]
-  index : Int
+  index : Int32
   id : @ir.MemoryId
   element_type : @ir.SignalType
   depth : @ir.MemoryDepth
@@ -105,14 +106,14 @@ pub fn ModuleBuilder::add(Self, Signal, Signal) -> Signal raise
 pub fn ModuleBuilder::aggregate_input(Self, String, @aggregate.Aggregate[@ir.SignalType], timing? : @ir.InputTiming) -> @aggregate.Aggregate[Signal] raise
 pub fn ModuleBuilder::aggregate_output(Self, String, @aggregate.Aggregate[@ir.SignalType], timing? : @ir.OutputTiming) -> @aggregate.Aggregate[Output] raise
 pub fn ModuleBuilder::arithmetic_shift_right(Self, Signal, Signal) -> Signal raise
-pub fn ModuleBuilder::asynchronous_fifo(Self, String, ClockDomain, ClockDomain, ReadyValidForward, ReadyValidBackward, SynchronousReset, SynchronousReset, Int, synchronizer_stages? : Int) -> AsyncFifo raise
+pub fn ModuleBuilder::asynchronous_fifo(Self, String, ClockDomain, ClockDomain, ReadyValidForward, ReadyValidBackward, SynchronousReset, SynchronousReset, Int32, synchronizer_stages? : Int32) -> AsyncFifo raise
 pub fn ModuleBuilder::asynchronous_reset(Self, Signal, UInt64) -> AsynchronousReset raise
 pub fn ModuleBuilder::asynchronous_reset_active_low(Self, Signal, UInt64) -> AsynchronousReset raise
 pub fn ModuleBuilder::bind_internal_aggregate(Self, String, @aggregate.Aggregate[Signal]) -> Unit raise
 pub fn ModuleBuilder::bit_and(Self, Signal, Signal) -> Signal raise
 pub fn ModuleBuilder::bit_not(Self, Signal) -> Signal raise
 pub fn ModuleBuilder::bit_or(Self, Signal, Signal) -> Signal raise
-pub fn ModuleBuilder::bit_synchronizer(Self, String, Signal, ClockDomain, Int, source_domain? : ClockDomain, reset? : SynchronousReset) -> Signal raise
+pub fn ModuleBuilder::bit_synchronizer(Self, String, Signal, ClockDomain, Int32, source_domain? : ClockDomain, reset? : SynchronousReset) -> Signal raise
 pub fn ModuleBuilder::bit_xor(Self, Signal, Signal) -> Signal raise
 pub fn ModuleBuilder::concat(Self, Signal, Signal) -> Signal raise
 pub fn ModuleBuilder::connect(Self, Output, Signal) -> Unit raise
@@ -130,7 +131,7 @@ pub fn ModuleBuilder::less_than(Self, Signal, Signal) -> Signal raise
 pub fn ModuleBuilder::logical_shift_right(Self, Signal, Signal) -> Signal raise
 pub fn ModuleBuilder::memory_read(Self, Memory, String, Signal, enable? : Signal, enable_behavior? : @ir.MemoryReadEnableBehavior) -> Signal raise
 pub fn ModuleBuilder::memory_write(Self, Memory, String, Signal, Signal, enable? : Signal) -> Unit raise
-pub fn ModuleBuilder::memory_write_masked(Self, Memory, String, Signal, Signal, Signal, Int, enable? : Signal) -> Unit raise
+pub fn ModuleBuilder::memory_write_masked(Self, Memory, String, Signal, Signal, Signal, Int32, enable? : Signal) -> Unit raise
 pub fn ModuleBuilder::mul_full(Self, Signal, Signal) -> Signal raise
 pub fn ModuleBuilder::mul_low(Self, Signal, Signal) -> Signal raise
 pub fn ModuleBuilder::mux(Self, Signal, Signal, Signal) -> Signal raise
@@ -151,19 +152,19 @@ pub fn ModuleBuilder::reinterpret(Self, Signal, @ir.SignalType) -> Signal raise
 pub fn ModuleBuilder::reset_asserted(Self, Signal) -> Signal raise
 pub fn ModuleBuilder::rising_edge(Self, Signal) -> ClockDomain raise
 pub fn ModuleBuilder::shift_left(Self, Signal, Signal) -> Signal raise
-pub fn ModuleBuilder::sign_extend(Self, Signal, Int) -> Signal raise
-pub fn ModuleBuilder::slice(Self, Signal, Int, Int) -> Signal raise
+pub fn ModuleBuilder::sign_extend(Self, Signal, Int32) -> Signal raise
+pub fn ModuleBuilder::slice(Self, Signal, Int32, Int32) -> Signal raise
 pub fn ModuleBuilder::sub(Self, Signal, Signal) -> Signal raise
-pub fn ModuleBuilder::synchronous_memory(Self, String, @ir.SignalType, Int, ClockDomain, read_write_policy? : @ir.MemoryReadWritePolicy, multi_write_policy? : @ir.MemoryMultiWritePolicy, bounds_policy? : @ir.MemoryBoundsPolicy) -> Memory raise
+pub fn ModuleBuilder::synchronous_memory(Self, String, @ir.SignalType, Int32, ClockDomain, read_write_policy? : @ir.MemoryReadWritePolicy, multi_write_policy? : @ir.MemoryMultiWritePolicy, bounds_policy? : @ir.MemoryBoundsPolicy) -> Memory raise
 pub fn ModuleBuilder::synchronous_reset(Self, Signal, UInt64) -> SynchronousReset raise
 pub fn ModuleBuilder::synchronous_reset_active_low(Self, Signal, UInt64) -> SynchronousReset raise
-pub fn ModuleBuilder::toggle_handshake(Self, String, ClockDomain, ClockDomain, ReadyValidForward, ReadyValidBackward, SynchronousReset, SynchronousReset, synchronizer_stages? : Int) -> ToggleHandshake raise
-pub fn ModuleBuilder::truncate(Self, Signal, Int) -> Signal raise
-pub fn ModuleBuilder::zero_extend(Self, Signal, Int) -> Signal raise
+pub fn ModuleBuilder::toggle_handshake(Self, String, ClockDomain, ClockDomain, ReadyValidForward, ReadyValidBackward, SynchronousReset, SynchronousReset, synchronizer_stages? : Int32) -> ToggleHandshake raise
+pub fn ModuleBuilder::truncate(Self, Signal, Int32) -> Signal raise
+pub fn ModuleBuilder::zero_extend(Self, Signal, Int32) -> Signal raise
 
 pub struct Output {
   owner : Array[Unit]
-  index : Int
+  index : Int32
   name : String
   signal_type : @ir.SignalType
 }
@@ -186,7 +187,7 @@ pub fn ReadyValidForward::valid(Self) -> Signal
 
 pub struct RegisterHandle {
   owner : Array[Unit]
-  index : Int
+  index : Int32
   value : Signal
   domain : @ir.ClockDomain
   reset : @ir.ResetSpec?

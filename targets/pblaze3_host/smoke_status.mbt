@@ -1,11 +1,12 @@
 ///|
 /// GPIO channel 2 in the named ddr-smoke image; this is not a device identity.
+#derive(Debug, ToJson)
 pub(all) struct SmokeStatus {
   calibrated : Bool
   link_up : Bool
   ui_reset_released : Bool
   healthy : Bool
-} derive(Debug, ToJson)
+}
 
 ///|
 pub extend SmokeStatus with @debug.Debug::{to_repr}

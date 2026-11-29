@@ -1,5 +1,6 @@
 ///|
 /// Checked failures at the Phase 4 FIFO formal-evidence boundary.
+#derive(Debug, Eq)
 pub(all) suberror FormalGateError {
   MissingTopModule
   MissingPort(kind~ : String, name~ : String)
@@ -21,7 +22,7 @@ pub(all) suberror FormalGateError {
   InvalidSynchronizerBundle(String)
   InvalidToggleHandshakeBundle(String)
   InvalidAsyncFifoFormalBundle(String)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend FormalGateError with @moonbitlang/core/debug.Debug::{to_repr}

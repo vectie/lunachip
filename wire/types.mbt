@@ -1,5 +1,6 @@
 ///|
 /// Construction failures specific to the LunaWire elaboration API.
+#derive(Debug, Eq)
 pub(all) suberror WireError {
   BuilderFinished
   ForeignSignal
@@ -15,7 +16,7 @@ pub(all) suberror WireError {
   DuplicateAggregateBinding(String)
   AggregateShapeMismatch
   CdcRejected(@cdc.CdcError)
-} derive(Debug, Eq)
+}
 
 ///|
 /// A typed signal handle owned by one module builder.

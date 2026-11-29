@@ -1,10 +1,11 @@
 ///|
 /// Invalid input to the independent, row-major FluxTile matrix oracle.
+#derive(Debug, Eq)
 pub(all) suberror MatrixOracleError {
   InvalidDimension(name~ : String, value~ : Int32, maximum~ : Int32)
   InvalidLength(operand~ : String, expected~ : Int32, actual~ : Int32)
   InvalidInt8(operand~ : String, index~ : Int32, value~ : Int32)
-} derive(Debug, Eq)
+}
 
 ///|
 fn validate_oracle_operand(

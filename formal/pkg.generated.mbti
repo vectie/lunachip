@@ -19,30 +19,31 @@ pub fn parse_proof_result(String) -> ProofResultManifest raise FormalError
 pub fn parse_proof_task(String) -> ProofTaskManifest raise FormalError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror FormalError {
   EmptyField(String)
-  InvalidDigestLength(role~ : DigestRole, length~ : Int)
-  InvalidDigestSymbol(role~ : DigestRole, index~ : Int, symbol~ : UInt16)
+  InvalidDigestLength(role~ : DigestRole, length~ : Int32)
+  InvalidDigestSymbol(role~ : DigestRole, index~ : Int32, symbol~ : UInt16)
   InvalidSystemVerilogIdentifier(String)
   InvalidPropertySignal(@property.PropertySignal)
   DuplicateSignalBinding(@property.PropertySignal)
   DuplicateBoundIdentifier(String)
   MissingSignalBinding(@property.PropertySignal)
-  DuplicatePropertyId(Int)
+  DuplicatePropertyId(Int32)
   DuplicatePropertyName(String)
   DuplicateStablePropertyName(String)
   StablePropertyNameMismatch(expected~ : String, actual~ : String)
   EmptyPropertySet
   DuplicateManifestName(kind~ : ManifestNameKind, name~ : String)
   NameUsedAsAssumptionAndProperty(String)
-  InvalidBound(Int)
-  InvalidInductionDepth(Int)
-  InvalidGlobalFormalTimestep(Int)
+  InvalidBound(Int32)
+  InvalidInductionDepth(Int32)
+  InvalidGlobalFormalTimestep(Int32)
   EmptyFormalClockSet
   InvalidFormalClockSignal(@property.PropertySignal)
-  DuplicateFormalClockDomain(Int)
+  DuplicateFormalClockDomain(Int32)
   DuplicateFormalClockSignal(@property.PropertySignal)
-  InvalidFormalClockDomainId(Int)
+  InvalidFormalClockDomainId(Int32)
   UnknownFormalClockEdge(String)
   UnknownCoincidencePolicy(String)
   DuplicateTimingAssumptionLabel(kind~ : TimingAssumptionKind, name~ : String)
@@ -54,22 +55,23 @@ pub(all) suberror FormalError {
   MissingResultArtifact(String)
   UnexpectedResultDetail
   MissingResultDetail
-  InvalidCanonicalLine(line~ : Int, expected~ : String, actual~ : String)
-  InvalidCanonicalInteger(line~ : Int, field~ : String, value~ : String)
-  InvalidCanonicalText(line~ : Int, value~ : String)
+  InvalidCanonicalLine(line~ : Int32, expected~ : String, actual~ : String)
+  InvalidCanonicalInteger(line~ : Int32, field~ : String, value~ : String)
+  InvalidCanonicalText(line~ : Int32, value~ : String)
   UnsupportedCanonicalVersion(kind~ : String, version~ : String)
   NonCanonicalArtifact
   TaskDigestMismatch(expected~ : String, actual~ : String)
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalError::equal(Self, Self) -> Bool
 pub fn FormalError::not_equal(Self, Self) -> Bool
 pub fn FormalError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub struct ArtifactRef {
   name : String
   sha256 : String
-} derive(Eq, @debug.Debug)
+}
 pub fn ArtifactRef::checked(String, String, role? : DigestRole) -> Self raise FormalError
 pub fn ArtifactRef::equal(Self, Self) -> Bool
 pub fn ArtifactRef::name(Self) -> String
@@ -77,14 +79,16 @@ pub fn ArtifactRef::not_equal(Self, Self) -> Bool
 pub fn ArtifactRef::sha256(Self) -> String
 pub fn ArtifactRef::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum BoundedMode {
   BoundedSafety
   BoundedCover
-} derive(Eq, @debug.Debug)
+}
 pub fn BoundedMode::equal(Self, Self) -> Bool
 pub fn BoundedMode::not_equal(Self, Self) -> Bool
 pub fn BoundedMode::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum BoundedProofOutcome {
   BoundedPass
   SafetyCounterexample(ArtifactRef)
@@ -92,16 +96,17 @@ pub(all) enum BoundedProofOutcome {
   NoCoverWitnessWithinBound
   BoundedInconclusive(String)
   BoundedToolError(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn BoundedProofOutcome::equal(Self, Self) -> Bool
 pub fn BoundedProofOutcome::not_equal(Self, Self) -> Bool
 pub fn BoundedProofOutcome::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct BoundedProofResult {
   task : BoundedProofTask
   task_sha256 : String
   outcome : BoundedProofOutcome
-} derive(Eq, @debug.Debug)
+}
 pub fn BoundedProofResult::checked(BoundedProofTask, BoundedProofOutcome) -> Self raise FormalError
 pub fn BoundedProofResult::equal(Self, Self) -> Bool
 pub fn BoundedProofResult::not_equal(Self, Self) -> Bool
@@ -111,6 +116,7 @@ pub fn BoundedProofResult::task_sha256(Self) -> String
 pub fn BoundedProofResult::to_canonical_text(Self) -> String
 pub fn BoundedProofResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct BoundedProofTask {
   name : String
   artifact : ArtifactRef
@@ -121,7 +127,7 @@ pub struct BoundedProofTask {
   assumptions : ReadOnlyArray[String]
   properties : ReadOnlyArray[String]
   timing_contract : FormalTimingContract?
-} derive(Eq, @debug.Debug)
+}
 pub fn BoundedProofTask::artifact(Self) -> ArtifactRef
 pub fn BoundedProofTask::assumptions(Self) -> ReadOnlyArray[String]
 pub fn BoundedProofTask::bound(Self) -> ProofBound
@@ -138,30 +144,33 @@ pub fn BoundedProofTask::to_repr(Self) -> @debug.Repr
 pub fn BoundedProofTask::tool(Self) -> FormalTool
 pub fn BoundedProofTask::with_timing_contract(Self, FormalTimingContract) -> Self raise FormalError
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DigestRole {
   TargetArtifact
   TaskManifest
   CounterexampleArtifact
-} derive(Eq, @debug.Debug)
+}
 pub fn DigestRole::equal(Self, Self) -> Bool
 pub fn DigestRole::not_equal(Self, Self) -> Bool
 pub fn DigestRole::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DisableBehavior {
   NeverDisabled
   WhenKnownHighAsynchronous(@property.PropertySignal)
-} derive(Eq, @debug.Debug)
+}
 pub fn DisableBehavior::equal(Self, Self) -> Bool
 pub fn DisableBehavior::not_equal(Self, Self) -> Bool
 pub fn DisableBehavior::to_repr(Self) -> @debug.Repr
 pub fn DisableBehavior::when_known_high_asynchronous(@property.PropertySignal) -> Self raise FormalError
 
+#derive(Eq, @debug.Debug)
 pub struct ExportedProperty {
   id : @property.PropertyId
   source_name : String
   stable_name : String
   kind : FormalPropertyKind
-} derive(Eq, @debug.Debug)
+}
 pub fn ExportedProperty::equal(Self, Self) -> Bool
 pub fn ExportedProperty::id(Self) -> @property.PropertyId
 pub fn ExportedProperty::kind(Self) -> FormalPropertyKind
@@ -170,11 +179,12 @@ pub fn ExportedProperty::source_name(Self) -> String
 pub fn ExportedProperty::stable_name(Self) -> String
 pub fn ExportedProperty::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FormalClockBinding {
   domain : @ir.ClockDomainId
   signal : @property.PropertySignal
   edge : @ir.ClockEdge
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalClockBinding::checked(@ir.ClockDomainId, @property.PropertySignal, @ir.ClockEdge) -> Self raise FormalError
 pub fn FormalClockBinding::domain(Self) -> @ir.ClockDomainId
 pub fn FormalClockBinding::edge(Self) -> @ir.ClockEdge
@@ -183,18 +193,20 @@ pub fn FormalClockBinding::not_equal(Self, Self) -> Bool
 pub fn FormalClockBinding::signal(Self) -> @property.PropertySignal
 pub fn FormalClockBinding::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum FormalCoincidencePolicy {
   AtomicGlobalPreState
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalCoincidencePolicy::equal(Self, Self) -> Bool
 pub fn FormalCoincidencePolicy::not_equal(Self, Self) -> Bool
 pub fn FormalCoincidencePolicy::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FormalExport {
   source : String
   property_manifest : FormalPropertyManifest
   properties : ReadOnlyArray[ExportedProperty]
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalExport::equal(Self, Self) -> Bool
 pub fn FormalExport::manifest(Self) -> String
 pub fn FormalExport::not_equal(Self, Self) -> Bool
@@ -203,6 +215,7 @@ pub fn FormalExport::property_manifest(Self) -> FormalPropertyManifest
 pub fn FormalExport::source(Self) -> String
 pub fn FormalExport::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FormalProperty {
   id : @property.PropertyId
   name : String
@@ -210,7 +223,7 @@ pub struct FormalProperty {
   predicate : @property.PropertySignal
   domain : ObservationDomain
   disable : DisableBehavior
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalProperty::assumption(@property.PropertyId, String, @property.PropertySignal, ObservationDomain, DisableBehavior) -> Self raise FormalError
 pub fn FormalProperty::checked(@property.PropertyId, String, FormalPropertyKind, @property.PropertySignal, ObservationDomain, DisableBehavior) -> Self raise FormalError
 pub fn FormalProperty::disable(Self) -> DisableBehavior
@@ -225,18 +238,20 @@ pub fn FormalProperty::predicate(Self) -> @property.PropertySignal
 pub fn FormalProperty::stable_name(Self) -> String
 pub fn FormalProperty::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum FormalPropertyKind {
   Assertion
   Assumption
   Cover
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalPropertyKind::equal(Self, Self) -> Bool
 pub fn FormalPropertyKind::not_equal(Self, Self) -> Bool
 pub fn FormalPropertyKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FormalPropertyManifest {
   plan : FormalPropertyPlan
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalPropertyManifest::equal(Self, Self) -> Bool
 pub fn FormalPropertyManifest::from_plan(FormalPropertyPlan) -> Self
 pub fn FormalPropertyManifest::not_equal(Self, Self) -> Bool
@@ -244,19 +259,21 @@ pub fn FormalPropertyManifest::properties(Self) -> ReadOnlyArray[FormalProperty]
 pub fn FormalPropertyManifest::to_canonical_text(Self) -> String
 pub fn FormalPropertyManifest::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FormalPropertyPlan {
   properties : ReadOnlyArray[FormalProperty]
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalPropertyPlan::checked(ArrayView[FormalProperty]) -> Self raise FormalError
 pub fn FormalPropertyPlan::equal(Self, Self) -> Bool
 pub fn FormalPropertyPlan::not_equal(Self, Self) -> Bool
 pub fn FormalPropertyPlan::properties(Self) -> ReadOnlyArray[FormalProperty]
 pub fn FormalPropertyPlan::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FormalSignalBinding {
   signal : @property.PropertySignal
   identifier : String
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalSignalBinding::checked(@property.PropertySignal, String) -> Self raise FormalError
 pub fn FormalSignalBinding::equal(Self, Self) -> Bool
 pub fn FormalSignalBinding::identifier(Self) -> String
@@ -264,13 +281,14 @@ pub fn FormalSignalBinding::not_equal(Self, Self) -> Bool
 pub fn FormalSignalBinding::signal(Self) -> @property.PropertySignal
 pub fn FormalSignalBinding::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FormalTimingContract {
   global_timestep : GlobalFormalTimestep
   clocks : ReadOnlyArray[FormalClockBinding]
   legal_transition_assumptions : ReadOnlyArray[String]
   fairness_assumptions : ReadOnlyArray[String]
   coincidence_policy : FormalCoincidencePolicy
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalTimingContract::checked(GlobalFormalTimestep, ArrayView[FormalClockBinding], ArrayView[String], ArrayView[String], FormalCoincidencePolicy) -> Self raise FormalError
 pub fn FormalTimingContract::clocks(Self) -> ReadOnlyArray[FormalClockBinding]
 pub fn FormalTimingContract::coincidence_policy(Self) -> FormalCoincidencePolicy
@@ -281,10 +299,11 @@ pub fn FormalTimingContract::legal_transition_assumptions(Self) -> ReadOnlyArray
 pub fn FormalTimingContract::not_equal(Self, Self) -> Bool
 pub fn FormalTimingContract::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct FormalTool {
   name : String
   version : String
-} derive(Eq, @debug.Debug)
+}
 pub fn FormalTool::checked(String, String) -> Self raise FormalError
 pub fn FormalTool::equal(Self, Self) -> Bool
 pub fn FormalTool::name(Self) -> String
@@ -292,38 +311,42 @@ pub fn FormalTool::not_equal(Self, Self) -> Bool
 pub fn FormalTool::to_repr(Self) -> @debug.Repr
 pub fn FormalTool::version(Self) -> String
 
-pub struct GlobalFormalTimestep(Int) derive(Compare, Eq, @debug.Debug)
-pub fn GlobalFormalTimestep::checked(Int) -> Self raise FormalError
-pub fn GlobalFormalTimestep::compare(Self, Self) -> Int
+#derive(Compare, Eq, @debug.Debug)
+pub struct GlobalFormalTimestep(Int32)
+pub fn GlobalFormalTimestep::checked(Int32) -> Self raise FormalError
+pub fn GlobalFormalTimestep::compare(Self, Self) -> Int32
 pub fn GlobalFormalTimestep::equal(Self, Self) -> Bool
 pub fn GlobalFormalTimestep::not_equal(Self, Self) -> Bool
 pub fn GlobalFormalTimestep::op_ge(Self, Self) -> Bool
 pub fn GlobalFormalTimestep::op_gt(Self, Self) -> Bool
 pub fn GlobalFormalTimestep::op_le(Self, Self) -> Bool
 pub fn GlobalFormalTimestep::op_lt(Self, Self) -> Bool
-pub fn GlobalFormalTimestep::steps(Self) -> Int
+pub fn GlobalFormalTimestep::steps(Self) -> Int32
 pub fn GlobalFormalTimestep::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum InductionMethod {
-  KInduction(Int)
+  KInduction(Int32)
   PropertyDirectedReachability
-} derive(Eq, @debug.Debug)
+}
 pub fn InductionMethod::equal(Self, Self) -> Bool
-pub fn InductionMethod::k_induction(Int) -> Self raise FormalError
+pub fn InductionMethod::k_induction(Int32) -> Self raise FormalError
 pub fn InductionMethod::not_equal(Self, Self) -> Bool
 pub fn InductionMethod::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ManifestNameKind {
   AssumptionName
   PropertyName
-} derive(Eq, @debug.Debug)
+}
 pub fn ManifestNameKind::equal(Self, Self) -> Bool
 pub fn ManifestNameKind::not_equal(Self, Self) -> Bool
 pub fn ManifestNameKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct ObservationDomain {
   clock : @property.PropertySignal
-} derive(Eq, @debug.Debug)
+}
 pub fn ObservationDomain::canonical_name(Self) -> String
 pub fn ObservationDomain::clock(Self) -> @property.PropertySignal
 pub fn ObservationDomain::equal(Self, Self) -> Bool
@@ -332,10 +355,11 @@ pub fn ObservationDomain::point(Self) -> @property.ObservationPoint
 pub fn ObservationDomain::rising_pre_edge(@property.PropertySignal) -> Self raise FormalError
 pub fn ObservationDomain::to_repr(Self) -> @debug.Repr
 
-pub struct ProofBound(Int) derive(Compare, Eq, @debug.Debug)
-pub fn ProofBound::checked(Int) -> Self raise FormalError
-pub fn ProofBound::compare(Self, Self) -> Int
-pub fn ProofBound::cycles(Self) -> Int
+#derive(Compare, Eq, @debug.Debug)
+pub struct ProofBound(Int32)
+pub fn ProofBound::checked(Int32) -> Self raise FormalError
+pub fn ProofBound::compare(Self, Self) -> Int32
+pub fn ProofBound::cycles(Self) -> Int32
 pub fn ProofBound::equal(Self, Self) -> Bool
 pub fn ProofBound::not_equal(Self, Self) -> Bool
 pub fn ProofBound::op_ge(Self, Self) -> Bool
@@ -344,47 +368,52 @@ pub fn ProofBound::op_le(Self, Self) -> Bool
 pub fn ProofBound::op_lt(Self, Self) -> Bool
 pub fn ProofBound::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ProofResultManifest {
   BoundedResult(BoundedProofResult)
   UnboundedResult(UnboundedProofResult)
-} derive(Eq, @debug.Debug)
+}
 pub fn ProofResultManifest::equal(Self, Self) -> Bool
 pub fn ProofResultManifest::not_equal(Self, Self) -> Bool
 pub fn ProofResultManifest::to_canonical_text(Self) -> String
 pub fn ProofResultManifest::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ProofTaskManifest {
   Bounded(BoundedProofTask)
   Unbounded(UnboundedProofTask)
-} derive(Eq, @debug.Debug)
+}
 pub fn ProofTaskManifest::equal(Self, Self) -> Bool
 pub fn ProofTaskManifest::not_equal(Self, Self) -> Bool
 pub fn ProofTaskManifest::to_canonical_text(Self) -> String
 pub fn ProofTaskManifest::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TimingAssumptionKind {
   LegalTransitionAssumption
   FairnessAssumption
-} derive(Eq, @debug.Debug)
+}
 pub fn TimingAssumptionKind::equal(Self, Self) -> Bool
 pub fn TimingAssumptionKind::not_equal(Self, Self) -> Bool
 pub fn TimingAssumptionKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum UnboundedProofOutcome {
   Proved
   UnboundedCounterexample(ArtifactRef)
   UnboundedInconclusive(String)
   UnboundedToolError(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn UnboundedProofOutcome::equal(Self, Self) -> Bool
 pub fn UnboundedProofOutcome::not_equal(Self, Self) -> Bool
 pub fn UnboundedProofOutcome::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct UnboundedProofResult {
   task : UnboundedProofTask
   task_sha256 : String
   outcome : UnboundedProofOutcome
-} derive(Eq, @debug.Debug)
+}
 pub fn UnboundedProofResult::checked(UnboundedProofTask, UnboundedProofOutcome) -> Self raise FormalError
 pub fn UnboundedProofResult::equal(Self, Self) -> Bool
 pub fn UnboundedProofResult::not_equal(Self, Self) -> Bool
@@ -394,6 +423,7 @@ pub fn UnboundedProofResult::task_sha256(Self) -> String
 pub fn UnboundedProofResult::to_canonical_text(Self) -> String
 pub fn UnboundedProofResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct UnboundedProofTask {
   name : String
   artifact : ArtifactRef
@@ -403,7 +433,7 @@ pub struct UnboundedProofTask {
   assumptions : ReadOnlyArray[String]
   properties : ReadOnlyArray[String]
   timing_contract : FormalTimingContract?
-} derive(Eq, @debug.Debug)
+}
 pub fn UnboundedProofTask::artifact(Self) -> ArtifactRef
 pub fn UnboundedProofTask::assumptions(Self) -> ReadOnlyArray[String]
 pub fn UnboundedProofTask::checked(String, ArtifactRef, FormalTool, String, InductionMethod, ArrayView[String], ArrayView[String]) -> Self raise FormalError

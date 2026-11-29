@@ -277,7 +277,7 @@ test "public finish wraps canonical CDC admission errors without an escape" {
   builder.connect(output, unsafe_state)
   try builder.finish() catch {
     @wire.WireError::CdcRejected(
-      UnsafeDependency(sink=RegisterNext(node), destination=domain, ..)
+      UnsafeDependency(sink=RegisterNext(node), destination=domain, ..),
     ) => {
       assert_eq(node, unsafe_state.id())
       assert_eq(domain, destination.id())
@@ -302,7 +302,7 @@ test "declared synchronizer source class must match explicit port timing" {
   ignore(builder.bit_synchronizer("mismatch", source, destination, 2))
   try builder.finish() catch {
     @wire.WireError::CdcRejected(
-      PrimitiveSourceMismatch(primitive~, source=node, declared~, ..)
+      PrimitiveSourceMismatch(primitive~, source=node, declared~, ..),
     ) => {
       assert_eq(primitive.ordinal(), 0)
       assert_eq(node, source.id())

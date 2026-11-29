@@ -4,6 +4,7 @@
 /// fixture preserves the production design and exported predicates while
 /// mutating exactly one monitored behavior path around the identical
 /// three-stage record design.
+#derive(Debug, Eq)
 pub(all) enum ToggleFormalFixture {
   ValidToggleScalar2
   ValidToggleRecord3
@@ -14,7 +15,7 @@ pub(all) enum ToggleFormalFixture {
   BrokenToggleDuplicate
   BrokenToggleDataIntegrity
   BrokenToggleCompletion
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ToggleFormalFixture::id(self : ToggleFormalFixture) -> String {
@@ -70,6 +71,7 @@ fn ToggleFormalFixture::is_valid(self : ToggleFormalFixture) -> Bool {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct ToggleFormalBundle {
   fixture : ToggleFormalFixture
   artifacts : ReadOnlyArray[FormalBundleArtifact]
@@ -78,7 +80,7 @@ pub struct ToggleFormalBundle {
   top_identifier : String
   expected_failure : String
   completion_bound : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ToggleFormalBundle::fixture(

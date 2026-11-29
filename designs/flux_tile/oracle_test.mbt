@@ -108,7 +108,7 @@ test "matrix oracle rejects mismatched lengths and out-of-range INT8" {
       InvalidLength(
         operand=actual_operand,
         expected=actual_expected,
-        actual=actual_length
+        actual=actual_length,
       ) => {
         assert_eq(actual_operand, operand)
         assert_eq(actual_expected, expected)
@@ -130,7 +130,7 @@ test "matrix oracle rejects mismatched lengths and out-of-range INT8" {
       InvalidInt8(
         operand=actual_operand,
         index=actual_index,
-        value=actual_value
+        value=actual_value,
       ) => {
         assert_eq(actual_operand, operand)
         assert_eq(actual_index, index)

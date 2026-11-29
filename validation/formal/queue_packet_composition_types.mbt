@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 priv enum QueuePacketCompositionOrigin {
   Clock
   Reset
@@ -18,23 +19,26 @@ priv enum QueuePacketCompositionOrigin {
   WriteData(Int32)
   WriteEnable(Int32)
   WriteMask(Int32)
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 priv struct QueuePacketCompositionSeed {
   origin : QueuePacketCompositionOrigin
   node : @ir.NodeId
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 priv struct QueuePacketCompositionCandidate {
   original : @ir.Node
   provenance : ReadOnlyArray[Int32]
-} derive(Debug, Eq)
+}
 
 ///|
 // Source-bound inspection metadata. Remaining leaves are candidates for the
 // full seven-assertion packet task, not inherited owner/prefix cut permissions.
+#derive(Debug, Eq)
 #warnings("-unused_value")
 priv struct QueuePacketCompositionProbe {
   source : @ir.Module
@@ -49,7 +53,7 @@ priv struct QueuePacketCompositionProbe {
   seeds : ReadOnlyArray[QueuePacketCompositionSeed]
   candidates : ReadOnlyArray[QueuePacketCompositionCandidate]
   cone : ReadOnlyArray[@ir.Node]
-} derive(Debug, Eq)
+}
 
 ///|
 // A private candidate projection, not a proof, accepted abstraction or public

@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoResetTransition {
   source_reset : Bool
   destination_reset : Bool
@@ -6,7 +7,7 @@ struct AsyncFifoResetTransition {
   destination_seen : Bool
   source_operations : Int32
   destination_operations : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 fn async_fifo_reset_initial() -> AsyncFifoResetTransition {

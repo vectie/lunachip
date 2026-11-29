@@ -1,8 +1,9 @@
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) suberror SystolicArrayError {
   InvalidRows(Int32)
   InvalidColumns(Int32)
-} derive(Eq, @debug.Debug)
+}
 
 ///|
 fn systolic_forward_register(

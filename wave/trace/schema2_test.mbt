@@ -238,7 +238,7 @@ test "schema 2 parser enforces explicit resource limits before allocation" {
     TraceResourceLimitExceeded(
       kind="total event members",
       maximum=1048576,
-      actual=1048577
+      actual=1048577,
     ) => ()
     error => fail("unexpected aggregate-limit error: \{Repr(error)}")
   } noraise {

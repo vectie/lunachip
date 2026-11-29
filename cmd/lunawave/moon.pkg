@@ -1,7 +1,6 @@
 import {
   "moonbitlang/core/env",
   "moonbitlang/x/fs",
-  "moonbitlang/x/sys",
   "vectie/lunachip/wave/replay",
   "vectie/lunachip/wave/trace",
 }

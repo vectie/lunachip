@@ -8,27 +8,27 @@ import {
 }
 
 // Values
-pub fn concurrent_engine_tile(rows~ : Int, columns~ : Int, max_reduction~ : Int, host_bytes~ : UInt64) -> @ir.Module raise
+pub fn concurrent_engine_tile(rows~ : Int32, columns~ : Int32, max_reduction~ : Int32, host_bytes~ : UInt64) -> @ir.Module raise
 
-pub fn control_cycle_counter(Int) -> @ir.Module raise
+pub fn control_cycle_counter(Int32) -> @ir.Module raise
 
-pub fn descriptor_ring_reader(host_bytes~ : UInt64, ring_depth~ : Int) -> @ir.Module raise
+pub fn descriptor_ring_reader(host_bytes~ : UInt64, ring_depth~ : Int32) -> @ir.Module raise
 
-pub fn execute_tile(rows~ : Int, columns~ : Int, max_reduction~ : Int) -> @ir.Module raise
+pub fn execute_tile(rows~ : Int32, columns~ : Int32, max_reduction~ : Int32) -> @ir.Module raise
 
-pub fn matmul_int8_oracle(Array[Int], Array[Int], rows~ : Int, columns~ : Int, reduction~ : Int) -> Array[Int] raise MatrixOracleError
+pub fn matmul_int8_oracle(Array[Int32], Array[Int32], rows~ : Int32, columns~ : Int32, reduction~ : Int32) -> Array[Int32] raise MatrixOracleError
 
-pub fn portable_tile(rows~ : Int, columns~ : Int, max_reduction~ : Int, host_bytes~ : UInt64) -> @ir.Module raise
+pub fn portable_tile(rows~ : Int32, columns~ : Int32, max_reduction~ : Int32, host_bytes~ : UInt64) -> @ir.Module raise
 
 pub fn queued_concurrent_dependency_formal_fixture() -> QueuedConcurrentFormalFixture raise
 
-pub fn queued_concurrent_queue_formal_fixture(rows? : Int, columns? : Int, max_reduction? : Int, host_bytes? : UInt64) -> QueueConservationFixture raise
+pub fn queued_concurrent_queue_formal_fixture(rows? : Int32, columns? : Int32, max_reduction? : Int32, host_bytes? : UInt64) -> QueueConservationFixture raise
 
 pub fn queued_concurrent_store_preservation_fixture() -> StorePreservationFixture raise
 
-pub fn queued_concurrent_tile(rows~ : Int, columns~ : Int, max_reduction~ : Int, host_bytes~ : UInt64, queue_depth~ : Int) -> @ir.Module raise
+pub fn queued_concurrent_tile(rows~ : Int32, columns~ : Int32, max_reduction~ : Int32, host_bytes~ : UInt64, queue_depth~ : Int32) -> @ir.Module raise
 
-pub fn queued_tile(rows~ : Int, columns~ : Int, max_reduction~ : Int, host_bytes~ : UInt64, queue_depth~ : Int) -> @ir.Module raise
+pub fn queued_tile(rows~ : Int32, columns~ : Int32, max_reduction~ : Int32, host_bytes~ : UInt64, queue_depth~ : Int32) -> @ir.Module raise
 
 pub fn ring_concurrent_dependency_formal_fixture() -> QueuedConcurrentFormalFixture raise
 
@@ -38,92 +38,101 @@ pub fn ring_concurrent_queue_formal_fixture() -> QueueConservationFixture raise
 
 pub fn ring_concurrent_store_preservation_fixture() -> StorePreservationFixture raise
 
-pub fn ring_concurrent_tile(rows~ : Int, columns~ : Int, max_reduction~ : Int, host_bytes~ : UInt64, ring_depth~ : Int, queue_depth~ : Int) -> @ir.Module raise
+pub fn ring_concurrent_tile(rows~ : Int32, columns~ : Int32, max_reduction~ : Int32, host_bytes~ : UInt64, ring_depth~ : Int32, queue_depth~ : Int32) -> @ir.Module raise
 
-pub fn ring_concurrent_word_tile(rows~ : Int, columns~ : Int, max_reduction~ : Int, host_bytes~ : UInt64, ring_depth~ : Int, queue_depth~ : Int) -> @ir.Module raise
+pub fn ring_concurrent_word_tile(rows~ : Int32, columns~ : Int32, max_reduction~ : Int32, host_bytes~ : UInt64, ring_depth~ : Int32, queue_depth~ : Int32) -> @ir.Module raise
 
-pub fn ring_tile(rows~ : Int, columns~ : Int, max_reduction~ : Int, host_bytes~ : UInt64, ring_depth~ : Int, queue_depth~ : Int) -> @ir.Module raise
+pub fn ring_tile(rows~ : Int32, columns~ : Int32, max_reduction~ : Int32, host_bytes~ : UInt64, ring_depth~ : Int32, queue_depth~ : Int32) -> @ir.Module raise
 
-pub fn slotted_execute_tile(rows~ : Int, columns~ : Int, max_reduction~ : Int) -> @ir.Module raise
+pub fn slotted_execute_tile(rows~ : Int32, columns~ : Int32, max_reduction~ : Int32) -> @ir.Module raise
 
-pub fn slotted_portable_tile(rows~ : Int, columns~ : Int, max_reduction~ : Int, host_bytes~ : UInt64) -> @ir.Module raise
+pub fn slotted_portable_tile(rows~ : Int32, columns~ : Int32, max_reduction~ : Int32, host_bytes~ : UInt64) -> @ir.Module raise
 
-pub fn stored_execute_tile(rows~ : Int, columns~ : Int, max_reduction~ : Int) -> @ir.Module raise
+pub fn stored_execute_tile(rows~ : Int32, columns~ : Int32, max_reduction~ : Int32) -> @ir.Module raise
 
-pub fn systolic_array(rows~ : Int, columns~ : Int) -> @ir.Module raise
+pub fn systolic_array(rows~ : Int32, columns~ : Int32) -> @ir.Module raise
 
 pub fn word_loader_verification_fixture() -> @ir.Module raise
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror ExecuteTileError {
-  InvalidParameter(name~ : String, value~ : Int, maximum~ : Int)
-} derive(Eq, @debug.Debug)
+  InvalidParameter(name~ : String, value~ : Int32, maximum~ : Int32)
+}
 pub fn ExecuteTileError::equal(Self, Self) -> Bool
 pub fn ExecuteTileError::not_equal(Self, Self) -> Bool
 pub fn ExecuteTileError::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror MatrixOracleError {
-  InvalidDimension(name~ : String, value~ : Int, maximum~ : Int)
-  InvalidLength(operand~ : String, expected~ : Int, actual~ : Int)
-  InvalidInt8(operand~ : String, index~ : Int, value~ : Int)
-} derive(Eq, @debug.Debug)
+  InvalidDimension(name~ : String, value~ : Int32, maximum~ : Int32)
+  InvalidLength(operand~ : String, expected~ : Int32, actual~ : Int32)
+  InvalidInt8(operand~ : String, index~ : Int32, value~ : Int32)
+}
 pub fn MatrixOracleError::equal(Self, Self) -> Bool
 pub fn MatrixOracleError::not_equal(Self, Self) -> Bool
 pub fn MatrixOracleError::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror PortableTileError {
   InvalidHostBytes(value~ : UInt64, maximum~ : UInt64)
-} derive(Eq, @debug.Debug)
+}
 pub fn PortableTileError::equal(Self, Self) -> Bool
 pub fn PortableTileError::not_equal(Self, Self) -> Bool
 pub fn PortableTileError::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror QueuedTileError {
-  InvalidQueueDepth(value~ : Int, minimum~ : Int, maximum~ : Int)
-} derive(Eq, @debug.Debug)
+  InvalidQueueDepth(value~ : Int32, minimum~ : Int32, maximum~ : Int32)
+}
 pub fn QueuedTileError::equal(Self, Self) -> Bool
 pub fn QueuedTileError::not_equal(Self, Self) -> Bool
 pub fn QueuedTileError::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror RingReaderError {
-  InvalidRingDepth(value~ : Int)
+  InvalidRingDepth(value~ : Int32)
   InvalidHostBytes(value~ : UInt64, maximum~ : UInt64)
-} derive(Eq, @debug.Debug)
+}
 pub fn RingReaderError::equal(Self, Self) -> Bool
 pub fn RingReaderError::not_equal(Self, Self) -> Bool
 pub fn RingReaderError::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror StorePreservationError {
   InvalidReference(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn StorePreservationError::equal(Self, Self) -> Bool
 pub fn StorePreservationError::not_equal(Self, Self) -> Bool
 pub fn StorePreservationError::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror SystolicArrayError {
-  InvalidRows(Int)
-  InvalidColumns(Int)
-} derive(Eq, @debug.Debug)
+  InvalidRows(Int32)
+  InvalidColumns(Int32)
+}
 pub fn SystolicArrayError::equal(Self, Self) -> Bool
 pub fn SystolicArrayError::not_equal(Self, Self) -> Bool
 pub fn SystolicArrayError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub struct QueueConservationFixture {
   hardware : @ir.Module
   observations : ReadOnlyArray[QueueConservationObservation]
-} derive(Eq, @debug.Debug)
+}
 pub fn QueueConservationFixture::equal(Self, Self) -> Bool
 pub fn QueueConservationFixture::hardware(Self) -> @ir.Module
 pub fn QueueConservationFixture::not_equal(Self, Self) -> Bool
 pub fn QueueConservationFixture::observations(Self) -> ReadOnlyArray[QueueConservationObservation]
 pub fn QueueConservationFixture::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct QueueConservationObservation {
   role : QueueConservationRole
   node : @ir.NodeId
   signal_type : @ir.SignalType
-} derive(Eq, @debug.Debug)
+}
 pub fn QueueConservationObservation::equal(Self, Self) -> Bool
 pub fn QueueConservationObservation::node(Self) -> @ir.NodeId
 pub fn QueueConservationObservation::not_equal(Self, Self) -> Bool
@@ -131,17 +140,18 @@ pub fn QueueConservationObservation::role(Self) -> QueueConservationRole
 pub fn QueueConservationObservation::signal_type(Self) -> @ir.SignalType
 pub fn QueueConservationObservation::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum QueueConservationRole {
-  FifoPushValid(Int)
-  FifoPushReady(Int)
-  FifoPopRequest(Int)
-  FifoPopReady(Int)
-  FifoResponseValid(Int)
-  FifoResponseData(Int)
-  FifoOccupancy(Int)
-  FifoFull(Int)
-  FifoEmpty(Int)
-  HeadLane(Int)
+  FifoPushValid(Int32)
+  FifoPushReady(Int32)
+  FifoPopRequest(Int32)
+  FifoPopReady(Int32)
+  FifoResponseValid(Int32)
+  FifoResponseData(Int32)
+  FifoOccupancy(Int32)
+  FifoFull(Int32)
+  FifoEmpty(Int32)
+  HeadLane(Int32)
   HeadState
   HeadEntry
   HeadTicket
@@ -163,42 +173,44 @@ pub(all) enum QueueConservationRole {
   RetirementFault
   RetirementProgress
   RetirementAddress
-  EntryValid(Int)
-  EntryTerminal(Int)
-  EntryTicket(Int)
-  EntryId(Int)
-  EntryFault(Int)
-  EntryProgress(Int)
-  EntryAddress(Int)
-  EntryAllocate(Int)
-  EntryAcknowledge(Int)
-  EntryLocalTerminal(Int)
-  EntryCollector(Int, Int)
-  EngineAccept(Int)
-  EngineState(Int)
-  EngineTicket(Int)
-  EngineTerminal(Int)
-  EngineFault(Int)
-} derive(Eq, @debug.Debug)
+  EntryValid(Int32)
+  EntryTerminal(Int32)
+  EntryTicket(Int32)
+  EntryId(Int32)
+  EntryFault(Int32)
+  EntryProgress(Int32)
+  EntryAddress(Int32)
+  EntryAllocate(Int32)
+  EntryAcknowledge(Int32)
+  EntryLocalTerminal(Int32)
+  EntryCollector(Int32, Int32)
+  EngineAccept(Int32)
+  EngineState(Int32)
+  EngineTicket(Int32)
+  EngineTerminal(Int32)
+  EngineFault(Int32)
+}
 pub fn QueueConservationRole::equal(Self, Self) -> Bool
 pub fn QueueConservationRole::not_equal(Self, Self) -> Bool
 pub fn QueueConservationRole::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct QueuedConcurrentFormalFixture {
   hardware : @ir.Module
   observations : ReadOnlyArray[QueuedConcurrentFormalObservation]
-} derive(Eq, @debug.Debug)
+}
 pub fn QueuedConcurrentFormalFixture::equal(Self, Self) -> Bool
 pub fn QueuedConcurrentFormalFixture::hardware(Self) -> @ir.Module
 pub fn QueuedConcurrentFormalFixture::not_equal(Self, Self) -> Bool
 pub fn QueuedConcurrentFormalFixture::observations(Self) -> ReadOnlyArray[QueuedConcurrentFormalObservation]
 pub fn QueuedConcurrentFormalFixture::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct QueuedConcurrentFormalObservation {
   role : QueuedConcurrentFormalRole
   node : @ir.NodeId
   signal_type : @ir.SignalType
-} derive(Eq, @debug.Debug)
+}
 pub fn QueuedConcurrentFormalObservation::equal(Self, Self) -> Bool
 pub fn QueuedConcurrentFormalObservation::node(Self) -> @ir.NodeId
 pub fn QueuedConcurrentFormalObservation::not_equal(Self, Self) -> Bool
@@ -206,16 +218,17 @@ pub fn QueuedConcurrentFormalObservation::role(Self) -> QueuedConcurrentFormalRo
 pub fn QueuedConcurrentFormalObservation::signal_type(Self) -> @ir.SignalType
 pub fn QueuedConcurrentFormalObservation::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum QueuedConcurrentFormalRole {
-  HeadLane(Int)
+  HeadLane(Int32)
   HeadState
   HeadReserve
   NextTicket
   HeadTicket
-  WriterStatus(Int)
-  WriterTicket(Int)
-  DependencyStatus(Int)
-  DependencyTicket(Int)
+  WriterStatus(Int32)
+  WriterTicket(Int32)
+  DependencyStatus(Int32)
+  DependencyTicket(Int32)
   LocalReject
   LocalFault
   LoadAccept
@@ -240,11 +253,12 @@ pub(all) enum QueuedConcurrentFormalRole {
   ComputeLatchedRows
   ComputeLatchedColumns
   ComputeLatchedReduction
-} derive(Eq, @debug.Debug)
+}
 pub fn QueuedConcurrentFormalRole::equal(Self, Self) -> Bool
 pub fn QueuedConcurrentFormalRole::not_equal(Self, Self) -> Bool
 pub fn QueuedConcurrentFormalRole::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum StorePreservationComputeField {
   State
   Leased
@@ -256,11 +270,12 @@ pub(all) enum StorePreservationComputeField {
   Columns
   Reduction
   Fault
-} derive(Eq, @debug.Debug)
+}
 pub fn StorePreservationComputeField::equal(Self, Self) -> Bool
 pub fn StorePreservationComputeField::not_equal(Self, Self) -> Bool
 pub fn StorePreservationComputeField::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum StorePreservationCoreField {
   State
   Rows
@@ -270,11 +285,12 @@ pub(all) enum StorePreservationCoreField {
   TotalSteps
   AcceptedSteps
   Fault
-} derive(Eq, @debug.Debug)
+}
 pub fn StorePreservationCoreField::equal(Self, Self) -> Bool
 pub fn StorePreservationCoreField::not_equal(Self, Self) -> Bool
 pub fn StorePreservationCoreField::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum StorePreservationEvent {
   StoreAccept
   StoreActive
@@ -309,16 +325,17 @@ pub(all) enum StorePreservationEvent {
   ReadAccept
   ResponseValid
   ResponseData
-} derive(Eq, @debug.Debug)
+}
 pub fn StorePreservationEvent::equal(Self, Self) -> Bool
 pub fn StorePreservationEvent::not_equal(Self, Self) -> Bool
 pub fn StorePreservationEvent::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct StorePreservationFixture {
   hardware : @ir.Module
   observations : ReadOnlyArray[StorePreservationObservation]
   c_memories : ReadOnlyArray[StorePreservationMemory]
-} derive(Eq, @debug.Debug)
+}
 pub fn StorePreservationFixture::c_memories(Self) -> ReadOnlyArray[StorePreservationMemory]
 pub fn StorePreservationFixture::equal(Self, Self) -> Bool
 pub fn StorePreservationFixture::hardware(Self) -> @ir.Module
@@ -326,23 +343,25 @@ pub fn StorePreservationFixture::not_equal(Self, Self) -> Bool
 pub fn StorePreservationFixture::observations(Self) -> ReadOnlyArray[StorePreservationObservation]
 pub fn StorePreservationFixture::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct StorePreservationMemory {
-  slot : Int
+  slot : Int32
   read_node : @ir.NodeId
   memory : @ir.MemorySpec
-} derive(Eq, @debug.Debug)
+}
 pub fn StorePreservationMemory::equal(Self, Self) -> Bool
 pub fn StorePreservationMemory::memory(Self) -> @ir.MemorySpec
 pub fn StorePreservationMemory::not_equal(Self, Self) -> Bool
 pub fn StorePreservationMemory::read_node(Self) -> @ir.NodeId
-pub fn StorePreservationMemory::slot(Self) -> Int
+pub fn StorePreservationMemory::slot(Self) -> Int32
 pub fn StorePreservationMemory::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct StorePreservationObservation {
   role : StorePreservationRole
   node : @ir.NodeId
   signal_type : @ir.SignalType
-} derive(Eq, @debug.Debug)
+}
 pub fn StorePreservationObservation::equal(Self, Self) -> Bool
 pub fn StorePreservationObservation::node(Self) -> @ir.NodeId
 pub fn StorePreservationObservation::not_equal(Self, Self) -> Bool
@@ -350,23 +369,25 @@ pub fn StorePreservationObservation::role(Self) -> StorePreservationRole
 pub fn StorePreservationObservation::signal_type(Self) -> @ir.SignalType
 pub fn StorePreservationObservation::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum StorePreservationRole {
   StoreRegister(StorePreservationStoreField)
   ComputeRegister(StorePreservationComputeField)
   SlottedRegister(StorePreservationSlottedField)
   CoreRegister(StorePreservationCoreField)
-  ResultValid(Int)
-  ResultRows(Int)
-  ResultColumns(Int)
+  ResultValid(Int32)
+  ResultRows(Int32)
+  ResultColumns(Int32)
   ResponseId
   ResponseFault
-  CReadData(Int)
+  CReadData(Int32)
   Event(StorePreservationEvent)
-} derive(Eq, @debug.Debug)
+}
 pub fn StorePreservationRole::equal(Self, Self) -> Bool
 pub fn StorePreservationRole::not_equal(Self, Self) -> Bool
 pub fn StorePreservationRole::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum StorePreservationSlottedField {
   State
   CaptureRow
@@ -376,11 +397,12 @@ pub(all) enum StorePreservationSlottedField {
   ActiveB
   ActiveC
   ResponseSlot
-} derive(Eq, @debug.Debug)
+}
 pub fn StorePreservationSlottedField::equal(Self, Self) -> Bool
 pub fn StorePreservationSlottedField::not_equal(Self, Self) -> Bool
 pub fn StorePreservationSlottedField::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum StorePreservationStoreField {
   State
   Slot
@@ -396,7 +418,7 @@ pub(all) enum StorePreservationStoreField {
   Progress
   Fault
   FaultAddress
-} derive(Eq, @debug.Debug)
+}
 pub fn StorePreservationStoreField::equal(Self, Self) -> Bool
 pub fn StorePreservationStoreField::not_equal(Self, Self) -> Bool
 pub fn StorePreservationStoreField::to_repr(Self) -> @debug.Repr

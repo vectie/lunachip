@@ -337,7 +337,7 @@ fn validate_toggle_handshake(
     is Mux(
       select=request_accept,
       when_true=request_inverted,
-      when_false=request_held
+      when_false=request_held,
     ) &&
     request_accept == spec.source_accept() &&
     request_held == spec.request_toggle() else {
@@ -454,7 +454,7 @@ fn validate_toggle_handshake(
     is Mux(
       select=acknowledge_capture,
       when_true=acknowledge_request,
-      when_false=acknowledge_held
+      when_false=acknowledge_held,
     ) &&
     acknowledge_capture == spec.destination_capture() &&
     acknowledge_request == request_output &&

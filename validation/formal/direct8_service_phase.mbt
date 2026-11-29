@@ -2,6 +2,7 @@
 let direct8_service_phase_id : String = "phase6-flux-tile-direct8-q3-engine-service-phase-r2-h2"
 
 ///|
+#derive(Eq)
 priv enum Direct8ServicePart {
   Joint
   Ownership
@@ -13,7 +14,7 @@ priv enum Direct8ServicePart {
   ArithmeticStructure
   ArithmeticPotential
   ArithmeticLatency
-} derive(Eq)
+}
 
 ///|
 fn Direct8ServicePart::id(self : Direct8ServicePart) -> String {

@@ -1,10 +1,11 @@
 ///|
 /// A deterministic collection of validated modules and a named top module.
+#derive(Debug, Eq)
 pub struct Design {
   name : String
   modules : ReadOnlyArray[Module]
   top : String
-} derive(Debug, Eq)
+}
 
 ///|
 /// Validate and freeze a design in caller-provided construction order.

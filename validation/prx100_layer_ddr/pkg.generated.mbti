@@ -6,9 +6,9 @@ import {
 }
 
 // Values
-pub fn bridge_replay_bundle(wide? : Bool, batch? : Bool, streaming? : Bool, period? : Int, read_ahead? : Bool, eight_row? : Bool, sixteen_row? : Bool, aligned_extent? : Bool, delivery? : Bool) -> ReadOnlyArray[@prx100_projection.Artifact] raise
+pub fn bridge_replay_bundle(wide? : Bool, batch? : Bool, streaming? : Bool, period? : Int32, read_ahead? : Bool, eight_row? : Bool, sixteen_row? : Bool, aligned_extent? : Bool, delivery? : Bool) -> ReadOnlyArray[@prx100_projection.Artifact] raise
 
-pub fn formal_bundle(String, negative? : Bool, wide? : Bool, batch? : Bool, clock_ratio? : Int, streaming? : Bool, read_ahead? : Bool, eight_row? : Bool, sixteen_row? : Bool, aligned_extent? : Bool, delivery? : Bool) -> ReadOnlyArray[@prx100_projection.Artifact] raise
+pub fn formal_bundle(String, negative? : Bool, wide? : Bool, batch? : Bool, clock_ratio? : Int32, streaming? : Bool, read_ahead? : Bool, eight_row? : Bool, sixteen_row? : Bool, aligned_extent? : Bool, delivery? : Bool) -> ReadOnlyArray[@prx100_projection.Artifact] raise
 
 // Errors
 

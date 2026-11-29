@@ -52,7 +52,7 @@ pub fn padded_hex(value : UInt64, width : Int32) -> String {
 ///|
 pub fn sha256_hex(text : String) -> String {
   let digest = @crypto.sha256(@utf8.encode(text))
-  let output = StringBuilder(size_hint=64)
+  let output = StringBuilder(capacity=64)
   for byte in digest {
     output.write_char(hex_digit(byte.to_int() >> 4))
     output.write_char(hex_digit(byte.to_int() & 15))

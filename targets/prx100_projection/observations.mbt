@@ -1,9 +1,10 @@
 ///|
 /// Existing-node references for validation; collecting them adds no hardware.
+#derive(Eq, @debug.Debug)
 pub(all) struct Observation {
   name : String
   node : @ir.NodeId
-} derive(Eq, @debug.Debug)
+}
 
 ///|
 pub extend Observation with Eq::{equal, not_equal}

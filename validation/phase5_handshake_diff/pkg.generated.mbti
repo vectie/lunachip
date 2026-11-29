@@ -20,26 +20,28 @@ pub fn standard_handshake_fixtures() -> ReadOnlyArray[HandshakeFixtureKind]
 pub fn verify_sequential_negative(String) -> AtomicMismatch raise
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror HandshakeFixtureError {
   MissingTopModule
-  MissingDomainClock(Int)
+  MissingDomainClock(Int32)
   MissingPortMapping(String)
-  InvalidActualResult(reason~ : String, row~ : Int)
+  InvalidActualResult(reason~ : String, row~ : Int32)
   MissingRequiredNegativeMismatch
   UnexpectedMismatch(AtomicMismatch)
-} derive(Eq, @debug.Debug)
+}
 pub fn HandshakeFixtureError::equal(Self, Self) -> Bool
 pub fn HandshakeFixtureError::not_equal(Self, Self) -> Bool
 pub fn HandshakeFixtureError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub struct AtomicMismatch {
   time : UInt64
   boundary : UInt64
   output : String
   expected : String
   actual : String
-} derive(Eq, @debug.Debug)
+}
 pub fn AtomicMismatch::actual(Self) -> String
 pub fn AtomicMismatch::boundary(Self) -> UInt64
 pub fn AtomicMismatch::equal(Self, Self) -> Bool
@@ -49,16 +51,18 @@ pub fn AtomicMismatch::output(Self) -> String
 pub fn AtomicMismatch::time(Self) -> UInt64
 pub fn AtomicMismatch::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct BundleArtifact {
   path : String
   content : String
-} derive(Eq, @debug.Debug)
+}
 pub fn BundleArtifact::content(Self) -> String
 pub fn BundleArtifact::equal(Self, Self) -> Bool
 pub fn BundleArtifact::not_equal(Self, Self) -> Bool
 pub fn BundleArtifact::path(Self) -> String
 pub fn BundleArtifact::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct HandshakeFixtureBundle {
   kind : HandshakeFixtureKind
   design : @ir.Design
@@ -67,7 +71,7 @@ pub struct HandshakeFixtureBundle {
   expected_tsv : String
   sequential_tsv : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Eq, @debug.Debug)
+}
 pub fn HandshakeFixtureBundle::artifacts(Self) -> ReadOnlyArray[BundleArtifact]
 pub fn HandshakeFixtureBundle::compare_actual(Self, String) -> AtomicMismatch? raise HandshakeFixtureError
 pub fn HandshakeFixtureBundle::design(Self) -> @ir.Design
@@ -80,13 +84,14 @@ pub fn HandshakeFixtureBundle::sequential_tsv(Self) -> String
 pub fn HandshakeFixtureBundle::stimulus(Self) -> @verilator.AtomicStimulus
 pub fn HandshakeFixtureBundle::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum HandshakeFixtureKind {
   DirectedScalar
   MultiLeafRational
   CoincidentRefill
   CoordinatedResetFlush
   SeededRational
-} derive(Eq, @debug.Debug)
+}
 pub fn HandshakeFixtureKind::equal(Self, Self) -> Bool
 pub fn HandshakeFixtureKind::evidence_class(Self) -> String
 pub fn HandshakeFixtureKind::id(Self) -> String

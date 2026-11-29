@@ -26,6 +26,7 @@ const ASYNC_FIFO_ENGINE_STEPS_PER_INTERVAL : Int32 = 2
 const ASYNC_FIFO_STANDARD_TASK_BOUND : Int32 = 128
 
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoDeadlineDerivation {
   max_clock_gap_intervals : Int32
   activation_intervals : Int32
@@ -38,7 +39,7 @@ struct AsyncFifoDeadlineDerivation {
   observation_intervals : Int32
   valid_bmc_bound : Int32
   physical_post_activation_intervals : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 fn async_fifo_deadline_derivation() -> AsyncFifoDeadlineDerivation {

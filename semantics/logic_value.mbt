@@ -1,5 +1,6 @@
 ///|
 /// Stable failures raised while constructing or combining bounded logic values.
+#derive(Debug, Eq)
 pub(all) suberror LogicValueError {
   InvalidWidth(Int32)
   WidthMismatch(left~ : Int32, right~ : Int32)
@@ -9,17 +10,18 @@ pub(all) suberror LogicValueError {
   ResultWidthTooLarge(operation~ : String, width~ : Int32)
   ExpectedOneBit(width~ : Int32)
   ContainsUnknownBits
-} derive(Debug, Eq)
+}
 
 ///|
 /// One four-state simulation bit in LunaWave's initial `0`, `1`, `X` subset.
 ///
 /// High-impedance `Z` is deliberately absent until resolved nets are introduced.
+#derive(Debug, Eq)
 pub(all) enum LogicBit {
   Zero
   One
   Unknown
-} derive(Debug, Eq)
+}
 
 ///|
 /// A width-bounded logic value represented by value bits and a known-bit mask.
@@ -27,11 +29,12 @@ pub(all) enum LogicBit {
 /// A set bit in `known_mask` means the corresponding bit in `value_bits` is
 /// either zero or one. A clear bit means unknown. Bits outside `width` and
 /// value bits marked unknown are canonicalized to zero.
+#derive(Debug, Eq)
 pub struct LogicValue {
   priv width : Int32
   priv value_bits : UInt64
   priv known_mask : UInt64
-} derive(Debug, Eq)
+}
 
 ///|
 fn checked_width_mask(width : Int32) -> UInt64 raise LogicValueError {
@@ -172,7 +175,7 @@ pub fn LogicValue::bit_at(
 ///|
 /// Returns a deterministic most-significant-bit-first representation.
 pub fn LogicValue::to_bit_string(self : LogicValue) -> String {
-  let output = StringBuilder(size_hint=self.width)
+  let output = StringBuilder(capacity=self.width)
   for offset in 0..<self.width {
     let index = self.width - offset - 1
     let bit = 1UL << index

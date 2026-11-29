@@ -10,7 +10,8 @@ import {
 // Errors
 
 // Types and methods
-type AsyncFifoSynthesisCheckCommand derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AsyncFifoSynthesisCheckCommand
 
 // Type aliases
 

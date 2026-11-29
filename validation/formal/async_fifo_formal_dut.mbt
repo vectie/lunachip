@@ -1,18 +1,20 @@
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoFormalObservation {
   role : String
   width : Int32
   port : String
   node : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct AsyncFifoFormalDut {
   identifier : String
   filename : String
   source : String
   observations : Array[AsyncFifoFormalObservation]
-} derive(Debug, Eq)
+}
 
 ///|
 fn async_fifo_require_unique_marker(

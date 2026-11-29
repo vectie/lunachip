@@ -1,11 +1,12 @@
 ///|
 /// Stable observation points within one event/cycle coordinate.
+#derive(Debug, Eq)
 pub(all) enum ObservationPhase {
   InputApplied
   PreEdge
   PostEdge
   Settled
-} derive(Debug, Eq)
+}
 
 ///|
 fn ObservationPhase::rank(self : ObservationPhase) -> Int32 {
@@ -38,6 +39,7 @@ fn compare_utf8(left_bytes : Bytes, right_bytes : Bytes) -> Int32 {
 
 ///|
 /// One simulator-neutral tap observation.
+#derive(Debug, Eq)
 pub struct Observation {
   event : UInt64
   cycle : UInt64
@@ -45,7 +47,7 @@ pub struct Observation {
   tap : String
   tap_utf8 : Bytes
   value : NormalizedValue
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Observation::checked(
@@ -105,10 +107,11 @@ fn compare_observation_key(left : Observation, right : Observation) -> Int32 {
 
 ///|
 /// An immutable canonical result set, sorted by event, cycle, phase, and tap.
+#derive(Debug, Eq)
 pub struct ObservationSet {
   identity : ResultIdentity
   observations : ReadOnlyArray[Observation]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ObservationSet::checked(
@@ -157,6 +160,7 @@ pub fn ObservationSet::observations(
 
 ///|
 /// Stable structured mismatch classes.
+#derive(Debug, Eq)
 pub(all) enum MismatchKind {
   IdentityMismatch(field~ : IdentityField, expected~ : String, actual~ : String)
   MissingActual(Observation)
@@ -164,17 +168,18 @@ pub(all) enum MismatchKind {
   ValueMismatch(
     expected~ : Observation,
     actual~ : Observation,
-    difference~ : ValueDifference
+    difference~ : ValueDifference,
   )
-} derive(Debug, Eq)
+}
 
 ///|
 /// The first mismatch in canonical observation order.
+#derive(Debug, Eq)
 pub struct DifferentialMismatch {
   expected_index : Int32?
   actual_index : Int32?
   kind : MismatchKind
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn DifferentialMismatch::expected_index(
@@ -196,35 +201,37 @@ pub fn DifferentialMismatch::kind(self : DifferentialMismatch) -> MismatchKind {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum Comparison {
   Equal
   Mismatch(DifferentialMismatch)
-} derive(Debug, Eq)
+}
 
 ///|
 /// Stable identity used to ensure reduction preserves the same disagreement.
+#derive(Debug, Eq)
 pub(all) enum MismatchIdentity {
   Identity(field~ : IdentityField, expected~ : String, actual~ : String)
   Missing(
     event~ : UInt64,
     cycle~ : UInt64,
     phase~ : ObservationPhase,
-    tap~ : String
+    tap~ : String,
   )
   Extra(
     event~ : UInt64,
     cycle~ : UInt64,
     phase~ : ObservationPhase,
-    tap~ : String
+    tap~ : String,
   )
   Value(
     event~ : UInt64,
     cycle~ : UInt64,
     phase~ : ObservationPhase,
     tap~ : String,
-    difference~ : ValueDifference
+    difference~ : ValueDifference,
   )
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn DifferentialMismatch::identity(

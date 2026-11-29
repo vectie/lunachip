@@ -3,10 +3,11 @@
 /// clock-node ordinals and are strictly ordered in an AtomicStimulus so a
 /// manifest, stimulus, simulator, and RTL harness share one stable identity
 /// without inferring domains from clock names.
+#derive(Debug, Eq)
 pub struct StimulusDomain {
   id : Int32
   clock_port : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn StimulusDomain::checked(
@@ -33,10 +34,11 @@ pub fn StimulusDomain::clock_port(self : StimulusDomain) -> String {
 ///|
 /// A fully-known named input assignment. Verilator is the two-state oracle;
 /// accepting an unknown bit here would silently change LunaWave semantics.
+#derive(Debug, Eq)
 pub struct AtomicStimulusDrive {
   name : String
   value : @differential.NormalizedValue
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AtomicStimulusDrive::checked(
@@ -66,12 +68,13 @@ pub fn AtomicStimulusDrive::value(
 /// One atomic boundary. Every drive is applied first, all listed rising edges
 /// then fire together, and the model settles once before observations. A
 /// single event may contain multiple domains at one exact normalized time.
+#derive(Debug, Eq)
 pub struct AtomicStimulusEvent {
   time : UInt64
   boundary : UInt64
   drives : ReadOnlyArray[AtomicStimulusDrive]
   domains : ReadOnlyArray[Int32]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AtomicStimulusEvent::checked(
@@ -137,11 +140,12 @@ pub fn AtomicStimulusEvent::domains(
 ///|
 /// Canonical schema-v2 stimulus. `ticks_per_source_unit` is the exact integer
 /// lattice denominator used to normalize rational source-clock schedules.
+#derive(Debug, Eq)
 pub struct AtomicStimulus {
   ticks_per_source_unit : UInt64
   domains : ReadOnlyArray[StimulusDomain]
   events : ReadOnlyArray[AtomicStimulusEvent]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AtomicStimulus::checked(

@@ -1,5 +1,6 @@
 ///|
 /// Checked configuration failures for reusable synchronous-memory components.
+#derive(Debug, Eq)
 pub(all) suberror MemoryComponentError {
   EmptyComponentName
   InvalidFifoDepth(Int32)
@@ -17,24 +18,26 @@ pub(all) suberror MemoryComponentError {
   ExpectedRowPort(port~ : String, width~ : Int32)
   ExpectedMaskPort(width~ : Int32)
   UnsupportedBankedCollisionPolicy(@ir.MemoryReadWritePolicy)
-} derive(Debug, Eq)
+}
 
 ///|
 /// The FIFO depth contract is never inferred from the integer value.
+#derive(Debug, Eq)
 pub(all) enum FifoDepthContract {
   PowerOfTwo
   GeneralDepth
-} derive(Debug, Eq)
+}
 
 ///|
 /// Checked FIFO construction parameters.
+#derive(Debug, Eq)
 pub struct FifoConfig {
   name : String
   element_type : @ir.SignalType
   depth : @ir.MemoryDepth
   depth_contract : FifoDepthContract
   occupancy_width : @ir.Width
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FifoConfig::new(
@@ -146,21 +149,24 @@ pub fn FifoSignals::occupancy(self : FifoSignals) -> @wire.Signal {
 ///|
 /// The bank-select contract is explicit. General counts include a validity
 /// comparison; power-of-two counts guarantee every selector encoding is valid.
+#derive(Debug, Eq)
 pub(all) enum BankCountContract {
   PowerOfTwoBanks
   GeneralBankCount
-} derive(Debug, Eq)
+}
 
 ///|
 /// Whole-element or fixed-granularity writes for every bank.
+#derive(Debug, Eq)
 pub(all) enum BankedWriteMask {
   WholeElement
   Granular(Int32)
-} derive(Debug, Eq)
+}
 
 ///|
 /// Checked split-address banked-memory parameters. Callers provide separate
 /// bank and row signals; no undocumented bit slicing or modulo mapping occurs.
+#derive(Debug, Eq)
 pub struct BankedMemoryConfig {
   name : String
   element_type : @ir.SignalType
@@ -170,7 +176,7 @@ pub struct BankedMemoryConfig {
   write_mask : BankedWriteMask
   read_write_policy : @ir.MemoryReadWritePolicy
   bank_width : @ir.Width
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn BankedMemoryConfig::new(

@@ -86,7 +86,7 @@ fn emit_timingless_multi_domain() -> @ir.Design raise @ir.IrError {
 test "SystemVerilog emission rejects an ordinary two-flop crossing" {
   try @systemverilog.emit_design(emit_two_flop_crossing()) catch {
     @systemverilog.EmitError::CdcRejected(
-      UnsafeDependency(sink=RegisterNext(node), ..)
+      UnsafeDependency(sink=RegisterNext(node), ..),
     ) => assert_eq(node.ordinal(), 3)
     error => fail("unexpected emitter CDC error: \{Repr(error)}")
   } noraise {

@@ -1,10 +1,11 @@
 ///|
 /// Canonical data provenance. Domain IDs are sorted and unique; asynchronous
 /// provenance is independent, so async-plus-domain information is never lost.
+#derive(Debug, Eq)
 pub struct CdcProvenance {
   has_asynchronous : Bool
   domains : ReadOnlyArray[@ir.ClockDomainId]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn CdcProvenance::has_asynchronous(self : CdcProvenance) -> Bool {
@@ -25,6 +26,7 @@ pub fn CdcProvenance::is_neutral(self : CdcProvenance) -> Bool {
 
 ///|
 /// The canonical origin retained for one minimal provenance witness.
+#derive(Debug, Eq)
 pub(all) enum CdcOrigin {
   AsynchronousInput(@ir.NodeId)
   TimedInput(input~ : @ir.NodeId, domain~ : @ir.ClockDomainId)
@@ -33,22 +35,23 @@ pub(all) enum CdcOrigin {
     node~ : @ir.NodeId,
     memory~ : @ir.MemoryId,
     port~ : @ir.MemoryReadPortId,
-    domain~ : @ir.ClockDomainId
+    domain~ : @ir.ClockDomainId,
   )
   AsyncFifoReadState(
     node~ : @ir.NodeId,
     primitive~ : @ir.CdcPrimitiveId,
     leaf~ : Int32,
-    domain~ : @ir.ClockDomainId
+    domain~ : @ir.ClockDomainId,
   )
-} derive(Debug, Eq)
+}
 
 ///|
 /// One deterministic source-to-consumer node path.
+#derive(Debug, Eq)
 pub struct CdcWitness {
   origin : CdcOrigin
   path : ReadOnlyArray[@ir.NodeId]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn CdcWitness::origin(self : CdcWitness) -> CdcOrigin {
@@ -62,6 +65,7 @@ pub fn CdcWitness::path(self : CdcWitness) -> ReadOnlyArray[@ir.NodeId] {
 
 ///|
 /// The exact structural sink role that rejected a dependency.
+#derive(Debug, Eq)
 pub(all) enum CdcSink {
   RegisterNext(@ir.NodeId)
   RegisterEnable(@ir.NodeId)
@@ -83,10 +87,11 @@ pub(all) enum CdcSink {
   FifoPointerStage(primitive~ : @ir.CdcPrimitiveId, side~ : String)
   FifoPrivateRead(primitive~ : @ir.CdcPrimitiveId, leaf~ : Int32)
   Output(String)
-} derive(Debug, Eq)
+}
 
 ///|
 /// Stable failures from the one canonical structural CDC pass.
+#derive(Debug, Eq)
 pub(all) suberror CdcError {
   TimingUnavailable(module_name~ : String)
   PrimitiveSourceMismatch(
@@ -95,37 +100,38 @@ pub(all) suberror CdcError {
     source~ : @ir.NodeId,
     declared~ : @ir.CdcSourceDomain,
     actual~ : CdcProvenance,
-    witness~ : CdcWitness?
+    witness~ : CdcWitness?,
   )
   UnsafeDependency(
     module_name~ : String,
     sink~ : CdcSink,
     destination~ : @ir.ClockDomainId,
     actual~ : CdcProvenance,
-    witness~ : CdcWitness
+    witness~ : CdcWitness,
   )
   UnsafeAsynchronousReset(
     module_name~ : String,
     sink~ : CdcSink,
     destination~ : @ir.ClockDomainId,
     actual~ : CdcProvenance,
-    witness~ : CdcWitness?
+    witness~ : CdcWitness?,
   )
   OutputTimingMismatch(
     module_name~ : String,
     output~ : String,
     declared~ : @ir.OutputTiming,
     actual~ : CdcProvenance,
-    witness~ : CdcWitness?
+    witness~ : CdcWitness?,
   )
-} derive(Debug, Eq)
+}
 
 ///|
 /// A minimal witness for one exact domain component.
+#derive(Debug, Eq)
 pub struct CdcDomainWitness {
   domain : @ir.ClockDomainId
   witness : CdcWitness
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn CdcDomainWitness::domain(self : CdcDomainWitness) -> @ir.ClockDomainId {
@@ -139,12 +145,13 @@ pub fn CdcDomainWitness::witness(self : CdcDomainWitness) -> CdcWitness {
 
 ///|
 /// Provenance and canonical witnesses for one node.
+#derive(Debug, Eq)
 pub struct CdcNodeAnalysis {
   node : @ir.NodeId
   provenance : CdcProvenance
   asynchronous_witness : CdcWitness?
   domain_witnesses : ReadOnlyArray[CdcDomainWitness]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn CdcNodeAnalysis::node(self : CdcNodeAnalysis) -> @ir.NodeId {
@@ -172,9 +179,10 @@ pub fn CdcNodeAnalysis::domain_witnesses(
 
 ///|
 /// Immutable node provenance for one canonical module.
+#derive(Debug, Eq)
 pub struct CdcAnalysis {
   nodes : ReadOnlyArray[CdcNodeAnalysis]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn CdcAnalysis::nodes(self : CdcAnalysis) -> ReadOnlyArray[CdcNodeAnalysis] {

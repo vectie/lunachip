@@ -1,14 +1,16 @@
 ///|
 // Fixed compute identity slice only. These references do not establish saved
 // authorization, ownership, lease safety or full-device composition.
+#derive(Debug, Eq)
 priv struct DependencyComputeRoot {
   name : String
   node : @ir.NodeId
   signal_type : @ir.SignalType
   spec : @ir.RegisterSpec
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 #warnings("-unused_value")
 priv struct DependencyComputePlan {
   roots : ReadOnlyArray[DependencyComputeRoot]
@@ -23,4 +25,4 @@ priv struct DependencyComputePlan {
   inner_valid : @ir.NodeId
   inner_ready : @ir.NodeId
   terminal : @ir.NodeId
-} derive(Debug, Eq)
+}

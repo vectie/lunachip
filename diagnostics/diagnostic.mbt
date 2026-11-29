@@ -1,10 +1,11 @@
 ///|
 /// A secondary source location that explains how it relates to the primary
 /// diagnostic.
+#derive(Debug, Eq)
 pub struct RelatedSpan {
   span : SourceSpan
   message : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn RelatedSpan::new(
@@ -30,10 +31,11 @@ pub fn RelatedSpan::message(self : RelatedSpan) -> String {
 ///|
 /// A concrete edit that a frontend may offer to apply. The replacement is
 /// exact text; an empty replacement means deletion.
+#derive(Debug, Eq)
 pub struct TextEdit {
   span : SourceSpan
   replacement : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn TextEdit::new(span : SourceSpan, replacement : String) -> TextEdit {
@@ -52,10 +54,11 @@ pub fn TextEdit::replacement(self : TextEdit) -> String {
 
 ///|
 /// A human explanation with an optional exact source edit.
+#derive(Debug, Eq)
 pub struct SuggestedCorrection {
   message : String
   edit : TextEdit?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SuggestedCorrection::new(
@@ -81,6 +84,7 @@ pub fn SuggestedCorrection::edit(self : SuggestedCorrection) -> TextEdit? {
 ///|
 /// The stable diagnostic envelope shared by elaboration, validation,
 /// simulation, and backend packages.
+#derive(Debug, Eq)
 pub struct Diagnostic {
   code : DiagnosticCode
   severity : Severity
@@ -89,7 +93,7 @@ pub struct Diagnostic {
   related_spans : ReadOnlyArray[RelatedSpan]
   semantic_path : SemanticPath
   suggested_correction : SuggestedCorrection?
-} derive(Debug, Eq)
+}
 
 ///|
 /// Construct a fully specified diagnostic and copy related spans into

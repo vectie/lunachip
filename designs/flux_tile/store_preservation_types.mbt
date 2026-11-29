@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum StorePreservationStoreField {
   State
   Slot
@@ -14,9 +15,10 @@ pub(all) enum StorePreservationStoreField {
   Progress
   Fault
   FaultAddress
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum StorePreservationComputeField {
   State
   Leased
@@ -28,9 +30,10 @@ pub(all) enum StorePreservationComputeField {
   Columns
   Reduction
   Fault
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum StorePreservationSlottedField {
   State
   CaptureRow
@@ -40,9 +43,10 @@ pub(all) enum StorePreservationSlottedField {
   ActiveB
   ActiveC
   ResponseSlot
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum StorePreservationCoreField {
   State
   Rows
@@ -52,12 +56,13 @@ pub(all) enum StorePreservationCoreField {
   TotalSteps
   AcceptedSteps
   Fault
-} derive(Debug, Eq)
+}
 
 ///|
 /// Existing original expressions, not independent event inputs or premises.
 /// StoreTerminal is the controller's fault/cancellation event, not successful
 /// Done. CoreFinalStep is its raw step comparison; ResponseData is SInt32.
+#derive(Debug, Eq)
 pub(all) enum StorePreservationEvent {
   StoreAccept
   StoreActive
@@ -92,10 +97,11 @@ pub(all) enum StorePreservationEvent {
   ReadAccept
   ResponseValid
   ResponseData
-} derive(Debug, Eq)
+}
 
 ///|
 /// Purpose-specific Store/capture metadata; neither prior observation enum grows.
+#derive(Debug, Eq)
 pub(all) enum StorePreservationRole {
   StoreRegister(StorePreservationStoreField)
   ComputeRegister(StorePreservationComputeField)
@@ -108,14 +114,15 @@ pub(all) enum StorePreservationRole {
   ResponseFault
   CReadData(Int32)
   Event(StorePreservationEvent)
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub struct StorePreservationObservation {
   role : StorePreservationRole
   node : @ir.NodeId
   signal_type : @ir.SignalType
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn StorePreservationObservation::role(
@@ -140,11 +147,12 @@ pub fn StorePreservationObservation::signal_type(
 
 ///|
 /// Complete original memory identity resolved from its actual read node.
+#derive(Debug, Eq)
 pub struct StorePreservationMemory {
   slot : Int32
   read_node : @ir.NodeId
   memory : @ir.MemorySpec
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn StorePreservationMemory::slot(self : StorePreservationMemory) -> Int32 {
@@ -166,11 +174,12 @@ pub fn StorePreservationMemory::memory(
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct StorePreservationFixture {
   hardware : @ir.Module
   observations : ReadOnlyArray[StorePreservationObservation]
   c_memories : ReadOnlyArray[StorePreservationMemory]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn StorePreservationFixture::hardware(
@@ -194,6 +203,7 @@ pub fn StorePreservationFixture::c_memories(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) suberror StorePreservationError {
   InvalidReference(String)
-} derive(Debug, Eq)
+}

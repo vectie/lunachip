@@ -1,6 +1,7 @@
 ///|
 // Candidate-only actual-state union for the seven original dependency
 // assertions. Prior local lemma cuts are not inherited or assumed.
+#derive(Eq)
 priv struct DependencyConjunctionProbe {
   packet : QueuePacketCompositionProbe
   bindings : ReadOnlyArray[DependencyGenerationBinding]
@@ -9,7 +10,7 @@ priv struct DependencyConjunctionProbe {
   seeds : ReadOnlyArray[QueuePacketCompositionSeed]
   candidates : ReadOnlyArray[QueuePacketCompositionCandidate]
   cone : ReadOnlyArray[@ir.Node]
-} derive(Eq)
+}
 
 ///|
 #warnings("-unused_field")

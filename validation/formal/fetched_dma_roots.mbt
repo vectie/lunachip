@@ -63,7 +63,7 @@ fn fetched_dma_roots(
       is Mux(
         select=advance_last,
         when_true=incremented_row,
-        when_false=held_row
+        when_false=held_row,
       ) &&
       held_row == row &&
       dependency_generation_node(source, advance_last).kind()

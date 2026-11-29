@@ -1,9 +1,10 @@
 ///|
 /// A named content-addressed artifact used by a formal task or result.
+#derive(Debug, Eq)
 pub struct ArtifactRef {
   name : String
   sha256 : String
-} derive(Debug, Eq)
+}
 
 ///|
 fn valid_artifact_name(name : String) -> Bool {
@@ -47,10 +48,11 @@ pub fn ArtifactRef::sha256(self : ArtifactRef) -> String {
 
 ///|
 /// Exact external formal tool identity.
+#derive(Debug, Eq)
 pub struct FormalTool {
   name : String
   version : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FormalTool::checked(
@@ -74,14 +76,16 @@ pub fn FormalTool::version(self : FormalTool) -> String {
 
 ///|
 /// Supported bounded task modes.
+#derive(Debug, Eq)
 pub(all) enum BoundedMode {
   BoundedSafety
   BoundedCover
-} derive(Debug, Eq)
+}
 
 ///|
 /// A strictly positive number of formal clock steps.
-pub struct ProofBound(Int32) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct ProofBound(Int32)
 
 ///|
 pub fn ProofBound::checked(cycles : Int32) -> ProofBound raise FormalError {
@@ -99,10 +103,11 @@ pub fn ProofBound::cycles(self : ProofBound) -> Int32 {
 
 ///|
 /// Unbounded safety method declared to the external engine.
+#derive(Debug, Eq)
 pub(all) enum InductionMethod {
   KInduction(Int32)
   PropertyDirectedReachability
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn InductionMethod::k_induction(
@@ -126,14 +131,16 @@ fn validate_induction(induction : InductionMethod) -> Unit raise FormalError {
 /// The semantic role of an assumption label in a multi-clock formal task.
 /// The two sets are disjoint so a runner cannot silently reinterpret a legal
 /// transition constraint as progress fairness, or vice versa.
+#derive(Debug, Eq)
 pub(all) enum TimingAssumptionKind {
   LegalTransitionAssumption
   FairnessAssumption
-} derive(Debug, Eq)
+}
 
 ///|
 /// A strictly positive number of global formal-engine timesteps.
-pub struct GlobalFormalTimestep(Int32) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct GlobalFormalTimestep(Int32)
 
 ///|
 pub fn GlobalFormalTimestep::checked(
@@ -155,19 +162,21 @@ pub fn GlobalFormalTimestep::steps(self : GlobalFormalTimestep) -> Int32 {
 /// The only supported interpretation of clocks that change on the same
 /// global formal timestep. Every active edge observes one shared pre-state and
 /// commits atomically, matching LunaWave's multi-clock event contract.
+#derive(Debug, Eq)
 pub(all) enum FormalCoincidencePolicy {
   AtomicGlobalPreState
-} derive(Debug, Eq)
+}
 
 ///|
 /// One exact formal-clock binding. Domain identity and hierarchy/node signal
 /// identity remain distinct, and the edge is explicit even though the current
 /// IR foundation supports rising edges only.
+#derive(Debug, Eq)
 pub struct FormalClockBinding {
   domain : @ir.ClockDomainId
   signal : @property.PropertySignal
   edge : @ir.ClockEdge
-} derive(Debug, Eq)
+}
 
 ///|
 fn validate_formal_clock_signal(
@@ -264,13 +273,14 @@ fn canonical_formal_clocks(
 ///|
 /// Version-2 multi-clock task timing contract. Assumption labels are stable
 /// exported labels, not source property names.
+#derive(Debug, Eq)
 pub struct FormalTimingContract {
   global_timestep : GlobalFormalTimestep
   clocks : ReadOnlyArray[FormalClockBinding]
   legal_transition_assumptions : ReadOnlyArray[String]
   fairness_assumptions : ReadOnlyArray[String]
   coincidence_policy : FormalCoincidencePolicy
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FormalTimingContract::checked(
@@ -420,6 +430,7 @@ fn validate_name_roles(
 
 ///|
 /// A bounded model-checking or bounded cover task.
+#derive(Debug, Eq)
 pub struct BoundedProofTask {
   name : String
   artifact : ArtifactRef
@@ -430,7 +441,7 @@ pub struct BoundedProofTask {
   assumptions : ReadOnlyArray[String]
   properties : ReadOnlyArray[String]
   timing_contract : FormalTimingContract?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn BoundedProofTask::checked(
@@ -524,6 +535,7 @@ pub fn BoundedProofTask::timing_contract(
 ///|
 /// An unbounded safety task. Cover reachability remains bounded in this
 /// initial contract; only safety tasks can produce the `Proved` result type.
+#derive(Debug, Eq)
 pub struct UnboundedProofTask {
   name : String
   artifact : ArtifactRef
@@ -533,7 +545,7 @@ pub struct UnboundedProofTask {
   assumptions : ReadOnlyArray[String]
   properties : ReadOnlyArray[String]
   timing_contract : FormalTimingContract?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn UnboundedProofTask::checked(
@@ -623,10 +635,11 @@ pub fn UnboundedProofTask::timing_contract(
 ///|
 /// Parsed task manifests retain whether their evidence is bounded or capable
 /// of an unbounded proof.
+#derive(Debug, Eq)
 pub(all) enum ProofTaskManifest {
   Bounded(BoundedProofTask)
   Unbounded(UnboundedProofTask)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend ArtifactRef with @moonbitlang/core/debug.Debug::{to_repr}

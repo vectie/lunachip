@@ -3,11 +3,12 @@
 ///
 /// A source map accepts bindings independently from declaration order, then
 /// canonicalizes them into trace signal-table order.
+#derive(Debug, Eq)
 pub struct TraceSourceBinding {
   signal_index : Int32
   semantic_path : @diagnostics.SemanticPath
   source_span : @diagnostics.SourceSpan?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn TraceSourceBinding::new(
@@ -39,12 +40,13 @@ pub fn TraceSourceBinding::source_span(
 
 ///|
 /// One canonical trace identity bound to its semantic and source metadata.
+#derive(Debug, Eq)
 pub struct TraceSourceEntry {
   signal_index : Int32
   signal : TraceSignal
   semantic_path : @diagnostics.SemanticPath
   source_span : @diagnostics.SourceSpan?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn TraceSourceEntry::signal_index(self : TraceSourceEntry) -> Int32 {
@@ -78,9 +80,10 @@ pub fn TraceSourceEntry::vcd_identifier(self : TraceSourceEntry) -> String {
 
 ///|
 /// A complete immutable source map for one canonical trace signal table.
+#derive(Debug, Eq)
 pub struct TraceSourceMap {
   entries : ReadOnlyArray[TraceSourceEntry]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn TraceSourceMap::entries(

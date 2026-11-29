@@ -2,7 +2,7 @@
 package "vectie/lunachip/validation/prx100_ddr"
 
 // Values
-pub fn audit(String, String, Int) -> Unit raise
+pub fn audit(String, String, Int32) -> Unit raise
 
 pub fn formal_bundle(negative? : Bool) -> ReadOnlyArray[@vectie/lunachip/targets/prx100_ddr.Artifact] raise
 

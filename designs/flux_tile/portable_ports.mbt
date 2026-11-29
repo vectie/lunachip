@@ -1,7 +1,8 @@
 ///|
+#derive(Debug, Eq)
 pub(all) suberror PortableTileError {
   InvalidHostBytes(value~ : UInt64, maximum~ : UInt64)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend PortableTileError with @debug.Debug::{to_repr}

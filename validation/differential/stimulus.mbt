@@ -1,18 +1,20 @@
 ///|
 /// Simulator-neutral differential stimulus actions.
+#derive(Debug, Eq)
 pub(all) enum StimulusAction {
   Drive(tap~ : String, value~ : NormalizedValue)
   RisingEdge(domain~ : String)
   Sample(tap~ : String)
-} derive(Debug, Eq)
+}
 
 ///|
 /// One action at an explicit event and cycle coordinate.
+#derive(Debug, Eq)
 pub struct Stimulus {
   event : UInt64
   cycle : UInt64
   action : StimulusAction
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Stimulus::drive(
@@ -82,11 +84,12 @@ fn stimulus_coordinate_compare(left : Stimulus, right : Stimulus) -> Int32 {
 /// Drives at one `(event, cycle)` coordinate form one simultaneous group and
 /// must appear first, uniquely named and in canonical UTF-8 byte order. Edge
 /// and sample order after that group is semantic and retained exactly.
+#derive(Debug, Eq)
 pub struct StimulusSequence {
   identity : DesignIdentity
   seed : UInt64
   stimuli : ReadOnlyArray[Stimulus]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn StimulusSequence::checked(

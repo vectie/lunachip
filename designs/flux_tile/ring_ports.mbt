@@ -1,8 +1,9 @@
 ///|
+#derive(Debug, Eq)
 pub(all) suberror RingReaderError {
   InvalidRingDepth(value~ : Int32)
   InvalidHostBytes(value~ : UInt64, maximum~ : UInt64)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend RingReaderError with @debug.Debug::{to_repr}

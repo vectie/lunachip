@@ -7,9 +7,9 @@ import {
 }
 
 // Values
-pub const ORDERED_MAC_EDGES : Int = 46
+pub const ORDERED_MAC_EDGES : Int32 = 46
 
-pub const ORDERED_MAC_ROW_SLOTS : Int = 18
+pub const ORDERED_MAC_ROW_SLOTS : Int32 = 18
 
 pub fn arithmetic_pipeline() -> @ir.Module raise
 
@@ -66,11 +66,12 @@ pub fn wide_layer_machine(memory? : MemoryAperture) -> @ir.Module raise
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum MemoryAperture {
   MiB256
   GiB2
-} derive(Eq, @debug.Debug)
-pub fn MemoryAperture::address_width(Self) -> Int
+}
+pub fn MemoryAperture::address_width(Self) -> Int32
 pub fn MemoryAperture::capacity_bytes(Self) -> UInt64
 pub fn MemoryAperture::equal(Self, Self) -> Bool
 pub fn MemoryAperture::not_equal(Self, Self) -> Bool

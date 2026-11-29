@@ -17,7 +17,7 @@ fn main raise {
       guard !device.has_prefix("/dev/") else {
         fail("mock refuses real devices")
       }
-      let address = @string.parse_uint64(address, base=0)
+      let address = @string.parse_uint64(address, radix=0)
       let address = if mode == "alias" { address & 0x0fffffff } else { address }
       let count = @string.parse_int(size)
       if device.strip_suffix("_h2c_0") is Some(prefix) {
@@ -52,7 +52,7 @@ fn main raise {
       guard !device.has_prefix("/dev/") else {
         fail("mock refuses real devices")
       }
-      let offset = @string.parse_uint64(address, base=0)
+      let offset = @string.parse_uint64(address, radix=0)
       if tail is [value] {
         if mode != "bad-count" || offset != 0x14 {
           @fs.write_string_to_file(device + ".reg-" + offset.to_string(), value)
@@ -61,7 +61,10 @@ fn main raise {
           @fs.write_string_to_file(device + ".started", "1")
           let sequence_file = device + ".reg-56"
           let before = if @fs.path_exists(sequence_file) {
-            @string.parse_uint64(@fs.read_file_to_string(sequence_file), base=0)
+            @string.parse_uint64(
+              @fs.read_file_to_string(sequence_file),
+              radix=0,
+            )
           } else {
             0
           }
@@ -109,7 +112,7 @@ fn main raise {
           _ => {
             let stored = device + ".reg-" + offset.to_string()
             if @fs.path_exists(stored) {
-              @string.parse_uint64(@fs.read_file_to_string(stored), base=0)
+              @string.parse_uint64(@fs.read_file_to_string(stored), radix=0)
             } else {
               0
             }

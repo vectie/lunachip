@@ -1,19 +1,22 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum PortDirection {
   Input
   Output
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct HarnessPort {
   source_name : String
   emitted_name : String
   direction : PortDirection
   width : Int32
   signal_type : @ir.SignalType
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) suberror HarnessError {
   MissingEmittedTopModule
   MissingPortMapping(kind~ : String, ordinal~ : Int32)
@@ -28,7 +31,7 @@ pub(all) suberror HarnessError {
   AtomicStimulusPortWidthMismatch(
     name~ : String,
     expected~ : Int32,
-    actual~ : Int32
+    actual~ : Int32,
   )
   InvalidAtomicStimulusClockPort(String)
   AtomicPortSignalWidthMismatch(name~ : String, port~ : Int32, signal~ : Int32)
@@ -37,20 +40,22 @@ pub(all) suberror HarnessError {
   InvalidAtomicOutputName(String)
   DuplicateAtomicOutputName(String)
   InvalidResultTsv(reason~ : String, row~ : Int32)
-} derive(Debug, Eq)
+}
 
 ///|
 /// Selects whether all active clocks in one schema-v2 event are evaluated as
 /// one atomic batch or deliberately split for a negative bridge fixture.
+#derive(Debug, Eq)
 pub(all) enum AtomicHarnessEdgeMode {
   AtomicEdges
   SequentialEdges
-} derive(Debug, Eq)
+}
 
 ///|
 /// Checked failures in the versioned Verilator stimulus boundary. These stay
 /// distinct from simulator and replay errors because the external harness is
 /// an independently versioned interoperability contract.
+#derive(Debug, Eq)
 pub(all) suberror StimulusContractError {
   InvalidStimulusIdentifier(kind~ : String, name~ : String)
   InvalidStimulusTimebase(UInt64)
@@ -70,14 +75,15 @@ pub(all) suberror StimulusContractError {
   InvalidStimulusInteger(line~ : Int32, field~ : String, value~ : String)
   UnsupportedStimulusVersion(String)
   NonCanonicalStimulus
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub struct ResultProtocol {
   magic : String
   version : String
   semantic_version : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ResultProtocol::checked(

@@ -9,132 +9,134 @@ import {
 // Values
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror IrError {
-  InvalidWidth(Int)
+  InvalidWidth(Int32)
   WidthOverflow(operation~ : String)
-  InvalidNodeId(Int)
-  InvalidClockDomainId(Int)
-  NonCanonicalClockDomainId(expected~ : Int, actual~ : Int)
-  ClockDomainIdCollision(id~ : Int, first_clock~ : Int, second_clock~ : Int)
-  UnknownClockDomainId(Int)
-  DuplicateInputTiming(input~ : Int)
+  InvalidNodeId(Int32)
+  InvalidClockDomainId(Int32)
+  NonCanonicalClockDomainId(expected~ : Int32, actual~ : Int32)
+  ClockDomainIdCollision(id~ : Int32, first_clock~ : Int32, second_clock~ : Int32)
+  UnknownClockDomainId(Int32)
+  DuplicateInputTiming(input~ : Int32)
   DuplicateOutputTiming(String)
-  UnknownInputTimingNode(Int)
-  InputTimingOnNonInput(Int)
-  InputTimingOnClock(Int)
-  UnknownInputTimingDomain(input~ : Int, domain~ : Int)
-  MissingInputTiming(Int)
+  UnknownInputTimingNode(Int32)
+  InputTimingOnNonInput(Int32)
+  InputTimingOnClock(Int32)
+  UnknownInputTimingDomain(input~ : Int32, domain~ : Int32)
+  MissingInputTiming(Int32)
   UnknownTimedOutput(String)
   OutputTimingOnClock(String)
-  UnknownOutputTimingDomain(output~ : String, domain~ : Int)
+  UnknownOutputTimingDomain(output~ : String, domain~ : Int32)
   MissingOutputTiming(String)
-  InvalidAggregateBindingId(Int)
-  NonSequentialAggregateBindingId(expected~ : Int, actual~ : Int)
-  AggregateDepthLimitExceeded(binding~ : Int, maximum~ : Int, actual~ : Int)
-  AggregateLeafLimitExceeded(binding~ : Int, maximum~ : Int, minimum~ : Int)
-  HeterogeneousAggregateVector(binding~ : Int, depth~ : Int, index~ : Int)
-  AggregateEndpointCountMismatch(binding~ : Int, expected~ : Int, actual~ : Int)
-  DuplicateAggregateNodeEndpoint(node~ : Int)
+  InvalidAggregateBindingId(Int32)
+  NonSequentialAggregateBindingId(expected~ : Int32, actual~ : Int32)
+  AggregateDepthLimitExceeded(binding~ : Int32, maximum~ : Int32, actual~ : Int32)
+  AggregateLeafLimitExceeded(binding~ : Int32, maximum~ : Int32, minimum~ : Int32)
+  HeterogeneousAggregateVector(binding~ : Int32, depth~ : Int32, index~ : Int32)
+  AggregateEndpointCountMismatch(binding~ : Int32, expected~ : Int32, actual~ : Int32)
+  DuplicateAggregateNodeEndpoint(node~ : Int32)
   DuplicateAggregateOutputEndpoint(String)
-  UnknownAggregateEndpointNode(binding~ : Int, leaf~ : Int, node~ : Int)
-  UnknownAggregateEndpointOutput(binding~ : Int, leaf~ : Int, output~ : String)
-  AggregateEndpointRoleMismatch(binding~ : Int, leaf~ : Int, kind~ : AggregateBindingKind)
-  AggregateEndpointTypeMismatch(binding~ : Int, leaf~ : Int, expected~ : SignalType, actual~ : SignalType)
-  InvalidCdcPrimitiveId(Int)
-  CdcPrimitiveLimitExceeded(maximum~ : Int, actual~ : Int)
-  NonSequentialCdcPrimitiveId(expected~ : Int, actual~ : Int)
-  InvalidBitSynchronizerStageCount(primitive~ : Int, actual~ : Int)
+  UnknownAggregateEndpointNode(binding~ : Int32, leaf~ : Int32, node~ : Int32)
+  UnknownAggregateEndpointOutput(binding~ : Int32, leaf~ : Int32, output~ : String)
+  AggregateEndpointRoleMismatch(binding~ : Int32, leaf~ : Int32, kind~ : AggregateBindingKind)
+  AggregateEndpointTypeMismatch(binding~ : Int32, leaf~ : Int32, expected~ : SignalType, actual~ : SignalType)
+  InvalidCdcPrimitiveId(Int32)
+  CdcPrimitiveLimitExceeded(maximum~ : Int32, actual~ : Int32)
+  NonSequentialCdcPrimitiveId(expected~ : Int32, actual~ : Int32)
+  InvalidBitSynchronizerStageCount(primitive~ : Int32, actual~ : Int32)
   DuplicateCdcPrimitiveName(String)
-  DuplicateCdcPrimitiveStage(node~ : Int)
-  CdcPrimitiveSourceIsStage(primitive~ : Int, node~ : Int)
-  UnknownCdcPrimitiveSourceNode(primitive~ : Int, node~ : Int)
-  InvalidCdcPrimitiveSourceType(primitive~ : Int, node~ : Int)
-  UnknownCdcPrimitiveDomain(primitive~ : Int, domain~ : Int)
-  EqualCdcPrimitiveDomains(primitive~ : Int, domain~ : Int)
-  UnknownCdcPrimitiveStageNode(primitive~ : Int, stage~ : Int, node~ : Int)
-  InvalidCdcPrimitiveStageType(primitive~ : Int, stage~ : Int, node~ : Int)
-  InvalidCdcPrimitiveStageKind(primitive~ : Int, stage~ : Int, node~ : Int)
-  CdcPrimitiveStageDomainMismatch(primitive~ : Int, stage~ : Int, expected~ : Int, actual~ : Int)
-  CdcPrimitiveStageNextMismatch(primitive~ : Int, stage~ : Int, expected~ : Int, actual~ : Int)
-  CdcPrimitiveStageHasEnable(primitive~ : Int, stage~ : Int, node~ : Int)
-  CdcPrimitiveStageResetMismatch(primitive~ : Int, stage~ : Int, node~ : Int)
-  CdcPrimitiveIntermediateFanout(primitive~ : Int, stage~ : Int, node~ : Int, consumer~ : String)
-  InvalidToggleHandshakeStageCount(primitive~ : Int, actual~ : Int)
-  EqualToggleHandshakeDomains(primitive~ : Int, domain~ : Int)
-  UnknownToggleHandshakeDomain(primitive~ : Int, role~ : String, domain~ : Int)
-  ToggleHandshakePayloadCountMismatch(primitive~ : Int, expected~ : Int, source~ : Int, held~ : Int, destination~ : Int)
-  ToggleHandshakeDuplicateNode(primitive~ : Int, node~ : Int)
-  UnknownToggleHandshakeNode(primitive~ : Int, role~ : String, node~ : Int)
-  ToggleHandshakeNodeTypeMismatch(primitive~ : Int, role~ : String, node~ : Int)
-  ToggleHandshakeStructureMismatch(primitive~ : Int, role~ : String)
-  ToggleHandshakeResetMismatch(primitive~ : Int, role~ : String, node~ : Int)
-  ToggleHandshakeHiddenFanout(primitive~ : Int, role~ : String, node~ : Int, consumer~ : String)
-  InvalidAsyncFifoDepth(primitive~ : Int, actual~ : Int)
-  InvalidAsyncFifoStageCount(primitive~ : Int, actual~ : Int)
-  EqualAsyncFifoDomains(primitive~ : Int, domain~ : Int)
-  UnknownAsyncFifoDomain(primitive~ : Int, role~ : String, domain~ : Int)
-  AsyncFifoPayloadCountMismatch(primitive~ : Int, expected~ : Int, source~ : Int, raw~ : Int, visible~ : Int)
-  AsyncFifoPayloadWidth(primitive~ : Int, actual~ : Int)
-  AsyncFifoDuplicateNode(primitive~ : Int, node~ : Int)
-  UnknownAsyncFifoNode(primitive~ : Int, role~ : String, node~ : Int)
-  AsyncFifoNodeTypeMismatch(primitive~ : Int, role~ : String, node~ : Int)
-  AsyncFifoStructureMismatch(primitive~ : Int, role~ : String)
-  AsyncFifoResetMismatch(primitive~ : Int, role~ : String, node~ : Int)
-  AsyncFifoHiddenFanout(primitive~ : Int, role~ : String, node~ : Int, consumer~ : String)
-  InvalidMemoryId(Int)
-  InvalidMemoryPortId(role~ : MemoryPortRole, ordinal~ : Int)
-  InvalidMemoryDepth(Int)
+  DuplicateCdcPrimitiveStage(node~ : Int32)
+  CdcPrimitiveSourceIsStage(primitive~ : Int32, node~ : Int32)
+  UnknownCdcPrimitiveSourceNode(primitive~ : Int32, node~ : Int32)
+  InvalidCdcPrimitiveSourceType(primitive~ : Int32, node~ : Int32)
+  UnknownCdcPrimitiveDomain(primitive~ : Int32, domain~ : Int32)
+  EqualCdcPrimitiveDomains(primitive~ : Int32, domain~ : Int32)
+  UnknownCdcPrimitiveStageNode(primitive~ : Int32, stage~ : Int32, node~ : Int32)
+  InvalidCdcPrimitiveStageType(primitive~ : Int32, stage~ : Int32, node~ : Int32)
+  InvalidCdcPrimitiveStageKind(primitive~ : Int32, stage~ : Int32, node~ : Int32)
+  CdcPrimitiveStageDomainMismatch(primitive~ : Int32, stage~ : Int32, expected~ : Int32, actual~ : Int32)
+  CdcPrimitiveStageNextMismatch(primitive~ : Int32, stage~ : Int32, expected~ : Int32, actual~ : Int32)
+  CdcPrimitiveStageHasEnable(primitive~ : Int32, stage~ : Int32, node~ : Int32)
+  CdcPrimitiveStageResetMismatch(primitive~ : Int32, stage~ : Int32, node~ : Int32)
+  CdcPrimitiveIntermediateFanout(primitive~ : Int32, stage~ : Int32, node~ : Int32, consumer~ : String)
+  InvalidToggleHandshakeStageCount(primitive~ : Int32, actual~ : Int32)
+  EqualToggleHandshakeDomains(primitive~ : Int32, domain~ : Int32)
+  UnknownToggleHandshakeDomain(primitive~ : Int32, role~ : String, domain~ : Int32)
+  ToggleHandshakePayloadCountMismatch(primitive~ : Int32, expected~ : Int32, source~ : Int32, held~ : Int32, destination~ : Int32)
+  ToggleHandshakeDuplicateNode(primitive~ : Int32, node~ : Int32)
+  UnknownToggleHandshakeNode(primitive~ : Int32, role~ : String, node~ : Int32)
+  ToggleHandshakeNodeTypeMismatch(primitive~ : Int32, role~ : String, node~ : Int32)
+  ToggleHandshakeStructureMismatch(primitive~ : Int32, role~ : String)
+  ToggleHandshakeResetMismatch(primitive~ : Int32, role~ : String, node~ : Int32)
+  ToggleHandshakeHiddenFanout(primitive~ : Int32, role~ : String, node~ : Int32, consumer~ : String)
+  InvalidAsyncFifoDepth(primitive~ : Int32, actual~ : Int32)
+  InvalidAsyncFifoStageCount(primitive~ : Int32, actual~ : Int32)
+  EqualAsyncFifoDomains(primitive~ : Int32, domain~ : Int32)
+  UnknownAsyncFifoDomain(primitive~ : Int32, role~ : String, domain~ : Int32)
+  AsyncFifoPayloadCountMismatch(primitive~ : Int32, expected~ : Int32, source~ : Int32, raw~ : Int32, visible~ : Int32)
+  AsyncFifoPayloadWidth(primitive~ : Int32, actual~ : Int32)
+  AsyncFifoDuplicateNode(primitive~ : Int32, node~ : Int32)
+  UnknownAsyncFifoNode(primitive~ : Int32, role~ : String, node~ : Int32)
+  AsyncFifoNodeTypeMismatch(primitive~ : Int32, role~ : String, node~ : Int32)
+  AsyncFifoStructureMismatch(primitive~ : Int32, role~ : String)
+  AsyncFifoResetMismatch(primitive~ : Int32, role~ : String, node~ : Int32)
+  AsyncFifoHiddenFanout(primitive~ : Int32, role~ : String, node~ : Int32, consumer~ : String)
+  InvalidMemoryId(Int32)
+  InvalidMemoryPortId(role~ : MemoryPortRole, ordinal~ : Int32)
+  InvalidMemoryDepth(Int32)
   EmptyName(kind~ : String)
   DuplicateName(kind~ : String, name~ : String)
-  NonSequentialNodeId(expected~ : Int, actual~ : Int)
-  NonSequentialMemoryId(expected~ : Int, actual~ : Int)
-  NonSequentialMemoryPortId(memory~ : Int, role~ : MemoryPortRole, expected~ : Int, actual~ : Int)
-  UnknownNodeId(Int)
-  UnknownMemoryId(Int)
-  UnknownMemoryReadPort(memory~ : Int, port~ : Int)
-  ForwardReference(node~ : Int, operand~ : Int)
-  CombinationalCycle(Array[Int])
-  WidthMismatch(operation~ : String, expected~ : Int, actual~ : Int)
+  NonSequentialNodeId(expected~ : Int32, actual~ : Int32)
+  NonSequentialMemoryId(expected~ : Int32, actual~ : Int32)
+  NonSequentialMemoryPortId(memory~ : Int32, role~ : MemoryPortRole, expected~ : Int32, actual~ : Int32)
+  UnknownNodeId(Int32)
+  UnknownMemoryId(Int32)
+  UnknownMemoryReadPort(memory~ : Int32, port~ : Int32)
+  ForwardReference(node~ : Int32, operand~ : Int32)
+  CombinationalCycle(Array[Int32])
+  WidthMismatch(operation~ : String, expected~ : Int32, actual~ : Int32)
   TypeMismatch(operation~ : String)
-  InvalidSliceBounds(width~ : Int, msb~ : Int, lsb~ : Int)
-  ExpectedUnsigned(operation~ : String, node~ : Int)
-  ExpectedSigned(operation~ : String, node~ : Int)
-  ExpectedClock(node~ : Int)
-  ExpectedReset(node~ : Int)
-  ExpectedEnable(node~ : Int)
-  UnsupportedAsynchronousReset(node~ : Int)
-  UnsupportedResetPolarity(node~ : Int)
-  ExpectedOneBit(node~ : Int)
-  ExpectedMemoryAddress(memory~ : Int, role~ : MemoryPortRole, port~ : Int, node~ : Int)
-  MemoryAddressWidth(memory~ : Int, role~ : MemoryPortRole, port~ : Int, expected~ : Int, actual~ : Int)
-  ExpectedMemoryEnable(memory~ : Int, role~ : MemoryPortRole, port~ : Int, node~ : Int)
-  MemoryDataTypeMismatch(memory~ : Int, port~ : Int)
-  MemoryMaskGranularity(memory~ : Int, port~ : Int, element~ : Int, granule~ : Int)
-  MemoryMaskWidth(memory~ : Int, port~ : Int, expected~ : Int, actual~ : Int)
-  ExpectedMemoryMask(memory~ : Int, port~ : Int, node~ : Int)
-  MemoryDomainMismatch(memory~ : Int, role~ : MemoryPortRole, port~ : Int)
-  MemoryReadResultMismatch(memory~ : Int, port~ : Int, node~ : Int)
-  DuplicateMemoryReadResult(node~ : Int)
-  OrphanMemoryReadNode(node~ : Int, memory~ : Int, port~ : Int)
-  MemoryHasNoPorts(memory~ : Int)
-  InvalidMemoryElementType(memory~ : Int)
-  RejectedMemoryReadWriteCollision(memory~ : Int)
-  RejectedStaticMultiWriteCollision(memory~ : Int, first~ : Int, second~ : Int)
-  ConstantOutOfRange(width~ : Int, value~ : UInt64)
+  InvalidSliceBounds(width~ : Int32, msb~ : Int32, lsb~ : Int32)
+  ExpectedUnsigned(operation~ : String, node~ : Int32)
+  ExpectedSigned(operation~ : String, node~ : Int32)
+  ExpectedClock(node~ : Int32)
+  ExpectedReset(node~ : Int32)
+  ExpectedEnable(node~ : Int32)
+  UnsupportedAsynchronousReset(node~ : Int32)
+  UnsupportedResetPolarity(node~ : Int32)
+  ExpectedOneBit(node~ : Int32)
+  ExpectedMemoryAddress(memory~ : Int32, role~ : MemoryPortRole, port~ : Int32, node~ : Int32)
+  MemoryAddressWidth(memory~ : Int32, role~ : MemoryPortRole, port~ : Int32, expected~ : Int32, actual~ : Int32)
+  ExpectedMemoryEnable(memory~ : Int32, role~ : MemoryPortRole, port~ : Int32, node~ : Int32)
+  MemoryDataTypeMismatch(memory~ : Int32, port~ : Int32)
+  MemoryMaskGranularity(memory~ : Int32, port~ : Int32, element~ : Int32, granule~ : Int32)
+  MemoryMaskWidth(memory~ : Int32, port~ : Int32, expected~ : Int32, actual~ : Int32)
+  ExpectedMemoryMask(memory~ : Int32, port~ : Int32, node~ : Int32)
+  MemoryDomainMismatch(memory~ : Int32, role~ : MemoryPortRole, port~ : Int32)
+  MemoryReadResultMismatch(memory~ : Int32, port~ : Int32, node~ : Int32)
+  DuplicateMemoryReadResult(node~ : Int32)
+  OrphanMemoryReadNode(node~ : Int32, memory~ : Int32, port~ : Int32)
+  MemoryHasNoPorts(memory~ : Int32)
+  InvalidMemoryElementType(memory~ : Int32)
+  RejectedMemoryReadWriteCollision(memory~ : Int32)
+  RejectedStaticMultiWriteCollision(memory~ : Int32, first~ : Int32, second~ : Int32)
+  ConstantOutOfRange(width~ : Int32, value~ : UInt64)
   MissingTopModule(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn IrError::equal(Self, Self) -> Bool
 pub fn IrError::not_equal(Self, Self) -> Bool
 pub fn IrError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub struct AggregateBinding {
   id : AggregateBindingId
   kind : AggregateBindingKind
   root : String
   shape : @aggregate.Aggregate[SignalType]
   leaves : ReadOnlyArray[AggregateBoundLeaf]
-} derive(Eq, @debug.Debug)
+}
 pub fn AggregateBinding::checked(AggregateBindingId, AggregateBindingKind, String, @aggregate.Aggregate[SignalType], ArrayView[AggregateLeafTarget]) -> Self raise IrError
 pub fn AggregateBinding::equal(Self, Self) -> Bool
 pub fn AggregateBinding::id(Self) -> AggregateBindingId
@@ -145,57 +147,62 @@ pub fn AggregateBinding::root(Self) -> String
 pub fn AggregateBinding::shape(Self) -> @aggregate.Aggregate[SignalType]
 pub fn AggregateBinding::to_repr(Self) -> @debug.Repr
 
-pub struct AggregateBindingId(Int) derive(Compare, Eq, @debug.Debug)
-pub fn AggregateBindingId::compare(Self, Self) -> Int
+#derive(Compare, Eq, @debug.Debug)
+pub struct AggregateBindingId(Int32)
+pub fn AggregateBindingId::compare(Self, Self) -> Int32
 pub fn AggregateBindingId::equal(Self, Self) -> Bool
-pub fn AggregateBindingId::new(Int) -> Self raise IrError
+pub fn AggregateBindingId::new(Int32) -> Self raise IrError
 pub fn AggregateBindingId::not_equal(Self, Self) -> Bool
 pub fn AggregateBindingId::op_ge(Self, Self) -> Bool
 pub fn AggregateBindingId::op_gt(Self, Self) -> Bool
 pub fn AggregateBindingId::op_le(Self, Self) -> Bool
 pub fn AggregateBindingId::op_lt(Self, Self) -> Bool
-pub fn AggregateBindingId::ordinal(Self) -> Int
+pub fn AggregateBindingId::ordinal(Self) -> Int32
 pub fn AggregateBindingId::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AggregateBindingKind {
   InputPort
   OutputPort
   Internal
-} derive(Eq, @debug.Debug)
+}
 pub fn AggregateBindingKind::equal(Self, Self) -> Bool
 pub fn AggregateBindingKind::not_equal(Self, Self) -> Bool
 pub fn AggregateBindingKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct AggregateBoundLeaf {
-  ordinal : Int
+  ordinal : Int32
   path : @aggregate.AggregatePath
   signal_type : SignalType
   target : AggregateLeafTarget
-} derive(Eq, @debug.Debug)
+}
 pub fn AggregateBoundLeaf::equal(Self, Self) -> Bool
 pub fn AggregateBoundLeaf::not_equal(Self, Self) -> Bool
-pub fn AggregateBoundLeaf::ordinal(Self) -> Int
+pub fn AggregateBoundLeaf::ordinal(Self) -> Int32
 pub fn AggregateBoundLeaf::path(Self) -> @aggregate.AggregatePath
 pub fn AggregateBoundLeaf::signal_type(Self) -> SignalType
 pub fn AggregateBoundLeaf::target(Self) -> AggregateLeafTarget
 pub fn AggregateBoundLeaf::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AggregateLeafTarget {
   Node(NodeId)
   Output(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn AggregateLeafTarget::equal(Self, Self) -> Bool
 pub fn AggregateLeafTarget::not_equal(Self, Self) -> Bool
 pub fn AggregateLeafTarget::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct AsyncFifoPrimitive {
   id : CdcPrimitiveId
   name : String
   source_domain : ClockDomainId
   destination_domain : ClockDomainId
-  depth : Int
-  pointer_width : Int
-  synchronizer_stages : Int
+  depth : Int32
+  pointer_width : Int32
+  synchronizer_stages : Int32
   reset_policy : AsyncFifoResetPolicy
   source_reset : ResetSpec
   destination_reset : ResetSpec
@@ -225,9 +232,9 @@ pub struct AsyncFifoPrimitive {
   nonempty_next : NodeId
   write_address : NodeId
   read_address : NodeId
-} derive(Eq, @debug.Debug)
-pub fn AsyncFifoPrimitive::checked(CdcPrimitiveId, String, ClockDomainId, ClockDomainId, Int, Int, Int, AsyncFifoResetPolicy, ResetSpec, ResetSpec, @aggregate.Aggregate[SignalType], NodeId, NodeId, NodeId, ArrayView[NodeId], NodeId, NodeId, NodeId, ArrayView[NodeId], ArrayView[NodeId], NodeId, NodeId, NodeId, NodeId, NodeId, NodeId, NodeId, NodeId, ArrayView[NodeId], ArrayView[NodeId], NodeId, NodeId, NodeId, NodeId, NodeId, NodeId) -> Self raise IrError
-pub fn AsyncFifoPrimitive::depth(Self) -> Int
+}
+pub fn AsyncFifoPrimitive::checked(CdcPrimitiveId, String, ClockDomainId, ClockDomainId, Int32, Int32, Int32, AsyncFifoResetPolicy, ResetSpec, ResetSpec, @aggregate.Aggregate[SignalType], NodeId, NodeId, NodeId, ArrayView[NodeId], NodeId, NodeId, NodeId, ArrayView[NodeId], ArrayView[NodeId], NodeId, NodeId, NodeId, NodeId, NodeId, NodeId, NodeId, NodeId, ArrayView[NodeId], ArrayView[NodeId], NodeId, NodeId, NodeId, NodeId, NodeId, NodeId) -> Self raise IrError
+pub fn AsyncFifoPrimitive::depth(Self) -> Int32
 pub fn AsyncFifoPrimitive::destination_domain(Self) -> ClockDomainId
 pub fn AsyncFifoPrimitive::destination_payload(Self) -> ReadOnlyArray[NodeId]
 pub fn AsyncFifoPrimitive::destination_ready(Self) -> NodeId
@@ -243,7 +250,7 @@ pub fn AsyncFifoPrimitive::nonempty(Self) -> NodeId
 pub fn AsyncFifoPrimitive::nonempty_next(Self) -> NodeId
 pub fn AsyncFifoPrimitive::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoPrimitive::payload_shape(Self) -> @aggregate.Aggregate[SignalType]
-pub fn AsyncFifoPrimitive::pointer_width(Self) -> Int
+pub fn AsyncFifoPrimitive::pointer_width(Self) -> Int32
 pub fn AsyncFifoPrimitive::raw_reads(Self) -> ReadOnlyArray[NodeId]
 pub fn AsyncFifoPrimitive::read_address(Self) -> NodeId
 pub fn AsyncFifoPrimitive::read_binary(Self) -> NodeId
@@ -258,7 +265,7 @@ pub fn AsyncFifoPrimitive::source_ready(Self) -> NodeId
 pub fn AsyncFifoPrimitive::source_reset(Self) -> ResetSpec
 pub fn AsyncFifoPrimitive::source_transfer(Self) -> NodeId
 pub fn AsyncFifoPrimitive::source_valid(Self) -> NodeId
-pub fn AsyncFifoPrimitive::synchronizer_stages(Self) -> Int
+pub fn AsyncFifoPrimitive::synchronizer_stages(Self) -> Int32
 pub fn AsyncFifoPrimitive::to_repr(Self) -> @debug.Repr
 pub fn AsyncFifoPrimitive::write_address(Self) -> NodeId
 pub fn AsyncFifoPrimitive::write_binary(Self) -> NodeId
@@ -267,13 +274,15 @@ pub fn AsyncFifoPrimitive::write_gray(Self) -> NodeId
 pub fn AsyncFifoPrimitive::write_gray_next(Self) -> NodeId
 pub fn AsyncFifoPrimitive::write_gray_stages(Self) -> ReadOnlyArray[NodeId]
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AsyncFifoResetPolicy {
   CoordinatedIdle
-} derive(Eq, @debug.Debug)
+}
 pub fn AsyncFifoResetPolicy::equal(Self, Self) -> Bool
 pub fn AsyncFifoResetPolicy::not_equal(Self, Self) -> Bool
 pub fn AsyncFifoResetPolicy::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct BitSynchronizerPrimitive {
   id : CdcPrimitiveId
   name : String
@@ -282,7 +291,7 @@ pub struct BitSynchronizerPrimitive {
   destination : ClockDomainId
   stages : ReadOnlyArray[NodeId]
   reset : ResetSpec?
-} derive(Eq, @debug.Debug)
+}
 pub fn BitSynchronizerPrimitive::checked(CdcPrimitiveId, String, CdcSourceDomain, NodeId, ClockDomainId, ArrayView[NodeId], reset? : ResetSpec) -> Self raise IrError
 pub fn BitSynchronizerPrimitive::destination(Self) -> ClockDomainId
 pub fn BitSynchronizerPrimitive::equal(Self, Self) -> Bool
@@ -296,42 +305,46 @@ pub fn BitSynchronizerPrimitive::source_domain(Self) -> CdcSourceDomain
 pub fn BitSynchronizerPrimitive::stages(Self) -> ReadOnlyArray[NodeId]
 pub fn BitSynchronizerPrimitive::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CdcPrimitive {
   BitSynchronizer(BitSynchronizerPrimitive)
   ToggleHandshake(ToggleHandshakePrimitive)
   AsyncFifo(AsyncFifoPrimitive)
-} derive(Eq, @debug.Debug)
+}
 pub fn CdcPrimitive::equal(Self, Self) -> Bool
 pub fn CdcPrimitive::id(Self) -> CdcPrimitiveId
 pub fn CdcPrimitive::name(Self) -> String
 pub fn CdcPrimitive::not_equal(Self, Self) -> Bool
 pub fn CdcPrimitive::to_repr(Self) -> @debug.Repr
 
-pub struct CdcPrimitiveId(Int) derive(Compare, Eq, @debug.Debug)
-pub fn CdcPrimitiveId::compare(Self, Self) -> Int
+#derive(Compare, Eq, @debug.Debug)
+pub struct CdcPrimitiveId(Int32)
+pub fn CdcPrimitiveId::compare(Self, Self) -> Int32
 pub fn CdcPrimitiveId::equal(Self, Self) -> Bool
-pub fn CdcPrimitiveId::new(Int) -> Self raise IrError
+pub fn CdcPrimitiveId::new(Int32) -> Self raise IrError
 pub fn CdcPrimitiveId::not_equal(Self, Self) -> Bool
 pub fn CdcPrimitiveId::op_ge(Self, Self) -> Bool
 pub fn CdcPrimitiveId::op_gt(Self, Self) -> Bool
 pub fn CdcPrimitiveId::op_le(Self, Self) -> Bool
 pub fn CdcPrimitiveId::op_lt(Self, Self) -> Bool
-pub fn CdcPrimitiveId::ordinal(Self) -> Int
+pub fn CdcPrimitiveId::ordinal(Self) -> Int32
 pub fn CdcPrimitiveId::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CdcSourceDomain {
   AsynchronousSource
   SourceDomain(ClockDomainId)
-} derive(Eq, @debug.Debug)
+}
 pub fn CdcSourceDomain::equal(Self, Self) -> Bool
 pub fn CdcSourceDomain::not_equal(Self, Self) -> Bool
 pub fn CdcSourceDomain::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct ClockDomain {
   id : ClockDomainId
   clock : NodeId
   edge : ClockEdge
-} derive(Eq, @debug.Debug)
+}
 pub fn ClockDomain::clock(Self) -> NodeId
 pub fn ClockDomain::edge(Self) -> ClockEdge
 pub fn ClockDomain::equal(Self, Self) -> Bool
@@ -341,30 +354,33 @@ pub fn ClockDomain::not_equal(Self, Self) -> Bool
 pub fn ClockDomain::rising(NodeId) -> Self
 pub fn ClockDomain::to_repr(Self) -> @debug.Repr
 
-pub struct ClockDomainId(Int) derive(Compare, Eq, @debug.Debug)
-pub fn ClockDomainId::compare(Self, Self) -> Int
+#derive(Compare, Eq, @debug.Debug)
+pub struct ClockDomainId(Int32)
+pub fn ClockDomainId::compare(Self, Self) -> Int32
 pub fn ClockDomainId::equal(Self, Self) -> Bool
-pub fn ClockDomainId::new(Int) -> Self raise IrError
+pub fn ClockDomainId::new(Int32) -> Self raise IrError
 pub fn ClockDomainId::not_equal(Self, Self) -> Bool
 pub fn ClockDomainId::op_ge(Self, Self) -> Bool
 pub fn ClockDomainId::op_gt(Self, Self) -> Bool
 pub fn ClockDomainId::op_le(Self, Self) -> Bool
 pub fn ClockDomainId::op_lt(Self, Self) -> Bool
-pub fn ClockDomainId::ordinal(Self) -> Int
+pub fn ClockDomainId::ordinal(Self) -> Int32
 pub fn ClockDomainId::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ClockEdge {
   Rising
-} derive(Eq, @debug.Debug)
+}
 pub fn ClockEdge::equal(Self, Self) -> Bool
 pub fn ClockEdge::not_equal(Self, Self) -> Bool
 pub fn ClockEdge::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct Design {
   name : String
   modules : ReadOnlyArray[Module]
   top : String
-} derive(Eq, @debug.Debug)
+}
 pub fn Design::checked(String, ArrayView[Module], String) -> Self raise IrError
 pub fn Design::equal(Self, Self) -> Bool
 pub fn Design::modules(Self) -> ReadOnlyArray[Module]
@@ -375,18 +391,20 @@ pub fn Design::to_repr(Self) -> @debug.Repr
 pub fn Design::top_module(Self) -> Module?
 pub fn Design::top_name(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum InputTiming {
   Asynchronous
   SampledIn(ClockDomainId)
-} derive(Eq, @debug.Debug)
+}
 pub fn InputTiming::equal(Self, Self) -> Bool
 pub fn InputTiming::not_equal(Self, Self) -> Bool
 pub fn InputTiming::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct InputTimingBinding {
   input : NodeId
   timing : InputTiming
-} derive(Eq, @debug.Debug)
+}
 pub fn InputTimingBinding::equal(Self, Self) -> Bool
 pub fn InputTimingBinding::input(Self) -> NodeId
 pub fn InputTimingBinding::new(NodeId, InputTiming) -> Self
@@ -394,20 +412,22 @@ pub fn InputTimingBinding::not_equal(Self, Self) -> Bool
 pub fn InputTimingBinding::timing(Self) -> InputTiming
 pub fn InputTimingBinding::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum MemoryBoundsPolicy {
   Fault
   Undefined
-} derive(Eq, @debug.Debug)
+}
 pub fn MemoryBoundsPolicy::equal(Self, Self) -> Bool
 pub fn MemoryBoundsPolicy::not_equal(Self, Self) -> Bool
 pub fn MemoryBoundsPolicy::to_repr(Self) -> @debug.Repr
 
-pub struct MemoryDepth(Int) derive(Compare, Eq, @debug.Debug)
+#derive(Compare, Eq, @debug.Debug)
+pub struct MemoryDepth(Int32)
 pub fn MemoryDepth::address_width(Self) -> Width
-pub fn MemoryDepth::compare(Self, Self) -> Int
-pub fn MemoryDepth::elements(Self) -> Int
+pub fn MemoryDepth::compare(Self, Self) -> Int32
+pub fn MemoryDepth::elements(Self) -> Int32
 pub fn MemoryDepth::equal(Self, Self) -> Bool
-pub fn MemoryDepth::new(Int) -> Self raise IrError
+pub fn MemoryDepth::new(Int32) -> Self raise IrError
 pub fn MemoryDepth::not_equal(Self, Self) -> Bool
 pub fn MemoryDepth::op_ge(Self, Self) -> Bool
 pub fn MemoryDepth::op_gt(Self, Self) -> Bool
@@ -415,49 +435,55 @@ pub fn MemoryDepth::op_le(Self, Self) -> Bool
 pub fn MemoryDepth::op_lt(Self, Self) -> Bool
 pub fn MemoryDepth::to_repr(Self) -> @debug.Repr
 
-pub struct MemoryId(Int) derive(Compare, Eq, @debug.Debug)
-pub fn MemoryId::compare(Self, Self) -> Int
+#derive(Compare, Eq, @debug.Debug)
+pub struct MemoryId(Int32)
+pub fn MemoryId::compare(Self, Self) -> Int32
 pub fn MemoryId::equal(Self, Self) -> Bool
-pub fn MemoryId::new(Int) -> Self raise IrError
+pub fn MemoryId::new(Int32) -> Self raise IrError
 pub fn MemoryId::not_equal(Self, Self) -> Bool
 pub fn MemoryId::op_ge(Self, Self) -> Bool
 pub fn MemoryId::op_gt(Self, Self) -> Bool
 pub fn MemoryId::op_le(Self, Self) -> Bool
 pub fn MemoryId::op_lt(Self, Self) -> Bool
-pub fn MemoryId::ordinal(Self) -> Int
+pub fn MemoryId::ordinal(Self) -> Int32
 pub fn MemoryId::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum MemoryMultiWritePolicy {
   Reject
   LowerPortIdWins
-} derive(Eq, @debug.Debug)
+}
 pub fn MemoryMultiWritePolicy::equal(Self, Self) -> Bool
 pub fn MemoryMultiWritePolicy::not_equal(Self, Self) -> Bool
 pub fn MemoryMultiWritePolicy::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum MemoryPortRole {
   ReadPort
   WritePort
-} derive(Eq, @debug.Debug)
+}
 pub fn MemoryPortRole::equal(Self, Self) -> Bool
 pub fn MemoryPortRole::not_equal(Self, Self) -> Bool
 pub fn MemoryPortRole::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum MemoryReadEnableBehavior {
   HoldLast
   Undefined
-} derive(Eq, @debug.Debug)
+}
 pub fn MemoryReadEnableBehavior::equal(Self, Self) -> Bool
 pub fn MemoryReadEnableBehavior::not_equal(Self, Self) -> Bool
 pub fn MemoryReadEnableBehavior::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum MemoryReadLatency {
   OneCycle
-} derive(Eq, @debug.Debug)
+}
 pub fn MemoryReadLatency::equal(Self, Self) -> Bool
 pub fn MemoryReadLatency::not_equal(Self, Self) -> Bool
 pub fn MemoryReadLatency::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct MemoryReadPort {
   id : MemoryReadPortId
   name : String
@@ -467,7 +493,7 @@ pub struct MemoryReadPort {
   latency : MemoryReadLatency
   enable_behavior : MemoryReadEnableBehavior
   result : NodeId
-} derive(Eq, @debug.Debug)
+}
 pub fn MemoryReadPort::address(Self) -> NodeId
 pub fn MemoryReadPort::domain(Self) -> ClockDomain
 pub fn MemoryReadPort::enable(Self) -> NodeId?
@@ -481,29 +507,32 @@ pub fn MemoryReadPort::not_equal(Self, Self) -> Bool
 pub fn MemoryReadPort::result(Self) -> NodeId
 pub fn MemoryReadPort::to_repr(Self) -> @debug.Repr
 
-pub struct MemoryReadPortId(Int) derive(Compare, Eq, @debug.Debug)
-pub fn MemoryReadPortId::compare(Self, Self) -> Int
+#derive(Compare, Eq, @debug.Debug)
+pub struct MemoryReadPortId(Int32)
+pub fn MemoryReadPortId::compare(Self, Self) -> Int32
 pub fn MemoryReadPortId::equal(Self, Self) -> Bool
-pub fn MemoryReadPortId::new(Int) -> Self raise IrError
+pub fn MemoryReadPortId::new(Int32) -> Self raise IrError
 pub fn MemoryReadPortId::not_equal(Self, Self) -> Bool
 pub fn MemoryReadPortId::op_ge(Self, Self) -> Bool
 pub fn MemoryReadPortId::op_gt(Self, Self) -> Bool
 pub fn MemoryReadPortId::op_le(Self, Self) -> Bool
 pub fn MemoryReadPortId::op_lt(Self, Self) -> Bool
-pub fn MemoryReadPortId::ordinal(Self) -> Int
+pub fn MemoryReadPortId::ordinal(Self) -> Int32
 pub fn MemoryReadPortId::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum MemoryReadWritePolicy {
   ReadOld
   ReadNew
   NoChange
   Undefined
   Reject
-} derive(Eq, @debug.Debug)
+}
 pub fn MemoryReadWritePolicy::equal(Self, Self) -> Bool
 pub fn MemoryReadWritePolicy::not_equal(Self, Self) -> Bool
 pub fn MemoryReadWritePolicy::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct MemorySpec {
   id : MemoryId
   name : String
@@ -515,7 +544,7 @@ pub struct MemorySpec {
   read_write_policy : MemoryReadWritePolicy
   multi_write_policy : MemoryMultiWritePolicy
   bounds_policy : MemoryBoundsPolicy
-} derive(Eq, @debug.Debug)
+}
 pub fn MemorySpec::bounds_policy(Self) -> MemoryBoundsPolicy
 pub fn MemorySpec::depth(Self) -> MemoryDepth
 pub fn MemorySpec::domain(Self) -> ClockDomain
@@ -531,14 +560,16 @@ pub fn MemorySpec::read_write_policy(Self) -> MemoryReadWritePolicy
 pub fn MemorySpec::to_repr(Self) -> @debug.Repr
 pub fn MemorySpec::write_ports(Self) -> ReadOnlyArray[MemoryWritePort]
 
+#derive(Eq, @debug.Debug)
 pub(all) enum MemoryWriteMask {
   All
   Granular(signal~ : NodeId, granularity~ : Width)
-} derive(Eq, @debug.Debug)
+}
 pub fn MemoryWriteMask::equal(Self, Self) -> Bool
 pub fn MemoryWriteMask::not_equal(Self, Self) -> Bool
 pub fn MemoryWriteMask::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct MemoryWritePort {
   id : MemoryWritePortId
   name : String
@@ -547,7 +578,7 @@ pub struct MemoryWritePort {
   data : NodeId
   enable : NodeId?
   mask : MemoryWriteMask
-} derive(Eq, @debug.Debug)
+}
 pub fn MemoryWritePort::address(Self) -> NodeId
 pub fn MemoryWritePort::data(Self) -> NodeId
 pub fn MemoryWritePort::domain(Self) -> ClockDomain
@@ -560,18 +591,20 @@ pub fn MemoryWritePort::new(MemoryWritePortId, String, ClockDomain, NodeId, Node
 pub fn MemoryWritePort::not_equal(Self, Self) -> Bool
 pub fn MemoryWritePort::to_repr(Self) -> @debug.Repr
 
-pub struct MemoryWritePortId(Int) derive(Compare, Eq, @debug.Debug)
-pub fn MemoryWritePortId::compare(Self, Self) -> Int
+#derive(Compare, Eq, @debug.Debug)
+pub struct MemoryWritePortId(Int32)
+pub fn MemoryWritePortId::compare(Self, Self) -> Int32
 pub fn MemoryWritePortId::equal(Self, Self) -> Bool
-pub fn MemoryWritePortId::new(Int) -> Self raise IrError
+pub fn MemoryWritePortId::new(Int32) -> Self raise IrError
 pub fn MemoryWritePortId::not_equal(Self, Self) -> Bool
 pub fn MemoryWritePortId::op_ge(Self, Self) -> Bool
 pub fn MemoryWritePortId::op_gt(Self, Self) -> Bool
 pub fn MemoryWritePortId::op_le(Self, Self) -> Bool
 pub fn MemoryWritePortId::op_lt(Self, Self) -> Bool
-pub fn MemoryWritePortId::ordinal(Self) -> Int
+pub fn MemoryWritePortId::ordinal(Self) -> Int32
 pub fn MemoryWritePortId::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct Module {
   name : String
   domains : ReadOnlyArray[ClockDomain]
@@ -579,7 +612,7 @@ pub struct Module {
   memories : ReadOnlyArray[MemorySpec]
   outputs : ReadOnlyArray[OutputPort]
   metadata : ModuleMetadata
-} derive(Eq, @debug.Debug)
+}
 pub fn Module::aggregate_bindings(Self) -> ReadOnlyArray[AggregateBinding]
 pub fn Module::cdc_primitives(Self) -> ReadOnlyArray[CdcPrimitive]
 pub fn Module::checked(String, ArrayView[Node], ArrayView[OutputPort]) -> Self raise IrError
@@ -601,13 +634,14 @@ pub fn Module::outputs(Self) -> ReadOnlyArray[OutputPort]
 pub fn Module::parameters(Self) -> ReadOnlyArray[ModuleParameter]
 pub fn Module::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct ModuleMetadata {
   parameters : ReadOnlyArray[ModuleParameter]
   aggregate_bindings : ReadOnlyArray[AggregateBinding]
   input_timings : ReadOnlyArray[InputTimingBinding]
   output_timings : ReadOnlyArray[OutputTimingBinding]
   cdc_primitives : ReadOnlyArray[CdcPrimitive]
-} derive(Eq, @debug.Debug)
+}
 pub fn ModuleMetadata::aggregate_bindings(Self) -> ReadOnlyArray[AggregateBinding]
 pub fn ModuleMetadata::cdc_primitives(Self) -> ReadOnlyArray[CdcPrimitive]
 pub fn ModuleMetadata::checked(ArrayView[ModuleParameter], ArrayView[AggregateBinding]) -> Self raise IrError
@@ -623,10 +657,11 @@ pub fn ModuleMetadata::output_timings(Self) -> ReadOnlyArray[OutputTimingBinding
 pub fn ModuleMetadata::parameters(Self) -> ReadOnlyArray[ModuleParameter]
 pub fn ModuleMetadata::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct ModuleParameter {
   name : String
   value : ParameterValue
-} derive(Eq, @debug.Debug)
+}
 pub fn ModuleParameter::checked(String, ParameterValue) -> Self raise IrError
 pub fn ModuleParameter::equal(Self, Self) -> Bool
 pub fn ModuleParameter::name(Self) -> String
@@ -634,11 +669,12 @@ pub fn ModuleParameter::not_equal(Self, Self) -> Bool
 pub fn ModuleParameter::to_repr(Self) -> @debug.Repr
 pub fn ModuleParameter::value(Self) -> ParameterValue
 
+#derive(Eq, @debug.Debug)
 pub struct Node {
   id : NodeId
   signal_type : SignalType
   kind : NodeKind
-} derive(Eq, @debug.Debug)
+}
 pub fn Node::equal(Self, Self) -> Bool
 pub fn Node::id(Self) -> NodeId
 pub fn Node::kind(Self) -> NodeKind
@@ -647,18 +683,20 @@ pub fn Node::not_equal(Self, Self) -> Bool
 pub fn Node::signal_type(Self) -> SignalType
 pub fn Node::to_repr(Self) -> @debug.Repr
 
-pub struct NodeId(Int) derive(Compare, Eq, @debug.Debug)
-pub fn NodeId::compare(Self, Self) -> Int
+#derive(Compare, Eq, @debug.Debug)
+pub struct NodeId(Int32)
+pub fn NodeId::compare(Self, Self) -> Int32
 pub fn NodeId::equal(Self, Self) -> Bool
-pub fn NodeId::new(Int) -> Self raise IrError
+pub fn NodeId::new(Int32) -> Self raise IrError
 pub fn NodeId::not_equal(Self, Self) -> Bool
 pub fn NodeId::op_ge(Self, Self) -> Bool
 pub fn NodeId::op_gt(Self, Self) -> Bool
 pub fn NodeId::op_le(Self, Self) -> Bool
 pub fn NodeId::op_lt(Self, Self) -> Bool
-pub fn NodeId::ordinal(Self) -> Int
+pub fn NodeId::ordinal(Self) -> Int32
 pub fn NodeId::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum NodeKind {
   Input(String)
   Constant(UInt64)
@@ -676,7 +714,7 @@ pub(all) enum NodeKind {
   ShiftLeft(value~ : NodeId, amount~ : NodeId)
   LogicalShiftRight(value~ : NodeId, amount~ : NodeId)
   ArithmeticShiftRight(value~ : NodeId, amount~ : NodeId)
-  Slice(value~ : NodeId, msb~ : Int, lsb~ : Int)
+  Slice(value~ : NodeId, msb~ : Int32, lsb~ : Int32)
   Concat(most_significant~ : NodeId, least_significant~ : NodeId)
   ZeroExtend(NodeId)
   SignExtend(NodeId)
@@ -685,17 +723,18 @@ pub(all) enum NodeKind {
   Mux(select~ : NodeId, when_true~ : NodeId, when_false~ : NodeId)
   Register(RegisterSpec)
   MemoryRead(memory~ : MemoryId, port~ : MemoryReadPortId)
-  AsyncFifoRead(primitive~ : CdcPrimitiveId, leaf~ : Int)
-} derive(Eq, @debug.Debug)
+  AsyncFifoRead(primitive~ : CdcPrimitiveId, leaf~ : Int32)
+}
 pub fn NodeKind::equal(Self, Self) -> Bool
 pub fn NodeKind::not_equal(Self, Self) -> Bool
 pub fn NodeKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct OutputPort {
   name : String
   signal_type : SignalType
   driver : NodeId
-} derive(Eq, @debug.Debug)
+}
 pub fn OutputPort::driver(Self) -> NodeId
 pub fn OutputPort::equal(Self, Self) -> Bool
 pub fn OutputPort::name(Self) -> String
@@ -704,19 +743,21 @@ pub fn OutputPort::not_equal(Self, Self) -> Bool
 pub fn OutputPort::signal_type(Self) -> SignalType
 pub fn OutputPort::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum OutputTiming {
   Static
   Asynchronous
   ProducedIn(ClockDomainId)
-} derive(Eq, @debug.Debug)
+}
 pub fn OutputTiming::equal(Self, Self) -> Bool
 pub fn OutputTiming::not_equal(Self, Self) -> Bool
 pub fn OutputTiming::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct OutputTimingBinding {
   output : String
   timing : OutputTiming
-} derive(Eq, @debug.Debug)
+}
 pub fn OutputTimingBinding::checked(String, OutputTiming) -> Self raise IrError
 pub fn OutputTimingBinding::equal(Self, Self) -> Bool
 pub fn OutputTimingBinding::not_equal(Self, Self) -> Bool
@@ -724,33 +765,36 @@ pub fn OutputTimingBinding::output(Self) -> String
 pub fn OutputTimingBinding::timing(Self) -> OutputTiming
 pub fn OutputTimingBinding::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ParameterValue {
   Boolean(Bool)
   Signed(Int64)
   Unsigned(UInt64)
   Text(String)
   SignalTypeValue(SignalType)
-} derive(Eq, @debug.Debug)
+}
 pub fn ParameterValue::equal(Self, Self) -> Bool
 pub fn ParameterValue::not_equal(Self, Self) -> Bool
 pub fn ParameterValue::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum RegisterAction {
   LoadReset
   LoadNext
   Hold
-} derive(Eq, @debug.Debug)
+}
 pub fn RegisterAction::equal(Self, Self) -> Bool
 pub fn RegisterAction::not_equal(Self, Self) -> Bool
 pub fn RegisterAction::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct RegisterSpec {
   domain : ClockDomain
   next : NodeId
   reset : ResetSpec?
   enable : NodeId?
   initial : UInt64?
-} derive(Eq, @debug.Debug)
+}
 pub fn RegisterSpec::action(Self, Bool, Bool) -> RegisterAction
 pub fn RegisterSpec::domain(Self) -> ClockDomain
 pub fn RegisterSpec::enable(Self) -> NodeId?
@@ -762,28 +806,31 @@ pub fn RegisterSpec::not_equal(Self, Self) -> Bool
 pub fn RegisterSpec::reset(Self) -> ResetSpec?
 pub fn RegisterSpec::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ResetMode {
   Synchronous
   Asynchronous
-} derive(Eq, @debug.Debug)
+}
 pub fn ResetMode::equal(Self, Self) -> Bool
 pub fn ResetMode::not_equal(Self, Self) -> Bool
 pub fn ResetMode::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ResetPolarity {
   ActiveHigh
   ActiveLow
-} derive(Eq, @debug.Debug)
+}
 pub fn ResetPolarity::equal(Self, Self) -> Bool
 pub fn ResetPolarity::not_equal(Self, Self) -> Bool
 pub fn ResetPolarity::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct ResetSpec {
   signal : NodeId
   value : UInt64
   mode : ResetMode
   polarity : ResetPolarity
-} derive(Eq, @debug.Debug)
+}
 pub fn ResetSpec::equal(Self, Self) -> Bool
 pub fn ResetSpec::explicit(NodeId, UInt64, ResetMode, ResetPolarity) -> Self
 pub fn ResetSpec::mode(Self) -> ResetMode
@@ -794,13 +841,14 @@ pub fn ResetSpec::signal(Self) -> NodeId
 pub fn ResetSpec::to_repr(Self) -> @debug.Repr
 pub fn ResetSpec::value(Self) -> UInt64
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SignalType {
   Clock
   Reset
   Bits(Width)
   UInt(Width)
   SInt(Width)
-} derive(Eq, @debug.Debug)
+}
 pub fn SignalType::equal(Self, Self) -> Bool
 pub fn SignalType::is_clock(Self) -> Bool
 pub fn SignalType::is_data(Self) -> Bool
@@ -809,6 +857,7 @@ pub fn SignalType::not_equal(Self, Self) -> Bool
 pub fn SignalType::to_repr(Self) -> @debug.Repr
 pub fn SignalType::width(Self) -> Width
 
+#derive(Eq, @debug.Debug)
 pub struct ToggleHandshakePrimitive {
   id : CdcPrimitiveId
   name : String
@@ -833,7 +882,7 @@ pub struct ToggleHandshakePrimitive {
   destination_payload : ReadOnlyArray[NodeId]
   acknowledge_toggle : NodeId
   acknowledge_stages : ReadOnlyArray[NodeId]
-} derive(Eq, @debug.Debug)
+}
 pub fn ToggleHandshakePrimitive::acknowledge_stages(Self) -> ReadOnlyArray[NodeId]
 pub fn ToggleHandshakePrimitive::acknowledge_toggle(Self) -> NodeId
 pub fn ToggleHandshakePrimitive::checked(CdcPrimitiveId, String, ClockDomainId, ClockDomainId, ResetSpec, ResetSpec, @aggregate.Aggregate[SignalType], NodeId, NodeId, NodeId, ArrayView[NodeId], ArrayView[NodeId], NodeId, ArrayView[NodeId], NodeId, NodeId, NodeId, NodeId, NodeId, NodeId, ArrayView[NodeId], NodeId, ArrayView[NodeId]) -> Self raise IrError
@@ -862,11 +911,12 @@ pub fn ToggleHandshakePrimitive::source_reset(Self) -> ResetSpec
 pub fn ToggleHandshakePrimitive::source_valid(Self) -> NodeId
 pub fn ToggleHandshakePrimitive::to_repr(Self) -> @debug.Repr
 
-pub struct Width(Int) derive(Compare, Eq, @debug.Debug)
-pub fn Width::bits(Self) -> Int
-pub fn Width::compare(Self, Self) -> Int
+#derive(Compare, Eq, @debug.Debug)
+pub struct Width(Int32)
+pub fn Width::bits(Self) -> Int32
+pub fn Width::compare(Self, Self) -> Int32
 pub fn Width::equal(Self, Self) -> Bool
-pub fn Width::new(Int) -> Self raise IrError
+pub fn Width::new(Int32) -> Self raise IrError
 pub fn Width::not_equal(Self, Self) -> Bool
 pub fn Width::op_ge(Self, Self) -> Bool
 pub fn Width::op_gt(Self, Self) -> Bool

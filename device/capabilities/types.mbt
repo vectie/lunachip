@@ -12,6 +12,7 @@ pub struct Capabilities {
 
 ///|
 /// Invalid configuration, checked in field declaration order.
+#derive(Debug)
 pub(all) suberror CapabilityError {
   InvalidRows(value~ : Int32)
   InvalidColumns(value~ : Int32)
@@ -19,7 +20,7 @@ pub(all) suberror CapabilityError {
   InvalidHostBytes(value~ : UInt64)
   InvalidRingDepth(value~ : Int32)
   InvalidQueueDepth(value~ : Int32)
-} derive(Debug)
+}
 
 ///|
 pub extend CapabilityError with @debug.Debug::{to_repr}

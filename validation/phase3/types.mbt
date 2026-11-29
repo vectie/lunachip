@@ -2,6 +2,7 @@
 /// Representative Phase 3 design families. Every fixture contains one explicit
 /// rising-edge clock and a synchronous reset so compared state is initialized
 /// before the first observation.
+#derive(Debug, Eq)
 pub(all) enum FixtureKind {
   CombinationalLogic
   Arithmetic
@@ -9,7 +10,7 @@ pub(all) enum FixtureKind {
   Pipeline
   Lfsr
   ReadyValid
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FixtureKind::id(self : FixtureKind) -> String {
@@ -26,11 +27,12 @@ pub fn FixtureKind::id(self : FixtureKind) -> String {
 ///|
 /// One deterministic run request. `post_reset_cycles` deliberately excludes
 /// the reset preamble edge.
+#derive(Debug, Eq)
 pub struct FixturePlan {
   kind : FixtureKind
   seed : UInt64
   post_reset_cycles : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FixturePlan::checked(
@@ -87,20 +89,22 @@ pub fn total_post_reset_cycles(plans : ArrayView[FixturePlan]) -> Int32 {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum PortDirection {
   Input
   Output
-} derive(Debug, Eq)
+}
 
 ///|
 /// Source and emitted identity for one top-level port.
+#derive(Debug, Eq)
 pub struct HarnessPort {
   source_name : String
   emitted_name : String
   direction : PortDirection
   width : Int32
   signal_type : @ir.SignalType
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn HarnessPort::source_name(self : HarnessPort) -> String {
@@ -129,10 +133,11 @@ pub fn HarnessPort::signal_type(self : HarnessPort) -> @ir.SignalType {
 
 ///|
 /// A path/content pair in canonical bundle order.
+#derive(Debug, Eq)
 pub struct BundleArtifact {
   path : String
   content : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn BundleArtifact::path(self : BundleArtifact) -> String {
@@ -147,6 +152,7 @@ pub fn BundleArtifact::content(self : BundleArtifact) -> String {
 ///|
 /// Pure Phase 3 output. Filesystem policy belongs to a thin caller: artifact
 /// generation itself is deterministic, testable, and free of host state.
+#derive(Debug, Eq)
 pub struct FixtureBundle {
   plan : FixturePlan
   design : @ir.Design
@@ -159,7 +165,7 @@ pub struct FixtureBundle {
   stimulus_tsv : String
   expected_tsv : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FixtureBundle::plan(self : FixtureBundle) -> FixturePlan {
@@ -225,6 +231,7 @@ pub fn FixtureBundle::artifacts(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) suberror Phase3Error {
   InvalidCycleCount(Int32)
   MissingTopModule
@@ -237,7 +244,7 @@ pub(all) suberror Phase3Error {
   UnsupportedPortWidth(name~ : String, width~ : Int32)
   UnsupportedUnknownExpected(tap~ : String, cycle~ : UInt64)
   InvalidResultTsv(reason~ : String, row~ : Int32)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend FixtureKind with @moonbitlang/core/debug.Debug::{to_repr}

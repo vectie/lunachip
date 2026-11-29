@@ -1,5 +1,6 @@
 ///|
 /// Failures raised while constructing or validating canonical LunaChip IR.
+#derive(Debug, Eq)
 pub(all) suberror IrError {
   InvalidWidth(Int32)
   WidthOverflow(operation~ : String)
@@ -9,7 +10,7 @@ pub(all) suberror IrError {
   ClockDomainIdCollision(
     id~ : Int32,
     first_clock~ : Int32,
-    second_clock~ : Int32
+    second_clock~ : Int32,
   )
   UnknownClockDomainId(Int32)
   DuplicateInputTiming(input~ : Int32)
@@ -28,18 +29,18 @@ pub(all) suberror IrError {
   AggregateDepthLimitExceeded(
     binding~ : Int32,
     maximum~ : Int32,
-    actual~ : Int32
+    actual~ : Int32,
   )
   AggregateLeafLimitExceeded(
     binding~ : Int32,
     maximum~ : Int32,
-    minimum~ : Int32
+    minimum~ : Int32,
   )
   HeterogeneousAggregateVector(binding~ : Int32, depth~ : Int32, index~ : Int32)
   AggregateEndpointCountMismatch(
     binding~ : Int32,
     expected~ : Int32,
-    actual~ : Int32
+    actual~ : Int32,
   )
   DuplicateAggregateNodeEndpoint(node~ : Int32)
   DuplicateAggregateOutputEndpoint(String)
@@ -47,18 +48,18 @@ pub(all) suberror IrError {
   UnknownAggregateEndpointOutput(
     binding~ : Int32,
     leaf~ : Int32,
-    output~ : String
+    output~ : String,
   )
   AggregateEndpointRoleMismatch(
     binding~ : Int32,
     leaf~ : Int32,
-    kind~ : AggregateBindingKind
+    kind~ : AggregateBindingKind,
   )
   AggregateEndpointTypeMismatch(
     binding~ : Int32,
     leaf~ : Int32,
     expected~ : SignalType,
-    actual~ : SignalType
+    actual~ : SignalType,
   )
   InvalidCdcPrimitiveId(Int32)
   CdcPrimitiveLimitExceeded(maximum~ : Int32, actual~ : Int32)
@@ -74,74 +75,74 @@ pub(all) suberror IrError {
   UnknownCdcPrimitiveStageNode(
     primitive~ : Int32,
     stage~ : Int32,
-    node~ : Int32
+    node~ : Int32,
   )
   InvalidCdcPrimitiveStageType(
     primitive~ : Int32,
     stage~ : Int32,
-    node~ : Int32
+    node~ : Int32,
   )
   InvalidCdcPrimitiveStageKind(
     primitive~ : Int32,
     stage~ : Int32,
-    node~ : Int32
+    node~ : Int32,
   )
   CdcPrimitiveStageDomainMismatch(
     primitive~ : Int32,
     stage~ : Int32,
     expected~ : Int32,
-    actual~ : Int32
+    actual~ : Int32,
   )
   CdcPrimitiveStageNextMismatch(
     primitive~ : Int32,
     stage~ : Int32,
     expected~ : Int32,
-    actual~ : Int32
+    actual~ : Int32,
   )
   CdcPrimitiveStageHasEnable(primitive~ : Int32, stage~ : Int32, node~ : Int32)
   CdcPrimitiveStageResetMismatch(
     primitive~ : Int32,
     stage~ : Int32,
-    node~ : Int32
+    node~ : Int32,
   )
   CdcPrimitiveIntermediateFanout(
     primitive~ : Int32,
     stage~ : Int32,
     node~ : Int32,
-    consumer~ : String
+    consumer~ : String,
   )
   InvalidToggleHandshakeStageCount(primitive~ : Int32, actual~ : Int32)
   EqualToggleHandshakeDomains(primitive~ : Int32, domain~ : Int32)
   UnknownToggleHandshakeDomain(
     primitive~ : Int32,
     role~ : String,
-    domain~ : Int32
+    domain~ : Int32,
   )
   ToggleHandshakePayloadCountMismatch(
     primitive~ : Int32,
     expected~ : Int32,
     source~ : Int32,
     held~ : Int32,
-    destination~ : Int32
+    destination~ : Int32,
   )
   ToggleHandshakeDuplicateNode(primitive~ : Int32, node~ : Int32)
   UnknownToggleHandshakeNode(primitive~ : Int32, role~ : String, node~ : Int32)
   ToggleHandshakeNodeTypeMismatch(
     primitive~ : Int32,
     role~ : String,
-    node~ : Int32
+    node~ : Int32,
   )
   ToggleHandshakeStructureMismatch(primitive~ : Int32, role~ : String)
   ToggleHandshakeResetMismatch(
     primitive~ : Int32,
     role~ : String,
-    node~ : Int32
+    node~ : Int32,
   )
   ToggleHandshakeHiddenFanout(
     primitive~ : Int32,
     role~ : String,
     node~ : Int32,
-    consumer~ : String
+    consumer~ : String,
   )
   InvalidAsyncFifoDepth(primitive~ : Int32, actual~ : Int32)
   InvalidAsyncFifoStageCount(primitive~ : Int32, actual~ : Int32)
@@ -152,7 +153,7 @@ pub(all) suberror IrError {
     expected~ : Int32,
     source~ : Int32,
     raw~ : Int32,
-    visible~ : Int32
+    visible~ : Int32,
   )
   AsyncFifoPayloadWidth(primitive~ : Int32, actual~ : Int32)
   AsyncFifoDuplicateNode(primitive~ : Int32, node~ : Int32)
@@ -164,7 +165,7 @@ pub(all) suberror IrError {
     primitive~ : Int32,
     role~ : String,
     node~ : Int32,
-    consumer~ : String
+    consumer~ : String,
   )
   InvalidMemoryId(Int32)
   InvalidMemoryPortId(role~ : MemoryPortRole, ordinal~ : Int32)
@@ -177,7 +178,7 @@ pub(all) suberror IrError {
     memory~ : Int32,
     role~ : MemoryPortRole,
     expected~ : Int32,
-    actual~ : Int32
+    actual~ : Int32,
   )
   UnknownNodeId(Int32)
   UnknownMemoryId(Int32)
@@ -199,33 +200,33 @@ pub(all) suberror IrError {
     memory~ : Int32,
     role~ : MemoryPortRole,
     port~ : Int32,
-    node~ : Int32
+    node~ : Int32,
   )
   MemoryAddressWidth(
     memory~ : Int32,
     role~ : MemoryPortRole,
     port~ : Int32,
     expected~ : Int32,
-    actual~ : Int32
+    actual~ : Int32,
   )
   ExpectedMemoryEnable(
     memory~ : Int32,
     role~ : MemoryPortRole,
     port~ : Int32,
-    node~ : Int32
+    node~ : Int32,
   )
   MemoryDataTypeMismatch(memory~ : Int32, port~ : Int32)
   MemoryMaskGranularity(
     memory~ : Int32,
     port~ : Int32,
     element~ : Int32,
-    granule~ : Int32
+    granule~ : Int32,
   )
   MemoryMaskWidth(
     memory~ : Int32,
     port~ : Int32,
     expected~ : Int32,
-    actual~ : Int32
+    actual~ : Int32,
   )
   ExpectedMemoryMask(memory~ : Int32, port~ : Int32, node~ : Int32)
   MemoryDomainMismatch(memory~ : Int32, role~ : MemoryPortRole, port~ : Int32)
@@ -238,15 +239,16 @@ pub(all) suberror IrError {
   RejectedStaticMultiWriteCollision(
     memory~ : Int32,
     first~ : Int32,
-    second~ : Int32
+    second~ : Int32,
   )
   ConstantOutOfRange(width~ : Int32, value~ : UInt64)
   MissingTopModule(String)
-} derive(Debug, Eq)
+}
 
 ///|
 /// A strictly positive hardware bit width.
-pub struct Width(Int32) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct Width(Int32)
 
 ///|
 /// Construct a checked hardware width.
@@ -266,13 +268,14 @@ pub fn Width::bits(self : Width) -> Int32 {
 
 ///|
 /// Canonical signal types. Clock is intentionally distinct from one-bit data.
+#derive(Debug, Eq)
 pub(all) enum SignalType {
   Clock
   Reset
   Bits(Width)
   UInt(Width)
   SInt(Width)
-} derive(Debug, Eq)
+}
 
 ///|
 /// Return the physical bit width of a signal type.
@@ -309,7 +312,8 @@ pub fn SignalType::is_numeric(self : SignalType) -> Bool {
 
 ///|
 /// A module-local node identifier. Ordinals are stable construction order.
-pub struct NodeId(Int32) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct NodeId(Int32)
 
 ///|
 /// Construct a checked node identifier for low-level IR producers.
@@ -334,7 +338,8 @@ pub fn NodeId::ordinal(self : NodeId) -> Int32 {
 /// the clock node ordinal. This makes legacy migration and independently
 /// elaborated domain interning converge without depending on map iteration or
 /// the order in which a builder requests domain handles.
-pub struct ClockDomainId(Int32) derive(Debug, Eq, Compare)
+#derive(Debug, Eq, Compare)
+pub struct ClockDomainId(Int32)
 
 ///|
 /// Construct a checked clock-domain identifier for low-level IR producers.
@@ -357,18 +362,20 @@ pub fn ClockDomainId::ordinal(self : ClockDomainId) -> Int32 {
 ///
 /// Phase 2 intentionally supports only rising-edge state. Keeping the edge in
 /// the canonical IR prevents a future backend from inferring it ambiently.
+#derive(Debug, Eq)
 pub(all) enum ClockEdge {
   Rising
-} derive(Debug, Eq)
+}
 
 ///|
 /// An explicit sequential clock domain. Domain identity is the clock node and
 /// edge together; there is no process-wide or builder-wide default clock.
+#derive(Debug, Eq)
 pub struct ClockDomain {
   id : ClockDomainId
   clock : NodeId
   edge : ClockEdge
-} derive(Debug, Eq)
+}
 
 ///|
 /// Construct the supported rising-edge clock domain.
@@ -404,28 +411,31 @@ pub fn ClockDomain::edge(self : ClockDomain) -> ClockEdge {
 
 ///|
 /// Whether a reset is sampled on a clock edge or acts independently of it.
+#derive(Debug, Eq)
 pub(all) enum ResetMode {
   Synchronous
   Asynchronous
-} derive(Debug, Eq)
+}
 
 ///|
 /// The logic level that asserts a reset control.
+#derive(Debug, Eq)
 pub(all) enum ResetPolarity {
   ActiveHigh
   ActiveLow
-} derive(Debug, Eq)
+}
 
 ///|
 /// An explicit reset control and the value committed when it is asserted.
 /// The enclosing module validates the control type and value width. Schema 4
 /// supports every explicit mode/polarity pair.
+#derive(Debug, Eq)
 pub struct ResetSpec {
   signal : NodeId
   value : UInt64
   mode : ResetMode
   polarity : ResetPolarity
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ResetSpec::new(signal : NodeId, value : UInt64) -> ResetSpec {
@@ -469,21 +479,23 @@ pub fn ResetSpec::polarity(self : ResetSpec) -> ResetPolarity {
 /// On a rising edge, reset has highest priority, then enable, then hold.
 /// Asynchronous mode additionally acts independently of an edge.
 /// `initial=None` means the simulator must initialize the state to X.
+#derive(Debug, Eq)
 pub struct RegisterSpec {
   domain : ClockDomain
   next : NodeId
   reset : ResetSpec?
   enable : NodeId?
   initial : UInt64?
-} derive(Debug, Eq)
+}
 
 ///|
 /// The architectural action selected for a register on its active edge.
+#derive(Debug, Eq)
 pub(all) enum RegisterAction {
   LoadReset
   LoadNext
   Hold
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn RegisterSpec::new(
@@ -542,6 +554,7 @@ pub fn RegisterSpec::action(
 
 ///|
 /// Canonical, elaborated node operations.
+#derive(Debug, Eq)
 pub(all) enum NodeKind {
   Input(String)
   Constant(UInt64)
@@ -569,15 +582,16 @@ pub(all) enum NodeKind {
   Register(RegisterSpec)
   MemoryRead(memory~ : MemoryId, port~ : MemoryReadPortId)
   AsyncFifoRead(primitive~ : CdcPrimitiveId, leaf~ : Int32)
-} derive(Debug, Eq)
+}
 
 ///|
 /// A typed canonical IR node.
+#derive(Debug, Eq)
 pub struct Node {
   id : NodeId
   signal_type : SignalType
   kind : NodeKind
-} derive(Debug, Eq)
+}
 
 ///|
 /// Construct a low-level node. `Module::checked` validates all invariants.
@@ -606,11 +620,12 @@ pub fn Node::kind(self : Node) -> NodeKind {
 
 ///|
 /// A named output with exactly one canonical driver.
+#derive(Debug, Eq)
 pub struct OutputPort {
   name : String
   signal_type : SignalType
   driver : NodeId
-} derive(Debug, Eq)
+}
 
 ///|
 /// Construct a low-level output. `Module::checked` validates its driver.

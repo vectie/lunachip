@@ -1,8 +1,9 @@
 ///|
+#derive(Eq)
 priv enum DmaPoisonOwner {
   Loader
   Storer
-} derive(Eq)
+}
 
 ///|
 priv struct DmaPoisonMeasurement {

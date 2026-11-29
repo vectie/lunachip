@@ -1,10 +1,11 @@
 ///|
 /// Public-API fixture variants for toggle-handshake synthesis evidence.
+#derive(Debug, Eq)
 pub(all) enum ToggleSynthesisKind {
   Scalar2Stage
   Record3Stage
   Record4Stage
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ToggleSynthesisKind::id(self : ToggleSynthesisKind) -> String {
@@ -40,13 +41,14 @@ pub fn toggle_synthesis_matrix() -> ReadOnlyArray[ToggleSynthesisKind] {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct ToggleSynthesisBundle {
   kind : ToggleSynthesisKind
   design : @ir.Design
   emitted : @systemverilog.EmittedDesign
   expected_shape_json : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ToggleSynthesisBundle::kind(

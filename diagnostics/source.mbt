@@ -1,5 +1,6 @@
 ///|
 /// Checked construction failures for diagnostic metadata.
+#derive(Debug, Eq)
 pub(all) suberror DiagnosticConstructionError {
   InvalidSourcePosition(line~ : Int32, column~ : Int32, byte_offset~ : Int32)
   EmptySourceId
@@ -9,15 +10,16 @@ pub(all) suberror DiagnosticConstructionError {
   EmptyCorrectionMessage
   EmptySemanticPathValue(kind~ : String)
   NegativeSemanticNodeId(Int32)
-} derive(Debug, Eq)
+}
 
 ///|
 /// A source position with one-based line/column and zero-based byte offset.
+#derive(Debug, Eq)
 pub struct SourcePosition {
   line : Int32
   column : Int32
   byte_offset : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 /// Construct a valid source position.
@@ -56,11 +58,12 @@ fn position_after(a : SourcePosition, b : SourcePosition) -> Bool {
 
 ///|
 /// A half-open source range `[start, end)` in one named source artifact.
+#derive(Debug, Eq)
 pub struct SourceSpan {
   source_id : String
   start : SourcePosition
   end : SourcePosition
-} derive(Debug, Eq)
+}
 
 ///|
 /// Construct a source span, rejecting empty source IDs and reversed ranges.

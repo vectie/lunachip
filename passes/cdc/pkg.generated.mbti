@@ -14,43 +14,47 @@ pub fn validate_design(@ir.Design) -> Unit raise CdcError
 pub fn validate_module(@ir.Module) -> Unit raise CdcError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror CdcError {
   TimingUnavailable(module_name~ : String)
   PrimitiveSourceMismatch(module_name~ : String, primitive~ : @ir.CdcPrimitiveId, source~ : @ir.NodeId, declared~ : @ir.CdcSourceDomain, actual~ : CdcProvenance, witness~ : CdcWitness?)
   UnsafeDependency(module_name~ : String, sink~ : CdcSink, destination~ : @ir.ClockDomainId, actual~ : CdcProvenance, witness~ : CdcWitness)
   UnsafeAsynchronousReset(module_name~ : String, sink~ : CdcSink, destination~ : @ir.ClockDomainId, actual~ : CdcProvenance, witness~ : CdcWitness?)
   OutputTimingMismatch(module_name~ : String, output~ : String, declared~ : @ir.OutputTiming, actual~ : CdcProvenance, witness~ : CdcWitness?)
-} derive(Eq, @debug.Debug)
+}
 pub fn CdcError::equal(Self, Self) -> Bool
 pub fn CdcError::not_equal(Self, Self) -> Bool
 pub fn CdcError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub struct CdcAnalysis {
   nodes : ReadOnlyArray[CdcNodeAnalysis]
-} derive(Eq, @debug.Debug)
+}
 pub fn CdcAnalysis::equal(Self, Self) -> Bool
 pub fn CdcAnalysis::node(Self, @ir.NodeId) -> CdcNodeAnalysis?
 pub fn CdcAnalysis::nodes(Self) -> ReadOnlyArray[CdcNodeAnalysis]
 pub fn CdcAnalysis::not_equal(Self, Self) -> Bool
 pub fn CdcAnalysis::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct CdcDomainWitness {
   domain : @ir.ClockDomainId
   witness : CdcWitness
-} derive(Eq, @debug.Debug)
+}
 pub fn CdcDomainWitness::domain(Self) -> @ir.ClockDomainId
 pub fn CdcDomainWitness::equal(Self, Self) -> Bool
 pub fn CdcDomainWitness::not_equal(Self, Self) -> Bool
 pub fn CdcDomainWitness::to_repr(Self) -> @debug.Repr
 pub fn CdcDomainWitness::witness(Self) -> CdcWitness
 
+#derive(Eq, @debug.Debug)
 pub struct CdcNodeAnalysis {
   node : @ir.NodeId
   provenance : CdcProvenance
   asynchronous_witness : CdcWitness?
   domain_witnesses : ReadOnlyArray[CdcDomainWitness]
-} derive(Eq, @debug.Debug)
+}
 pub fn CdcNodeAnalysis::asynchronous_witness(Self) -> CdcWitness?
 pub fn CdcNodeAnalysis::domain_witnesses(Self) -> ReadOnlyArray[CdcDomainWitness]
 pub fn CdcNodeAnalysis::equal(Self, Self) -> Bool
@@ -59,21 +63,23 @@ pub fn CdcNodeAnalysis::not_equal(Self, Self) -> Bool
 pub fn CdcNodeAnalysis::provenance(Self) -> CdcProvenance
 pub fn CdcNodeAnalysis::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CdcOrigin {
   AsynchronousInput(@ir.NodeId)
   TimedInput(input~ : @ir.NodeId, domain~ : @ir.ClockDomainId)
   RegisterState(node~ : @ir.NodeId, domain~ : @ir.ClockDomainId)
   MemoryReadState(node~ : @ir.NodeId, memory~ : @ir.MemoryId, port~ : @ir.MemoryReadPortId, domain~ : @ir.ClockDomainId)
-  AsyncFifoReadState(node~ : @ir.NodeId, primitive~ : @ir.CdcPrimitiveId, leaf~ : Int, domain~ : @ir.ClockDomainId)
-} derive(Eq, @debug.Debug)
+  AsyncFifoReadState(node~ : @ir.NodeId, primitive~ : @ir.CdcPrimitiveId, leaf~ : Int32, domain~ : @ir.ClockDomainId)
+}
 pub fn CdcOrigin::equal(Self, Self) -> Bool
 pub fn CdcOrigin::not_equal(Self, Self) -> Bool
 pub fn CdcOrigin::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct CdcProvenance {
   has_asynchronous : Bool
   domains : ReadOnlyArray[@ir.ClockDomainId]
-} derive(Eq, @debug.Debug)
+}
 pub fn CdcProvenance::domains(Self) -> ReadOnlyArray[@ir.ClockDomainId]
 pub fn CdcProvenance::equal(Self, Self) -> Bool
 pub fn CdcProvenance::has_asynchronous(Self) -> Bool
@@ -81,6 +87,7 @@ pub fn CdcProvenance::is_neutral(Self) -> Bool
 pub fn CdcProvenance::not_equal(Self, Self) -> Bool
 pub fn CdcProvenance::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CdcSink {
   RegisterNext(@ir.NodeId)
   RegisterEnable(@ir.NodeId)
@@ -93,24 +100,25 @@ pub(all) enum CdcSink {
   MemoryWriteEnable(memory~ : @ir.MemoryId, port~ : @ir.MemoryWritePortId)
   MemoryWriteMask(memory~ : @ir.MemoryId, port~ : @ir.MemoryWritePortId)
   ToggleSourceValid(@ir.CdcPrimitiveId)
-  ToggleSourcePayload(primitive~ : @ir.CdcPrimitiveId, leaf~ : Int)
+  ToggleSourcePayload(primitive~ : @ir.CdcPrimitiveId, leaf~ : Int32)
   ToggleDestinationReady(@ir.CdcPrimitiveId)
   FifoSourceValid(@ir.CdcPrimitiveId)
   FifoDestinationReady(@ir.CdcPrimitiveId)
-  FifoPayloadWrite(primitive~ : @ir.CdcPrimitiveId, leaf~ : Int)
+  FifoPayloadWrite(primitive~ : @ir.CdcPrimitiveId, leaf~ : Int32)
   FifoWriteTransfer(@ir.CdcPrimitiveId)
   FifoPointerStage(primitive~ : @ir.CdcPrimitiveId, side~ : String)
-  FifoPrivateRead(primitive~ : @ir.CdcPrimitiveId, leaf~ : Int)
+  FifoPrivateRead(primitive~ : @ir.CdcPrimitiveId, leaf~ : Int32)
   Output(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn CdcSink::equal(Self, Self) -> Bool
 pub fn CdcSink::not_equal(Self, Self) -> Bool
 pub fn CdcSink::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct CdcWitness {
   origin : CdcOrigin
   path : ReadOnlyArray[@ir.NodeId]
-} derive(Eq, @debug.Debug)
+}
 pub fn CdcWitness::equal(Self, Self) -> Bool
 pub fn CdcWitness::not_equal(Self, Self) -> Bool
 pub fn CdcWitness::origin(Self) -> CdcOrigin

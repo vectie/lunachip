@@ -3,6 +3,7 @@
 ///
 /// Consumers must persist `stable_id()`, never an enum ordinal or debug text.
 /// New variants may be added, but an existing stable ID never changes meaning.
+#derive(Debug, Eq)
 pub(all) enum DiagnosticCode {
   InvalidWidth
   InvalidReference
@@ -23,7 +24,7 @@ pub(all) enum DiagnosticCode {
   InvalidBuilderState
   InvalidMemory
   InternalInvariantViolation
-} derive(Debug, Eq)
+}
 
 ///|
 /// Return the permanent wire identifier for a diagnostic category.
@@ -54,11 +55,12 @@ pub fn DiagnosticCode::stable_id(self : DiagnosticCode) -> String {
 ///|
 /// User-facing importance. Severity is intentionally independent of code so a
 /// policy layer may promote warnings without changing their stable identity.
+#derive(Debug, Eq, Compare)
 pub(all) enum Severity {
   Error
   Warning
   Note
-} derive(Debug, Eq, Compare)
+}
 
 ///|
 /// Stable lowercase spelling for machine-readable output.

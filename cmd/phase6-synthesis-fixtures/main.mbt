@@ -1,8 +1,9 @@
 ///|
+#derive(Debug)
 suberror Phase6SynthesisCliError {
   Usage(String)
   ExistingOutput(path~ : String)
-} derive(Debug)
+}
 
 ///|
 enum FixtureChoice {

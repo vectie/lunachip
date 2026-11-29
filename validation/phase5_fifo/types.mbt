@@ -1,10 +1,11 @@
 ///|
 /// Canonical Phase 5 asynchronous-FIFO differential fixtures.
+#derive(Debug, Eq)
 pub(all) enum FifoFixtureKind {
   Depth4ScalarTwoStage
   Depth8AggregateThreeStage
   Depth4AsymmetricFourStage
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FifoFixtureKind::id(self : FifoFixtureKind) -> String {
@@ -38,10 +39,11 @@ fn FifoFixtureKind::aggregate(self : FifoFixtureKind) -> Bool {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct BundleArtifact {
   path : String
   content : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn BundleArtifact::path(self : BundleArtifact) -> String {
@@ -54,13 +56,14 @@ pub fn BundleArtifact::content(self : BundleArtifact) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub struct AtomicMismatch {
   time : UInt64
   boundary : UInt64
   output : String
   expected : String
   actual : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AtomicMismatch::time(self : AtomicMismatch) -> UInt64 {
@@ -88,6 +91,7 @@ pub fn AtomicMismatch::actual(self : AtomicMismatch) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 struct FifoCoverage {
   enqueues : Int32
   dequeues : Int32
@@ -106,15 +110,17 @@ struct FifoCoverage {
   source_reset_releases : Int32
   destination_reset_assertions : Int32
   destination_reset_releases : Int32
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub struct FifoFixtureBundle {
   expected_tsv : String
   artifacts : ReadOnlyArray[BundleArtifact]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 struct BuiltFifoFixture {
   kind : FifoFixtureKind
   design : @ir.Design
@@ -125,7 +131,7 @@ struct BuiltFifoFixture {
   coverage : FifoCoverage
   artifacts : ReadOnlyArray[BundleArtifact]
   bundle : FifoFixtureBundle
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FifoFixtureBundle::artifacts(
@@ -135,6 +141,7 @@ pub fn FifoFixtureBundle::artifacts(
 }
 
 ///|
+#derive(Debug, Eq)
 suberror FifoFixtureError {
   MissingTopModule
   MissingDomainClock(Int32)
@@ -145,12 +152,12 @@ suberror FifoFixtureError {
     boundary~ : UInt64,
     leaf~ : Int32,
     expected~ : UInt64,
-    actual~ : UInt64
+    actual~ : UInt64,
   )
   IncompleteCoverage(String)
   MissingRequiredNegativeMismatch
   UnexpectedMismatch(AtomicMismatch)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend FifoFixtureKind with @moonbitlang/core/debug.Debug::{to_repr}
