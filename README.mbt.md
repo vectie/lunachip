@@ -1,5 +1,7 @@
 # LunaChip
 
+[中文文档](README_CN.md)
+
 > Phases 0 through 5 are implemented and locally gated. LunaChip now has a
 > deterministic single-clock construction/simulation foundation, first-class
 > synchronous memories, a differentially validated conservative SystemVerilog
