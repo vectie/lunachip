@@ -9,7 +9,7 @@ Schema 4 register records may carry either `synchronous` or `asynchronous`
 mode and either `active_high` or `active_low` polarity. `ResetSpec::new` and
 `ModuleBuilder::synchronous_reset` retain their exact synchronous-active-high
 meaning. LunaWire exposes separate typed asynchronous-reset values and
-register constructors; an asynchronous reset cannot be passed accidentally to
+register constructors. An asynchronous reset cannot be passed accidentally to
 an existing synchronous-register constructor. Bit-synchronizer primitive
 resets remain restricted to synchronous active-high by their own contract.
 
@@ -22,13 +22,13 @@ the historical byte representation. Existing schema-4
 Reset controls are one-bit four-state values. Active-low controls are inverted
 before selection. At every atomic timestamp the simulator performs exactly:
 
-1. validate the complete event without mutation;
-2. apply all drives in canonical name order and settle combinational logic;
+1. validate the complete event without mutation.
+2. apply all drives in canonical name order and settle combinational logic.
 3. compute every asynchronous-reset register result from one shared pre-reset
-   state, then commit all those results together;
-4. settle again when asynchronous state changed;
+   state, then commit all those results together.
+4. settle again when asynchronous state changed.
 5. compute every active-domain candidate from the shared post-asynchronous,
-   pre-clock state, with reset above enable and next state;
+   pre-clock state, with reset above enable and next state.
 6. commit all selected register, memory, and CDC state together and settle.
 
 A known asserted asynchronous reset loads its declared value. A known
@@ -55,7 +55,7 @@ data. The CDC pass admits it only when its complete provenance is exactly one
 declared asynchronous source and rejects neutral, timed-domain, or mixed
 provenance. Synchronous reset controls retain the exact destination-domain
 rule. This digital rule does not claim recovery/removal timing closure or safe
-physical reset release; implementation flows must still use a reviewed
+physical reset release. Implementation flows must still use a reviewed
 per-domain reset-release strategy.
 
 SystemVerilog lowering emits one `always_ff` per register. Asynchronous reset
@@ -79,7 +79,7 @@ reset branch and retains the previous ternary in its other branch. It preserves
 the prior emitted behavior, including this gap. Thirty scoped events across
 both polarities match LunaWave, and two separate diagnostic events reproduce
 the gap for both the corrected and reconstructed previous forms. The baseline
-DUT is a checked inverse of the new emission shape; it is not a separately
+DUT is a checked inverse of the new emission shape. It is not a separately
 compiled historical emitter. Exact traces, source identities and reproduction
 commands are in the [four-state evidence](../artifacts/pblaze3-reset4state-xsim-20261026-a1/receipt.json)
 and [fixture guide](../validation/pblaze3_reset4state/README.md).

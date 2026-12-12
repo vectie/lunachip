@@ -33,14 +33,14 @@ and p16 assertion, and compare the original sixteen property objects exactly.
 
 Interface generation, formatting, warning-strict native checking with warning73,
 77 formal-package tests, eight exporter tests and all 798 native tests pass.
-The default CLI reports `FluxTile control cycle=4 value=4`; dependency and
+The default CLI reports `FluxTile control cycle=4 value=4`. Dependency and
 source-size boundaries pass. Typed regeneration verifies the new bundle.
-The only public interface addition is one explicit fixture enum case; no new
+The only public interface addition is one explicit fixture enum case. No new
 public function, schema, runner or export flag is introduced.
 
 Independent audit of the actual prepared model observes 28 assertions and four
 assumptions, 188 anyinit, 34 anyseq, 304 ff and ten memories. The ordinary
-model has 27 assertions and 303 ff; the other totals agree. The DUT separately
+model has 27 assertions and 303 ff. The other totals agree. The DUT separately
 retains twenty assertions, 172 anyinit, sixteen anyseq, 226 ff and ten memories.
 The extra ff is the new property's one-bit predicate sampler using the same
 rising-edge enable as existing monitors. P16 is an actual `$assert`, never
@@ -64,8 +64,8 @@ LUNACHIP_YOSYS_MOUNT_MODE=volume sh scripts/phase4-yosys-run.sh oci formal \
 ```
 
 Observed versions are Yosys 0.68 at `38e001a6f`, SBY v0.68 and Bitwuzla 0.9.1.
-SBY returns `TIMEOUT`/exit8 after 601 seconds; its solver returns no status or
-trace. The wrapper records that nonzero child exit rather than converting it
+SBY returns `TIMEOUT`/exit8 after 601 seconds. Its solver returns no status or
+trace. The wrapper records that nonzero child exit instead of converting it
 to a pass. Source HEAD and clean status are identical before and after.
 
 The prior ordinary attempt also timed out after 601 seconds, last checking
@@ -81,7 +81,7 @@ state, initial joint reset, symbolic later synchronous resets, enabled
 transfer/hold, the global toggle clock and unchanged locked preparation.
 Validate the relation at original rising-pre-edge boundaries and hold between
 edges. Only then consider a separately justified equality-elimination
-experiment; do not assume owner, Issue authorization or internal readiness.
+experiment. Do not assume owner, Issue authorization or internal readiness.
 Ownership, saved authorization, FIFO, retirement, leases, ticket uniqueness,
 liveness and the ordinary full gate remain unfinished.
 

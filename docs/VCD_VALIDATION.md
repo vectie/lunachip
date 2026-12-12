@@ -43,7 +43,7 @@ surfer server \
 The server stayed live after loading and answered a localhost request with
 `server: Surfer`, `x-surfer-version: 0.7.0`, and
 `x-wellen-version: 0.20.5`. It was then terminated. A malformed or unsupported
-waveform would fail before the server became available; LunaWave's own strict
+waveform would fail before the server became available. LunaWave's own strict
 golden and malformed tests remain the primary byte-level contract.
 
 ## Revalidation
@@ -51,9 +51,9 @@ golden and malformed tests remain the primary byte-level contract.
 Any change to VCD bytes, identifiers, declarations, timestamps, unknown-value
 spelling, or source-map linkage must:
 
-1. update the reviewed golden test and checked-in fixture together;
-2. pass the native LunaWave trace tests;
+1. update the reviewed golden test and checked-in fixture together.
+2. pass the native LunaWave trace tests.
 3. repeat the pinned independent viewer load (or record an intentionally
-   upgraded viewer version and digest here);
+   upgraded viewer version and digest here).
 4. verify that each VCD identifier resolves through the canonical trace source
    map to its semantic path and optional source span.

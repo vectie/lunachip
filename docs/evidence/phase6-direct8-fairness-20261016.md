@@ -2,7 +2,7 @@
 
 The exact direct8 deadline-negative control and an ordinal-retirement cover
 are qualified. Thirteen focused frozen tests pass. The positive 11,718-edge
-deadline run times out; the useful Store cover remains open. These checkpoints
+deadline run times out. The useful Store cover remains open. These checkpoints
 validate the existing registered completion scope without changing its
 positive deadline, premises or production model. The device is the ordinary direct
 queued8x8/K16/host4096/q3 two-slot design. This is not fetched-ring publication
@@ -11,9 +11,9 @@ liveness, and the accepted fetched164-property safety theorem is unchanged.
 ## Fairness and completion contract
 
 The existing public contract permits one initial synchronous joint-reset edge
-and no later reset; a stalled producer holds all256 descriptor bits. Each
+and no later reset. A stalled producer holds all256 descriptor bits. Each
 accepted memory request receives one matching successful response, with its
-full tag and held response payload; unsolicited/duplicate responses are excluded.
+full tag and held response payload. Unsolicited/duplicate responses are excluded.
 Request-ready and retirement-ready each occur within two offer opportunities.
 Response availability occurs at either of the first two edges after request
 acceptance and remains offered until accepted. This constrains host availability,
@@ -43,7 +43,7 @@ checking merely because the search horizon ends.
 4. Retain actual source/tool/results and review the prepared model and complete
    trace before claiming monitor sensitivity. Positive completion, terminal/
    retirement/useful-Store covers and supporting progress checks still need
-   their own actual results; native latency is not a universal deadline proof.
+   their own actual results. Native latency is not a universal deadline proof.
 
 No positive formal result or qualified11718-edge deadline is claimed. The one
 negative job uses a separately coordinated VM window after the PRX100 owner
@@ -56,28 +56,28 @@ Eleven focused tests pass, including the five existing direct8 bundle tests,
 two registry tests and four new native checks. The original8x8/K16 device runs
 the four repeated-ID73 commands on both slots under R2/H2/C2 delays, with256
 byte reads and64 word writes per pipeline. The watch checks ordinal retirement
-of LoadA and Store, not just caller ID equality. The high-address case uses
+of LoadA and Store, not only caller ID equality. The high-address case uses
 base `0xffffffff` and retires the expected8/4/5 faults without issuing a bus
 transaction. All38 arrays initially retain8960 unknown storage bits and unknown
-read results; a separate real reset after each native trajectory preserves
+read results. A separate real reset after each native trajectory preserves
 every cell and read result, including known masks. Later reset is outside the
 completion premise, not silently allowed by its native watch.
 
 Monitor tests distinguish a fair response offer from a stuck DUT, reject wrong
 high tag bits, enforce held response/request payloads, count older duplicate-ID
 retirements correctly and allow ACK at the exact inclusive deadline. Strict
-native checking, formatting and interface generation pass; no public interface
+native checking, formatting and interface generation pass. No public interface
 or original completion bundle implementation changes. A draft native check
-expected read mask0; the original loader equation specifies mask1 and the test
+expected read mask0. The original loader equation specifies mask1 and the test
 now checks that exact value. This correction does not modify the device.
 
 These finite native trajectories validate the monitor and exercise the proposed
-bound; they do not qualify the universal11718-edge formal deadline.
+bound. They do not qualify the universal11718-edge formal deadline.
 
 The MoonBit orchestration exports all three registered bundles and verifies
 their five typed tasks through the existing phase-neutral CLI. It preserves
 the full23552-step bound and600-second limit, and invokes the existing pinned
-OCI runner for the negative rather than creating another solver or receipt
+OCI runner for the negative instead of creating another solver or receipt
 path. A separate review checks source identity, actual assumptions and remaining
 unknown memory in the prepared cone, then checks the complete counterexample
 for a real canonical LoadA admission and an active age-one/no-ordinal-ACK
@@ -96,7 +96,7 @@ No VM job runs for that failed preflight. Its source/logs are sealed separately
 in `artifacts/phase6-direct8-fairness-20261016-r1`, inventory SHA256
 `012bb692823bab7c258e967819bc6257d1f158a66b68239761aee6cc8710c79e`,
 verified before and after relocation. A fresh frozen preflight is required for
-the changed adapter before consuming the confirmed one-job VM window; that
+the changed adapter before consuming the confirmed one-job VM window. That
 fresh r2 preflight now passes all13 tests, checks and all five typed tasks.
 
 ## Qualified negative control on the original8x8 device
@@ -110,9 +110,9 @@ expression: the exact canonical legal8x16 LoadA is checked at age1 instead of
 failure or a qualified positive deadline.
 
 The pinned AMD64/QEMU run uses Yosys0.68/git38e001a6f, SBY0.68 and Bitwuzla0.9.1.
-Actual SBY status is `FAIL 0 194`, with175 wall seconds; the expected-failure
+Actual SBY status is `FAIL 0 194`, with175 wall seconds. The expected-failure
 runner exits0 and typed `verify-result` passes. The engine finds the sole
-declared deadline assertion failure at global step5, at34 engine seconds;
+declared deadline assertion failure at global step5, at34 engine seconds.
 all four counterexample formats finish by50 engine seconds. The receipt
 records `RESULT counterexample`, never a positive proof.
 
@@ -160,7 +160,7 @@ on a new clean frozen snapshot. Both retain the original 23,552 global steps,
 source and VM inventory record through the existing pinned runner. The
 previously sealed negative evidence is not rerun or modified.
 
-A positive pass must bind all six selected conclusions and the complete bound;
+A positive pass must bind all six selected conclusions and the complete bound.
 partial BMC progress or timeout is not a deadline result. A retirement cover
 must retain a complete witness of an actual watched admission followed by its
 ordinal retirement. It may use a rejected descriptor, so it cannot establish
@@ -178,20 +178,20 @@ a bounded pass, and it does not qualify the11,718-edge deadline.
 Independent host review confirms all six selected conclusions, seven original
 premises, 82 prepared assertions (six conclusions plus76 memory bounds), all38
 arrays and8,960 unknown storage bits with unknown read INIT. Submitted source
-copies and clean before/after Git identity match; DUT, IR and positive harness
+copies and clean before/after Git identity match. DUT, IR and positive harness
 are byte-identical to the earlier r2 inputs. The review is committed separately
-initially as `a7ee047`, then repaired and rechecked as `5bc9879`; it does not
+initially as `a7ee047`, then repaired and rechecked as `5bc9879`. It does not
 affect either solver run.
 
 The ordinal-retirement cover returns actual SBY `PASS 0 351`, runner exit0,
 305 wall seconds. It reaches its sole selected cover at global step13, at65
-engine seconds; all trace formats finish and the engine returns at167 engine
+engine seconds. All trace formats finish and the engine returns at167 engine
 seconds. The typed result records `RESULT cover-witness`, bound23,552 and
-seven assumptions; existing typed result verification passes.
+seven assumptions. Existing typed result verification passes.
 
 Independent complete-trace review identifies a successful Fence (opcode4,
 ID0), admitted as watched ordinal1 in low-clock PRE frame2 and retired in
-frame12 at age5. The full256-bit saved packet and completion ID match; older
+frame12 at age5. The full256-bit saved packet and completion ID match. Older
 count is zero, valid and ready are high, and the next rising frame clears the
 active watch. The seven sampled public host premises hold. Terminal state is
 observed on the retirement edge. This is not the useful Store sequence or a
@@ -201,17 +201,17 @@ The cover retains all38 memories in the base model and SMT encoding, with8,960
 unknown storage INIT bits and unknown read INIT in the base model. Standard
 SBY cover preparation removes all assertions through the retained
 `chformal -live -fair -assert -remove` command, leaving seven assumptions and
-one cover. The initial host reviewer wrongly expected76 remaining assertions;
+one cover. The initial host reviewer wrongly expected76 remaining assertions.
 the repaired review checks the actual zero-assertion preparation. No solver
 rerun, added safety premise, memory cut or source change. Native reviewer
-tests pass2/2; repeated reviews preserve the identical existing report.
+tests pass2/2. Repeated reviews preserve the identical existing report.
 
 The positive and cover task source set is
-`43ca56906717b7c805e3e96a500ba2c94d021efa02f17be0fb184625b8cc3c1c`;
+`43ca56906717b7c805e3e96a500ba2c94d021efa02f17be0fb184625b8cc3c1c`.
 positive harness SHA256 is
 `5f1748cc9234ff8f7b0ba07d9733b6389e4d904df236d12edf39d2a6d58d4778`.
 Cover VCD SHA256 is
-`16c250dff87f484908d1481d30864e3244bd6c927d4f20b52ed8138ae9c020e0`;
+`16c250dff87f484908d1481d30864e3244bd6c927d4f20b52ed8138ae9c020e0`.
 typed receipt SHA256 is
 `7ce66eaa28739b0cb8e30456df4a58af62a6c79d292057b2744b8cdef4610840`.
 All host-review source versions are retained separately from the frozen input
@@ -222,7 +222,7 @@ The combined archive `artifacts/phase6-direct8-positive-20261016-r1` has
 inventory SHA256
 `3e7e7d1f179633f6d6128d64aa7e85533d535f9919c134ee9e7f1d89829ef031`,
 verified before and after relocation. Both unique models/logs and the complete
-cover witness are retained; the timeout has no invented receipt. VM ps-a is
+cover witness are retained. The timeout has no invented receipt. VM ps-a is
 empty after owned cleanup, all eight protected volumes match, and the VM is
 released before host review. No third Docker job or configuration change.
 
@@ -239,6 +239,6 @@ passes.
 The separate terminal task and useful Store cover were not run. The latter
 still needs256 distinct read accept/ACKs,64 distinct write/ACKs and successful
 Store ordinal retirement. Fetched publication needs its own allowance.
-The accepted fetched safety theorem and older receipts are unchanged; final
+The accepted fetched safety theorem and older receipts are unchanged. Final
 typed integration and the same-snapshot matrix remain open. Phase6 remains
 incomplete.

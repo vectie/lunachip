@@ -38,7 +38,7 @@ fallback or replacement controller is introduced.
 The foreign leaves are the previously reviewed seven public inputs and
 75 registers. Shared packet/opcode decode and actual acceptance, terminal,
 collector, allocation, retirement and reset equations remain original logic.
-Arbitrary foreign conditions overapproximate delay or failure; they do not
+Arbitrary foreign conditions overapproximate delay or failure. They do not
 assume readiness or establish payload, dependency, lease or DMA correctness.
 Production hardware, ABI and existing observation inventories are unchanged.
 
@@ -49,7 +49,7 @@ preceding action and assertion. A nonfeeding observer mirrors all 82 actual
 foreign LogicValues and compares every retained register and all 59 events
 at each PRE and POST. The projection commits using saved PRE values before
 POST boundaries are mirrored again. Equality includes width, value and known
-masks; genuinely unknown startup roots must be observed.
+masks. Genuinely unknown startup roots must be observed.
 
 Unconditional counters require acceptance and matched collection counts
 `[2, 1, 1]` across loader/compute/storer, four local terminalizations, seven
@@ -62,7 +62,7 @@ physical UInt32 ticket-wrap coverage or universal RTL equivalence.
 ## Supporting bridge and sensitivity input
 
 The bridge binds original state and events under the existing initialized
-global-clock toggle. Its only premise is first-sampled joint reset; later
+global-clock toggle. Its only premise is first-sampled joint reset. Later
 reset and all 82 foreign boundaries remain symbolic. Raw busy includes Done,
 and raw ownership is not bypassed by current later reset. Invalid stale entry
 ticket/terminal payloads remain legal.
@@ -85,7 +85,7 @@ Independent source review confirms 50 PRE samples/324 bits plus eight other
 observers/311 bits: 58 observer registers/635 bits, with the separate toggling
 clock/one bit. These are declaration counts, not prepared-model measurements.
 
-The sole new public API returns existing `FormalBundleArtifact` values;
+The sole new public API returns existing `FormalBundleArtifact` values.
 `queue-owner DIRECTORY` uses the established exclusive-output CLI convention.
 Exactly six files are returned: sequential IR, production RTL, binary-helper
 RTL, positive bridge, ticket-negative bridge and a source-bound inventory.
@@ -108,7 +108,7 @@ Interactive authoring initially encounters a missing parenthesis, reserved
 counter name and unused private derives. Repairs preserve semantics and compare
 fields directly. A mistyped Phase4 package path exits before testing. The
 support note distinguishes these chat-recorded diagnostics from complete raw
-logs. The initial inventory-digest script source is also retained; corrected
+logs. The initial inventory-digest script source is also retained. Corrected
 digest calculation has complete logs. No failed attempt is represented as a
 pass.
 
@@ -140,7 +140,7 @@ evidence and the user's untracked codec test are untouched.
 
 Qualify the actual binary helpers and prepared-model state/cuts/premises,
 then run reviewed original-clock induction and ticket sensitivity under the
-pinned tools. Retain observed outcomes and qualify the actual causal trace;
+pinned tools. Retain observed outcomes and qualify the actual causal trace.
 do not add an ownership premise or retry the unchanged full-device timeout.
 Larger composition, FIFO storage order, packet provenance, generation, Store
 leases, DMA/memory safety, fairness, fetched transport and the complete 8x8

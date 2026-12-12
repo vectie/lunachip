@@ -21,7 +21,7 @@ image or successful-response premise belongs in this safety task.
 
 1. Add a fixed fetched dependency observation fixture using the existing
    typed48-role construction seam. Require equality with the ordinary fetched
-   graph; retain the older directq3 fixture unchanged.
+   graph. Retain the older directq3 fixture unchanged.
 2. Bind the independent raw decoder, six-writer reference and prepublication
    source snapshots to those actual fetched nodes. Check the existing dependency
    conclusions, full reference-state correspondence, actual engine ownership
@@ -44,7 +44,7 @@ No older directq3 theorem is silently promoted to this fetched profile.
 
 The fixed fetched fixture exposes the existing48 typed dependency roles and
 is equal to the ordinary production graph. The older directq3 fixture remains
-unchanged. Its only public API addition is the fixed fetched fixture; generated
+unchanged. Its only public API addition is the fixed fetched fixture. Generated
 interfaces are otherwise stable. Two fixture/docstring tests pass.
 
 The additive `fetched-dependency-full` task keeps all91 DMA assertions and adds
@@ -54,7 +54,7 @@ before publication, successful source authorization, exact rejection, new-
 intent priority, saved Issue authorization and terminal ownership. A stronger
 global reference correspondence has no later-reset bypass. Three busy-engine
 history assertions and one full Issue authorization/identity assertion carry
-the observational history across unbounded waits; none is a premise.
+the observational history across unbounded waits. None is a premise.
 
 Native checks compare every PRE/POST reference bank to actual fetched nodes
 over20 public commands in five ring batches and two reset epochs. All caller
@@ -63,7 +63,7 @@ fallback, dependent MatMul fault4/Store fault5, syntax-invalid writers that
 publish no intent, a syntax-valid unused-field failure, recovery, full16-bit
 dimension rejection and reset with old physical memory still present. Two
 numeric Store−29 writes and three authorized inner issues are observed.
-Every head reservation matches the independently supplied full256-bit packet;
+Every head reservation matches the independently supplied full256-bit packet.
 a flipped high ticket bit is rejected without mutating the DUT. The initial
 memory reads remain X. These are native trajectories, not a formal packet-FIFO
 or physical data-generation theorem.
@@ -75,10 +75,10 @@ nonclock symbolic inputs, with no covers or internal relation assumed.
 ## Complete conjunction pass
 
 On clean `b62eac05e239210147cc67e5ab5460bf5424c605`, actual pinned SBY returns
-`PASS 0 168`, child0,104 wall seconds. Induction succeeds at45 engine seconds;
+`PASS 0 168`, child0,104 wall seconds. Induction succeeds at45 engine seconds.
 basecase0–19 passes at71 seconds. The log explicitly records successful
-k-induction and no traces. All104 assertions pass jointly; this is an unbounded
-binary theorem for the named profile, not merely a20-step bounded pass.
+k-induction and no traces. All104 assertions pass jointly. This is an unbounded
+binary theorem for the named profile, not only a20-step bounded pass.
 
 Prepared-model review matches every source assertion label, exactly five
 original public-peer assumptions, zero covers, all ten arrays retaining640
@@ -99,7 +99,7 @@ inventory SHA256
 `7ce42ceaacbb760ae63bc5d4c1a275e014c488d383f5cadc8b3d7c5fa2e975eb`,
 verified before and after relocation. It retains submitted inputs, prepared
 models, actual logs/results, source copies and review, without build caches or
-copied regression archives. This candidate needed one actual formal job; older
+copied regression archives. This candidate needed one actual formal job. Older
 failed runs remain unchanged.
 
 | Retained input | SHA256 |

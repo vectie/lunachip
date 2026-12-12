@@ -1,7 +1,7 @@
 # PRX100-D UART + BRAM target, transport0.1
 
-This target is Phase7 work; Phase6 remains in progress. The smoke and Array8
-profiles have passed Vivado2025.2 implementation at50MHz with BRAM mapping;
+This target is Phase7 work. Phase6 remains in progress. The smoke and Array8
+profiles have passed Vivado2025.2 implementation at50MHz with BRAM mapping.
 see the [build ledger](evidence/prx100-vivado-build-20261015.md). Export alone
 does not establish those results. The [physical UART/BRAM test](evidence/prx100-uart-bram-20261016.md)
 passes29 transactions. The [signed matrix smoke workloads](evidence/prx100-signed-matrix-20261016.md)
@@ -19,14 +19,14 @@ unchanged. Board framing is independently versioned.
 
 The follow-on [DDR3 and bulk data path investigation](PRX100_DDR_DATA_PATH.md)
 selects Ethernet plus DDR staging and a target sequencer, with CPU_TAG
-JTAG-to-AXI for memory diagnostics. Installed-IP/pin discovery passes; DDR
+JTAG-to-AXI for memory diagnostics. Installed-IP/pin discovery passes. DDR
 calibration and Ethernet hardware operation remain unqualified. That proposal
 does not extend this UART version1 contract or alter its portable core.
 
 ## Hardware identity and boundary
 
 Target part: `xc7a100tfgg676-2`, industrial temperature grade recorded as board
-identity. Source schematic: PRX100 DDRV1.0, dated2021-07-05; reference guideV1.2.
+identity. Source schematic: PRX100 DDRV1.0, dated2021-07-05. Reference guideV1.2.
 The exact physical PCB revision must be checked before programming.
 
 | Top port | Package pin | Role |
@@ -38,18 +38,18 @@ The exact physical PCB revision must be checked before programming.
 
 All listed IO uses3.3V banks and LVCMOS33, to be checked against the actual PCB.
 Do not copy the lab manual's SRAM pinout. Do not use the camera/expansion
-connector as PC PCIe. JTAG connector/jumper labels conflict between documents;
+connector as PC PCIe. JTAG connector/jumper labels conflict between documents.
 verify schematic nets and PCB labels. The UART USB-B is distinct from FPGA
 JTAG and CPU-debug connections. The DDRV1.0 schematic also shows FT2232HL
 channelA routed through the internal/external selector to FPGA JTAG, with
 channelB for CPU debug. Check this onboard path through `CPU_TAG` before
-requiring an external programmer; PCB population and cable recognition must
+requiring an external programmer. PCB population and cable recognition must
 be verified. No DDR3, Ethernet, CPU, flash programming or
 programming-cable automation belongs to this first target.
 
 The digital control shell is elaborated in MoonBit. A generated structural
 SystemVerilog wrapper connects its explicit ports to the separately emitted,
-unchanged accelerator; current construction APIs have no module-instance API.
+unchanged accelerator. Current construction APIs have no module-instance API.
 No portable IR/emitter change is made to add board hierarchy. The physical
 wrapper owns configuration-startup reset and asynchronous button assertion /
 synchronous reset release. UART RX uses a declared two-stage bit synchronizer.
@@ -68,19 +68,19 @@ memories, the general backend and canonical core/shell IR remain unchanged.
 
 Default profile:8x8/K16, two A/B/C slots,4096-byte host aperture, ring4, queue3.
 A1x1/K2 smoke profile is separately identified. One shared32-bit-word BRAM
-aperture implements synchronous reads, byte extraction and acknowledged writes;
+aperture implements synchronous reads, byte extraction and acknowledged writes.
 it is distinct from accelerator scratchpads. Memory contents survive logical
 reset and are unspecified at configuration until the host writes them.
 
 ## Wire framing
 
-UART:50MHz /434 clocks per bit,8N1, nominal115200baud. One request at a time;
+UART:50MHz /434 clocks per bit,8N1, nominal115200baud. One request at a time.
 wait for the complete response before the next request. No unsolicited output.
 Frames have fixed sizes, little-endian numeric fields and CRC-8/ATM
 (polynomial07, initial0, non-reflected, xor-out0). Physical framing errors and
 an inter-byte timeout discard a partial request. Bytes during command/reply
 processing are not queued. Never blindly retry a mutating command after a
-lost response; reset/reinitialize the session when acceptance is uncertain.
+lost response. Reset/reinitialize the session when acceptance is uncertain.
 
 Request16 bytes:
 
@@ -114,13 +114,13 @@ CRC over2..29 at30, terminator0D at31.
 
 Status0=OK,1=bad frame/version/CRC,2=unsupported opcode or nonzero unused
 field,3=address/alignment,4=busy/not ready,5=no held completion.
-Counter command atomically latches all its words; counters retain their ABI
+Counter command atomically latches all its words. Counters retain their ABI
 meaning (latest issued MatMul, not per-retirement counters).
 Status flags bits0..5 are configured, ring-fault-valid, halted,
-transport-halted, completion-valid and quiescent; higher bits are zero.
+transport-halted, completion-valid and quiescent. Higher bits are zero.
 Identify shape is `(rows << 8) | columns`. Counter result word4 stores accepted
 steps in bits0..15 and capture count in16..31. Inter-byte timeout is1024 bit
-periods. Configure/Publish assert valid only on an eligible ready edge;
+periods. Configure/Publish assert valid only on an eligible ready edge.
 otherwise they return busy without starting a hardware transaction.
 
 Write32 and Read32 require a four-byte-aligned address in0..4092. Full32-bit
@@ -134,7 +134,7 @@ restriction, not a change to core concurrency or ABI.
 
 The shell acknowledges writes after commit and reports config/publication
 success only for the selected acceptance edge. A completion is acknowledged only
-when its entire payload has been latched for a reply; a stalled host therefore
+when its entire payload has been latched for a reply. A stalled host therefore
 backpressures retirement. An empty Completion command does not consume later
 work. Reset remains callable while a batch is active: it suppresses core
 handshakes, clears local transaction/ownership state, flushes pending local
@@ -147,19 +147,19 @@ abandons any partial UART frame/reply. A reset reply is a new-session boundary.
 Export canonical core/shell IR, both emitted sources and name maps, structural
 and physical wrappers, XDC, Vivado Tcl, capabilities and a SHA256 inventory.
 Use one native build cache outside evidence. The POSIX runner targets a
-supported x86-64 Linux host. Vivado release2025.2 is selected;
+supported x86-64 Linux host. Vivado release2025.2 is selected.
 the build runner requires an explicit executable SHA256 pin, checks its
 version and records full identity. The runner never installs tools or programs
 a board. Build output must be fresh and outside source/evidence inputs.
 
 One-thread synthesis/implementation uses explicit directives, checks setup /
 hold timing and DRC, and writes a bitstream only after all gates pass. Export
-is deterministic; byte-identical vendor bitstreams across hosts are not yet
+is deterministic. Byte-identical vendor bitstreams across hosts are not yet
 qualified. Retain source hashes, physical PCB identity, tools, constraints,
 reports and bitstream digest with eventual board captures. Native tests and
 independent RTL/synthesis/formal evidence have separately stated scopes.
 
 The separate [standalone DDR diagnostic target](PRX100_DDR_DIAGNOSTIC.md)
 now qualifies256MiB memory through CPU_TAG/JTAG-to-AXI. It preserves this UART
-contract and portable core; its image exposes JTAG diagnostics and contains no
+contract and portable core. Its image exposes JTAG diagnostics and contains no
 accelerator. See its [physical results](evidence/prx100-ddr-memory-20261016.md).

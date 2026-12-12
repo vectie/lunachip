@@ -15,7 +15,7 @@ Phase 6 device. `PLAN.md` still owns the Phase 6 exit gate.
 `execute_tile(rows~, columns~, max_reduction~)` accepts an elaborated shape of
 1..8 rows and 1..8 columns and an operand-bank depth of 1..4096 elements.
 Invalid values raise `ExecuteTileError::InvalidParameter` with the parameter
-name, value, and limit. Each row owns one signed INT8 A memory; each column owns
+name, value, and limit. Each row owns one signed INT8 A memory. Each column owns
 one signed INT8 B memory. Memories use explicit single-clock, one-edge read
 latency. No reset initialization of their data cells is assumed.
 
@@ -48,7 +48,7 @@ active-high synchronous `reset`.
 | `accumulator_i_j` | SInt32 for every elaborated cell; architectural result when success completion is valid. |
 
 Transfers occur on rising edges when both ready and valid are known one.
-Command identity and dimensions latch on acceptance; later changing command
+Command identity and dimensions latch on acceptance. Later changing command
 inputs do not affect an in-flight command. Loads are accepted only in Idle.
 Clear, Run, and Done deassert both load-ready outputs and command-ready.
 
@@ -64,7 +64,7 @@ zero and never issues a memory write.
 Command acceptance validates M/N/K and requires every active A/B bank's prefix
 to be at least K. A legal command reads only that initialized range. Address
 bounds are checked at the UInt13 request width before explicit conversion to
-the memory's exact address width; address truncation is not a bounds policy.
+the memory's exact address width. Address truncation is not a bounds policy.
 
 An Idle load and command may both handshake on the same edge. The command
 checks the old committed prefix counts: an append on its acceptance edge
@@ -91,13 +91,13 @@ When `step_ready` is zero in Run, the entire logical wavefront and prefetched
 data/qualifiers hold. Physical clock time and stall counters still advance.
 The last product reaches the last active cell after exactly `K+M+N-2` accepted
 Run edges. That edge enters Done and exposes success completion. With no
-stalls, elapsed cycles at completion equal `1+K+M+N-2`; the acceptance edge
+stalls, elapsed cycles at completion equal `1+K+M+N-2`. The acceptance edge
 itself is excluded.
 
 Done holds completion valid, identity, fault, counters, and accumulators until
 completion is accepted. Completion backpressure consumes no Run advances and
 does not increment elapsed or stall counters. Acceptance of a completion
-returns Idle; a command cannot also be accepted on that Done edge because its
+returns Idle. A command cannot also be accepted on that Done edge because its
 pre-edge command-ready was zero.
 
 ## Faults and counters
@@ -111,11 +111,11 @@ accumulators nor issues compute/read work.
 
 Counters reset on every command acceptance and on reset. `accepted_steps`
 and `active_cycles` both count accepted Run advances, including fill and drain
-steps rather than only cycles with a multiply. `stall_cycles` counts Run edges
+steps instead of only cycles with a multiply. `stall_cycles` counts Run edges
 with step-ready zero. `elapsed_cycles` counts the one Clear edge plus every Run
 edge, so `elapsed_cycles = 1 + active_cycles + stall_cycles` at successful
 completion. Invalid completions have all four counters zero. Counters freeze
-in Idle and Done; they are modeled clock counts, not a physical-frequency or
+in Idle and Done. They are modeled clock counts, not a physical-frequency or
 throughput measurement.
 
 ## Reset and evidence scope
@@ -124,7 +124,7 @@ Reset has priority in every state, including a paused Run or stalled Done.
 It drops in-flight completion, clears control/counters, flushes operand
 qualifiers and array state, and resets every initialized prefix. Memory data
 cells remain unreset but cannot be consumed until their banks are reloaded.
-An interrupted command receives no terminal completion after reset; this is
+An interrupted command receives no terminal completion after reset. This is
 the provisional standalone reset rule, pending the future device generation
 and cancellation contract.
 

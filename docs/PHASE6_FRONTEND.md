@@ -9,7 +9,7 @@ The independent RTL, synthesis, and named formal gates remain separate work.
 
 The public `device/descriptor` package owns the software codec. A descriptor
 is exactly 32 bytes, little endian. The hardware accepts all four 64-bit lanes
-atomically on one rising edge; there is no streaming assembly or partial lane
+atomically on one rising edge. There is no streaming assembly or partial lane
 acceptance. Lane 0 contains bytes 0 through 7, with byte 0 least significant.
 
 | Bytes | Field |
@@ -36,7 +36,7 @@ described in [the portable contract](PHASE6_PORTABLE.md).
 
 `queued_tile(rows~, columns~, max_reduction~, host_bytes~, queue_depth~)`
 returns a real hardware module. Array/capacity/aperture limits remain those
-of `portable_tile`; queue depth is 2 through 16. Invalid queue depths raise
+of `portable_tile`. Queue depth is 2 through 16. Invalid queue depths raise
 `QueuedTileError::InvalidQueueDepth` before construction.
 
 | Signal | Direction/type | Meaning |
@@ -51,7 +51,7 @@ of `portable_tile`; queue depth is 2 through 16. Invalid queue depths raise
 Memory request/response, completion, and compute-counter ports are unchanged
 from the portable engine. Completion fault remains UInt4, adding syntax faults
 12 through 14 and queued transport-unavailable fault 15. IDs are opaque raw
-UInt32 values; duplicate IDs are permitted and ordering never depends on ID.
+UInt32 values. Duplicate IDs are permitted and ordering never depends on ID.
 
 ## Queue and completion ordering
 
@@ -61,14 +61,14 @@ executing, or held-completion command. Thus maximum accepted but unresolved
 capacity is `queue_depth + 1`, once the head has been acquired. Occupancy alone
 does not count that head.
 
-An empty queue does not bypass: an enqueue first commits to FIFO storage; a
+An empty queue does not bypass: an enqueue first commits to FIFO storage. A
 later edge may pop it, and the synchronous read is captured into the head on
 the following edge. A full FIFO may pop and push on the same edge using
 `ReadOld`, preserving the oldest descriptor before replacing its slot.
 
 No later head is acquired until the current external completion is
 acknowledged. Completion payload is stable under backpressure. An external
-completion ACK empties the head; only a later edge may pop the next queued
+completion ACK empties the head. Only a later edge may pop the next queued
 descriptor. The frontend captures the core completion before acknowledging
 the core, so clearing the inner completion cannot change the outer payload.
 Descriptors may still enqueue during an ordinary held completion if there
@@ -77,7 +77,7 @@ is FIFO capacity. Offered payload must remain stable while valid and not ready.
 ## Validation and faults
 
 Malformed descriptors are accepted when space exists and reported in queue
-order; rejection is not an admission-side diagnostic. Syntax priority is:
+order. Rejection is not an admission-side diagnostic. Syntax priority is:
 
 1. Fault 12: unsupported version.
 2. Fault 13: any reserved byte or flags bit is nonzero.
@@ -90,7 +90,7 @@ bytes and zero fault address, and issues no host transaction. Syntax checks
 occur before narrowing opcode or dimensions. A malformed descriptor cannot
 become a different legal command by truncation.
 
-An ordinary remote fault 9 completes its command and does not halt the queue;
+An ordinary remote fault 9 completes its command and does not halt the queue.
 later accepted descriptors still execute, observing the portable engine's
 documented invalidated operand slots and preserved results.
 
@@ -121,7 +121,7 @@ Black-box frontend tests drive only public ports through LunaWave. They reuse
 the existing sparse byte-memory environment, which answers actual observed
 transactions with deterministic latency/backpressure, checks stable requests,
 and never implements the device datapath. A padded 3x2, K=5 workload queues
-LoadA, LoadB, MatMul, StoreC, and Fence; final host bytes are checked against
+LoadA, LoadB, MatMul, StoreC, and Fence. Final host bytes are checked against
 the independent matrix oracle, with padding untouched.
 
 Focused protocol coverage includes depth-three full refill/wrap, no empty

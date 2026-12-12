@@ -32,7 +32,7 @@ derived from the retained safetensors header, whose SHA256 is
 Every range request checks its exact Content-Range, returned length and the
 revision's linked LFS identity. The upstream full file is1,503,300,328 bytes,
 LFS SHA256 `f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b`.
-Only the header and selected tensor ranges were downloaded; that full-object
+Only the header and selected tensor ranges were downloaded. That full-object
 digest is an upstream identity, not a locally verified full-file checksum.
 Local hashes above cover every retrieved tensor byte. API metadata, header,
 selected response identity headers, config and Apache2 license are retained.
@@ -40,7 +40,7 @@ Raw redirect headers with ephemeral anonymous signed URLs remain in the
 working download directory and are excluded from the archive.
 
 Inputs are checkpoint embedding rows42,100 and1000, identified by numeric
-token IDs rather than an asserted prompt text. For each embedding e and real
+token IDs instead of an asserted prompt text. For each embedding e and real
 layer0 normalization weight g, the host computes
 `x[k] = e[k] * g[k] / sqrt(mean(e*e) + 1e-6)`.
 The epsilon comes from the [pinned config](https://huggingface.co/Qwen/Qwen3-0.6B/blob/c1899de289a04d12100db370d81485cdf75e47ca/config.json).
@@ -52,7 +52,7 @@ rounding, and this is not a full-framework numerical-parity claim.
 
 ## Quantization and CPU comparisons
 
-Quantization is a defined experiment, rather than a published quantized model:
+Quantization is a defined experiment, instead of a published quantized model:
 one symmetric scale per output weight channel and one per input vector,
 zero points0, integer codes−127..127. For a nonzero vector,
 `scale=max(abs(values))/127`, and
@@ -62,7 +62,7 @@ BF16 decoding, zeros, signed half ties and extrema.
 
 The FPGA receives INT8 x and the transposed INT8 weight tile B[k,j]=W[j,k].
 Sixty-four1x16 by16x8 products compose each1024-term projection. Host INT32
-accumulation combines the64 partials; each final channel is dequantized as
+accumulation combines the64 partials. Each final channel is dequantized as
 `integer_sum * activation_scale * weight_scale[channel]`.
 All scales, integer codes, source floating values and normalization inputs are
 retained in the pinned fixture:
@@ -93,7 +93,7 @@ generation quality or general model quantization accuracy.
 The same Ubuntu22.04 guest,8vCPUs and persistent CP2102 UART session are used.
 The scalar CPU reference benchmark runs in MoonBit/moonrun Wasm on that guest:
 five samples of1000 complete eight-channel K1024 projections each, with a
-retained checksum. Integer batch times are183,182,182,184,182ms; FP64 batch
+retained checksum. Integer batch times are183,182,182,184,182ms. FP64 batch
 times179,179,181,179,180ms. Thus median per-projection times are182us for the
 integer reference and179us for FP64 (means182.6us and179.6us). This is not
 optimized BLAS, native SIMD, a production runtime or a token benchmark.
@@ -106,7 +106,7 @@ optimized BLAS, native SIMD, a production runtime or a token benchmark.
 | Whole three-input campaign | 229.224s | 95.157s including setup | 92.16us |
 
 Each input performs8192 MACs through64 tiles. A tile's existing counter is24
-compute cycles (480ns at nominal50MHz), followed by8 active capture cycles;
+compute cycles (480ns at nominal50MHz), followed by8 active capture cycles.
 capture counters sum to512 cycles/10.24us per projection. Compute windows
 exclude captures, descriptor fetch, operand DMA, result stores and UART. They
 are not complete accelerator latency and must not be used as an inference
@@ -114,12 +114,12 @@ speedup claim. No external frequency or power measurement was performed.
 
 UART timings use1ms epoch timestamps around request write / exact32-byte reply
 read, including bridge/USB/OS scheduling. Harness wall times additionally
-include per-tile fixture/descriptor/transcript I/O, checks and host sums;
+include per-tile fixture/descriptor/transcript I/O, checks and host sums.
 download, normalization, quantization and CPU benchmark preparation are outside
 the board campaign interval. The whole-suite interval also includes small
 per-vector bookkeeping, and excludes setup and final serial shutdown.
 
-Each later projection uses6272 framed exchanges; the first adds Configure.
+Each later projection uses6272 framed exchanges. The first adds Configure.
 At16 request +32 response bytes,115200baud8N1,6272 exchanges alone require
 at least26.133s of wire time. The observed31.7s UART intervals are consistent
 with transport dominating. The present end-to-end FPGA path is much slower
@@ -128,12 +128,12 @@ than the scalar CPU reference for this block. No acceleration is demonstrated.
 ## Hardware checks, reproduction and evidence
 
 One initial Reset/Configure is followed by192 batches with monotonically
-advancing producer counts and alternating slots; no between-tile reset.
+advancing producer counts and alternating slots. No between-tile reset.
 Each batch has LoadA16 bytes, LoadB128 bytes, MatMul and StoreC32 bytes,
 complete descriptor upload, result sentinels and adjacent guards. Early reads
-must be busy; all four ordered completion IDs/byte counts are checked. Every
+must be busy. All four ordered completion IDs/byte counts are checked. Every
 result is read back, counters match, all Diagnostics words are zero, and
-Completion is empty after draining. Final producer/consumer/retired are768;
+Completion is empty after draining. Final producer/consumer/retired are768.
 the board is left configured and quiescent. No transaction required a retry.
 
 The existing [Array8 image/programming evidence](prx100-array8-matrix-20261016.md)
@@ -144,7 +144,7 @@ Source acquisition, quantization/reference generation and UART execution are
 MoonBit scripts in `scripts/prx100-qwen-source.mbtx`,
 `scripts/prx100-qwen-quantize.mbtx` and `scripts/prx100-qwen-projection.mbtx`.
 The acquisition script expects the pinned revision's API JSON and initial
-eight safetensors bytes; exact input URLs and response identities are retained.
+eight safetensors bytes. Exact input URLs and response identities are retained.
 Inside the existing guest with its baseline Moon toolchain:
 
 ```text
@@ -163,12 +163,12 @@ validation logs and an independent offline audit. The audit decodes BF16
 arithmetically, reconstructs RMSNorm/codes/scales, checks original model-byte
 hashes, verifies frame CRC/correlation and result addresses, and recomputes all
 24 final integer/dequantized outputs. Inventories and retained copies are
-verified before sealing; caches and earlier archives are not copied. Originals
+verified before sealing. Caches and earlier archives are not copied. Originals
 and all existing sealed archives/recovery volumes are preserved.
 
 Strict native checking, interface generation, formatting and warning-strict
 standalone script checks pass. All207 captured production source/interface
 identities remain unchanged. The full native suite passes1,094/1,094 with zero
-failures; its complete log is retained with the final campaign evidence.
+failures. Its complete log is retained with the final campaign evidence.
 No portable construction, IR, simulator or
 emitter semantics were modified.

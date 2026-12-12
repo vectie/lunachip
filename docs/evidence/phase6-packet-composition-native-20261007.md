@@ -33,7 +33,7 @@ repair described below.
 
 The existing real records and storage workloads gained surgical private
 correspondence hooks. At each PRE, they copy the complete raw `LogicValue`
-planes into the projection; the original advances exactly once, and the
+planes into the projection. The original advances exactly once, and the
 projection advances using its own saved PRE cuts. No retained register or
 memory cell is forced from the original after advancement.
 
@@ -52,13 +52,13 @@ workload assertions and counters remain in place.
 ## Validation and preserved history
 
 The actual working and clean checkpoints pass the required strict native check
-and all three targeted tests. Clean `moon info` and `moon fmt` also pass;
+and all three targeted tests. Clean `moon info` and `moon fmt` also pass.
 working and clean test stdout are byte-identical. This is targeted validation,
 not a fresh full-module matrix.
 
 The support retains the original 100-cut drafts, the final 101-cut source
 report, and unsuccessful command history. An optional extra warning-73 check
-found two existing unnecessary qualifiers; it is not the repository's required
+found two existing unnecessary qualifiers. It is not the repository's required
 strict gate. Two initial filename-as-filter invocations ran zero tests and
 are explicitly excluded from acceptance.
 
@@ -75,7 +75,7 @@ input. The private projection now aliases that existing Bits32 cut as the
 formal-only output `public_input_memory_response_data`. This makes the
 original host-response stability premise bindable without changing ordinary
 hardware, nodes, state, cuts, memories or source maps. It increases private
-outputs from 200 to 201; the two projection pins above are superseded for
+outputs from 200 to 201. The two projection pins above are superseded for
 later formal inputs.
 
 The repaired projection and seven-property proof-input sources pass fourteen
@@ -87,5 +87,5 @@ and complete report digest is
 `02b394e9b7f93b66303d3c8a32cd5485dce9fe5afb5bf4bbd942157bd9dd7375`.
 These later input checks are distinct from the sealed 333-file native
 checkpoint. Solver execution and prepared-model/trace qualification are
-recorded separately; construction, export and native agreement cannot stand
+recorded separately. Construction, export and native agreement cannot stand
 in for them.

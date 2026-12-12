@@ -7,7 +7,7 @@ words and160 final sums match the independent CPU reference. Portable core
 and DDR bridge IR/RTL remain byte-identical, at the same50/100MHz clocks.
 
 The new volatile image remains on PRX100-D, calibrated and quiescent in DONE
-after the final vector2/K1024 job. Producer=consumer=retired256; no fault.
+after the final vector2/K1024 job. Producer=consumer=retired256. No fault.
 The campaign's temporary hardware server is closed. No flash was programmed.
 
 ## Scope and target change
@@ -22,10 +22,10 @@ This remains one eight-output arithmetic block, not a full layer/model or
 generated-token demonstration.
 
 [Target1.1](../PRX100_LOADING_PIPELINE.md) uses the unused staging region:
-A256/2304 and B512/2560 alternate; descriptors remain0..127 and C1024..1055.
+A256/2304 and B512/2560 alternate. Descriptors remain0..127 and C1024..1055.
 The next36 operand words prefetch while the current core tile runs. BRAM can
 read current operands and write inactive operands on the same edge. Core
-writes yield to prefetch writes; held tagged responses remain stable.
+writes yield to prefetch writes. Held tagged responses remain stable.
 All four ordered completions, successful prefetch and quiescence precede
 descriptor reuse. Later tiles update ID/base/slot fields, twelve words.
 Partial DDR acknowledgments advance the channel directly, eliminating512
@@ -33,7 +33,7 @@ separate advance edges per full job.
 
 The portable byte-memory arbiter still consumes its existing per-request
 schedule. Its measured service cost remains1.22880ms. The gain comes mainly
-from hiding staging under that service interval, plus a small control saving;
+from hiding staging under that service interval, plus a small control saving.
 it does not establish faster core arithmetic or a wider core memory port.
 
 ## Physical performance
@@ -52,7 +52,7 @@ it does not establish faster core arithmetic or a wider core memory port.
 |Resident JTAG launch through observed DONE, median|15ms|15ms|
 
 Target register version is now00010001. DDR-wait and operand-staging counters
-overlap core-wait in this revision; adding them would misstate latency.
+overlap core-wait in this revision. Adding them would misstate latency.
 Core-wait also includes a late-prefetch join if DDR finishes last. All18
 measured full jobs have exactly61440 core-wait cycles, so that join does not
 extend these measurements.
@@ -69,22 +69,22 @@ counter profiles were checked independently.
 
 Full-job logical traffic is unchanged:2304 reads/staged words,520 writes,
 64 completed tiles,256 retired completions and512 partial writes. Native read
-commands remain schedule-derived576, with1728 word-cache hits; no new native
+commands remain schedule-derived576, with1728 word-cache hits. No new native
 command counter is claimed. Useful logical traffic11296B/job divided by total
-latency is8.214MB/s; this is not raw DDR bandwidth.
+latency is8.214MB/s. This is not raw DDR bandwidth.
 
 The refreshed scalar reference uses MoonBit loops in moonrun/Wasm on the
 Ubuntu22.04 KVM guest,8 vCPUs exposing an Intel i7-13700. It is not optimized
 BLAS or an inference-runtime benchmark. Integer batches take187,182,182,182,
-183ms per1000 projections; FP64 batches179,180,179,179,178ms. CAD processes
+183ms per1000 projections. FP64 batches179,180,179,179,178ms. CAD processes
 had exited before timing. The complete FPGA interval remains7.56x slower
 than the182us scalar integer reference.
 
 JTAG stays at1MHz. Uploading11264B takes16.826s and readback19.719s. The
 20-job diagnostic workload takes96.073s, excluding programming and CPU fixture
-preparation; eighteen full-job campaign time is35.409s. Launch/observation
+preparation. Eighteen full-job campaign time is35.409s. Launch/observation
 range is11..20ms, median15ms. These timings remain dominated by host/JTAG
-transactions; no host acceleration claim follows from the FPGA improvement.
+transactions. No host acceleration claim follows from the FPGA improvement.
 
 ## Correctness and qualification
 
@@ -93,7 +93,7 @@ vectors with all512 partials each, and15 resident full repeats. It checks
 1560 partial words (1536 real +24 smoke) and160 final words. Across20 jobs,
 1155 tiles and4620 ordered fault-free completions retire. Every full job has
 the expected counters above and healthy+DONE flags with zero error.
-Operands are verified before and after work; all11264 bytes, twelve guard
+Operands are verified before and after work. All11264 bytes, twelve guard
 words and both DDR aperture endpoints remain intact.
 
 An independent auditor rebuilds packed operands and Int64 dot products from
@@ -101,7 +101,7 @@ the original row-major fixture, checking all12392 raw OKAY JTAG transactions,
 their JSON records, job ranges, counters, partials and sums. It passes in the
 guest and independently on the Mac with byte-identical reports. A consistent
 offline one-bit partial corruption in raw RPC/transaction/partial records
-fails the independent CPU check; no hardware is changed by that sensitivity
+fails the independent CPU check. No hardware is changed by that sensitivity
 test. Dequantized/original-FP64 errors are identical to the prior campaign.
 
 Native gates pass `moon info`, `moon fmt`, strict native check and **1146/1146
@@ -113,7 +113,7 @@ ownership/backpressure, faults and reset. Pinned Verilator agrees on9244
 controller replay cycles:two repeated four-tile jobs,216 prefetch reads and75
 simultaneous BRAM read/write edges. Pinned Yosys synthesis passes.
 
-The actual32-edge controller BMC passes; the intentional memory-health bypass
+The actual32-edge controller BMC passes. The intentional memory-health bypass
 fails `p_memory_gate` at step4 with complete traces. This is prefix safety:
 the bound cannot reach completed36-word fill/prefetch states. Deep pipeline
 behavior is finite native/RTL/board evidence, not a full-job or unbounded
@@ -158,7 +158,7 @@ Qualified guest route:
 `/work/builds/prx100-projection-route-20261016-loading-a2`.
 Board/fixture roots end`20261016-loading-a1`. Every functional qualified
 input file matches the local export byte-for-byte. The original input tar
-also carried19 identical AppleDouble metadata records; those literal files
+also carried19 identical AppleDouble metadata records. Those literal files
 are retained and verified separately, not treated as synthesis sources.
 
 ## Retention
@@ -176,7 +176,7 @@ files, seal`24d4dd075e2c88202f50529ceb1463816cdf839281683532ffbe55110b4ce20b`.
 Its tar SHA256 is
 `2e823e99d18597d07b6b2ff833daac550e69976cd9afd8392a4477299419751a`,
 verified on guest, Linux host and Mac. Default Mac tar extraction merges some
-literal AppleDouble files into attributes; those incomplete copies were
+literal AppleDouble files into attributes. Those incomplete copies were
 rejected by the unchanged checksum gate and left untouched. Direct recursive
 SCP preserves the complete sealed tree, whose inventory then passes on Mac.
 All eighteen functional inputs and all nineteen metadata records are checked.
@@ -185,6 +185,6 @@ Two actual formal runs retain77 inventory files, seal
 `e9ba86fa688ce2a8eebbb0b5039b7b10740d78c71bbc1c4082f6b3ac1671f0ca`.
 Only four owned formal volumes were removed, after sealed-inventory checks
 and complete recopy/directory/byte comparisons. The exact eight protected
-volume inventory is unchanged; the [cleanup map](prx100-loading-transport-cleanup-20261016.json)
+volume inventory is unchanged. The [cleanup map](prx100-loading-transport-cleanup-20261016.json)
 records recovery paths. The current project STATUS preserves all earlier
 receipts and the previous FPGA configuration.

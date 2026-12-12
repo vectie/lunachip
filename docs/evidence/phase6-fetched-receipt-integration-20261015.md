@@ -14,7 +14,7 @@ as a whole.
 2. Record the actual Bitwuzla basis and concrete-validation method in a
    separate derived task, with840 states through global839. Preserve the
    original source-set, eight assumptions, selected cover and clock/reset
-   contract. Retain the original1024-step SBY task as a separate linked input;
+   contract. Retain the original1024-step SBY task as a separate linked input.
    do not manufacture an SBY PASS or alter previous timeouts.
 3. Add a native receipt collector that checks complete archive inventories
    before publishing anything. Its partial aggregate admits only this exact
@@ -31,9 +31,9 @@ No production graph, SMT equation, initialization, memory policy, address
 width, search constraint or solver run changes. All15342 independent fields,
 18 unknown initial memory words,11 undefined high-address slices and five
 anyseq fields remain represented. Native comparison preserves517 unknown
-bits rather than forcing them to zero. The prior sealed archive and its
+bits instead of forcing them to zero. The prior sealed archive and its
 historical `original_typed_receipt=false` and `phase6_pass=false` fields remain
-immutable; the new receipt is a later integration artifact.
+immutable. The new receipt is a later integration artifact.
 
 ## Evidence inputs
 
@@ -69,7 +69,7 @@ retains command logs and targeted validation, reads the saved typed result back
 through the existing formal parser, and reconciles every saved receipt and
 aggregate record. Its three native deny-warning tests reject changed payloads,
 extra files, inventory/payload links and wrong inventory pins. Targeted native
-checking of the encoder and collector passes. Automation remains in `.mbtx`;
+checking of the encoder and collector passes. Automation remains in `.mbtx`.
 the small reusable native command is an identity encoder and record reader,
 not a replacement solver or a standalone filesystem acceptance gate. No new
 module dependency or external tool run is introduced.
@@ -78,13 +78,13 @@ module dependency or external tool run is introduced.
 
 At implementation commit `78cae70`, six receipt tests,22 formal-codec tests,
 three collector tests, formatting, interface generation and targeted checking
-all pass. All three original archives verify exactly before and after encoding;
+all pass. All three original archives verify exactly before and after encoding.
 the saved cover result, receipt and aggregate also reconcile. Publication then
 fails with exit1 because recursive directory creation rejects a parent already
 created for a preceding provenance file. The unsealed attempt is retained at
 `artifacts/phase6-fetched-receipt-integration-20261015`, explicitly failed and
 unpublished. Guarded parent creation and a focused regression precede a new
-collection directory; no solver rerun or semantic change is needed.
+collection directory. No solver rerun or semantic change is needed.
 
 The failed attempt is sealed at inventory SHA256
 `5b7aa93964b0f03d78e6529e3f5a9f0ed9c9d6dabd66d8566675af5365bd1aa3`.
@@ -119,7 +119,7 @@ build caches are referenced, not copied.
 
 All32 targeted native deny-warning tests pass: six receipt tests,22 existing
 formal-codec tests and four collector tests. Targeted native checks, interface
-generation and format checking also exit0; actual commands, compiler versions,
+generation and format checking also exit0. Actual commands, compiler versions,
 stdout, stderr and exits are retained in the archive. This is a host-only
 evidence checkpoint, not a same-snapshot full Phase6 regression. No solver is
 rerun and no shared VM or foreign resource is used.

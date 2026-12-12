@@ -7,7 +7,7 @@ no solver status and no traces. This is not a timeout, counterexample, proof,
 or evidence that the cover is unreachable. Subsequent read-only kernel journal
 inspection establishes that the test VM killed Bitwuzla for lack of memory.
 
-The immutable bundle was exported from implementation checkpoint `6d1beeb`;
+The immutable bundle was exported from implementation checkpoint `6d1beeb`.
 the executed source checkout was `0fbb29d`. It contains the production-identical
 fetched 1x1/K2/host1024/ring4/q2 device, one cover,12 explicit legal-host/reset
 assumptions,256 global steps /128 DUT clocks and timeout600. Production safety,
@@ -18,13 +18,13 @@ write reachability and eventual completion are not claimed.
 Preparation took127 seconds. Solver checks cost approximately2.8 seconds per
 global step early, increasing to approximately3.1 between steps84 and104.
 Controller review predicts the first concrete Fence retirement around106
-post-reset DUT edges /global212–214: configuration and publication;32
-three-edge descriptor byte transactions; then packet admission, FIFO pop,
+post-reset DUT edges /global212–214: configuration and publication. 32
+three-edge descriptor byte transactions. Then packet admission, FIFO pop,
 capture, reservation, termination and retirement. This is a source-derived
 expected path, not an observed witness. Extrapolated search alone exceeded
 the unchanged600-second budget even before trace export. The
 [dependency negative](phase6-dependency-20261005.md) separately measured134
-seconds of trace/finalization after its much shorter search; trace export
+seconds of trace/finalization after its much shorter search. Trace export
 cannot be presumed free or constant for this longer, different design.
 
 An unchanged retry or timeout extension would not resolve the solver EOF
@@ -45,14 +45,14 @@ a relaxation of the directed profile or an extension of the proof horizon.
 Checkpoint `6bcf0b2` passed strict native checking with warning73 and59/59
 targeted formal/exporter tests. Fresh exports of all three original symbolic
 FluxTile bundles remain byte-identical. Production canonical IR and property
-manifest match the first directed attempt; the task differs only in its
+manifest match the first directed attempt. The task differs only in its
 rebound source-set digest. All labels, selected assumptions, timing, bound
 and tool selection remain unchanged.
 
 The fresh pinned run also ended with solver EOF, runner exit16 /SBY ERROR,
-after493 seconds. Its last logged reachability check is global step127; no
+after493 seconds. Its last logged reachability check is global step127. No
 solver status or trace was produced. Preparation took approximately121
-seconds versus127 earlier; the search still costs several seconds per global
+seconds versus127 earlier. The search still costs several seconds per global
 step and has not established useful reachability or a substantial speedup.
 The same near128-step failure recurred before the source-derived expected
 Fence depth. This is evidence of a repeated execution problem, not a proven
@@ -61,15 +61,15 @@ Do not rerun either unchanged or manufacture result/receipt files.
 
 A read-only resource snapshot at global118 /12:07:28 UTC showed
 `memory.current=3662954496` bytes and `memory.peak=3687362560` bytes in the
-exact locked runtime container. Its cgroup limit was `max`; all sampled
+exact locked runtime container. Its cgroup limit was `max`. All sampled
 memory-event counters, including `oom` and `oom_kill`, were zero. The daemon
 reported two CPUs and4094447616 bytes total memory. No per-container CPU or
 memory cap was configured. These pre-failure measurements alone did not
-establish the cause; the later scoped kernel journal queries do. At11:54:07 UTC
+establish the cause. The later scoped kernel journal queries do. At11:54:07 UTC
 the kernel recorded `global_oom`, `CONSTRAINT_NONE` and a kill of Bitwuzla
 PID66734 with2659504kB anonymous RSS in container
 `7bbb8b58911b847a2a7957acf94305c163ca0ffdf765f86d811b189bbc635e94`.
-The first run's retained SBY XML has hostname `7bbb8b58911b`; its solver EOF
+The first run's retained SBY XML has hostname `7bbb8b58911b`. Its solver EOF
 occurred at the same second. At12:07:58 UTC the kernel recorded the same global
 OOM condition and killed PID67304 with2629896kB anonymous RSS in the exact
 previously inspected R2 container
@@ -77,7 +77,7 @@ previously inspected R2 container
 Thus both terminations are correlated VM kernel OOM kills, not evidence of a
 solver bug or unreachable cover. A zero cgroup event count sampled earlier
 does not contradict a later global VM OOM. No VM, resource limit or tool
-setting was changed. Host physical RAM is24GiB; increasing only the4GiB test
+setting was changed. Host physical RAM is24GiB. Increasing only the4GiB test
 VM allocation to8GiB requires user approval and does not resolve the separate
 600-second search/export budget by itself.
 
@@ -97,7 +97,7 @@ to the original root
 `/private/tmp/lunachip-phase6-dependency-20261005.Cc5eiH`.
 No typed result or receipt is manufactured for incomplete execution.
 The fresh `directed-r2`, `directed-r2-output` and `directed-r2-run.log` are
-also retained there; complete output copies compare byte-identically.
+also retained there. Complete output copies compare byte-identically.
 
 | Artifact | SHA-256 |
 |---|---|

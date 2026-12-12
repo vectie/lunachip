@@ -2,7 +2,7 @@
 
 FPDDR1.1 retains the FPDDR1.0 DDR layout, bridge, 50 MHz core /100 MHz UI,
 JTAG burst transport, cache ownership, batch scheduling and fault/reset rules.
-It adds a separate MoonBit floating-point constructor and target; existing
+It adds a separate MoonBit floating-point constructor and target. Existing
 integer and floating-point profiles remain unchanged.
 
 The new core accepts a shared ten-bit write address, one BF16 activation and
@@ -20,11 +20,11 @@ ReadOld/HoldLast reads. Registered address parity selects each BF16 half.
 
 The packer reads all nine caches together for1024 addresses, then drains the
 last registered word. This takes1025 packing cycles per projection, compared
-with8193 in FPDDR1.0. Load is suppressed on reset or any fault; idle data outputs
+with8193 in FPDDR1.0. Load is suppressed on reset or any fault. Idle data outputs
 are explicitly zero. The final bank write precedes START by one edge. There is
 no cache replication or increase in operand capacity.
 
-The MMIO magic remains0x46504433; version is0x00010001. All other offsets retain
+The MMIO magic remains0x46504433. Version is0x00010001. All other offsets retain
 their FPDDR1.0 meaning. The packed-core-word counter at0x58 counts logical words:
 eight per accepted load edge,8192 per successful projection. The pack counter
 at0x40 counts1025 cycles/job. DDR byte counts and transaction shapes are unchanged.

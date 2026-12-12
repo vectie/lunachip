@@ -11,18 +11,18 @@ The completed native gate passes 845/845 tests, warning-strict checking includin
 warning 73, the bootstrap CLI smoke run and dependency/source-size boundaries.
 Targeted fixture 1/1 and CLI 29/29 tests also pass. The gate ran at precommit
 `1a218ac1aa8c8537e7982df89c7fe6c54ad83216` with the documented dirty fixture/CLI
-sources. Before/after HEAD and status listings match; that does not establish
+sources. Before/after HEAD and status listings match. That does not establish
 that formatting never changed file contents. The initial interface-generation
 wrapper rejected its legitimate status change, and the first strict check
 found a reserved local name and test range-precedence error. Original logs are
-retained alongside corrected passing checks; no obligations were weakened.
+retained alongside corrected passing checks. No obligations were weakened.
 
 Implementation and CLI were committed separately as `623827e` and `77db8bb`.
 The subsequent native build, exports and all four external-tool/audit jobs use
 clean, unchanged `77db8bb9d894f2e10b506242827023dd2c29e86c`. Their before/after
 HEAD/status snapshots match. Export additionally checks ten implementation
 source digests and unchanged helper/native-exporter bytes. The generated public
-API adds only `generate_ring_control_bundle()`; hardware, ABI, descriptor 0.2,
+API adds only `generate_ring_control_bundle()`. Hardware, ABI, descriptor 0.2,
 host engine and runners are unchanged. All six new files remain below 500 lines.
 
 All 110 artifacts from ten previous replay bundles remain byte/SHA-identical.
@@ -50,7 +50,7 @@ The seven epochs cover alignment/address-window priority, wide nonwrapping
 configuration bounds, a legal no-op publication, backward/over-capacity
 publication, invalid publication during actual packet admission, admitted-work
 drainage despite reader fault, held completion and reset/fresh recovery. Saved
-final descriptor ACK occurs at cycle 5,727; invalid publication at 5,728 advances
+final descriptor ACK occurs at cycle 5,727. Invalid publication at 5,728 advances
 consumer 3→4 and active 124→125 while producer stays 6 and transport poison stays
 false. The long completion is discovered at 6,119 and held for 32 active edges.
 
@@ -58,7 +58,7 @@ Actual public request/response/completion observations match 11 retirements,
 352 descriptor reads, 1,026 operand reads, two word writes and 1,380 matched
 request/ACK pairs. Successful writes carry independent oracle results 3,072 and 6.
 The reference host validates all 4,096 bytes, saved ACK ownership and quiet-edge
-obligations; `workload.audit` remains generated-reference evidence, not a
+obligations. `workload.audit` remains generated-reference evidence, not a
 separate compiled-host memory dump or formal theorem. Independent read-only
 reviews checked the source, native contexts, artifacts and PRE handshake counts.
 

@@ -14,16 +14,16 @@ The [observation contract](../PHASE6_QUEUE_CONSERVATION.md) names 36 FIFO,
 resolves uniquely to an existing canonical node with the exact ground type,
 including signedness and width. Register and synchronous memory-read kinds
 are checked where required. Different roles may intentionally reference one
-node; emitted names resolve through the backend manifest rather than guessed
+node. Emitted names resolve through the backend manifest instead of guessed
 ordinals or hierarchy.
 
 The fixed observed fixture and ordinary constructor produce equal complete
 modules, canonical IR and emitted SystemVerilog. Repeated construction is
-deterministic. All ten memories and the public output roster remain intact;
+deterministic. All ten memories and the public output roster remain intact.
 the old dependency inventory stays exactly 48. Existing pre-queue and pre-ring
 canonical digest tests also pass in the full native suite. Metadata adds no
 hardware node, register, memory or ABI port. It therefore adds no modeled
-device cycle or hardware state; host elaboration cost was not benchmarked.
+device cycle or hardware state. Host elaboration cost was not benchmarked.
 
 ## Actual ownership transitions
 
@@ -51,7 +51,7 @@ checking including warning 73, all 832 native tests, default CLI smoke and
 dependency/source-size boundaries pass. Targeted logs are at
 `/private/tmp/lunachip-queue-seam-evidence-20261006.rP91TT`.
 One successful targeted child run was accompanied by a wrapper source-context
-failure because its design documentation changed during execution; that
+failure because its design documentation changed during execution. That
 attempt is retained as `queue-tests-consecutive-source-drift`. The subsequent
 same tests pass with unchanged recorded source context.
 
@@ -61,7 +61,7 @@ records `Total tests: 832, passed: 832, failed: 0.` and its aggregate log record
 `EXIT native 0`. The aggregate's source HEAD and complete input manifest bind
 the clean checkpoint above. The subsequent
 [complete aggregate](phase5-aggregate-20261006.md) also passes all nine
-independent child gates and retains the whole evidence tree; the native stage
+independent child gates and retains the whole evidence tree. The native stage
 alone was not the Phase 5 completion criterion.
 
 The next [structural supporting tasks](../PHASE6_QUEUE_CONSERVATION.md#first-supporting-task-scope)

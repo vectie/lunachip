@@ -2,7 +2,7 @@
 
 This contract fixes the semantic and evidence boundary for Phase 4. Canonical
 IR and LunaWave remain normative. SystemVerilog, Yosys, SymbiYosys, and solver
-results are independently identified evidence about emitted artifacts; no
+results are independently identified evidence about emitted artifacts. No
 external tool silently changes LunaChip semantics.
 
 ## Synchronous memory model
@@ -18,19 +18,19 @@ memory must use that domain. Multi-clock memories remain rejected until Phase
 
 Each read port declares:
 
-- a stable read-port ID and name;
-- an unsigned address of width `max(1, ceil(log2(depth)))`;
-- an optional one-bit enable;
-- exactly one cycle of synchronous latency;
-- disabled behavior of either holding the prior read result or producing X;
+- a stable read-port ID and name.
+- an unsigned address of width `max(1, ceil(log2(depth)))`.
+- an optional one-bit enable.
+- exactly one cycle of synchronous latency.
+- disabled behavior of either holding the prior read result or producing X.
 - a unique typed read-result node.
 
 Each write port declares:
 
-- a stable write-port ID and name;
-- the same exact address type;
-- data exactly matching the element type;
-- an optional one-bit enable;
+- a stable write-port ID and name.
+- the same exact address type.
+- data exactly matching the element type.
+- an optional one-bit enable.
 - either a whole-element write or a mask whose granularity divides the element
   width exactly.
 
@@ -55,20 +55,20 @@ select a cell and follows the same fail-closed policy.
 
 When read and write ports access one address on the same edge:
 
-- `ReadOld` loads the pre-edge cell value;
+- `ReadOld` loads the pre-edge cell value.
 - `ReadNew` loads the final value after masks and deterministic write
-  priority are resolved;
-- `NoChange` holds the prior registered read result;
-- `Undefined` loads X;
+  priority are resolved.
+- `NoChange` holds the prior registered read result.
+- `Undefined` loads X.
 - `Reject` is rejected during construction when the configuration permits an
   unresolved collision.
 
 Multiple writes to one address are invalid unless the memory declares a stable
 port-priority rule. Phase 4 uses lower write-port ID as higher priority. The
-rule applies independently to each mask granule; it is serialized and emitted,
+rule applies independently to each mask granule. It is serialized and emitted,
 never inferred from loop or container order.
 
-The reference simulator records only addressed cell updates for an edge; it
+The reference simulator records only addressed cell updates for an edge. It
 does not clone a depth-sized cell array or allocate a depth-sized collision
 table. The RTL backend likewise resolves multi-port priority only for words
 named by active port addresses. It never emits a whole-memory combinational
@@ -85,7 +85,7 @@ reference-simulator limit.
 The first reusable components are:
 
 - a synchronous FIFO with explicit depth, ready/valid ports, occupancy, and
-  overflow/underflow prevention;
+  overflow/underflow prevention.
 - a banked memory with explicit bank count, deterministic address split, and a
   declared same-bank arbitration rule.
 
@@ -99,16 +99,16 @@ Formal export covers assertion, assumption, and cover declarations with stable
 property IDs, exact predicate mapping, one observation clock, and an optional
 disable condition. The emitted harness and canonical task manifest bind:
 
-- canonical design and RTL SHA-256 identities;
-- property and assumption sets;
-- tool, version, solver, engine, mode, and command;
-- bound for bounded model checking or the exact induction/unbounded method;
+- canonical design and RTL SHA-256 identities.
+- property and assumption sets.
+- tool, version, solver, engine, mode, and command.
+- bound for bounded model checking or the exact induction/unbounded method.
 - result, exit status, counterexample identity, and all output digests.
 
 Result types keep bounded reachability separate from unbounded proof. A bounded
 pass may be reported only as “passed through depth N.” Only a successful named
 induction or other declared unbounded task may carry an unbounded-proof result.
-Failure preserves a canonical counterexample artifact; unknown, timeout,
+Failure preserves a canonical counterexample artifact. Unknown, timeout,
 unsupported, and tool failure are distinct non-pass results.
 
 ## Phase gate
@@ -117,18 +117,18 @@ Phase 4 passes only when one fail-closed evidence command proves all of the
 following against pinned, digest-addressed external tools:
 
 1. strict canonical IR/codec tests retain byte-identical schema-1/2 artifacts
-   and cover every schema-3 memory policy;
+   and cover every schema-3 memory policy.
 2. LunaWave and pinned Verilator agree for whole and masked writes, enable
    behavior, non-power-of-two bounds, every supported read/write policy, and
-   deterministic multi-write priority;
+   deterministic multi-write priority.
 3. pinned Yosys synthesizes every supported emitted memory form with warnings
-   treated according to the locked policy and produces archived reports;
+   treated according to the locked policy and produces archived reports.
 4. FIFO safety passes a declared bounded task and a separate selected
-   induction/unbounded task;
+   induction/unbounded task.
 5. deliberately broken FIFO, bounds, and protocol fixtures fail with the
-   expected property and a retained counterexample;
+   expected property and a retained counterexample.
 6. all manifests, commands, versions, inputs, reports, counterexamples, and
-   normalized comparisons are content-digested;
+   normalized comparisons are content-digested.
 7. the full warning-strict native MoonBit gate and dependency-boundary checks
    pass.
 

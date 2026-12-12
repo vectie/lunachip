@@ -15,7 +15,7 @@ Every queued command finishes before its transaction objects can be reused.
 The pool has one slot per direction and queue position: at most 32 live bulk
 objects. A same-length slot receives its new address and, for writes, its new
 DATA property. A changed-length slot is deleted and recreated. Vivado checks
-the retained DATA length when CMD.LEN shrinks, including on read objects;
+the retained DATA length when CMD.LEN shrinks, including on read objects.
 changing CMD.LEN alone is therefore deliberately avoided. This behavior is
 covered by the independent memory mock and the retained failed board attempt.
 Control transactions retain their separate address/shape cache.
@@ -27,9 +27,9 @@ into the original little-endian memory order. It does not substitute request
 data, expected tensors, cached previous results or CPU intermediates. The list
 read interface remains available for program/smoke checks. Upload conversion
 uses fixed-width scanning of reversed bytes. Every write object's DATA echo
-remains checked; every input is additionally read back in full before and
+remains checked. Every input is additionally read back in full before and
 after execution. Per-group response evidence remains the final homogeneous
-group status, rather than an individual status for every burst.
+group status, instead of an individual status for every burst.
 
 Existing group timings still partition preparation, `run_hw_axi` and finish.
 `pool-activity.tsv` accounts for every created/reused slot, binary-read word,
@@ -39,7 +39,7 @@ Additional profile logging is included in application wall time.
 
 ## Clock profile
 
-The physical image's routed debug hub and core both run at 25 MHz; DDR UI
+The physical image's routed debug hub and core both run at 25 MHz. DDR UI
 runs at 100 MHz. The preceding host profile uses 6 MHz JTAG. The optional
 10 MHz profile reaches the 2.5:1 debug-hub/JTAG ratio required by
 [AMD UG908 2025.2](https://docs.amd.com/r/2025.2-English/ug908-vivado-programming-debugging/Debug-Cores-Clocking-Guidelines).
@@ -51,7 +51,7 @@ This is specific to the qualified image and attached cable.
 qualification digest and bitstream, preserves every hardware qualification
 field and adds explicit inheritance provenance for the 10 MHz host setting.
 Its output requires a new physical campaign. Digital/formal/CAD results are
-inherited by exact unchanged source/DUT/bit identities; they are not freshly
+inherited by exact unchanged source/DUT/bit identities. They are not freshly
 rerun by changing a host cable setting.
 
 ## Fixed workload and measurement boundary
@@ -62,7 +62,7 @@ cached decode, tested context four, KV capacity eight. Each campaign runs
 cold, three warm full programs, separate prefill and separate decode. All
 27 assets, three programs, 440 stage/KV arrays and 656,960 FP32 words retain
 their original checks. Mathematical CPU tolerance remains
-`1e-4 + 1e-4 * abs(reference)`; the separate operation model and cross-profile
+`1e-4 + 1e-4 * abs(reference)`. The separate operation model and cross-profile
 FPGA arrays must be bit-exact. Poisoning, expected bus errors, counters and
 final healthy/idle/DONE/CRC checks remain mandatory.
 
@@ -72,7 +72,7 @@ also includes asset upload, full physical input reread and program upload/
 reread. The final input integrity reread is timed separately. Configuration,
 tool startup and fixture preparation are excluded. CPU release timing is
 compute-only and has a different boundary. Hardware counter time remains
-separate; host transport changes do not accelerate FP32 arithmetic.
+separate. Host transport changes do not accelerate FP32 arithmetic.
 
 ## Reproduction
 
@@ -96,7 +96,7 @@ complete build and physical timing recipe. Do not compile in a sealed archive.
 5. Audit each physical campaign with `prx100-layer-audit.mbtx` and
    `prx100-layer-evidence-audit.mbtx`, using the exact inherited fixture,
    operation model and qualified build. Compare profiles with
-   `prx100-layer-jtag-audit.mbtx`. Its `observe` mode reports signed changes;
+   `prx100-layer-jtag-audit.mbtx`. Its `observe` mode reports signed changes.
    `require` additionally requires lower cold, warm and full result-readback
    times. Identical campaigns must fail `require`.
 
@@ -104,6 +104,6 @@ The comparison auditor byte-compares all actual arrays, checks identical bulk
 operations/addresses/burst shapes/payload lengths and compares the complete
 workload Tcl after removing only the cable-support check, pool cleanup and
 requested JTAG rate. All diagnostic operations and timer boundaries must
-remain identical. Report all warm samples and single cold observations;
+remain identical. Report all warm samples and single cold observations.
 sequential campaigns do not establish confidence bounds or tail latency.
 This remains one complete layer, not full-model text generation.

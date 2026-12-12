@@ -3,7 +3,7 @@
 ## Purpose
 
 Obtain a complete execution witness for the original fetched Store cover, not
-just a SAT answer. SAT establishes existence under the declared premises; the
+just a SAT answer. SAT establishes existence under the declared premises. The
 certificate provides the machine states needed to check the original equations
 and explain descriptor admission, Load, MatMul, result capture, Store data and
 ordered retirement. This is a reachability and integration check, not universal
@@ -44,7 +44,7 @@ guards, masks, bounds, reset and collision equations are unchanged. No productio
 hardware or public API changes are planned. Full fetched safety, explicit-fairness
 8×8 and the remaining Phase6 matrix/aggregate keep their separate gates.
 
-The MoonBit guide keeps automation in private `.mbtx` tools; the documentation
+The MoonBit guide keeps automation in private `.mbtx` tools. The documentation
 skill keeps acceptance conditions beside results in the existing repository
 evidence format.
 
@@ -54,7 +54,7 @@ Both sealed predecessors pass exact full-directory inventory verification. The
 new preparer verifies all221 packed archive entries and copies its seven inputs,
 input inventory and independent mechanical review byte-for-byte. Its focused
 native deny-warning test passes. The execution snapshot is clean and detached
-at `2c512743482799c13884820c23568c901ffad609`; main-checkout documentation and
+at `2c512743482799c13884820c23568c901ffad609`. Main-checkout documentation and
 checker commits cannot change that frozen tree.
 
 The coordination chat confirms no PRX100 containers or heavy validation jobs
@@ -62,7 +62,7 @@ are running or planned in this window. Its remote SSH checks do not use the
 validation VM. Empty Docker preflight and continuous start/die observation are
 required independently of that confirmation. One packed run is launched with
 the unchanged deadline and observer. The observer's `certificate=false` means
-it accepts no witness; it does not claim the query lacks a retrieval request.
+it accepts no witness. It does not claim the query lacks a retrieval request.
 
 The private original-model ground preparer independently checks the normalized
 840-state certificate and regenerates initialization, hierarchy, assumptions,
@@ -71,7 +71,7 @@ assertion lines must match the qualified query exactly. It then uses only the
 original model and literal certificate states, without optimized helpers or
 free declarations. Two focused tests pass, including rejection of missing,
 unknown, reordered, truncated, false-cover and extra responses. This qualifies
-preparation logic only; its full-certificate branch and actual ground result
+preparation logic only. Its full-certificate branch and actual ground result
 remain pending until retrieval succeeds.
 
 ## Actual isolated retrieval
@@ -84,13 +84,13 @@ deadline expires before certificate retrieval completes. Explicit owned stop
 finishes at06:15:08.239869546Z,601.284seconds total.
 
 Actual process outcome is `child_exit=null`, `host_timeout=true` and
-`exception=TimeoutError`. Docker exit137 follows the explicit deadline stop;
+`exception=TimeoutError`. Docker exit137 follows the explicit deadline stop.
 `OOMKilled=false`, and neither retained VM kernel snapshot records an OOM event.
 The clean detached HEAD and complete Git status remain unchanged. All seven
 input hashes, input inventory and mechanical review match their sealed pins.
 Continuous lifecycle events and an independent interval audit show no foreign
 container overlap. The runner and session complete their recording/cleanup
-successfully; that is not a solver or witness pass.
+successfully. That is not a solver or witness pass.
 
 Raw stdout is8211bytes: the original check marker, SAT and an incomplete prefix
 of the echoed concatenation expression, ending near `s590`. No complete state
@@ -112,7 +112,7 @@ Ten focused native deny-warning tests and all five targeted script checks pass:
 preparer1, packed decoder3, session3, ground preparer2 and independent outcome
 audit1. Frozen-checkout `moon info`, formatting and complete status checks pass
 without tracked interface changes. No full Phase6 matrix or aggregate rerun is
-claimed. These checks reuse existing private tooling; no production hardware,
+claimed. These checks reuse existing private tooling. No production hardware,
 public API or search constraints change.
 
 ## Next extraction boundary
@@ -126,7 +126,7 @@ A focused next investigation is a certificate over the original independent
 field basis, followed by lossless reconstruction through the already qualified
 equations and the same original-model ground check. That changes only post-search
 observation, but its completeness and reconstruction must be qualified before
-another actual run; it is not implemented or accepted here. Unknown initial
+another actual run. It is not implemented or accepted here. Unknown initial
 memory and every undefined/invalid-read field must remain represented, including
 the free tail. Full fetched safety, explicit-fairness8×8 and remaining matrix
 and aggregate gates retain their existing status.
@@ -143,11 +143,11 @@ timing-archive verifier, confirm every inventory entry and reject extra files.
 The archive is immutable after sealing.
 
 The original runtime/staging/input resources are absent in actual read-only
-daemon listings. The coordinated reservation is released; no additional solver
+daemon listings. The coordinated reservation is released. No additional solver
 run is made. The pre-existing VM remains running unchanged. `relocation.tsv`
 records the evidence move from the isolated checkout, whose complete Git status
 remains empty. All original command paths are retained as executed. Unrelated
-PRX100 edits and the user codec are preserved; the shared board/status documents
+PRX100 edits and the user codec are preserved. The shared board/status documents
 are deliberately not staged.
 
 Six incremental commits record the plan, exact input preparation, ground

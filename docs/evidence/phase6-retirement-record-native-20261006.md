@@ -11,7 +11,7 @@ This is native validation and artifact preservation, not a device formal pass.
 
 The native gate ran before those commits at HEAD
 `65a5400ce62c4f5cfcb25c381b651d9e341daaef` with the pending source edits. Its
-before/after HEAD and complete dirty status listings match; this does not assert
+before/after HEAD and complete dirty status listings match. This does not assert
 that formatting never changed a file's contents during the gate. The subsequent
 native build and thirteen serial CLI exports ran on unchanged, clean `1c92777`.
 No precommit validation is relabeled as a clean-source result.
@@ -29,9 +29,9 @@ its source-freeze wrapper correctly rejected the newly generated interface
 status. Two strict checked-example qualification warnings were corrected, and
 an invalid targeted-test argument failed before running tests. The first export
 test detected an expected-order mistake: canonical task labels sort lexically,
-so p10 precedes p4. The corrected test checks that exact order; no generated
+so p10 precedes p4. The corrected test checks that exact order. No generated
 hardware or task bytes were changed to satisfy it. A source review also caught
-missing combinational settlement before PRE samples in the new behavioral test;
+missing combinational settlement before PRE samples in the new behavioral test.
 that was fixed before its successful execution.
 
 ## Implemented checks and actual native behavior
@@ -42,8 +42,8 @@ additions are the `RetirementRecords` and `NegativeHeldPayload` enum cases.
 Private monitors watch all three terminal entry records, independently select
 the oldest stored entry, and preserve a held public completion through its
 release edge. Each entry comparison includes its ticket and complete132-bit
-record; public payload comparisons include all100 bits, pointer and ticket.
-Reset clears history rather than requiring stale records to survive.
+record. Public payload comparisons include all100 bits, pointer and ticket.
+Reset clears history instead of requiring stale records to survive.
 
 The separate cover binds an actual younger collector and its immediately
 following terminal entry to a still-held oldest pointer, ticket and payload.
@@ -54,9 +54,9 @@ Generated task expectations are not executed proof results.
 The real-DUT native test uses six commands with repeated caller ID73 and tickets
 0..5. A delayed first load permits a younger local terminal without bypassing
 the unfinished oldest entry. Genuine younger collection occurs while the
-oldest completion is held; all three terminal records are watched and the
+oldest completion is held. All three terminal records are watched and the
 release boundary is checked. Five actual request/ACK pairs and result31 match
-the full1024-byte oracle. A later held Fence is jointly reset; fresh Fence
+the full1024-byte oracle. A later held Fence is jointly reset. Fresh Fence
 admission restarts at ticket0. Both new focused tests pass individually.
 
 ## Exact preservation and outstanding tools

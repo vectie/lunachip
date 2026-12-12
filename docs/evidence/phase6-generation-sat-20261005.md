@@ -12,7 +12,7 @@ full-device composition.
 The source checkout is clean and unchanged at `65ebc20` before and after all
 five SAT invocations. The fixed fixture is the queued-concurrent 1x1/K2/q3
 dependency design. Eighteen production register roots contribute 336 current
-state bits; the independent reference receives another 336 free bits. The
+state bits. The independent reference receives another 336 free bits. The
 thirty-two exact production cuts plus eighteen ghost ports total 1,007 bits.
 No ticket, status, descriptor, head-state, event exclusivity, ownership or
 progress restriction is added. `I(pre)` is an explicit eighteen-field equality
@@ -24,7 +24,7 @@ byte-identical to the retained pre-change bundle: nineteen artifacts and six
 tasks. Strict native checking, formatting, interface generation, 69 formal
 package tests, eight exporter tests, all 790 native tests, default CLI smoke
 and dependency/source-size checks pass. The public interface adds only the
-purpose-specific artifact exporter; production RTL and ordinary task bytes
+purpose-specific artifact exporter. Production RTL and ordinary task bytes
 remain unchanged.
 
 The actual thirteen comparison helpers in this transfer separately pass the
@@ -41,7 +41,7 @@ flattens and optimizes it, then executes built-in Yosys SAT with
 `-enable_undef -set-def-inputs -prove OUTPUT 1 -verify -show-inputs`.
 This is not a bounded SMT task or a four-state equivalence claim. The five
 jobs run sequentially, through offline isolated containers with one read-only
-input volume and one writable evidence volume; no VM or tool setting changes.
+input volume and one writable evidence volume. No VM or tool setting changes.
 All actual outputs are copied before interpreting their exit status.
 
 | Selected output | Actual exit | Explicit result |
@@ -56,13 +56,13 @@ Base requires both POST banks equal and zero whenever reset is high, regardless
 of unrelated PRE banks and event payloads. Step requires POST equality and
 independent local fault/rejection equality under inactive reset and `I(pre)`.
 Both separately check the derived public halted alias against `!reset && raw
-poison`; the independent fault logic consumes raw poison directly.
+poison`. The independent fault logic consumes raw poison directly.
 
 The priority counterexample has A0 Pending with old ticket 1, matching load
 terminal ticket 1, reservation/new intent and PRE next ticket 0. New intent
 publishes Pending/ticket 0, so the mutated comparison against old ticket 1
 fails. The rejection counterexample is a syntax-valid 1x1 StoreC in dispatch
-with an Empty source snapshot, giving independent fault 5 and rejection; the
+with an Empty source snapshot, giving independent fault 5 and rejection. The
 comparison-only negation fails. These are free-cut-state examples, not claims
 that the complete device can reach those particular input banks. The plumbing
 control negates the step implication specifically.
@@ -70,11 +70,11 @@ control negates the step implication specifically.
 Independent review matches all fifty declared inputs between stdout model rows,
 WaveJSON and VCD for each control: exactly 1,007 binary bits at their original
 widths, with all eighteen PRE equalities satisfied. The priority example has
-head state 0 and reservation 1, reinforcing the free-cut scope rather than
+head state 0 and reservation 1, reinforcing the free-cut scope instead of
 complete-device reachability. The actual negated-control model has inactive
-reset, equal PRE banks and a valid 1x1/K1 MatMul with two saved Success snapshots;
+reset, equal PRE banks and a valid 1x1/K1 MatMul with two saved Success snapshots.
 the step is true and its negation is false. In general that plumbing control
-can also fail on a vacuous step antecedent; it is not a reachability test.
+can also fail on a vacuous step antecedent. It is not a reachability test.
 
 ## Retention and remaining work
 

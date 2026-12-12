@@ -16,16 +16,16 @@ have been atomically accepted by the core, the target patches twelve fields
 and publishes the next four commands. It stays at most one tile ahead.
 Current completion retirement and result collection continue independently.
 
-A/B staging regions alternate as before; C now alternates1024/3072 in the same
+A/B staging regions alternate as before. C now alternates1024/3072 in the same
 4KiB BRAM. A bank is recycled only after its old tile's four ordered
 completions and eight acknowledged partial writes. Completion ACK pauses
-between groups; younger completions stay with the unchanged core. Store
+between groups. Younger completions stay with the unchanged core. Store
 admission remains constrained by its existing retirement capacity.
 
 The shared synchronous BRAM read port blocks new core requests during a host
 result read and waits for an existing tagged response to retire before changing
 the read address. The following edge latches C. Core reads can share host
-prefetch/descriptor writes; core writes yield to host writes. Only the two
+prefetch/descriptor writes. Core writes yield to host writes. Only the two
 aligned eight-word C windows accept core writes.
 
 ## Correctness and measured timing
@@ -43,7 +43,7 @@ read back, and fifteen resident repeats (five rounds per vector) checking final
 sums and counters. Totals:1155 tiles,4620 ordered fault-free completions,
 1560 captured partial words (1536 full-vector plus24 smoke), and160 final sums.
 The repeat runs do not reread every partial. All11264 operand bytes are read
-back before and after work; twelve guards and both DDR aperture endpoints remain
+back before and after work. Twelve guards and both DDR aperture endpoints remain
 intact. Independent Int64 CPU arithmetic is rebuilt from original row-major
 weights. All12392 raw JTAG transactions, sequence ranges and OKAY responses are
 audited. Mac and Linux audit JSON are byte-identical.
@@ -61,7 +61,7 @@ audited. Mac and Linux audit JSON are byte-identical.
 | Resident host launch to observed DONE median |15ms|16ms|
 
 FPGA time is START acceptance through final MIG command/WDF acceptance at the
-nominal50MHz clock; subsequent readback proves visibility. The248us reduction
+nominal50MHz clock. Subsequent readback proves visibility. The248us reduction
 is whole-job latency. Core/staging/DDR counters overlap. In1.2 actual core work
 also occurs during collection outside the core-wait window, so its decrease is
 not a standalone core-service speedup or a disjoint latency partition.
@@ -69,14 +69,14 @@ Logical work remains2304 DDR reads,520 writes,788 descriptor words,256
 completions,512 partial writes and1536 compute-counter cycles per full job.
 
 After all CAD processes exited, CPU integer samples were179/176/176/177/176ms
-for five1000-iteration batches; FP64 samples179/179/180/179/179ms. These are
+for five1000-iteration batches. FP64 samples179/179/180/179/179ms. These are
 scalar MoonBit/Wasm guest loops, not optimized BLAS or an inference runtime.
 The complete FPGA job remains6.41 times slower than the scalar integer CPU.
 Quantized integer results and original-FP64 error statistics are unchanged.
 
 Host timing remains separate: operand upload18.080s, initial readback19.203s,
 all18 full jobs36.991s including transfers/checks, total20-job workload97.394s.
-Resident launch-to-observed-DONE spans13..24ms; it excludes result transfer.
+Resident launch-to-observed-DONE spans13..24ms. It excludes result transfer.
 Programming and CPU preparation are excluded. No host acceleration is claimed.
 
 ## Independent and physical gates
@@ -96,10 +96,10 @@ on every observed controller output across all8234edges. This is controller
 RTL driven by recorded real-core LunaWave inputs, not a fresh core-RTL cosim.
 Pinned Yosys0.68 generic synthesis passes.
 
-The production-bound controller32-edge BMC passes (203s); the health-input
+The production-bound controller32-edge BMC passes (203s). The health-input
 bypass fails `p_memory_gate` at step4 as intended (56s). Both complete runs,
 models and counterexample are retained in the77-file formal archive. This
-prefix cannot reach completed operand prefill or the new pipeline states;
+prefix cannot reach completed operand prefill or the new pipeline states.
 deep ownership/overlap is finite native/RTL/board evidence, not an unbounded
 or full-job formal proof. Exact unchanged bridge evidence is reused from the
 sealed cache baseline, including its64-global-step fixed2:1-clock check.
@@ -113,16 +113,16 @@ single-thread hierarchy-preserving synthesis produce the actual image:
 | Hold repair a1 |+0.958ns|−0.250ns|1|exit1, no bitstream|
 | Hold repair a2 |+0.958ns|+0.019ns|0|exit0, bitstream|
 
-Final resources:19854LUTs,14347FFs,4.5BRAM,11DSP; compared with1.1 this is
+Final resources:19854LUTs,14347FFs,4.5BRAM,11DSP. Compared with1.1 this is
 +37LUTs/−23FFs with identical BRAM/DSP use. Setup/hold have zero failing
 endpoints and DRC has zero errors/critical warnings. CDC retains exactly the
-reviewed, unsuppressed vendor MIG IDELAY asynchronous-reset advisory; its
+reviewed, unsuppressed vendor MIG IDELAY asynchronous-reset advisory. Its
 15-stage async-assert/synchronous-release RTL is checked. Both50/100MHz clock
 interaction rows are Clean and fully timed. No new waiver or false path exists.
 All three actual vendor attempts are retained.
 
 CPU_TAG`ME10E06D1010A` programmed only volatile configuration on
-`xc7a100tfgg676-2`; DONE=1/CRC_ERROR=0 and target version00010002 are recorded.
+`xc7a100tfgg676-2`. DONE=1/CRC_ERROR=0 and target version00010002 are recorded.
 The own temporary hardware server is closed. The first offline corruption
 audit correctly rejected the bad word, then its wrapper failed while recording
 its own source from a stale filename. That failed recording attempt is sealed
@@ -154,14 +154,14 @@ The formal subset seal is
 
 Compiler, Verilator, vendor-library and .Xil caches and DCPs stay outside sealed
 archives. Four owned formal volumes were fully recopied and byte-compared
-before deletion; the eight protected volumes are unchanged. Exact recovery
+before deletion. The eight protected volumes are unchanged. Exact recovery
 paths are in the [cleanup map](prx100-publication-transport-cleanup-20261017.json).
 Prior sealed archives remain immutable. Full transport verification is recorded
 in the adjacent`artifacts/prx100-publication-20261017.transport.json`.
 
 Host project STATUS now has SHA256
-`09876e2d5594c72fb9380b1324c14fcea02539372afbc57d38cf80540dfd99b3`;
+`09876e2d5594c72fb9380b1324c14fcea02539372afbc57d38cf80540dfd99b3`.
 its prior configuration/receipts and recovery images remain available. Host OS,
 VM configuration and networking are unchanged. Bulk host transport, the core's
-serialized byte-memory path and larger/model-level execution remain work;
+serialized byte-memory path and larger/model-level execution remain work.
 full Phase7 is still open.

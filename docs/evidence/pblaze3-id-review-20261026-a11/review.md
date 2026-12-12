@@ -8,9 +8,9 @@ Verified public properties: crossbar ID width 5, two SI slots, one MI slot, S00 
 
 All eight downstream leaf AWID/ARID/BID/RID pins expose LEFT=4, RIGHT=0. Public interface nets connect crossbar M00 to M00 coupler S, M00 coupler M to memory M00, and memory M00 to MIG S. Hierarchical interfaces expose no reliable width metadata, so the guard separately checks the emitted coupler declarations and all four passthrough assignments, downstream wires, SI zero padding and post-routing S00 response slicing. The guard fails if this exact expected 2025.2 structure changes.
 
-`guard.tcl` exports `pblaze_assert_memory_ids GENERATED_TOP REPORT_CHANNEL`; invoke immediately after `generate_target all`, with the PBlaze3 block design current. `probe.tcl` is the exact read-only test input. `vivado.stdout` records actual queried values and the selected generated RTL lines without retaining the complete vendor-generated RTL or cache.
+`guard.tcl` exports `pblaze_assert_memory_ids GENERATED_TOP REPORT_CHANNEL`. Invoke immediately after `generate_target all`, with the PBlaze3 block design current. `probe.tcl` is the exact read-only test input. `vivado.stdout` records actual queried values and the selected generated RTL lines without retaining the complete vendor-generated RTL or cache.
 
-Positive: the complete a11 guard passed. Four independent negative controls rejected crossbar width 4, MIG BID LEFT=3, direct xbar-to-MIG routing in place of the coupler, and a mutated M00 BID passthrough narrowed to [3:0]. Mutations were local Tcl strings or deliberately incorrect expected values; the project remained read-only.
+Positive: the complete a11 guard passed. Four independent negative controls rejected crossbar width 4, MIG BID LEFT=3, direct xbar-to-MIG routing in place of the coupler, and a mutated M00 BID passthrough narrowed to [3:0]. Mutations were local Tcl strings or deliberately incorrect expected values. The project remained read-only.
 
 Generated-source SHA-256 identities (also queried in the actual Vivado process):
 

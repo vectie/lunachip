@@ -1,7 +1,7 @@
 # Direct8 service credit and command age potential composition
 
 This qualification builds on the accepted 48-conclusion phase proof. The
-first task isolates client/service ownership and credit; the full command-age,
+first task isolates client/service ownership and credit. The full command-age,
 potential and L1666/S898/M99 conjunction remains a separate acceptance target.
 The 11,718-edge retirement theorem is not selected by either component.
 
@@ -52,7 +52,7 @@ and both accepted 48 and full 57 inputs remain byte-identical.
 
 Use the existing pinned AMD64/QEMU toolchain, original k32 and 600-second cap
 in a coordinated isolated VM/host window. A single low-load peer type check
-finishes during preflight, before solver launch; no other native-heavy or
+finishes during preflight, before solver launch. No other native-heavy or
 Docker task overlaps the measured proof runs. The clean detached snapshot
 excludes the peer's separate opt-in production edits.
 
@@ -60,14 +60,14 @@ At most two sequential tasks are reserved: service/phase first, then full 57
 only after that passes, or one concrete narrow repair. Preserve actual logs,
 models, typed bindings and original unknown-memory/address review before
 acceptance. The separate positive task retains its full 23,552-global-step
-horizon; live retirement-entry ownership, dependency drainage, queue rank,
+horizon. Live retirement-entry ownership, dependency drainage, queue rank,
 useful Store reachability and the Phase 6 aggregate remain separate gates.
 
 ## Retained service phase outcome
 
 The task returns `TIMEOUT 8 294`, runner exit 8, 608 host wall seconds and
 601 SBY elapsed clock seconds. The status's 294 is process time, not wall
-duration. Base 0–31 passes at 162 solver seconds; induction last reports step
+duration. Base 0–31 passes at 162 solver seconds. Induction last reports step
 10. No trace, typed result or receipt is produced. The timeout does not
 identify a false property, a reachable bug or a specific missing invariant.
 
@@ -75,7 +75,7 @@ Independent review confirms all 136 assertions, seven original premises,
 38 memories/8,960 unknown storage bits, unknown read INIT, exact compiled
 sources and a clean unchanged snapshot. Both protected volume inventories
 match and Docker is empty after owned transport cleanup. Both shared windows
-are released. Only this one measured solver job runs; full 57 is not executed
+are released. Only this one measured solver job runs. Full 57 is not executed
 and no unchanged repeat occurs.
 
 Archive: `artifacts/phase6-direct8-latency-20261017-r1`, sealed inventory

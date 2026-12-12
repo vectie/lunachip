@@ -29,7 +29,7 @@ Production emission and public package interfaces remain unchanged.
 Focused native regressions pass 5/5. Fresh preflight passes 83 tests:
 68 native design, six verifier and nine automation, alongside 27 typed fixture
 checks, 25 comparator audits, formatting, interface generation and strict native
-checking. Native boundary/negative tests retain their original scope; they do
+checking. Native boundary/negative tests retain their original scope. They do
 not substitute for the actual formal result.
 
 Fresh pinned SAT proves all 13 helper pairs over all defined binary operand
@@ -45,7 +45,7 @@ is claimed.
 The single full60 task returns `PASS 0 538`, runner exit 0, 403 SBY wall seconds
 within its original 600-second cap. The 538 is process time, not wall duration.
 Base steps 0–31 pass at 114 solver seconds. Temporal induction succeeds at
-379 seconds and status passes at 381. Both base and induction return pass;
+379 seconds and status passes at 381. Both base and induction return pass.
 there is no trace. The typed result and receipt verify against the selected
 task and exact inputs.
 
@@ -75,7 +75,7 @@ Rosetta installation, device repeat, fallback job or time-cap extension.
 
 After review and post-qualification checks, Docker is empty and the original
 eight protected volumes are exact. Diagnostic output bytes are verified against
-retained copies before owned-volume cleanup; diagnostic/device before-after
+retained copies before owned-volume cleanup. Diagnostic/device before-after
 inventories match. The native-heavy/Docker window is explicitly released before
 light sealing/documentation. The peer's next HEAD-bound gate waits separately
 for the final documentation commit notice.
@@ -85,7 +85,7 @@ to `artifacts/phase6-direct8-explicit-latency-20261017-r1`: 980 listed files
 plus inventory, 53 MiB. Inventory SHA-256:
 `421f73953e7492e30b3b482c58db736aa993e2f3a8f9108b42c93896bc50a8d1`.
 No compiler cache or copied historical archive is bundled. All previous
-timeouts remain immutable; their task identities receive no fabricated receipt.
+timeouts remain immutable. Their task identities receive no fabricated receipt.
 
 This closes explicit command-to-Done latency for the original direct8 binary
 model, not dispatch waiting, dependency drainage or ordered public retirement.

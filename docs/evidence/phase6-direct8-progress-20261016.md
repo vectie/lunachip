@@ -25,7 +25,7 @@ and DUT response readiness conclusions, together with:
 
 - R2 offer drain: a stalled public request accepts on the next rising PRE.
 - H2 accepted-request drain: its matching response accepts by the second
-  later rising PRE, not merely becoming available.
+  later rising PRE, not only becoming available.
 - Public service drain: from the first offer to matching ACK by the third
   later rising PRE. ACK at the age limit wins.
 - Observer ownership and age-history correspondence. Ages saturate rather
@@ -39,7 +39,7 @@ Induction depth12 global steps is not a shortened completion BMC. Both base
 and induction must pass before accepting an unbounded result.
 
 The original DUT SV hash is
-`118611a4f68b9e525f069104cf0e9230a60d1ae8c84f681d20fb7ed74fef52eb`;
+`118611a4f68b9e525f069104cf0e9230a60d1ae8c84f681d20fb7ed74fef52eb`.
 canonical IR is
 `12e94f78c7136ada755eed2f35c92af52d77aa75fa2f1398bab19872057ff3ae`.
 All38 memories and8960 unknown initial storage bits, unknown read INIT,
@@ -53,7 +53,7 @@ Task `phase6-flux-tile-direct8-q3-transport-progress-r2-h2-prove` returns
 The base case passes global steps0–11 in49 engine seconds. Induction then
 reports failures at `lc_mem34_read0_bounds` and `lc_mem37_read0_bounds`, the
 original lane0/lane3 depth3 FIFO read addresses. The run times out while
-exporting its induction VCD; the retained VCD is zero bytes, not a complete
+exporting its induction VCD. The retained VCD is zero bytes, not a complete
 counterexample. There is no typed result/receipt or accepted theorem, and
 no demonstrated reachable DUT failure.
 
@@ -69,7 +69,7 @@ The failing two-bit pointers reset to0, hold on idle and wrap2→0 on transfer.
 Access-conditional bounds alone permit an arbitrary induction-start pointer3
 to stay idle throughout the earlier induction steps. The variant adds eight
 range conclusions on the actual four FIFO read/write address registers,
-including idle cycles; no premise is added and no bounds check is removed.
+including idle cycles. No premise is added and no bounds check is removed.
 
 Actual address nodes come from original IR memory ports and emitter names,
 with checked two-bit register, clock/reset and no-initialization identities.
@@ -84,10 +84,10 @@ further public API.
 On clean `25f9bd91d5824bd7091a0edf740d622c43a65802`, the additional pinned
 task `phase6-flux-tile-direct8-q3-transport-progress-r2-h2-fifo-support-prove`
 passes: `PASS 0 278`, runner child0,183 wall seconds. The base case passes
-steps0–11 at53 engine seconds; temporal induction succeeds at76 seconds and
+steps0–11 at53 engine seconds. Temporal induction succeeds at76 seconds and
 reports passed at78 seconds. The accepted typed result records unbounded
 k-induction12, seven assumptions, eight selected properties and `RESULT proved`.
-This is not merely a bounded pass through the induction depth.
+This is not only a bounded pass through the induction depth.
 
 Independent compiled-model review passes:92 assertion cells including every
 named FIFO support, seven premises,38 original arrays/8960 unknown storage
@@ -105,9 +105,9 @@ Receipt SHA256:
 `8025671ecdf6cf3953b277d3a1f313e6247b8b69bafe799455f0a7a90fd272c9`.
 The separate retained host reviewer SHA256 is
 `897c69d45fdc4be111bcd8010d6521b18bb5d420309ac91a9e53c4dd485fe027`.
-The original pinned Yosys0.68/SBY0.68/Bitwuzla0.9.1 image runs under QEMU;
+The original pinned Yosys0.68/SBY0.68/Bitwuzla0.9.1 image runs under QEMU.
 no Rosetta or VM configuration changes. The runner removes only its two
-owned transport volumes; fresh ps-a is empty and the original eight protected
+owned transport volumes. Fresh ps-a is empty and the original eight protected
 volumes remain. The shared VM is released before host review/archive work.
 The supported proof archive is
 `artifacts/phase6-direct8-progress-20261016-r2`, inventory SHA256
@@ -137,11 +137,11 @@ tag/address alias checks also pass.
 
 The unchanged formal cover returns `TIMEOUT 8 161`, after601 wall seconds
 at the original600-second limit. Last logged reachability check is global
-step63 of23,552 at442 engine seconds. It produces no trace, result or receipt;
+step63 of23,552 at442 engine seconds. It produces no trace, result or receipt.
 useful Store formal reachability remains open. Model review confirms all
 eight premises,38 original memories/8960 unknown storage bits and unknown
 read INIT. Standard SBY cover preparation removes assertions, including
-automatic bounds, not premises; this run establishes no safety result.
+automatic bounds, not premises. This run establishes no safety result.
 
 Both completed runs have clean, unchanged frozen source heads/status and
 byte-identical protected-volume inventories before/after. Fresh Docker

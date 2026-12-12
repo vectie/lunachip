@@ -15,7 +15,7 @@ the software/hardware boundary. Start with a small matrix/vector combination
 and measure data movement before increasing the number of compute units.
 
 The language discussed here is LunaFlux's LunaTile, not the external TileLang
-project. Existing LunaTile middle ends provide a substantial starting point;
+project. Existing LunaTile middle ends provide a substantial starting point.
 the missing integration is a LunaChip device backend and its hardware contract.
 
 ## Existing software foundation
@@ -37,7 +37,7 @@ source references, not a sealed cross-repository validation snapshot.
 The older generic `luna_tile_ir` path is not the sole production compilation
 route. Its CUDA planning includes warp/block concepts, while the shared
 physical dialect deliberately avoids vendor instruction and warp-width terms.
-The new backend should branch before CUDA-specific realization; translating
+The new backend should branch before CUDA-specific realization. Translating
 generated CUDA or equating a GPU block with an FPGA tile is not the proposal.
 
 In particular, [ProducerConsumerPipeline](../../lunaflux/compiler/physical_tile_ir/producer_consumer.mbt)
@@ -53,7 +53,7 @@ block with a K reduction extent. A hardware tile is an execution module with
 command handling, compute resources, local storage and communication ports.
 
 The mapping is not one-to-one. One hardware tile may execute many software
-tiles over time; a large software tile may be decomposed across hardware tiles.
+tiles over time. A large software tile may be decomposed across hardware tiles.
 Array dimensions, local SRAM capacity and physical tile count are independent
 design parameters, constrained by the admitted numerical and effect laws.
 
@@ -72,7 +72,7 @@ flowchart TD
 
 LunaChip owns hardware construction, RTL semantics, simulation and the
 published device contract. LunaFlux owns its compiler/backend adapter and
-runtime scheduling. Integration consumes versioned artifacts and contracts;
+runtime scheduling. Integration consumes versioned artifacts and contracts.
 it must not introduce a LunaFlux import into LunaChip or expose LunaChip
 elaboration/simulator types through LunaFlux public contracts. Existing
 [product boundaries](PRODUCT_CONTRACT.md) remain authoritative.
@@ -82,7 +82,7 @@ elaboration/simulator types through LunaFlux public contracts. Existing
 Begin with one matrix tile, one vector/reduction tile and shared DMA. Use one
 compute clock domain initially, retaining explicit crossings to board transport
 and memory clocks. Choose array dimensions and storage capacities through
-simulation, synthesis and measurement rather than assuming a 4-by-4 or 8-by-8
+simulation, synthesis and measurement instead of assuming a 4-by-4 or 8-by-8
 physical tile array will fit or scale.
 
 | Module | Initial responsibilities | Existing hardware to evaluate for reuse |
@@ -93,7 +93,7 @@ physical tile array will fit or scale.
 
 These are candidate building blocks, not already interchangeable tile modules.
 The Qwen engine's components need explicit interfaces and decoupling. Current
-FluxTile `MatMul` starts from zero; accumulation across K tiles requires a
+FluxTile `MatMul` starts from zero. Accumulation across K tiles requires a
 specified mechanism. The Qwen BF16-weight/FP32-activation numerical path does
 not establish support for every BF16 MMA contract. Existing separate product
 and sum rounding cannot silently become FMA or a reassociated reduction.
@@ -121,7 +121,7 @@ The current [PBlaze3 memory bridge](../targets/pblaze3_axi/README.mbt.md) uses
 one outstanding, single-beat 128-bit AXI transaction. Multiple compute tiles
 would share the existing DDR subsystem. Replication cannot by itself increase
 memory bandwidth. The current [PBlaze3 exporter](../cmd/pblaze3/main.mbt) selects
-the sixteen-row feedback/delivery Qwen core; it does not instantiate the
+the sixteen-row feedback/delivery Qwen core. It does not instantiate the
 proposed heterogeneous cluster.
 
 Evaluate operand reuse, local intermediate retention, transfer/compute overlap,
@@ -143,7 +143,7 @@ and completion events without falsely implying rollback of committed writes.
    bounds, alias rules, completion visibility and partial-fault behavior.
 2. Add a LunaFlux-owned offline lowering for a supported
    copy -> matrix -> vector/reduction -> store program. Preserve the original
-   numerical and dependency contract; do not introduce request-path JIT.
+   numerical and dependency contract. Do not introduce request-path JIT.
 3. Construct the matching LunaChip hardware in MoonBit and compare it with an
    independent functional oracle and deterministic LunaWave execution. Check
    stage reuse, backpressure, tails, invalid commands, faults and resets.
@@ -157,7 +157,7 @@ and completion events without falsely implying rollback of committed writes.
    setup, transfer and host overhead boundaries in every comparison.
 6. Use the results to choose replication, memory-path improvements and later
    special-function units. Report energy only with an identified instrument
-   and measurement conditions; FPGA measurements do not establish ASIC energy.
+   and measurement conditions. FPGA measurements do not establish ASIC energy.
 
 The first integration milestone is the same supported LunaTile program
 executing through the new backend and matching its numerical/effect contract
@@ -181,7 +181,7 @@ roughly 200 mm2, iso-area comparison over twenty workloads using calibrated
 reports average 20% power reduction and up to 50% integration/design-time
 reduction in its stated NoC tiling context. These are vendor-reported results,
 not universal project targets. The latter includes XPU subsystem design and
-SoC connectivity integration; it does not establish that the entire chip
+SoC connectivity integration. It does not establish that the entire chip
 development and qualification cycle halves.
 
 Homogeneous/heterogeneous composition, clock-domain partitioning, dynamic
@@ -201,6 +201,6 @@ This proposal makes no per-tile ASIC power-island or FPGA energy-saving claim.
 - Memory concurrency and burst strategy after measuring the board path.
 - Workload mix and resource budgets used to select tile composition.
 
-Resolve these through the proposed contract and measured implementation work;
+Resolve these through the proposed contract and measured implementation work.
 recording this direction does not settle them or authorize a new performance
 claim.

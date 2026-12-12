@@ -5,7 +5,7 @@ reduction capacity and exact-shape reloads on the existing 8x8 accelerator.
 It reuses the canonical device, fetched ring, replay exporter and pinned
 Verilator comparison. It adds no hardware port, command encoding, simulator
 semantic, runner, planner or receipt format. The workload is supporting
-Phase 6 evidence; it cannot close the remaining formal obligations.
+Phase 6 evidence. It cannot close the remaining formal obligations.
 
 ## Device and command sequence
 
@@ -54,7 +54,7 @@ Add only an additive validation fixture and its existing CLI selector. Run
 focused native generation and oracle tests, then export a deterministic replay
 and compare every cycle of all 30 public outputs through the unchanged pinned
 Verilator path. Keep all older replay artifacts byte-identical. Serialize
-compilation, tests and external engines; agents may author and review isolated
+compilation, tests and external engines. Agents may author and review isolated
 source concurrently. Retain original failures as well as successful retries.
 
 Native generation and its self-audit are not independent RTL agreement.

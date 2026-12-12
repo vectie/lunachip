@@ -4,7 +4,7 @@ Status: implemented and physically validated on 2026-10-18. Layer 0 completed
 three-token prefill and a cached fourth-token decode on PRX100, including all
 runtime normalization, attention and MLP operators. All 656,960 readback words
 passed the CPU reference tolerance and exactly matched the separate FP32
-operation model. Four-token kernel time is 15.355429 seconds; warm application
+operation model. Four-token kernel time is 15.355429 seconds. Warm application
 median is 22.156208 seconds. The scalar Linux CPU reference takes 2.750 seconds.
 The integer core remains unchanged. See the [measured report](evidence/prx100-layer-20261018.md)
 for precision, test scope, raw evidence and reproduction instructions.
@@ -28,7 +28,7 @@ New hardware lives in focused MoonBit packages. Existing integer and previous
 floating-point designs remain unchanged. A bounded instruction sequencer owns
 the complete layer schedule on FPGA. Linux supplies weights, input vectors,
 immutable RoPE coefficients and instruction descriptors, launches a program,
-and reads actual intermediate/final outputs; Linux must not calculate the
+and reads actual intermediate/final outputs. Linux must not calculate the
 layer's runtime normalization, attention, softmax, SiLU or residuals for the
 device.
 
@@ -39,17 +39,17 @@ weights fit DDR3. Matrix/vector arithmetic is reused sequentially to favor
 correctness and resource fit before parallelism.
 
 Nonlinear implementation: FP32 reciprocal and reciprocal-square-root Newton
-iterations from bit-pattern seeds; exponential uses range reduction, a
+iterations from bit-pattern seeds. Exponential uses range reduction, a
 polynomial and repeated squaring. Domains, exceptional inputs, clipping and
 numerical error limits must be specified and independently tested before the
 layer is accepted. Bit-pattern seeds are initialization for floating-point
 iterations, not fixed-point substitutes for floating-point arithmetic.
 
-Validation gates: protected-source inventory and old integer export identity;
-native arithmetic/operator/program tests; LunaWave / pinned Verilator
-differential checks; pinned Yosys synthesis; bounded control/formal checks;
-Vivado 2025.2 timing/resource qualification; actual PRX100 layer outputs versus
-an independent CPU reference; repeated cold/warm timing including transfer,
+Validation gates: protected-source inventory and old integer export identity.
+native arithmetic/operator/program tests. LunaWave / pinned Verilator
+differential checks. Pinned Yosys synthesis. Bounded control/formal checks.
+Vivado 2025.2 timing/resource qualification. Actual PRX100 layer outputs versus
+an independent CPU reference. Repeated cold/warm timing including transfer,
 execution and completion. Retain failed attempts and raw values. No passing
 simulation or synthesis result substitutes for a physical board result.
 
@@ -67,9 +67,9 @@ previous floating-point profiles are separate.
 
 The complete program contains 2,025 descriptors, including HALT. Each of the
 four tokens executes 506 descriptors. The prefill program is the first 1,518
-descriptors followed by HALT; the decode program contains the final 506 plus
+descriptors followed by HALT. The decode program contains the final 506 plus
 HALT. START resets execution control and counters while retaining scratch/KV.
-Linux uploads raw assets and descriptor bytes; it does not supply intermediate
+Linux uploads raw assets and descriptor bytes. It does not supply intermediate
 normalization, attention or MLP tensors to the device.
 
 Storage is 32,768 instruction words, 32,768 FP32 scratch words and a 32-word
@@ -82,7 +82,7 @@ The physical memory adapter moves each canonical memory into a preserved
 LunaWire-generated leaf module, with identical synchronous ReadOld/HoldLast
 semantics. This permits BRAM inference before whole-datapath optimization.
 Canonical IR and ordinary emission remain available. For Verilator, the same
-physical text is split into correctly named module files; their concatenation
+physical text is split into correctly named module files. Their concatenation
 must equal CAD's `core.sv` byte for byte. No numerical RTL is handwritten and
 no lint warning is suppressed for this packaging step.
 
@@ -90,7 +90,7 @@ no lint warning is suppressed for this packaging step.
 
 Every descriptor is sixteen little-endian UInt32 words:
 `op,dst,a,b,n,k,bs,br,ddr,imm,flags,0,0,0,0,0`.
-Scratch addresses and strides count words; DDR addresses count bytes.
+Scratch addresses and strides count words. DDR addresses count bytes.
 
 | Opcode | Operation |
 | --- | --- |
@@ -107,7 +107,7 @@ Scratch addresses and strides count words; DDR addresses count bytes.
 Flags select a B vector(0), broadcast B(1), or immediate FP32 B(2).
 Descriptor validation checks opcode, reserved words, shapes, complete scratch
 spans/strides and complete DDR spans/alignment before issuing requests.
-Lengths are1–4096; DDR GEMV reduction lengths are multiples of64 and its
+Lengths are1–4096. DDR GEMV reduction lengths are multiples of64 and its
 weight address is128-byte aligned. Invalid jobs enter a sticky fault until
 reset. DDR response errors and malformed LAST terminate execution with fault.
 The watchdog limit is15 billion active core cycles.
@@ -115,7 +115,7 @@ The watchdog limit is15 billion active core cycles.
 Reciprocal and reciprocal-square-root use four Newton iterations, accept
 positive inputs in `[2^-64,2^64]`, and reject other inputs. Exponential uses an
 eighth-degree polynomial after division by64, followed by six squarings on
-`[-32,32]`; larger negative inputs return zero and larger positive inputs return
+`[-32,32]`. Larger negative inputs return zero and larger positive inputs return
 infinity. The layer uses stable softmax and stable SiLU with nonpositive exp
 arguments. These are bounded numerical operators, with the predeclared full
 layer comparison tolerance `1e-4 + 1e-4*abs(reference)` per value.
@@ -136,7 +136,7 @@ layer comparison tolerance `1e-4 + 1e-4*abs(reference)` per value.
 | `0x30000000..0x3001ffff` | Scratch portal |
 
 CSR diagnostics remain readable while busy. START, descriptor changes and
-host program/scratch/DDR accesses require an idle, fault-free controller;
+host program/scratch/DDR accesses require an idle, fault-free controller.
 unsupported or busy accesses complete with SLVERR. CPU_TAG uses homogeneous
 AXI queues of at most16 transactions, at most256 words per transaction and no
 4KiB crossing. A queue's final response is not claimed as a response for every
@@ -148,7 +148,7 @@ checks provide the payload evidence.
 The hardware cycle counter includes DDR weight staging, all operators,
 instruction control and intermediate diagnostic stores. Main product counts
 exclude the nonlinear unit's internal arithmetic. The diagnostic program
-stores twenty full-shaped tensors per token; these stores are included in
+stores twenty full-shaped tensors per token. These stores are included in
 kernel time. It is a correctness-oriented layer benchmark.
 
 The cold application interval includes all input uploads, complete input and
@@ -157,10 +157,10 @@ and KV readback and CPU checks. Warm intervals reuse weights/program and
 include poisoning, execution/completion and all diagnostic readback/checks.
 Vivado startup, bit programming/calibration and CPU fixture preparation are
 reported outside these intervals. Native scalar CPU compute samples exclude
-file IO and use library nonlinear functions rather than the FPGA polynomial
+file IO and use library nonlinear functions instead of the FPGA polynomial
 and Newton approximations. They are not an optimized BLAS baseline.
 
 The JTAG rate must be selected from the actual routed debug-hub clock, with
 the ratio required by [AMD UG908](https://docs.amd.com/r/2023.2-English/ug908-vivado-programming-debugging/Debug-Cores-Clocking-Guidelines).
-The build checks actual core register clock periods, setup, hold and DRC;
+The build checks actual core register clock periods, setup, hold and DRC.
 requested clock settings alone do not qualify a bitstream.

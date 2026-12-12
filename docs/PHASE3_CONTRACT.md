@@ -3,16 +3,16 @@
 This document fixes the integration contract between canonical LunaChip IR,
 the conservative SystemVerilog emitter, the external Verilator process, and
 the MoonBit differential comparator. It does not make SystemVerilog or
-Verilator authoritative for LunaChip semantics; disagreement is a recorded
+Verilator authoritative for LunaChip semantics. Disagreement is a recorded
 mismatch investigated against the normative semantics and independent tests.
 
 ## Artifact set
 
 One emission produces three version-locked artifacts:
 
-1. synthesizable SystemVerilog text;
+1. synthesizable SystemVerilog text.
 2. a canonical emitted-name manifest mapping every module, port, and node ID
-   to its generated identifier and source identity;
+   to its generated identifier and source identity.
 3. a harness contract listing top-level input/output widths, signedness, clock
    ports, and reset ports in canonical order.
 
@@ -31,19 +31,19 @@ name manifest.
 
 The initial backend emits one flat canonical module using SystemVerilog 2017:
 
-- `logic`, with an explicit packed range for widths greater than one;
-- `signed` only for canonical `SInt` values;
-- ANSI input/output declarations;
-- continuous assignments for combinational nodes;
-- sized constants and explicit `$signed` interpretation where required;
-- `always_ff @(posedge clock)` for registers;
-- active-high synchronous reset, then enable, then implicit hold;
+- `logic`, with an explicit packed range for widths greater than one.
+- `signed` only for canonical `SInt` values.
+- ANSI input/output declarations.
+- continuous assignments for combinational nodes.
+- sized constants and explicit `$signed` interpretation where required.
+- `always_ff @(posedge clock)` for registers.
+- active-high synchronous reset, then enable, then implicit hold.
 - no delays, event controls other than `posedge`, force/release, latches,
   implicit nets, unsized literals, wildcard ports, DPI, or vendor primitives.
 
 Every stable combinational operation has one documented spelling. Width
 extension, truncation, slicing, concatenation, and reinterpretation remain
-visible; the backend never relies on implicit width growth to recover canonical
+visible. The backend never relies on implicit width growth to recover canonical
 semantics. Signed comparison, arithmetic right shift, sign extension, and
 signed full multiplication use explicit signed operands.
 
@@ -56,7 +56,7 @@ that they compare before the first observation.
 ## Stable names and source mapping
 
 User names are debug identity, not trusted SystemVerilog identifiers. Emitted
-identifiers use a fixed ASCII prefix plus canonical ordinal/UTF-8-hex identity;
+identifiers use a fixed ASCII prefix plus canonical ordinal/UTF-8-hex identity.
 they never use escaped identifiers. Keywords, punctuation, Unicode, case, and
 user names beginning with generated prefixes cannot collide. The manifest is
 the only supported translation back to canonical path/name/source metadata.
@@ -64,7 +64,7 @@ the only supported translation back to canonical path/name/source metadata.
 The encoded byte sequence begins directly after the canonical ordinal, so no
 generated module or port name contains `__`, which is reserved in C++
 implementations. Verilator therefore exposes the exact emitted port names as
-C++ model members; the bridge has no second mangling or sanitizer layer.
+C++ model members. The bridge has no second mangling or sanitizer layer.
 
 Harnesses address top-level ports exclusively through this manifest. They must
 not reconstruct or sanitize names independently.
@@ -77,7 +77,7 @@ uses the official OCI image pinned by the ARM64 platform-manifest digest
 The separately locked Homebrew bottle has SHA-256
 `161b3a7a2574d1f48d129b17962aba0844a857c7dab504f803194daa96ec5d51`,
 and is limited to identity checks and lint because compilation would introduce
-an unpinned host C++ toolchain. A lock is an input; an evidence record
+an unpinned host C++ toolchain. A lock is an input. An evidence record
 separately captures observed tool version, commands, exit codes, and artifact
 digests.
 
@@ -116,9 +116,9 @@ required schema fields, not conventions inferred from names. Result TSV files
 are independently self-identifying with the semantic version, design SHA-256,
 and exact stimulus SHA-256 before any observation row is accepted.
 Phase 3 harness ports are limited to 64 bits so the schema matches the bridge's
-single-word parser; wider RTL must fail rather than truncate.
+single-word parser. Wider RTL must fail instead of truncating.
 
-Random generation uses a specified algorithm and explicit seed; host library
+Random generation uses a specified algorithm and explicit seed. Host library
 random functions are prohibited. The Phase 3 gate aggregates at least 100,000
 post-reset cycles across representative combinational, arithmetic, controlled
 register, pipeline, LFSR, and ready/valid designs.
@@ -133,10 +133,10 @@ operation.
 
 The Phase 3 evidence record includes:
 
-- canonical IR, RTL, manifest, harness, stimulus, and result digests;
-- MoonBit compiler and LunaChip commit;
-- external-tool lock digest and observed executable/version;
-- exact lint/build/run commands and exit statuses;
+- canonical IR, RTL, manifest, harness, stimulus, and result digests.
+- MoonBit compiler and LunaChip commit.
+- external-tool lock digest and observed executable/version.
+- exact lint/build/run commands and exit statuses.
 - seed, cycle count, design list, comparison result, and reduced replay digest
   for every mismatch.
 

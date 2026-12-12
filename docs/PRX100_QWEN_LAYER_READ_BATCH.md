@@ -10,13 +10,13 @@ bitstream identities from the preceding contracts, not rerun for host changes.
 DONE/healthy/error-zero result. Each group holds at most sixteen ID-zero read
 transactions. Every burst remains four-byte aligned, at most 256 words and
 within one 4 KiB page. Original 4,096-word file chunk boundaries are preserved
-when splitting bursts; queues can span chunks and tensor files. Result bursts,
+when splitting bursts. Queues can span chunks and tensor files. Result bursts,
 addresses, lengths and order remain identical to the original physical reads.
 Every returned DATA value is validated and converted to little-endian bytes
 in the original output file. Nothing substitutes for an actual FPGA read.
 
 The bounded 32-live-object read/write pool is retained. Same-length slots
-update their address; changed-length slots are recreated because Vivado
+update their address. Changed-length slots are recreated because Vivado
 retains DATA when validating CMD.LEN. The per-file cursor is separate from
 the cursor used to distribute returned transactions. Independent mixed-file
 tests cover this distinction, including the retained initial offset failure.
@@ -25,7 +25,7 @@ Completed diagnostics queue the existing eight counters with an additional
 two-word status/error snapshot. This adds fourteen post-DONE status words over
 the seven launches including smoke. All counter values and flags remain
 checked. Initial identity/version/error reads become one four-word burst,
-including one additional flags word; final status/error becomes one two-word
+including one additional flags word. Final status/error becomes one two-word
 burst. START/count verification, polling, BUSY/SLVERR guards and poisoning
 retain their behavior. Homogeneous-group status remains the final group
 response, not an individual AXI status for each member.
@@ -45,18 +45,18 @@ decode, context four and KV capacity eight. Each profile runs six layer
 programs: cold, three warm full runs, prefill and decode. All 440 stage/KV
 arrays and 656,960 FP32 words retain mathematical CPU tolerance
 `1e-4 + 1e-4*abs(reference)` and bit-exact operation-model/cross-profile checks.
-All 27 inputs are physically reread before and after; all programs, expected
+All 27 inputs are physically reread before and after. All programs, expected
 errors and counters remain checked.
 
 The ordinary group log records each physical command and its measured timing.
 `scatter.tsv` records every queued transaction's sequence, slot, call, purpose,
-file, address, file offset and length; `scatter-plans.tsv` records each job.
+file, address, file offset and length. `scatter-plans.tsv` records each job.
 The independent scatter auditor derives all 454 jobs and their complete burst
 coverage from the fixed fixture and raw counters. The comparison auditor
 checks all actual result bytes and burst shapes/order, unchanged other bulk
 traffic, unchanged verification/poisoning/upload/launch logic and all timer
 boundaries. Its required-gain gate requires lower warm end-to-end and complete
-result-readback medians; cold changes are reported without requiring a gain
+result-readback medians. Cold changes are reported without requiring a gain
 from an unchanged upload path. Identical campaigns must fail the gain gate.
 
 Reproduce with the pinned Ubuntu/Vivado/MoonBit environment and unchanged

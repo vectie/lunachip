@@ -4,7 +4,7 @@ This slice extracts the existing compute controller from the fixed direct-queue
 dependency fixture. It addresses the saved command across the registered Issue
 gap and accepted-owner terminal identity. It does not add a new controller or
 monitor family, and it is not yet a proof of authorization or full-device
-safety. The existing generation bridge is proved; composing it with this
+safety. The existing generation bridge is proved. Composing it with this
 controller remains an explicit later obligation.
 
 ## Production state and behavior
@@ -12,14 +12,14 @@ controller remains an explicit later obligation.
 Retain nine actual production registers totaling 80 bits: the two-bit FSM,
 four-bit fault, 32-bit ticket, three one-bit A/B/C selectors and three 13-bit
 M/N/K dimensions. Resolve the same FSM structurally from the reset-inactive
-Issue and Done observations rather than numeric NodeIds. Preserve each
+Issue and Done observations instead of numeric NodeIds. Preserve each
 register's next expression, domain, synchronous reset, enable and initial
 value. Initial state remains arbitrary until reset.
 
 Outer acceptance captures all seven identity fields, including a command that
-fails preflight. Legal acceptance enters Issue; preflight failure enters Done
+fails preflight. Legal acceptance enters Issue. Preflight failure enters Done
 without inner issue. Issue holds the saved payload until the inner handshake,
-then enters Run. Run observes inner terminal validity; a wrong ticket or
+then enters Run. Run observes inner terminal validity. A wrong ticket or
 nonzero inner fault produces outer fault11, otherwise fault0. Done returns
 Idle through the actual reset-inactive completion-ready expression. Reset
 dominates all updates. Do not free completion-ready or derived Issue/Done.
@@ -30,7 +30,7 @@ head Dispatch state. ComputeAccept, dependency-ready and authorization may not
 be replaced by free inputs. Load/store conflicts, preflight and inner ready/
 terminal payloads are explicit agreed boundary cuts, not proven lease/core
 behavior. The nine-register slice also treats the required generation fields
-as arbitrary cuts; that extraction alone does not prove they equal the ghost.
+as arbitrary cuts. That extraction alone does not prove they equal the ghost.
 
 ## Exact extraction
 
@@ -38,11 +38,11 @@ Private discovery resolves the existing observation bindings, checks types and
 specifications, resolves admission and inner completion boundaries structurally,
 and discovers the finite original combinational closure. Unknown sequential,
 memory or external leaves fail with a checked error. Shared aliases are
-deduplicated; outputs that the slice derives cannot be cut.
+deduplicated. Outputs that the slice derives cannot be cut.
 
 Materialization copies clock, cuts and closure in original node order. A full
 original-to-local map is allocated before remapping forward next references.
-Nine roots remain actual registers; nonstate cuts become typed inputs. The
+Nine roots remain actual registers. Nonstate cuts become typed inputs. The
 existing operation remapper is reused. A small private exact-register copier
 is shared with the generation sequential materializer to avoid duplicating
 reset/enable/initial handling. Existing generation exports must remain
@@ -68,7 +68,7 @@ handshake. Also cover preflight failure with no inner issue, matching and wrong
 inner terminal tickets, inner fault priority, reset interruption, and the
 actual Done-to-Idle transition. If the full fixture cannot expose a stalled or
 bad inner response, test the exact extracted boundary explicitly and label
-that scope; do not pretend it is a reachable full-device trace.
+that scope. Do not pretend it is a reachable full-device trace.
 
 Use targeted native checks during implementation, then interface generation,
 formatting, strict checking and one full native suite at the completed
@@ -80,7 +80,7 @@ implementation before any external engine runs.
 
 Reuse the independent saved authorization/owner reference. Authorization is
 established at outer acceptance from the independently decoded command and
-generation relation, and retained through Issue; never re-evaluate latest
+generation relation, and retained through Issue. Never re-evaluate latest
 generations after acceptance. Do not assume accepted commands are authorized.
 An actual proof must either include the original generation registers and
 reference together with this controller or supply an explicit sound

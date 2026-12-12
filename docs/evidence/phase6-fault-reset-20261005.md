@@ -15,7 +15,7 @@ descriptor encoding 0.2. Configuration: 1x1 array, reduction capacity 64,
 
 After two successful K16 operand loads, the host publishes LoadA0 K64, MatMul
 A1/B1 into C1 K16 and Fence. The first Fence byte at address 3072 is an actual
-accepted request with saved global tag 192; consumer is four while producer
+accepted request with saved global tag 192. Consumer is four while producer
 is five. The host holds that response for two edges, then returns the saved
 byte with tag 193 and fault zero. At the real response handshake on cycle 808,
 the new MatMul active counter advances from one to two.
@@ -37,9 +37,9 @@ invalidates it. The fixture makes no claim about that unobserved result.
 The first joint reset clears poisoned ownership. A new LoadA0 ID 91 then
 accepts its first operand request at address 2048 on cycle 991, epoch tag 32
 after 32 descriptor reads. Its saved response remains pending across the
-second reset assertion and edge; the host presents its actual saved tag/data
+second reset assertion and edge. The host presents its actual saved tag/data
 valid, then flushes the obligation before reset release. Native assertions
-check immediate pre-edge suppression; independent replay compares the recorded
+check immediate pre-edge suppression. Independent replay compares the recorded
 post-edge public outputs. No interrupted ID 91 completion is manufactured.
 
 After reconfiguration the first global tag is zero again. MatMul ID 92 rejects
@@ -79,4 +79,4 @@ private tag epoch from lifetime counts. The complete native slice gate passed
 with warning 73, default CLI smoke and dependency/source-size boundaries.
 Loader/storer-owned poison, remote failures, randomized workloads/latency,
 capacity/wrap, larger 8x8 replay, the complete synthesis matrix and named formal
-tasks remain required; no physical accelerator or performance claim follows.
+tasks remain required. No physical accelerator or performance claim follows.

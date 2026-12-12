@@ -14,14 +14,14 @@ are still open.
 
 Add a fixed fetched q2 queue observation fixture through the existing production
 construction seam. It records existing typed nodes only. Require its complete
-hardware, canonical digest and ordinary RTL to equal the original graph; keep
+hardware, canonical digest and ordinary RTL to equal the original graph. Keep
 the older direct q3 fixture and all previous artifact families unchanged.
 
 Bind every new observation to that same whole graph. Check the two-entry cyclic
 ring, full32-bit modular ticket ranks, reserved-head ownership, unused allocation,
 local terminal ownership and active-engine ticket ownership. Check terminal
 records independently and preserve the selected oldest record through completion
-backpressure, including the ready-high release edge. Caller IDs may repeat;
+backpressure, including the ready-high release edge. Caller IDs may repeat.
 they do not establish entry identity. Younger collectors remain legal.
 
 Keep the original five public-peer assumptions, twelve original nonclock public
@@ -32,7 +32,7 @@ premise. Preserve the original64-bit DMA arithmetic, full13-bit cursors,
 
 Prepare a retirement/stability conjunction and the full fetched conjunction.
 The former may omit the public aperture/payload conclusions, but its scope must
-be explicit; it cannot close address safety. Both retain the memory bounds and
+be explicit. It cannot close address safety. Both retain the memory bounds and
 all checked physical-shape supports. No conclusion from the unsuccessful older
 conjunction is assumed. Run narrow native identity and real-DUT history tests,
 then at most two serialized600-second pinned formal checks in a confirmed VM
@@ -63,7 +63,7 @@ allocation, local terminal ownership, three engine owners and their acceptance,
 independent terminal-record holds, selected oldest record and public held record.
 Saved records include full ticket, caller ID, fault, progress and address. The
 focused task has64 assertions and omits only the two public aperture/payload
-assertions; the full task has66. Both keep all twenty memory bounds and five
+assertions. The full task has66. Both keep all twenty memory bounds and five
 checked physical-shape supports, with exactly five public assumptions and no
 cover or private input.
 
@@ -73,7 +73,7 @@ while a younger collector finishes, resets while held, then configures/publishes
 fresh work and releases four duplicate-ID completions. Numeric Store remains
 −29 at768 with four-byte/full-mask transfer. All sampled q2 ring, ticket, head
 and engine-owner relations hold through that history. Three standalone
-automation tests and native checking pass; generated interface changes contain
+automation tests and native checking pass. Generated interface changes contain
 only the new fixture. These are native checks, not a solver proof.
 
 The peer confirms no running/queued local container jobs and reserves a fresh
@@ -84,24 +84,24 @@ eight recovery volumes and VM configuration remain out of scope.
 
 At clean `9c45d69`, the64-assertion retirement/stability conjunction passes
 basecase0–19 at56 engine seconds. Induction reports
-`transport_at_most_one_outstanding`; trace export then reaches the fixed
+`transport_at_most_one_outstanding`. Trace export then reaches the fixed
 600-second timeout. Actual status is `TIMEOUT 8 96`, child8,601 wall seconds.
 The partial VCD reaches step5 only. There is no complete validated counterexample
 and no individual assertion is promoted from this unsuccessful conjunction.
 
 Prepared-model review finds all64 source labels, five assumptions, zero covers
 and all ten original arrays with640 unknown initial storage bits and unknown
-read INIT. Source/config copies and before/after clean Git identity match;
+read INIT. Source/config copies and before/after clean Git identity match.
 all twenty helper pairs match the retained SAT-qualified miter.
 
 The next candidate checks three explicit observer links: the public owned bit
-equals the actual arbiter Wait state; a previously held public request retains
-the actual Offer state and full payload; and the independent public completion
+equals the actual arbiter Wait state. A previously held public request retains
+the actual Offer state and full payload. And the independent public completion
 history agrees with the new record watch. These are conclusions, not premises,
 and have no later-reset bypass. They address an induction support gap, not a
 claimed reset-reachable implementation fault. The corrected retirement subset
-has67 assertions; the prepared full conjunction has69. The second and final
-reserved check stays focused on the corrected retirement subset rather than
+has67 assertions. The prepared full conjunction has69. The second and final
+reserved check stays focused on the corrected retirement subset instead of
 executing the known-unqualified full transport conjunction unchanged.
 
 Nine focused formal-package native tests now pass. The real useful trajectory
@@ -110,7 +110,7 @@ arbiter plus complete held-request payload through ready-high release. A second
 real q2 replay holds a valid Fence completion while a younger malformed Fence
 is locally rejected, then releases both duplicate-ID records with exact faults
 0 and2. An intentionally wrong caller ID on the release comparison is rejected.
-The supplemental six design tests and three standalone automation tests pass;
+The supplemental six design tests and three standalone automation tests pass.
 no new hardware, premise, memory initialization or address truncation is added.
 
 ## First retention recovery
@@ -124,7 +124,7 @@ contents into `phase6-fetched-retirement-20261015-retention/attempt1-premature-s
 An outer inventory covers every actual file, including that incomplete original
 manifest and all15 source copies. No inner manifest is rewritten. Solver inputs,
 models and results are unaffected. The collector now has one sequential `finish`
-operation that completes retention before sealing; the next archive uses it.
+operation that completes retention before sealing. The next archive uses it.
 
 The recovered archive is retained at
 `artifacts/phase6-fetched-retirement-20261015-retention`, valid outer inventory
@@ -144,7 +144,7 @@ relocation checks pass.
 
 The whitespace-only correction is committed as `4a1ec1e`. A fresh clean root
 passes all native/check/interface/format/runner preflights. Its submitted RTL
-and config are byte-identical to the revised inputs above; the actual source
+and config are byte-identical to the revised inputs above. The actual source
 SHA256 is `180453920bc0550ff0a107da9521f6b6a4537dc276caf81a8b65a9430f0c79d9`.
 The final reserved engine check selects the67-assertion stability subset.
 The69-assertion full source is prepared but not executed. Neither the first
@@ -169,7 +169,7 @@ production transition or unknown memory initialization changes.
 
 Three global conclusions check legal active shape, bounded active coordinates
 and capture-phase ownership. The physical1×1 profile has cursor zero during
-Computing/Capturing; Done is deliberately excluded because final capture can
+Computing/Capturing. Done is deliberately excluded because final capture can
 advance Row to1. Existing modular UInt4 updates remain unchanged. The view adds
 only three observation outputs, and native original-node/memory/metadata/helper
 identity plus real captured Store/recovery and local retirement histories pass.
@@ -179,14 +179,14 @@ memory bounds and the original five public premises remain selected as before.
 After releasing the original reservation, the peer confirms a fresh, separate
 window for exactly one additional600-second corrected conjunction. This is not
 an unchanged retry or an extension of the earlier deadline. All nine focused
-native tests and strict native checking pass before clean input preparation;
+native tests and strict native checking pass before clean input preparation.
 prepared-model review and an actual complete engine result are still required.
 
 The70-assertion run passes basecase0–19 at55 engine seconds, then induction
 reports `lc_fr_engine_owned_0`. Trace export times out: `TIMEOUT 8 92`, child8,
 601 wall seconds. Independent prepared review retains all70 labels, five
 premises, the ten unknown arrays and all twenty qualified helper pairs. The
-partial VCD reaches step6; no individual conclusion is promoted.
+partial VCD reaches step6. No individual conclusion is promoted.
 
 ## Active engine ticket exclusivity
 
@@ -201,19 +201,19 @@ content or private authorization is assumed.
 
 The candidate has74 subset assertions and76 full assertions, still under the
 same five public premises. All nine focused native tests pass with the added
-comparisons; formatting and interfaces pass. The prior one-job reservation is
+comparisons. Formatting and interfaces pass. The prior one-job reservation is
 released after owned cleanup, and the peer confirms a final separate600-second
 window for one corrected conjunction after clean preparation. This checkpoint
-ends after that run and cleanup regardless of outcome; the full source remains
+ends after that run and cleanup regardless of outcome. The full source remains
 prepared only, and Phase6 is not marked complete.
 
 ## Accepted scoped unbounded result
 
 At clean `f383d7d`, actual SBY returns `PASS 0 121`, child0,82 wall seconds.
-Induction succeeds at28 engine seconds; basecase0–19 passes at55 seconds, and
+Induction succeeds at28 engine seconds. Basecase0–19 passes at55 seconds, and
 the final log explicitly reports a successful proof by k-induction. This proves
 the entire74-assertion conjunction without a finite horizon. The stronger
-joint result now qualifies every selected assertion; earlier failed runs remain
+joint result now qualifies every selected assertion. Earlier failed runs remain
 unchanged and are not retrospectively reclassified.
 
 The selected conclusions are20 memory bounds,16 reader/arbiter relations,
@@ -227,7 +227,7 @@ completion including the release edge. No conclusion is an internal premise.
 Independent review binds all74 source labels, five assumptions, zero covers,
 all ten arrays with640 unknown initial storage bits and unknown read INIT,
 all twenty complete qualified helper pairs, exact source/config copies and
-unchanged before/after clean Git identity. The proof remains explicitly binary;
+unchanged before/after clean Git identity. The proof remains explicitly binary.
 no four-state equivalence or initialized-memory theorem is substituted. The
 source SHA256 is
 `306997f4ef92cd8df02eda09fbe7746de8ec92ae731059c68cd9d3d17440a61d`.
@@ -236,12 +236,12 @@ standalone automation tests pass. Ordinary hardware and all seven older fetched
 safety artifacts remain byte-identical.
 
 All four actual SMT runs are serialized in separately confirmed windows. Owned
-resources are cleaned and each window released; the final fresh inventory has
+resources are cleaned and each window released. The final fresh inventory has
 no containers and the same eight PRX100 recovery volumes. No further solver
 job runs in this checkpoint. New archives retain unique source/model/log/trace
 evidence only, not compiler caches. The70-assertion diagnostic is retained at
 `artifacts/phase6-fetched-retirement-20261015-r4`, inventory SHA256
-`96a63bf031b19f3e3269bd18668a1e3c2c1f2c208c62b0ddca51ed899a16f238`;
+`96a63bf031b19f3e3269bd18668a1e3c2c1f2c208c62b0ddca51ed899a16f238`.
 the67-assertion diagnostic is retained at
 `artifacts/phase6-fetched-retirement-20261015-r3`, inventory SHA256
 `993fce076fa9f06550ad68f7f0f43f9fa50d27ae38675d6dd2bf77df248aea5a`.

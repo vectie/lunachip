@@ -18,14 +18,14 @@ export, runner, result-binding and review flow:
 
 The five groups are `d8l_potential_bounds`, `d8l_potential_step`,
 `d8l_age_history`, `d8l_age_potential` and `d8l_command_latency`.
-The full profile is exactly the union of the older full57 and accepted55;
+The full profile is exactly the union of the older full57 and accepted55.
 the age/potential profile omits only `d8l_command_latency`. Original ACK and
 service credit, Done/core linkage and pending response support remain jointly
 asserted, never assumed. No previously proved internal fact becomes a premise.
 
 Retain acceptance age one, saturating age2047, the original rank equations,
 and inclusive Done at bounds1666/898/99. Extend original UInt13 coordinates
-only for rank arithmetic; preserve UInt64 DMA addresses, all payload equations,
+only for rank arithmetic. Preserve UInt64 DMA addresses, all payload equations,
 38 memories/8,960 unknown storage bits and unknown read INIT. No new observer
 state, alias or SRAM read is needed: the accepted55 already emits the original
 age/rank observer equations, and only assertion selection changes.
@@ -64,12 +64,12 @@ Clean `00ef5f2` passes 78 preflight tests (65 native, six verifier, seven
 automation), 24 typed task checks and 22 exact helper audits. Earlier full57
 and accepted55 pins, original equations and export-only differences verify.
 The first preparation stops before solver on an incorrect historical-archive
-lookup path; it is retained separately and corrected without weakening checks.
+lookup path. It is retained separately and corrected without weakening checks.
 
 Full60 returns `TIMEOUT 8 410`: 642 host wall seconds, 601 SBY clock seconds,
 last base assertion check 23 and induction attempt 24. No complete base pass,
 trace or receipt is produced. The distinct age/potential59 task returns
-`TIMEOUT 8 511`: 612 host wall seconds, 601 SBY clock seconds; base 0–31 passes
+`TIMEOUT 8 511`: 612 host wall seconds, 601 SBY clock seconds. Base 0–31 passes
 but induction remains at 21. It also produces no trace or receipt. Both actual
 original-model reviews preserve all seven premises, unknown memory/read INIT
 and full-width cursor/DMA semantics. See
@@ -79,7 +79,7 @@ No new unbounded fact is accepted. The accepted checkpoint remains joint55,
 and all five age/potential/latency groups remain open. The full task's retained
 Yosys log attributes about 312 seconds to read_verilog, while the smaller task
 reaches induction but still exhausts its cap. These observations justify
-separating preparation cost from induction difficulty; they do not identify
+separating preparation cost from induction difficulty. They do not identify
 a false predicate or prove a speedup from selecting fewer groups. Investigate
 the existing preparation and command-age/rank transition equations before
 another named attempt, without an unchanged repeat, extra premises, initialized

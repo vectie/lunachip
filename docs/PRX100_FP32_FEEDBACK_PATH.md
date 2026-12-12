@@ -10,7 +10,7 @@ This experiment shortens serial dependencies in the MoonBit adder. Exponent
 ordering selects alignment without waiting for a full 31-bit magnitude
 comparison. The close subtraction path calculates both signs in parallel and
 selects the absolute difference. Cancellation normalization retains its
-already shifted value instead of passing it through a second variable shifter;
+already shifted value instead of passing it through a second variable shifter.
 the gradual-underflow shift is calculated separately.
 
 The contract remains binary32 round-to-nearest-even, gradual underflow,
@@ -26,7 +26,7 @@ existing bounded FIFO CDC audit. Rejected attempts remain retained.
 
 The first complete 50 MHz build exposed an overly specific CDC source-name
 guard. The pinned bridge defines each Gray-pointer MSB equal to its binary
-MSB; synthesis can retain either register. The guard now inspects the actual
+MSB. Synthesis can retain either register. The guard now inspects the actual
 direct Q-to-D connection and accepts only those two exact MSB identities.
 Every lower bit still requires its exact Gray register. Register type, width,
 domain, synchronizer stages and timing bounds remain checked. A synthesized
@@ -44,7 +44,7 @@ and routing, then configures the reference MMCM for a 24 ns core period.
 Its feedback multiplier changes from 16 to 20, the DDR reference divider
 from 4 to 5, and the core divider from 18 to 24. The DDR reference remains
 200 MHz and the DDR UI remains 100 MHz. Vivado re-derives the clocks and
-rechecks timing, pulse widths, routing, DRC and skew; a separate checkpoint
+rechecks timing, pulse widths, routing, DRC and skew. A separate checkpoint
 reload checks the clock configuration and FIFO CDC bounds. The parent
 checkpoint identity and executable MoonBit recipe are retained with the
 evidence. No timing-failing image is programmed.

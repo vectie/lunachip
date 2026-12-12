@@ -5,7 +5,7 @@ complete serial host-memory-to-matrix-to-host-memory hardware path. It reuses
 the execute operand banks, systolic graph, and stored-result SRAM. Command
 validation, transaction tags, cursors, operand/result validity, completion
 state, and all memory requests are LunaWire hardware. The byte-memory model in
-tests represents the external environment; it does not perform matrix
+tests represents the external environment. It does not perform matrix
 computation or implement the device's storage.
 
 The interface is provisional and follows `PHASE6_TRANSPORT_DRAFT.md`. It has
@@ -19,7 +19,7 @@ remain fixed across private graph factoring.
 
 Construction accepts rows/columns in 1..8, reduction capacity in 1..4096, and
 the exclusive host byte aperture in 1..2^32. Shape failures retain
-`ExecuteTileError`; an invalid aperture raises
+`ExecuteTileError`. An invalid aperture raises
 `PortableTileError::InvalidHostBytes`. The aperture is a modeled address bound,
 not host virtual-memory isolation.
 
@@ -36,7 +36,7 @@ synchronous reset.
 | 3 `StoreC` | M×N INT32 stored result with matching C shape; reduction=0. |
 | 4 `Fence` | All dimensions/base/stride zero. |
 
-Unused fields are checked rather than ignored. The serial frontend accepts no
+Unused fields are checked instead of ignored. The serial frontend accepts no
 new command until the held completion is acknowledged. A completion-drain
 edge cannot also accept a command because pre-edge command-ready is zero.
 
@@ -45,7 +45,7 @@ Completion fields are `completion_valid` Bits1, `completion_id` UInt32,
 `completion_fault_address` UInt32, with input `completion_ready` Bits1. They
 remain stable during backpressure. Byte progress counts retired bank writes
 for loads and successfully acknowledged host bytes for stores. MatMul and
-Fence report zero transfer bytes. Preflight/internal fault addresses are zero;
+Fence report zero transfer bytes. Preflight/internal fault addresses are zero.
 remote/protocol failures report the failing transaction's actual byte address.
 
 ## Validate before issue
@@ -80,7 +80,7 @@ legal when the aperture is 2^32. Four-byte stores require aligned base/stride.
 
 Rejected preflight commands preserve all old valid slots and have no side
 effect. Successful validation of a load invalidates only its selected A/B
-slot; full completion makes that exact shape valid. A partial failed reload
+slot. Full completion makes that exact shape valid. A partial failed reload
 leaves the selected slot invalid even if earlier prefix writes committed.
 Old initialized bank prefixes never substitute for exact wrapper shape
 validity. Loads, including failed loads, preserve previous C.
@@ -91,7 +91,7 @@ The request channel outputs valid Bits1, write Bits1, byte address UInt32,
 bytes UInt3, mask Bits4, data Bits32, and tag UInt32. Read requests use bytes=1,
 mask=0001, data=0. Write requests use bytes=4 and mask=1111 with a little-endian
 INT32 word. The environment supplies request-ready and responses containing
-valid, tag, fault UInt2, and data Bits32; the device returns response-ready.
+valid, tag, fault UInt2, and data Bits32. The device returns response-ready.
 
 Every request remains stable through its ready/valid handshake. Its tag
 increments only on request acceptance and is distinct from command identity.
@@ -111,14 +111,14 @@ marked valid.
 
 Store launches a synchronous C read, then holds that word in the request
 state. It reads no next element until the current word's matching success
-acknowledgement. Its completion follows the final acknowledgement rather than
+acknowledgement. Its completion follows the final acknowledgement instead of
 request acceptance. C remains valid after store success or failure, permitting
 an explicit whole-rectangle retry. The device does not retry automatically.
 Fence completes after validation because all earlier commands are serialized
 and all successful stores have already received acknowledgement.
 
 Compute counters retain their execute/capture meanings. Loads, stores, and
-Fence and preflight faults retain the last MatMul counters; the next validated
+Fence and preflight faults retain the last MatMul counters. The next validated
 and issued MatMul or reset clears them.
 Transport stalls change overall command duration but do not retrospectively
 inflate accepted array steps or compute/capture counters.
@@ -127,7 +127,7 @@ inflate accepted array steps or compute/capture counters.
 
 Remote failure stops the current transfer. Successfully retired load bytes or
 acknowledged store words remain committed. A failing store word may have
-committed any subset of its bytes; byte progress excludes that transaction and
+committed any subset of its bytes. Byte progress excludes that transaction and
 does not promise that it had no effect. There is no rollback or atomic-store
 claim. A matching remote failure retires the outstanding transaction and
 allows later commands.
@@ -138,8 +138,8 @@ reset. A response discrepancy can leave an unresolved request, so merely
 reusing the command ring or identity would be unsafe.
 
 Reset is a joint device/transport barrier. It suppresses requests,
-response-ready, and completions; clears control, tags, counters, and slot
-validity; and resets the execute core. The environment must flush accepted old
+response-ready, and completions. Clears control, tags, counters, and slot
+validity. And resets the execute core. The environment must flush accepted old
 requests/responses before deassertion. Memory cells remain unreset and
 previously performed host writes are not rolled back. Interrupted commands
 produce no new completion. Independent core reset without a transport flush
@@ -152,6 +152,6 @@ signed values and smaller repeated workloads, aperture boundaries and rejected
 wraparound descriptors, exact faults and no-issue validation, failed reloads,
 partial stores and explicit retry, tag/status lockout, real reset flushes, and
 deterministic IR/SystemVerilog with no duplicated memories. This establishes
-only the named local construction/simulation evidence; Phase 6 independent
+only the named local construction/simulation evidence. Phase 6 independent
 RTL, formal, synthesis, FPGA, and physical performance claims still require
 their later gates.

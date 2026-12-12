@@ -23,7 +23,7 @@ UInt5 saved head entry, three UInt5 retirement pointers/occupancy, and three
 Bits1 entry-valid registers. Resolve their exact types and reset controls from
 production nodes. Preserve the derived public admission,
 FIFO pop/response/capture, head reservation, public retirement, allocation and
-acknowledgment equations; none may become independently free inputs.
+acknowledgment equations. None may become independently free inputs.
 
 For this control-only abstraction, descriptor-valid and completion-ready are
 public inputs. Poison, current entry-terminal bits and dispatch finish may be
@@ -33,10 +33,10 @@ in Dispatch state three, and free terminal bits still pass through the actual
 oldest-entry valid/terminal selection before retirement. An exported raw finish
 cut must not be mistaken for an already state-masked finish observation.
 Such inputs overapproximate when work may be admitted,
-finished or retired; they do not establish terminal identity, fault correctness
+finished or retired. They do not establish terminal identity, fault correctness
 or engine ownership. List every cut by role, original node and type. No fairness,
 payload agreement, internal readiness or progress premise is introduced.
-Arbitrary terminal bits can permit retirement before genuine dispatch finishes;
+Arbitrary terminal bits can permit retirement before genuine dispatch finishes.
 this projection therefore cannot prove that a reserved head entry remains live.
 
 ## Inductive relations
@@ -46,7 +46,7 @@ empty head, zero retirement pointers/occupancy and invalid entries. Subsequent
 steps must preserve lane equality, bounded occupancy, the response/capture
 gap, and packet population measured by public admission minus retirement.
 
-The retirement invariant must describe the contiguous live interval, not merely
+The retirement invariant must describe the contiguous live interval, not only
 its population. With successor modulo three and read pointer r:
 
 | Occupancy | Live entries | Write pointer |
@@ -86,7 +86,7 @@ or unfinished statuses. Tractability is unmeasured until that execution.
 
 Engine-to-live-entry ownership needs a larger relation retaining all three
 engine FSMs and tickets, live ticket allocation order and collectors. FIFO data
-order needs storage provenance; DMA safety and whole-Store leases need their
+order needs storage provenance. DMA safety and whole-Store leases need their
 own composition. The control-only projection does not establish any of them.
 
 ## Native extraction checkpoint
@@ -102,12 +102,12 @@ The tests check exact copied register specifications and aliases, deterministic
 mapping, unchanged source IR, forbidden closure leaves, synchronous response
 timing, full pop/refill, nonedge hold, poison/reset suppression, held retirement,
 simultaneous reservation/acknowledgment and modulo-three pointer wrap. The
-forbidden-leaf test directly seeds unretained state or memory reads; it is not
+forbidden-leaf test directly seeds unretained state or memory reads. It is not
 an end-to-end production-next-expression mutation test.
 
 The preceding `f65e565` fix removes the FIFO-specific four-assertion prefix from
 the shared unbounded task validator. Other families now default to their exact
-complete safety set; FIFO explicitly retains its original four-assertion
+complete safety set. FIFO explicitly retains its original four-assertion
 induction selection. Four new regressions pass, and all 36 freshly generated
 FIFO artifacts match the contemporaneous clean `51f3fb5` exporter byte-for-byte.
 The older August evidence differs and is not the accepted compatibility
@@ -124,7 +124,7 @@ Reset/step proof, sensitivity and sequential composition remain next steps.
 The subsequent [actual local proof](evidence/phase6-queue-control-proof-20261006.md)
 at clean `47736b1` exports six scoped inputs and proves all six bridge
 conclusions by base case plus k-induction through the pinned engine. It uses
-the sequential clock/reset bridge directly; no separate materialized
+the sequential clock/reset bridge directly. No separate materialized
 free-state one-step task is claimed. A four-bit independent public history
 counter and widened six-bit physical population establish conservation.
 The negative changes only the checked population at a genuine current-PRE
@@ -133,14 +133,14 @@ reserve-decision sensitivity, not a post-reservation committed transition.
 
 All 125 targeted formal/CLI tests pass, and all 172 prior exported artifacts
 are byte-for-byte unchanged. The original complete native matrix was not
-rerun. The local proof is now established; carrying its relation into the
+rerun. The local proof is now established. Carrying its relation into the
 actual whole-device assertions and proving that composition remain unfinished.
 
 ## Actual device assertion composition
 
 Carry the exact local invariant source into the existing full-device queue
 monitor. Bind its public-history name to the monitor's existing outstanding
-counter; retain that counter's initialization and public-only updates. Add an
+counter. Retain that counter's initialization and public-only updates. Add an
 asserted current admission/retirement arithmetic check so an invalid update
 cannot be hidden by wrapping. Do not repair history from internal state.
 
@@ -149,7 +149,7 @@ relation under the existing `lc_queue_sampled` flag to the existing
 `retirement_event_ownership` predicate. The added invariant is not bypassed
 on later reset. It uses all sixteen actual state observations, not a local
 shadow controller or independently free internal values. Reuse the invariant
-text verbatim; the native mapping check must bind its state names, exact types
+text verbatim. The native mapping check must bind its state names, exact types
 and canonical IDs to the control discovery roots.
 
 This intentionally changes six queue-family harnesses and their source-bound
@@ -163,16 +163,16 @@ memory safety remains in the actual task.
 Native checks and source correspondence precede one fresh ordinary structural
 safety execution at the original 256 global steps, 128 DUT clocks and timeout
 600. A pass, failure or timeout must be recorded as observed. Adding asserted
-support is not a cached lemma, completed composition, or measured improvement;
+support is not a cached lemma, completed composition, or measured improvement.
 the original retained outcomes and all larger Phase 6 gates remain required.
 
 The [actual composition checkpoint](evidence/phase6-queue-control-composition-20261007.md)
 at `0b7fc71` implements this assertion-only extension. Clean targeted tests pass
-132/132; all 178 preceding artifacts are either byte-identical (142) or have
+132/132. All 178 preceding artifacts are either byte-identical (142) or have
 only the exact approved harness/hash delta (36). The actual original safety
 task still times out after 601 seconds, last checking assumptions at step 82.
 All 23 assertions and four public premises remain present. No proof or useful
-solver improvement is claimed; production hardware is unchanged.
+solver improvement is claimed. Production hardware is unchanged.
 
 ## Original monitor supporting proof
 
@@ -186,32 +186,32 @@ Bind all sixteen state roots and existing event outputs by their typed roles.
 Alias entry-terminal observations to the three existing terminal cuts and
 completion readiness to the existing public cut. Bind completion validity to
 the existing retirement-valid production driver and descriptor readiness to
-its existing output; native tests must verify these identities. These are
+its existing output. Native tests must verify these identities. These are
 names for already extracted values, not new state, boundary cuts or premises.
 
 Use only the existing first-sample flag to require startup joint reset. Assert
 the original three lane, population and retirement-ownership predicates,
 including the new raw relation as a conclusion. Later reset and all eight
 boundaries remain free. Reuse the original population-plus-one sensitivity
-comparison with all three assertions active; require a genuine nonreset PRE
+comparison with all three assertions active. Require a genuine nonreset PRE
 reservation/admission history, raw population equality and only the intended
 population failure. Do not substitute the local reserve-XOR negative.
 
 Check source identity, exact 72-bit production/monitor inventory and bindings
 before serialized pinned engine execution. Such a result supports only this
-monitor/history subset; it does not discharge nested memory safety, engine
+monitor/history subset. It does not discharge nested memory safety, engine
 identity, packet provenance, fairness or the full-device/product gate.
 
 The [actual original-monitor checkpoint](evidence/phase6-queue-monitor-proof-20261007.md)
 at clean `6e5ee3b` now establishes all three scoped conclusions by base case
 plus k-induction (three-second SBY wall time). Original R+1 sensitivity fails
 only p5 at global step 11 from genuine saved PRE admission/reservation history
-(four seconds). Clean targeted tests pass 137/137; all 178 preceding artifacts
-are byte-identical. Source retains all 72 DUT/monitor bits; prepared Yosys state
+(four seconds). Clean targeted tests pass 137/137. All 178 preceding artifacts
+are byte-identical. Source retains all 72 DUT/monitor bits. Prepared Yosys state
 is smaller because unobserved original ghost registers are removed.
 
 The initial trace collector rejects a Yosys-trimmed live-entry sum width. Its
 one-role correction and read-only qualification of the retained actual trace
 pass without rerunning either engine or rewriting the original rejection.
-The binary monitor/history supporting theorem is established; full-device
+The binary monitor/history supporting theorem is established. Full-device
 composition and the larger ownership, memory and product gates remain open.

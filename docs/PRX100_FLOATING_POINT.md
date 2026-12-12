@@ -16,14 +16,14 @@ integer dequantization. Vivado owns synthesis and physical implementation.
   bits and23 fraction bits, bias127.
 - Each product is rounded to FP32, then added to the FP32 accumulator with
   round-to-nearest, ties-to-even. This is a **non-fused** multiply/add.
-  Products in the ordinary exponent range fit FP32 exactly; overflow and
+  Products in the ordinary exponent range fit FP32 exactly. Overflow and
   underflow still require explicit treatment.
 - Input and output subnormals are supported with gradual underflow. There
   is no flush-to-zero policy. Signed zeros and infinities are supported.
   NaN inputs and invalid operations return canonical quiet NaN `7fc00000`.
   NaN payload propagation, exception flags and other rounding modes are
   outside this experimental interface. It is not a complete IEEE754 FPU.
-- Exact opposite-sign cancellation produces+0; -0+-0 preserves -0.
+- Exact opposite-sign cancellation produces+0. -0+-0 preserves -0.
   Every dot starts at+0 and accumulates in increasing reduction-index order.
 - Host fixture conversion first rounds the original value to FP32, then
   rounds FP32 to BF16 with RNE. CPU checking uses the resulting BF16 bit
@@ -33,19 +33,19 @@ BF16 retains FP32's exponent range while reducing significand precision.
 This format choice preserves range, not full FP32 accuracy. See the
 [Intel floating-point encoding reference](https://www.intel.com/content/www/us/en/developer/articles/technical/floating-point-reference-sheet-for-intel-architecture.html)
 and [SoftFloat rounding documentation](https://www.jhauser.us/arithmetic/SoftFloat-3/doc/SoftFloat.html)
-for format and rounding context; neither source establishes correctness of
+for format and rounding context. Neither source establishes correctness of
 this implementation.
 
 ## Small scalar architecture
 
 One1024×32 synchronous operand BRAM stores two BF16 operands per word.
-Bits15:0 hold A; bits31:16 hold B. The compute sequence has four cycles per
+Bits15:0 hold A. Bits31:16 hold B. The compute sequence has four cycles per
 product: synchronous BRAM read, registered BF16 multiply, FP32 add, advance.
 The captured reduction length is1..1024. Each accepted start clears the sum
-and counter. Busy writes and starts are ignored by the portable experiment;
+and counter. Busy writes and starts are ignored by the portable experiment.
 the physical AXI control shell rejects them with SLVERR. Synchronous reset
 cancels the job and clears control/results, but does not initialize BRAM.
-The physical asynchronous reset may invalidate BRAM contents; preservation
+The physical asynchronous reset may invalidate BRAM contents. Preservation
 across a physical reset is not part of this profile. Software must reload
 every operand word used by a job after reset. In particular, no job may reuse
 resident operands across a reset or MMCM lock loss.
@@ -54,7 +54,7 @@ The `cycles` counter covers active compute edges, excluding the start edge,
 host upload, register access, JTAG, and result readback. It is exactly4K for
 a completed dot. The physical profile targets25MHz with a real clock-wizard
 output. K1024 is4096cycles or163.84µs at this frequency.
-Eight sequential channels therefore sum to1310.72µs of engine activity;
+Eight sequential channels therefore sum to1310.72µs of engine activity.
 this arithmetic total is not a single measured eight-output job latency.
 
 This first profile uses BRAM and CPU_TAG/JTAG-to-AXI. DDR and the integer
@@ -83,7 +83,7 @@ All accesses are32-bit, naturally aligned. Writes require all four strobes.
 Unmapped/misaligned accesses, invalid lengths and busy writes return SLVERR.
 AW and W may arrive independently. B/R responses remain stable while held.
 DONE persists until an accepted start. The physical shell validates lengths
-before starting; the portable experiment additionally reports invalid starts
+before starting. The portable experiment additionally reports invalid starts
 through its error output.
 
 ## Reproduction
@@ -105,6 +105,6 @@ combinational equivalence over unconstrained two-state operands. Canonical IR
 and its unknown-value semantics are unchanged.
 Independent RTL replay must use the exact normalized source that enters CAD.
 Physical builds use pinned Vivado2025.2 on `xc7a100tfgg676-2` through
-`scripts/prx100-fp-build.mbtx`; board campaigns require a passing source-bound
+`scripts/prx100-fp-build.mbtx`. Board campaigns require a passing source-bound
 digital qualification before `scripts/prx100-fp-board.mbtx` programs volatile
 configuration. Flash programming is outside this workflow.

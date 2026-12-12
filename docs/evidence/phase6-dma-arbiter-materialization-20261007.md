@@ -12,7 +12,7 @@ The private checked module has 108 nodes: eleven original registers/172 bits,
 one original clock input, fifteen reviewed nonconstant named inputs and all 81
 original combinational nodes. Twenty-eight outputs alias the eleven original
 state roots and seventeen derived events. Seven distinct original constant
-boundaries remain operations rather than symbolic freedoms. There is one rising
+boundaries remain operations instead of symbolic freedoms. There is one rising
 clock domain, no memory or CDC primitive, and no added observer, controller,
 assertion or premise.
 
@@ -42,7 +42,7 @@ complete implementation commit above. Interface generation, formatting, strict
 native checking with warning 73 enabled, all 157 targeted formal/CLI tests,
 native exporter build, exact comparison of 190 prior artifact bytes and source
 hashing each exit zero. All fourteen clean before/after status records are empty
-and all fourteen HEAD records match the exact commit. Both new focused tests pass;
+and all fourteen HEAD records match the exact commit. Both new focused tests pass.
 they are included in, not additional to, the 157-test total. The full native
 module matrix is not rerun.
 
@@ -53,7 +53,7 @@ runs in this checkpoint.
 
 The initial strict check exits 255 with one Array/ReadOnlyArray comparison type
 error (4014). Root corrects only the comparison to use two ReadOnlyArrays with
-exact equality; the corrected check exits zero. Initial/final sources and all
+exact equality. The corrected check exits zero. Initial/final sources and all
 command logs are retained. Formatting makes no semantic change. No failed run is
 relabeled successful and no collector or engine rerun is needed.
 
@@ -74,4 +74,4 @@ response consumption, poison and reset recovery without forcing internal state.
 Only then add reviewed observer conclusions, export inputs and run local
 induction plus comparison-only sensitivity. Larger DMA/memory, Store, storage,
 provenance/generation composition, fetched transport, fairness and full 8x8
-obligations remain open; no performance or physical implementation claim follows.
+obligations remain open. No performance or physical implementation claim follows.

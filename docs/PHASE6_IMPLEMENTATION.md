@@ -13,7 +13,7 @@ LunaWire and LunaWave APIs, and commit each coherent slice. Apply thorough
 correctness testing to the behavior being introduced. Freeze descriptor fields,
 state transitions, and timing only after integration has exercised them. Then
 add the expensive formal, fault-injection, synthesis, and provenance work around
-those stable contracts. Assurance is a phase exit requirement; its order should
+those stable contracts. Assurance is a phase exit requirement. Its order should
 minimize rework when a provisional architecture changes.
 
 Existing language/CDC/formal tool gates remain reusable foundations. Phase 6
@@ -29,7 +29,7 @@ clock crossing outside the first compute slice makes arithmetic and protocol
 failures distinguishable.
 
 The target array is 8 rows by 8 columns. Smaller elaborated arrays from 1 to 8
-rows and columns support focused testing and resource experiments; they are
+rows and columns support focused testing and resource experiments. They are
 the same generator, not separate datapaths. Operands are signed INT8 and
 accumulators are signed INT32. Each matrix command starts with zeroed
 accumulators. Fixed-width additions wrap modulo 2^32, consistent with the
@@ -48,7 +48,7 @@ a workload needs it and its ordering has a clear specification.
 
 Scratchpad and accumulator memories are explicit LunaWire synchronous memories.
 They inherit the documented read latency and collision rules. Array registers
-are real IR state; host arrays in a testbench or the functional oracle are not
+are real IR state. Host arrays in a testbench or the functional oracle are not
 an implementation of accelerator storage or execution.
 
 ## Slice 6.1 — Mathematical oracle and streaming systolic array
@@ -79,7 +79,7 @@ extremes, rectangular shapes, zero/identity matrices, and deterministic random
 matrices, and compare every accumulator to the independent oracle. Schedule
 tests include pauses during fill, active MAC work, and drain, plus clear/reset
 while paused and a second matrix after clear. A separate timing check observes
-individual cell changes at the expected accepted edge; final numeric agreement
+individual cell changes at the expected accepted edge. Final numeric agreement
 alone cannot establish the wavefront latency.
 
 Commit boundaries: independent oracle, graph construction plus focused
@@ -100,12 +100,12 @@ Add a hardware controller that accepts a checked M/N/K request, clears the
 array, fetches/skews row and column data, advances the wavefront, drains it,
 and publishes a stable completion with a result identity. The first controller
 can execute one command at a time. It must represent accepted feed index and
-phase in hardware registers rather than calling a host matrix function.
+phase in hardware registers instead of calling a host matrix function.
 
 The controller's result remains stable until accepted by downstream storage.
 The memory read's one-cycle latency is visible in feed scheduling. An empty or
-stalled input queue pauses the whole wavefront; result backpressure stalls
-publication rather than recomputing a matrix. Count elapsed device cycles,
+stalled input queue pauses the whole wavefront. Result backpressure stalls
+publication instead of recomputing a matrix. Count elapsed device cycles,
 accepted advance cycles, and stalls separately so tests can explain timing.
 
 Gate this slice with start/busy/completion transitions, exact minimum cycle
@@ -135,10 +135,10 @@ identity, data, and an explicit success/fault status.
 Initially allow one outstanding transfer per controller. This makes ordering
 and retry behavior inspectable before adding transaction queues. A testbench
 memory model may return responses with deterministic variable latency and
-backpressure; it is an environment, not a device implementation. Check address
+backpressure. It is an environment, not a device implementation. Check address
 range and arithmetic overflow before any request is issued. Reject invalid
 transfers with a typed completion fault. Specify which bytes can have committed
-when the environment reports a transfer failure; successful partial writes
+when the environment reports a transfer failure. Successful partial writes
 must never be presented as a successful complete command.
 
 Exercise read and write stalls, boundary addresses, unaligned requests under
@@ -149,7 +149,7 @@ request. The first end-to-end workload is Load A, Load B, MatMul, and Store C.
 
 The provisional format 0.1 is now implemented in the pure
 `device/descriptor` codec and `queued_tile` hardware. Four 64-bit lanes accept
-one atomic 32-byte packet into a bounded SRAM queue; one active head serializes
+one atomic 32-byte packet into a bounded SRAM queue. One active head serializes
 issue and holds ordered completions. Syntax checks precede narrowing and core
 preflight. Protocol fault 10 closes admission and drains previously accepted
 queued entries as fault 15 before requiring joint device/transport reset.
@@ -159,14 +159,14 @@ register-packet boundary, not a frozen ABI v1. The separate host-ring shell
 described below now supplies this queue with fetched packets.
 
 Publish device contracts in `device/`, independently of construction and
-simulation packages. `designs/flux_tile` can consume them; `device` must never
+simulation packages. `designs/flux_tile` can consume them. `device` must never
 import a simulator, the graph builder, LunaFlux, or LunaNexa. Hardware frontend
 state and descriptor validation implement the same public contract.
 
 The draft ABI is little-endian with explicit major/minor version, byte-addressed
 host memory, and capability limits for matrix shape, K, scratchpad/result
 capacity, ring depth, outstanding operations, and supported command flags.
-Start with a fixed descriptor width aligned to the transport's natural beat;
+Start with a fixed descriptor width aligned to the transport's natural beat.
 the byte layout is frozen only after the frontend and transport tests agree.
 No stable ABI number or register offset is assigned by this planning document.
 
@@ -181,7 +181,7 @@ Draft command semantics:
 
 Every descriptor carries opcode, version, flags, command/completion identity,
 and the fields used by its opcode. All reserved fields and unsupported flags
-must be checked; unknown encodings produce an exact fault. Validation is
+must be checked. Unknown encodings produce an exact fault. Validation is
 all-before-issue for dimension, slot, address, stride, and dependency errors.
 Memory response faults discovered after issue have their own documented
 termination rule. The first ABI does not promise cancellation or atomic host
@@ -217,7 +217,7 @@ Specify bounded producer/consumer accounting, wrap, failed-fetch behavior,
 and the joint reset barrier before implementation. Start host-ring depths at
 2/4/8/16: low consumer bits then select an entry consistently across UInt32
 counter wrap. The existing descriptor FIFO's general-depth support remains
-separate. Check each modulo-2^32 producer advance against available capacity;
+separate. Check each modulo-2^32 producer advance against available capacity.
 do not use `wrapping_count % general_depth` without a reviewed origin rule.
 The host publishes only after bytes are visible and may reuse an entry only
 after consumer advancement. A failed partial fetch has no reliable command ID:
@@ -230,7 +230,7 @@ faults, and reset without replacing hardware with a host queue. The private
 shared-bus arbiter locks stalled payloads, fairly selects transactions, and
 validates global response tags before restoring the owner's local identity.
 The integrated shell exposes only one memory port. Existing evidence machinery
-is reused; no final ABI offsets or independent RTL gate pass are assigned.
+is reused. No final ABI offsets or independent RTL gate pass are assigned.
 
 ### Next reviewable implementation boundary
 
@@ -242,14 +242,14 @@ goldens. [PHASE6_SLOTS.md](PHASE6_SLOTS.md) records this provisional contract.
 The direct `slotted_portable_tile` now connects host loads and stores to both
 slots by reusing the serial transfer controller, with latched selectors and
 authoritative complete-load validity/exact shapes. Six independent host-byte
-tests and a deterministic artifact check pass; its contract is in
+tests and a deterministic artifact check pass. Its contract is in
 [PHASE6_SLOTTED_PORTABLE.md](PHASE6_SLOTTED_PORTABLE.md). The legacy fetched-ring
 device retains its serial, single-slot portable engine.
 The direct `concurrent_engine_tile` now provides independent load/compute/store
 controllers around that same core. Eleven independent behavioral tests observe
 accepted DMA requests and responses during advancing Run and capture, and
 exercise whole-slot leases, held completions, partial failure/retry, poison and
-joint reset. Deterministic artifacts retain one array and two storage sets;
+joint reset. Deterministic artifacts retain one array and two storage sets.
 [PHASE6_CONCURRENT.md](PHASE6_CONCURRENT.md) defines admission and terminal
 semantics. These channels have no global completion ordering.
 The `queued_concurrent_tile` now adds a separately versioned draft-0.2 codec,
@@ -258,11 +258,11 @@ retirement and six latest-writer summaries. Nine independent public-port tests
 cover actual overlap, out-of-order finish, duplicate IDs, engine reuse under
 held retirement, failed generations/recovery, bounded capacity/position wrap,
 Fence, poison and reset. Two deterministic/limit artifact tests and a checked
-example pass; the runnable `concurrent-demo` checks all host bytes. The
+example pass. The runnable `concurrent-demo` checks all host bytes. The
 [queued concurrent contract](PHASE6_QUEUED_CONCURRENT.md) records this boundary.
 The new `ring_concurrent_tile` connects the raw reader to that slotted frontend
 and those same engines. A separate three-client arbiter serves reader, loader
-and storer behind one external bus; the legacy arbiter is unchanged. Private
+and storer behind one external bus. The legacy arbiter is unchanged. Private
 client/queue seams preserve both earlier canonical graphs byte-for-byte.
 The [fetched concurrent contract](PHASE6_RING_CONCURRENT.md) fixes ownership,
 fault propagation and reset for this provisional integration. Functional
@@ -271,14 +271,14 @@ The subsequent [Device ABI 1.0 contract](PHASE6_DEVICE_ABI.md) now binds this
 implemented profile to unchanged descriptor encoding 0.2, with a pure checked
 [capability publisher](PHASE6_CAPABILITIES.md) and canonical-preserving
 configuration bridge. It assigns no physical MMIO offsets. The independent
-tool gates remain unfinished; no new assurance framework is introduced.
+tool gates remain unfinished. No new assurance framework is introduced.
 
 ## Slice 6.5 — Dependency scoreboard and decoupled engines
 
 After one-command execution works, separate load, execute, and store hardware
 controllers behind bounded queues. A scoreboard owns operand/result slot
 availability and outstanding command dependencies. Begin with declared slot
-ownership and in-order issue; permit overlap only when there is no read/write
+ownership and in-order issue. Permit overlap only when there is no read/write
 or write/write conflict. Dependency identities must carry enough generation
 information to avoid aliasing after ring reuse or reset.
 
@@ -287,7 +287,7 @@ completions, and long-lived memory stalls. Verify every accepted command reaches
 exactly one terminal state under a fair memory environment. Failure propagation
 to dependents and `Fence` is explicit. Add counters for elapsed cycles, array
 advance/MAC cycles, load/execute/store stalls, transferred bytes, successful
-commands, and faults; define reset, saturation/wrap, and snapshot semantics.
+commands, and faults. Define reset, saturation/wrap, and snapshot semantics.
 
 ## Slice 6.6 — Frozen Phase 6 gate
 
@@ -304,8 +304,8 @@ dependency ordering, stable stalled payloads, exactly-once completion, and
 eventual completion under named fairness assumptions. Safety and liveness
 claims name their tasks, engines, assumptions, and bounds. A bounded result is
 not an unbounded proof. Heavy artifact closure/provenance follows this stable
-gate and reuses existing tooling rather than growing ahead of the design.
+gate and reuses existing tooling instead of growing ahead of the design.
 
 Phase 6 passes only when all normative `PLAN.md` gates pass. Runtime counters
-measure modeled device cycles; they do not imply frequency, area, power,
+measure modeled device cycles. They do not imply frequency, area, power,
 physical RAM mapping, FPGA execution, or fabricated-silicon performance.

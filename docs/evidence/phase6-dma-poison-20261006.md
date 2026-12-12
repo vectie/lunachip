@@ -16,9 +16,9 @@ setup, two ownership epochs, host timing and observable obligations.
 
 Each malformed response uses the saved tag/data of an actual accepted DMA
 request and status 2. It handshakes on an edge that advances accepted compute.
-Both epochs admit exactly nine descriptors; the four admitted fault-batch
+Both epochs admit exactly nine descriptors. The four admitted fault-batch
 commands retire in order. Unadmitted StoreC1/Fence packets receive no fabricated
-completion. The owner faults 10 at its accepted request address; the unfinished
+completion. The owner faults 10 at its accepted request address. The unfinished
 sibling faults 15 with only previously successful ACK-backed progress.
 Reader fault remains zero and shared poison records the actual owner's address.
 
@@ -31,7 +31,7 @@ Fence200 remains successful and unchanged for 912 held edges in each epoch.
 The accepted MatMul drains 78 active edges, 79 elapsed cycles, zero stalls and 64
 capture edges. No later request, publication or packet admission is accepted
 after discovery. Each ordered drain ends with eight quiet edges. The loader
-epoch accepts 32 result-word writes; the storer epoch accepts 33, including the
+epoch accepts 32 result-word writes. The storer epoch accepts 33, including the
 full four-byte host effect preceding the malformed ACK. That ACK adds no
 successful completion progress. This is not a partial remote-write replay.
 
@@ -39,11 +39,11 @@ Accepted result-word writes match the independent signed old-C0 matrix oracle.
 Every 16,384-byte host checkpoint matches, including untouched padding
 and explicitly refilled descriptors. Four joint resets flush transport ownership
 and metadata without rolling back SRAM or host writes. After each fault epoch,
-stale-slot MatMul rejects with 4 and Fence succeeds; the first new request tag
+stale-slot MatMul rejects with 4 and Fence succeeds. The first new request tag
 is 0. Only the explicit between-epoch host reinitialization changes host seeds.
 
 The complete stream contains 3,109 accepted requests: 3,044 read bytes and 260
-requested write bytes. Independent RTL receives frozen inputs, rather than an
+requested write bytes. Independent RTL receives frozen inputs, instead of an
 environment adapted to its observed outputs.
 
 ## Validation and retained evidence
@@ -58,12 +58,12 @@ All 66 artifacts of the six older replay bundles remain byte-identical.
 The unchanged network-disabled volume runner uses Verilator 5.050 and locked
 `linux/arm64` image
 `docker.io/verilator/verilator@sha256:6d8207220a9aa51fa8bed1449641cc5b113ca0ef912aa1a76afccd728a6391c5`.
-The compiler was killed by the guest kernel at 4 GiB RAM and again at 8 GiB;
+The compiler was killed by the guest kernel at 4 GiB RAM and again at 8 GiB.
 the second kill records 7,682,340 KiB anonymous compiler RSS. These were resource
 failures, not RTL mismatches. Failed command logs and kernel observations remain
 retained as `rtl-build-failed-oom`, `rtl-build-failed-oom-8g`, `vm-oom` and
 `vm-oom-8g`. Startup after the memory increase was delayed by failed guest DNS
-during package bootstrap; the same startup process subsequently exited 0 and
+during package bootstrap. The same startup process subsequently exited 0 and
 Docker became available. No successful DNS-repair claim follows.
 
 The successful retry uses 8 GiB VM RAM plus a scoped 4 GiB guest-root swap file.
@@ -79,7 +79,7 @@ The verified inventory contains 534 files with SHA-256
 `088aa20e6a817d92b0715f6125c0acf3e5821757dde2b36b0cc26b992d206a4f`.
 Individual dirty pre-commit validation contexts and clean committed tool
 contexts remain distinct. Frozen implementation hashes match the committed
-checkpoint; earlier native runs are not claimed to share its HEAD.
+checkpoint. Earlier native runs are not claimed to share its HEAD.
 
 | Artifact | SHA-256 |
 | --- | --- |
@@ -90,6 +90,6 @@ checkpoint; earlier native runs are not claimed to share its HEAD.
 Matching remote failures/partial writes, arbitrary invalid descriptors,
 capacity/origin wrap, remaining synthesis coverage and full-device
 safety/fairness remain separate Phase 6 requirements. The fresh unchanged-source
-Phase 5 aggregate also remains required; its standalone FIFO gate passed
+Phase 5 aggregate also remains required. Its standalone FIFO gate passed
 separately. No physical RAM, metastability, frequency, area, power or silicon
 claim follows.

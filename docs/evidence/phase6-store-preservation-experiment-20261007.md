@@ -2,7 +2,7 @@
 
 Current checkpoint: the original unguided safety attempts below remain
 inconclusive. A separate input-guided existential cover now returns an actual
-complete PASS; independent source/model and causal qualification accepts it
+complete PASS. Independent source/model and causal qualification accepts it
 and the selected mutation sensitivity in that narrow scope. This
 does not close the universal Store safety or Phase 6 gate.
 
@@ -36,7 +36,7 @@ prepared models, source snapshots and final qualification are retained.
 The eight inputs are sequential IR, production RTL, Boolean RTL, positive and
 negative standalone bridges, typed properties, emitted names and the complete
 source/mapping inventory. The latter is
-`6dc96a5d5e214d6facd2349e5b066776380640bc3e7a57e4467ff4706cba800c`;
+`6dc96a5d5e214d6facd2349e5b066776380640bc3e7a57e4467ff4706cba800c`.
 the positive bridge is
 `9925e74a3d60045fd21f5fd86733827e2267baeadbbe31f6cf8ab5f5ac494121`.
 All actual engine source copies match their selected retained inputs.
@@ -50,7 +50,7 @@ states/320 bits, and six actual memories with 20 uninitialized cells/1,024 bits.
 The complete actual-state snapshot is 3,771 bits.
 
 Only four original arithmetic producer registers are abstracted. Arbitrary
-32-bit produced words enter the original capture write paths; original capture,
+32-bit produced words enter the original capture write paths. Original capture,
 publication, reservations, control, cursor, DMA and storage remain real.
 Eight uninitialized scalar observer words independently sample those producers
 on actual captures. No read-back value is used to manufacture the expected word.
@@ -59,7 +59,7 @@ This checks preservation, not numerical MatMul correctness.
 The sole premise establishes the first sampled joint reset. Later reset remains
 symbolic. No zeroed storage, private readiness/progress, input stability or
 fairness premise is added. Fifteen source choices total 423 bits. The prepared
-model also contains twelve undefined memory-branch choices/520 bits; these are
+model also contains twelve undefined memory-branch choices/520 bits. These are
 original invalid/disabled branch lowering, not additional source cuts.
 
 The positive source retains six typed conclusions, twelve original enabled
@@ -89,7 +89,7 @@ isolated transport and one rising DUT edge per two global steps. Each has a
 
 Starting a step does not establish completion of that step or the requested
 bound. No trace was produced by any job. The outer experiment logger exits zero
-because collection and source-identity checks complete; that is not a child
+because collection and source-identity checks complete. That is not a child
 proof success or ordinary typed formal receipt.
 
 The negative retains the sole startup premise byte-for-byte and selects only
@@ -102,7 +102,7 @@ sensitivity remains unaccepted.
 The actual optimized negative removes 22 unrelated original registers after
 the other assertions/global frame are removed, retaining 140 original
 registers/1,783 bits. Its six read states and six uninitialized arrays remain.
-This expected optimization is documented rather than represented as a full
+This expected optimization is documented instead of represented as a full
 162-register negative prepared model. The positive's four final model files
 compare exactly with the independently audited live snapshot.
 
@@ -111,7 +111,7 @@ compare exactly with the independently audited live snapshot.
 The actual helper audit passes source-bound reuse for all nineteen complete
 comparison-helper pairs against the accepted whole nineteen-pair SAT lemma and
 negated control. The complete nonhelper DUT remainder, six memories, twelve
-bounds and knownness functions remain unchanged. No identical SAT job is rerun;
+bounds and knownness functions remain unchanged. No identical SAT job is rerun.
 that lemma does not establish sequential or four-state storage equivalence.
 
 Retained preparation failures include the formatter's invalid `~+` concatenation
@@ -137,19 +137,19 @@ positive source and all four prepared models are byte-identical to the
 previously audited positive model: all 3,771 original storage bits, six actual
 memories, twelve bounds and four raw SInt32 producer cuts remain unchanged.
 
-Actual result is TIMEOUT, child exit8, elapsed601s. Checks 0–54 complete;
+Actual result is TIMEOUT, child exit8, elapsed601s. Checks 0–54 complete.
 assertion step55 starts but does not finish. No counterexample, trace or
 positive solver result is reported. It is not the required full256 gate.
 Source HEAD/status, input/helper/tool pins and complete output hashes verify.
 The complete fresh support is sealed separately at
 `/private/tmp/lunachip-store-bounded-driver-20261007.jbQNZI`, with manifest
 digest `0404d76b123fd3ab4e2575f8179ae6b8d83d22718f4c536692cc4095182b2c28`.
-It has not been mirrored into the repository; prior sealed support is intact.
+It has not been mirrored into the repository. Prior sealed support is intact.
 
 The next prepared experiment partitions the original nineteen assertions
 into control4, data2 and storage13 groups. Each retains the identical source,
 sole premise, clock and full256 bound. Only unselected complete conclusions
-and the unused cover are removed reversibly; no removed conclusion becomes
+and the unused cover are removed reversibly. No removed conclusion becomes
 an assumption. Actual optimized cones must be checked individually, and
 every group must pass before the conjunction can be accepted. No group job
 or Store cover/negative result is yet credited.
@@ -175,20 +175,20 @@ Independent review accepts the original 3,771-bit state roster and all six
 unknown-initialized arrays in both prepared models. Normal negative preparation
 prunes diagnostic read ports, so the prepared models are not byte-identical.
 The scenario constrains only the fifteen mapped raw inputs, not internal
-states; unknown startup producer bits and the tail remain free. Native full
+states. Unknown startup producer bits and the tail remain free. Native full
 PRE/POST snapshot equivalence remains explicitly unqualified.
 
 The complete formal trace has230 states. It binds one Store ID4/C0/read
 address0/word10 to Loader-owned pregrant contention and the same opposite C1
 generation's intermediate/final captures. Real Store grant and a public write
 at512/data10 receive the matching ACK. Further writes516/data14,528/data15
-and532/data21 receive matching ACKs; progress16/fault0/Done is visible at
+and532/data21 receive matching ACKs. Progress16/fault0/Done is visible at
 227–228, and the original sampled cover triggers229.
 
 The selected guided negative returns expected SBY FAIL, child exit0 in194s,
 with152 complete states and all four trace formats. Only the selected pending
-payload assertion fails at151: the genuine held guard is true; actual and
-independent ghost word remain10; the guarded bit-0 XOR makes checked word11.
+payload assertion fails at151: the genuine held guard is true. Actual and
+independent ghost word remain10. The guarded bit-0 XOR makes checked word11.
 This is monitor sensitivity, not a production defect. Independent review
 accepts that sole causal mutation. Complete per-job inventory digests are
 `e20ffae13c8089f6c2f4e879d0f84d7a4eb58be86449afdc35b69d4aa8e9655f`

@@ -35,7 +35,7 @@ Per-batch `timings.tsv` starts before configuration and cache-state checks and
 ends after START, polling, all result reads, all counter reads, the final error
 read and local value/counter checks. It excludes programming, Vivado startup,
 precomputed CPU references and output-table logging after the checks.
-`results.tsv` retains its older, narrower timers for compatibility; neither is
+`results.tsv` retains its older, narrower timers for compatibility. Neither is
 substituted for the new complete timer. `stages.tsv` separates object handling,
 `run_hw_axi`, property fetch and transaction logging. `uploads.tsv` measures the
 same 22,528-byte model payload and complete input readback. Full campaign wall
@@ -44,14 +44,14 @@ time includes uploads, input/guard checks and all 106 projections.
 Comparisons use the same bitstream, jobs, payload, 34-word diagnostics, complete
 readback and error checks, with a recorded interleaved run order. Single-job,
 three-job and 48-job host times are reported separately. FPGA arithmetic time
-remains 82 µs per full projection; host improvements do not establish faster
+remains 82 µs per full projection. Host improvements do not establish faster
 arithmetic or full-model inference.
 
 An exploratory queued-upload attempt is retained separately. Although
 [Vivado supports queued AXI transactions](https://docs.amd.com/r/2024.1-English/ug835-vivado-tcl-commands/run_hw_axi),
 the existing JTAG AXI IP was generated with read/write transaction queue lengths
 of one. Vivado rejects a 16-write group with Xicom 50-38. The published driver
-uses individually checked accesses; enabling a larger hardware queue would
+uses individually checked accesses. Enabling a larger hardware queue would
 require a separately rebuilt and qualified target. No queued-transfer speedup
 or individual response guarantee is inferred from that rejected attempt.
 
@@ -65,4 +65,4 @@ moon run /work/prx100-fpt-close.mbtx -- NEW_ROOT
 ```
 
 Use a fresh `/work/builds/prx100-fpt-board-...` root. The close helper identifies
-and stops only that run's `hw_server`; volatile FPGA configuration remains.
+and stops only that run's `hw_server`. Volatile FPGA configuration remains.

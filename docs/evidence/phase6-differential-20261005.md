@@ -43,7 +43,7 @@ ranges. The backend now emits source-local `UNUSEDSIGNAL` annotations only
 around declarations whose direct Slice/Truncate consumers establish a proper
 nonempty interval hull. Full consumers, outputs, memory/FIFO dependencies,
 implicit state holds and dead-node rejection remain conservative. Public ports
-and runner flags are unchanged; no dummy logic was added.
+and runner flags are unchanged. No dummy logic was added.
 
 All 31 backend tests, including nine focused scope tests, pass. Instrumented
 coverage of the new private helper reports 69/69. The six fixture/CLI tests
@@ -54,7 +54,7 @@ the fix. All nine complete Phase 4 synthesis bundles are also byte-identical.
 The completed native slice gate passed public interface generation, formatting,
 warning-strict native check with warning 73 enabled, all 736 tests, CLI smoke
 and dependency/source-size boundaries. A preliminary native run was stopped
-after external lint revealed the needed fix; it is not counted as a gate pass.
+after external lint revealed the needed fix. It is not counted as a gate pass.
 
 ## Claim boundary
 

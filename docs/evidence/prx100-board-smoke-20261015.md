@@ -36,8 +36,8 @@ the bitstream have not been changed in this campaign.
 
 [`scripts/prx100-board-smoke.mbtx`](../../scripts/prx100-board-smoke.mbtx)
 contains a repeatable29-transaction test at115200baud,8N1, no flow control:
-Identify; eight patterned word writes across addresses0..4092; eight reads;
-logical reset; eight persistence reads; and three bounds/alignment refusals.
+Identify. Eight patterned word writes across addresses0..4092. Eight reads.
+logical reset. Eight persistence reads. And three bounds/alignment refusals.
 Every response is checked by the existing MoonBit CRC/envelope decoder, then
 compared for opcode, sequence, status and all five result words. Raw request
 and reply files, serial traffic and per-transaction receipts will be retained.
@@ -46,7 +46,7 @@ blind replay of mutating commands.
 
 Connect the board's **USB TO UART** socket to the Linux server using a second
 USB data cable, leaving CPU_TAG connected. The CP2102 bridge should appear as
-USB `10c4:ea60`; its FTDI CPU_TAG interfaces are not the UART wired to L17/L18.
+USB `10c4:ea60`. Its FTDI CPU_TAG interfaces are not the UART wired to L17/L18.
 After identifying that device, pass only it into the existing guest, then run:
 
 ```text
@@ -54,20 +54,20 @@ MOON_HOME=/tools/moon-baseline PATH=/tools/moon-baseline/bin:$PATH moon run /wor
 ```
 
 Use the actual discovered by-id path, not the placeholder above. The isolated
-guest now has socat1.7.4.1 for serial IO; no host package was installed.
+guest now has socat1.7.4.1 for serial IO. No host package was installed.
 
 ## Checks and retained evidence
 
-The standalone driver compiles and its help path passes; formatting of that
+The standalone driver compiles and its help path passes. Formatting of that
 driver, warning-strict target checking and all five target tests pass. A
 read-only full-project formatting/check attempt sees unrelated concurrent
 Phase6 work in `validation/formal/fetched_retirement_view.mbt` and
-`designs/flux_tile/ring_concurrent.mbt`; those files were not changed here.
+`designs/flux_tile/ring_concurrent.mbt`. Those files were not changed here.
 No claim is made that the current shared working tree passes the global gate.
 
 Programming Tcl, exact as-run driver, identities, Vivado stdout/stderr,
 configuration properties and USB inventory are retained in
 `artifacts/prx100-board-program-20261015`, with SHA256 inventory and seal.
-The original bitstream remains in the previous sealed build archive; its
+The original bitstream remains in the previous sealed build archive. Its
 hash binds this configuration. Caches stay outside the archive. Originals and
 previous sealed archives are preserved, and no task files were removed.

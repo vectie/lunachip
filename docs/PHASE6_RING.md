@@ -14,13 +14,13 @@ and a power-of-two ring depth of 2, 4, 8, or 16. Runtime configuration supplies
 a UInt32 base byte address and UInt32 sequence origin. Configuration is accepted
 once after reset. The base must be 32-byte aligned, and the complete ring must
 fit: `UInt64(base) + depth * 32 <= host_bytes`. Validation occurs before any
-address narrowing or memory request. An end exactly at 2^32 is legal; a
+address narrowing or memory request. An end exactly at 2^32 is legal. A
 UInt32-wrapped end is not.
 
 Unsupported depths raise `RingReaderError::InvalidRingDepth(value~)` and
 unsupported apertures raise `RingReaderError::InvalidHostBytes(value~, maximum~)`
 before construction. A configuration handshake captures base/origin. The next
-validation edge either establishes configured status with P=C=origin or faults;
+validation edge either establishes configured status with P=C=origin or faults.
 invalid configuration leaves both counters at their reset value zero.
 
 The sequence origin is a legitimate empty-ring starting point, not a debug
@@ -30,7 +30,7 @@ normal UInt32 wraparound are part of the public behavior.
 
 The host writes all 32 descriptor bytes before publishing the new producer
 sequence. Published slots stay immutable until consumer has advanced past
-them; the reader is not a cache-coherency or host-memory-barrier mechanism.
+them. The reader is not a cache-coherency or host-memory-barrier mechanism.
 Consumer advances only on the atomic output packet ready/valid handshake,
 not on memory-request acceptance or the final response.
 
@@ -43,7 +43,7 @@ packet's slot, but may not overwrite an unresolved consumer slot.
 
 Capacity validation uses the **pre-edge consumer**, with no credit for a
 packet ACK on that same edge. A publication that would fit only after that
-ACK faults. The acknowledged packet still advances consumer exactly once;
+ACK faults. The acknowledged packet still advances consumer exactly once.
 the invalid publication does not change producer.
 
 ## Handshakes and fetch order
@@ -69,16 +69,16 @@ or fault. Publication-ready is available only in the empty/ready boundary, or
 while a complete packet is offered **and** its consumer is ready. It is not
 available during a stalled request, outstanding response, or held packet with
 packet-ready low. An offered publication must hold its candidate stable until
-accepted; merely presenting valid cannot alter a stalled request or packet.
+accepted. Merely presenting valid cannot alter a stalled request or packet.
 
 The reader fetches each descriptor using 32 acknowledged one-byte reads. Each
 request uses bytes=1, mask=0001, data=0, write=0. Addresses run from
 `base + (consumer mod depth)*32` through that address plus 31. One tagged
 transaction may be outstanding. Tags increment on accepted requests and begin
-at zero after reset; they are independent of descriptor IDs and sequence
+at zero after reset. They are independent of descriptor IDs and sequence
 counters. Request payload stays stable under memory backpressure.
 
-Responses supply a UInt32 tag, UInt2 status, and Bits32 data; only the low
+Responses supply a UInt32 tag, UInt2 status, and Bits32 data. Only the low
 eight data bits are the fetched byte. Earliest responses may be offered after
 request acceptance and must remain stable until response-ready. No zero-cycle
 response is required. The hardware assembles four Bits64 lanes in little-endian
@@ -93,7 +93,7 @@ manufactures an execution completion or a partially fetched packet.
 ## Sticky faults and reset
 
 Faults are local reader status, separate from the portable command completion
-faults. They stay asserted until a joint device/transport reset; there is no
+faults. They stay asserted until a joint device/transport reset. There is no
 fault acknowledgement, implicit retry, or automatic skip.
 
 | Code | Meaning | Fault address |
@@ -106,7 +106,7 @@ fault acknowledgement, implicit retry, or automatic skip.
 
 Alignment precedes bounds. Protocol discrepancy precedes remote status: a
 wrong tag with status 1 is code 5, not code 4. Invalid configuration leaves the
-reader unconfigured; a fault after successful configuration retains configured
+reader unconfigured. A fault after successful configuration retains configured
 status. Consumer and producer retain their last committed values on a fault,
 except for the independently valid packet ACK concurrent with a bad publication.
 Fault closes configuration/publication, request/response, and packet handshakes.
@@ -132,6 +132,6 @@ Deterministic canonical IR round trips and local SystemVerilog emission are
 construction evidence only. Existing compute/result/portable canonical
 goldens remain unchanged. The separate [host-ring integration](PHASE6_HOST_RING.md)
 connects this packet channel to the existing queue through one private shared
-arbiter; it does not conflate ring-slot consumption with command completion.
+arbiter. It does not conflate ring-slot consumption with command completion.
 Independent RTL differential, synthesis, named formal, and physical evidence
 remain the later gates in `PLAN.md`.

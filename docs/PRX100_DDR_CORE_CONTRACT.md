@@ -1,8 +1,8 @@
 # PRX100 DDR-to-core projection target
 
-The current1.7 image adds [eight-line weight streaming and descriptor/fill overlap](PRX100_DDR_STREAMING.md). The [DDR streaming and descriptor staging continuation](evidence/prx100-stream-20261017.md) passes40 fresh A/B jobs: **0.45630→0.41775ms median**, **8.45% lower** (1.092×), with the exact portable core and clocks. Front-end reads fall576→128/full block; native traffic is unchanged. Scalar CPU183µs remains faster; host/JTAG and full-model integration remain open.
+The current1.7 image adds [eight-line weight streaming and descriptor/fill overlap](PRX100_DDR_STREAMING.md). The [DDR streaming and descriptor staging continuation](evidence/prx100-stream-20261017.md) passes40 fresh A/B jobs: **0.45630→0.41775ms median**, **8.45% lower** (1.092×), with the exact portable core and clocks. Front-end reads fall576→128/full block. Native traffic is unchanged. Scalar CPU183µs remains faster. Host/JTAG and full-model integration remain open.
 
-The preceding1.6 image adds [four-word result batching](PRX100_DDR_RESULT_WRITES.md) to the existing word core and operand line staging. The [batched DDR result writes](evidence/prx100-results-20261017.md) pass a fresh20-job campaign per image: **0.48054→0.45618ms median**, **5.07% lower** (1.053×). All40 jobs match the signed CPU reference; writes fall520→130 per full block, with the same portable core and clocks. The scalar CPU is183µs; the new FPGA remains2.49 times slower. Host/JTAG transfers remain dominant; full-model inference remains separate work.
+The preceding1.6 image adds [four-word result batching](PRX100_DDR_RESULT_WRITES.md) to the existing word core and operand line staging. The [batched DDR result writes](evidence/prx100-results-20261017.md) pass a fresh20-job campaign per image: **0.48054→0.45618ms median**, **5.07% lower** (1.053×). All40 jobs match the signed CPU reference. Writes fall520→130 per full block, with the same portable core and clocks. The scalar CPU is183µs. The new FPGA remains2.49 times slower. Host/JTAG transfers remain dominant. Full-model inference remains separate work.
 
 The preceding1.5 image combines the [portable word-read core](PHASE6_WORD_MEMORY.md)
 and [matching staging adapter](PRX100_WORD_MEMORY.md) with
@@ -21,13 +21,13 @@ The [physical comparison](evidence/prx100-ddr-optimization-20261016.md) passes
 The cache revision preserved the word portal, job register/counter meanings,
 portable core and descriptor encoding. A single 16-byte read line is cached in
 the 50MHz bridge domain. A miss returns all four native words as four ordered
-34-bit flits through the checked response FIFO; subsequent aligned reads of
+34-bit flits through the checked response FIFO. Subsequent aligned reads of
 that line avoid both CDC crossings and native commands. Only one source
 transaction is owned.
-Every accepted write invalidates the line, including writes to another line;
+Every accepted write invalidates the line, including writes to another line.
 fault, lost synchronized health and physical reset also invalidate it.
 After calibration has first succeeded, even a one-UI-clock calibration-loss
-pulse poisons the bridge until physical reset; this cannot disappear between
+pulse poisons the bridge until physical reset. This cannot disappear between
 slow clock edges. Cached responses remain registered and held through
 backpressure. External DDR writers
 are excluded by the existing sole-owner contract. Logical job read/write counts
@@ -43,15 +43,15 @@ phase-counter overlap semantics below. The staging adapter accepts
 core writes only in aligned result windows:1024..1052 for1.1 and additionally
 3072..3100 for1.2..1.7. Descriptor/operand mutation attempts return a bounds fault.
 Version1.2 releases descriptor storage on consumer advancement and publishes
-one tile ahead;1.1 retains its quiescent reuse rule. A fresh START rebuilds the entire
+one tile ahead. 1.1 retains its quiescent reuse rule. A fresh START rebuilds the entire
 descriptor image.
-Comparison uses the same 1x1024 by1024x8 work and all partials/final sums;
+Comparison uses the same 1x1024 by1024x8 work and all partials/final sums.
 the original 2.36871ms median is retained as the physical baseline.
 
 This separate target integrates an Array8/K16 fetched concurrent core with
 a4KiB synchronous BRAM staging aperture and autonomous projection sequencer.
 Revisions1.0..1.3 used the original byte-read core. Revisions1.4..1.7 use its opt-in
-word-read transport extension; the old Device ABI1.0 capability manifest does
+word-read transport extension. The old Device ABI1.0 capability manifest does
 not negotiate that extension. Descriptor0.2 and arithmetic retain their rules.
 Its first workload is the pinned Qwen W8A8 block:1x1024 by1024x8,64 K16 tiles.
 It is not a full projection/layer/model or a token generator.
@@ -67,7 +67,7 @@ MIG read misses transfer128 bits and return four ordered34-bit response flits
 to the slow-domain line cache. Writes repeat their word and enable only its
 four bytes through the16-bit native mask, returning one response flit.
 For host portal reads, the source collects all four flits, caches the line
-and returns its selected word; cache hits return a registered local response.
+and returns its selected word. Cache hits return a registered local response.
 Revision1.5 job reads set `request_line`, require16-byte alignment, and expose
 all four words directly as ordered response beats. `response_last` marks only
 the fourth accepted beat. Data/fault/last remain held through backpressure,
@@ -75,7 +75,7 @@ and the controller retains ownership until that beat. Writes and portal
 reads still return a single last-marked response. A malformed last fails the
 job with error7 before incomplete operands can be published. A physical reset
 flushes any failed stream. Previous native streaming BIST bandwidth does not
-describe this path; native read traffic is unchanged from1.4's line cache.
+describe this path. Native read traffic is unchanged from1.4's line cache.
 
 Revision1.6 adds [four-word result writes](PRX100_DDR_RESULT_WRITES.md).
 Job writes set `request_line` and provide four explicit32-bit words. The bridge
@@ -90,21 +90,21 @@ of all16 bytes at MIG, not physical DRAM drain or atomicity during reset.
 Native command and WDF readiness are independent. One response acknowledges
 each complete write acceptance or validated read result. Held requests and
 responses remain stable. Unowned/malformed responses or calibration loss
-poison the bridge until physical reset; no stale FIFO response can be reused.
+poison the bridge until physical reset. No stale FIFO response can be reused.
 The physical reset coordinates both FIFO endpoints and MIG. Starting a job
 resets only the idle portable core and job counters, without resetting FIFOs
 or erasing DRAM. Reset release is synchronized in each domain.
 Initial traffic uses coordinated idle reset. A physical reset during work
-explicitly flushes/loses that work and the MIG session; no lossless delivery
+explicitly flushes/loses that work and the MIG session. No lossless delivery
 is claimed across it. Portal selection is latched before DDR acceptance, so
 a later request on the other AXI channel cannot replace a stalled request.
-Calibration loss before acceptance cancels that portal access with SLVERR;
+Calibration loss before acceptance cancels that portal access with SLVERR.
 an accepted transaction waits for its owned bridge response.
 
 ## Memory and ownership
 
 AXI addresses0x10000000..0x1fffffff map to the256MiB DDR byte aperture.
-Only aligned full32-bit accesses are accepted; AXI write acknowledgment follows
+Only aligned full32-bit accesses are accepted. AXI write acknowledgment follows
 native command/data acceptance, and reads follow the DDR response. Aperture
 access while a job owns DDR is rejected. Control/status remain accessible.
 The upload must be read back and compared before START. AXI channels accept
@@ -116,25 +116,25 @@ partials2048 and sums32 bytes, so no accepted job aliases buffers or crosses
 the DDR boundary. Recommended bases:0x00100000,0x00200000,0x00300000,0x00400000.
 Weights are tile-major B[k,j],128 bytes per K16 tile, channel j=0..7.
 Activation tiles contain16 contiguous signed bytes. Partial offset is
-tile*32+channel*4; final sums contain eight signed32-bit words.
+tile*32+channel*4. Final sums contain eight signed32-bit words.
 
 The1.5..1.7 sequencer retains1.2's alternating A at256/2304, B at512/2560 and C at1024/3072.
 It writes four32-byte descriptors at0 on the first tile, then patches twelve
 ID/base/slot words after consumer advancement past all four current packets.
-Successful next36-word operand prefetch (nine line requests in1.5/1.6; two requests in1.7) is also required before the next
+Successful next36-word operand prefetch (nine line requests in1.5/1.6. Two requests in1.7) is also required before the next
 four-entry publication. Consumer advancement releases host ring storage before
-execution/retirement; the core retains ownership of copied packets. The
+execution/retirement. The core retains ownership of copied packets. The
 publication cursor stays at most one tile ahead of collection.
 
 Four exact ordered IDs/fault/byte counts complete each tile. Its eight C words
 are read and accumulated, then written as partials to DDR. Revision1.3 gives
 collection its own synchronous ReadOld/HoldLast port. Held tagged core data
 remains stable while collection reads, and new core acceptance remains open.
-C[0] is read at the retirement join; C[channel+1] is read while the current
+C[0] is read at the retirement join. C[channel+1] is read while the current
 partial's DDR request/ACK is pending. State10 latches the previous edge's word.
 Revision1.2's single-port wait remains documented in its historical contract.
 Core work continues during partial DDR transfers. Host writes
-exclude core writes; independent core reads may share descriptor/prefetch
+exclude core writes. Independent core reads may share descriptor/prefetch
 writes. An operand/result bank is recycled only after its old tile's four
 completions and all eight partial acknowledgments. Younger completions remain
 held until collection advances. Original retirement capacity constrains younger
@@ -143,20 +143,20 @@ documented in its historical loading contract.
 
 Partial DDR acknowledgments advance the channel directly. Final sums are stored
 after the last tile. Accepted tile counts1..64 bound the
-signed INT8 sum well inside INT32; no unbounded accumulation is permitted.
+signed INT8 sum well inside INT32. No unbounded accumulation is permitted.
 
 In1.6, collection advances through four C words with explicit synchronous
 read latency before each batch request. Partial ACKs advance the acknowledged
-word count by four. A tile completes after both partial batches; the final
+word count by four. A tile completes after both partial batches. The final
 sum phase writes channels0..3 and4..7 as two lines. Operand/result leases,
 INT32 accumulation, DDR byte offsets and portable core identities are unchanged.
 
-Revision1.7 keeps those result batches and adds one128-byte weight stream after the16-byte activation line. `request_burst` marks the aligned128-byte read; only weight beat31 is last. The bridge issues nine native reads per tile through two source requests and stages the same36 words. It never installs a burst in the word portal cache. Descriptor patching now runs in DDR response gaps after consumer release, with incoming words taking write-port priority; publication still waits for the complete fill and patch. Result collection captures C[n] while issuing C[n+1], removing six intermediate wait edges per tile without changing one-edge BRAM latency. See [the1.7 contract](PRX100_DDR_STREAMING.md).
+Revision1.7 keeps those result batches and adds one128-byte weight stream after the16-byte activation line. `request_burst` marks the aligned128-byte read. Only weight beat31 is last. The bridge issues nine native reads per tile through two source requests and stages the same36 words. It never installs a burst in the word portal cache. Descriptor patching now runs in DDR response gaps after consumer release, with incoming words taking write-port priority. Publication still waits for the complete fill and patch. Result collection captures C[n] while issuing C[n+1], removing six intermediate wait edges per tile without changing one-edge BRAM latency. See [the1.7 contract](PRX100_DDR_STREAMING.md).
 
 No active staging allocation is overwritten during core ownership. DDR
 operations, completion identities, bounds and core ring/transport faults are
 checked. A bounded job watchdog fails closed. Protocol/core/DDR faults require
-physical reset; malformed configuration/START accesses return SLVERR without
+physical reset. Malformed configuration/START accesses return SLVERR without
 publishing work. A later START after successful completion reinitializes the
 core and job state while preserving resident DDR weights/activations.
 
@@ -168,9 +168,9 @@ counters. Existing core compute counters are reported separately and retain
 their original meaning. Measure host upload, readback, launch/poll/result and
 whole-campaign wall time separately. Resident-run FPGA latency is not host
 end-to-end latency. Compare every partial and final against the same pinned
-fixture and an independent CPU integer reference; retain dequantized/original
+fixture and an independent CPU integer reference. Retain dequantized/original
 FP64 comparisons and rerun the scalar CPU benchmark in the same guest.
-The final write acknowledgment means MIG command/data acceptance, rather than
+The final write acknowledgment means MIG command/data acceptance, instead of
 physical DRAM write drain. Subsequent readback establishes visibility. Operand
 staging cycles include descriptor writes and DDR-fill waits. Revision1.1
 prefetch makes both staging and DDR-wait counters overlap core-wait cycles.
@@ -178,8 +178,8 @@ Revision1.2 also performs actual core work during collection outside the
 core-wait FSM window. Do not sum these counters, interpret core-wait differences
 as standalone core speedup, or reuse revision1.0's disjoint partition.
 
-Before hardware: strict native checks; randomized AXI/DDR backpressure and
-fault/reset tests; independent emitted-RTL replay; pinned generic synthesis;
+Before hardware: strict native checks. Randomized AXI/DDR backpressure and
+fault/reset tests. Independent emitted-RTL replay. Pinned generic synthesis.
 named bounded control/CDC safety and sensitivity gates. Before programming:
 exact source/core identities, pinned Vivado/MIG configuration, setup/hold,
 clock/CDC constraints and DRC must pass. Retain failed attempts unchanged.

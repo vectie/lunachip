@@ -15,7 +15,7 @@ fails on a generated witness name. It is not ordinary runner integration.
 The completed priority cover reached global21 after22 solver seconds, then
 spent368s writing its VCD. The completed priority negative also spent388s
 writing VCD after its selected failure. These measured export costs motivate
-the probe; they are distinct from the broader safety search timeout.
+the probe. They are distinct from the broader safety search timeout.
 
 The pinned Yosys naming pass and SMT/VCD exporter provide the proposed mechanism:
 [rename](https://raw.githubusercontent.com/YosysHQ/yosys/v0.68/passes/cmds/rename.cc),
@@ -28,7 +28,7 @@ After exactly the existing task's preprocessing and property selection, keep
 all DUT ports and aliases touching ff, memory and nondeterministic cells.
 Rename only remaining `lc_n*` wires, excluding every `unused_bits` wire.
 Six otherwise selected wires have92 optimized-away high bits without stable
-port/cell/named-net anchors. Their complete names remain public; no guessed
+port/cell/named-net anchors. Their complete names remain public. No guessed
 correspondence or comparison waiver is introduced.
 
 ## Actual structural validation
@@ -40,11 +40,11 @@ are retained. No SBY or solver runs, property assumptions or canonical device
 source changes are introduced.
 
 Numeric bits receive a bijective mapping from unchanged cell/port identities
-and unchanged nets; constants remain exact. Each selected net must consume
+and unchanged nets. Constants remain exact. Each selected net must consume
 one matching private replacement, preserving alias multiplicity and all
 metadata except its name/hide flag. All other nets, cells, cell parameters,
 attributes and connections are exact. The top ghost/property module is
-unchanged. All84 DUT ports, including48 typed observations, remain unchanged;
+unchanged. All84 DUT ports, including48 typed observations, remain unchanged.
 all4,325 DUT cells retain identity and connectivity, including172 `$dff`,
 ten `$mem_v2` and twenty emitter memory-bounds checks.
 
@@ -55,12 +55,12 @@ These exercise the structural validator, not production fault sensitivity.
 Independent review accepts the unchanged model and these controls.
 
 Two initial attempts fail the checker on the unanchored high bits. A third
-preserves their names and passes; a fourth adds corruption controls. The fifth
+preserves their names and passes. A fourth adds corruption controls. The fifth
 formatted run includes the exact probe source snapshot and passes all checks.
-Earlier complete attempts remain separate; none is retrospectively rewritten.
+Earlier complete attempts remain separate. None is retrospectively rewritten.
 Strict compilation/help, standalone formatting check and repository boundaries
 pass. MoonBit module/package dependencies and the last775-test native checkpoint
-are unchanged; no additional full matrix run is claimed for this standalone tool.
+are unchanged. No additional full matrix run is claimed for this standalone tool.
 
 ## Reproduction and retention
 
@@ -74,7 +74,7 @@ Complete attempts live under
 `/private/tmp/lunachip-phase6-boolean-20261005.eg54q2/trace-projection*` and are
 copied byte-identically into
 `/Users/kq/Workspace/lunachip/.phase6-boolean-evidence-20261005`.
-All fifth-run `outputs.sha256` entries verify; `probe.mbtx` equals committed source.
+All fifth-run `outputs.sha256` entries verify. `probe.mbtx` equals committed source.
 
 | Fifth-run artifact | SHA-256 |
 |---|---|

@@ -12,7 +12,7 @@ unchanged.
 correctly shaped value per transaction, and retains every actual read word.
 Queued operand writes record submitted words and final group BRESP without a
 redundant write-object DATA fetch. They use an explicit `GROUP_SUBMITTED` tag
-and `-` in the actual-data field; no actual write-data observation is invented.
+and `-` in the actual-data field. No actual write-data observation is invented.
 MMIO and short serial writes retain their existing object/response checks.
 
 Every queued write word is independently read back from physical DDR. Before
@@ -29,10 +29,10 @@ The buffered variant retains the same lean write policy and batched read DATA
 fetch, buffers each group's trace output into one write per stream, and omits
 dummy read-request zero words. Such read records use `GROUP_READ_DATA`, with
 `-` in the request field and every actual DDR word in the actual-data field.
-The CPU audit treats a read as having no input data; no missing actual value is
+The CPU audit treats a read as having no input data. No missing actual value is
 replaced. Result/counter/control records retain their original format. Bulk
 read results are appended in order without repeated concatenation. Both series
-and every actual trace remain retained; only fresh interleaved buffered-series
+and every actual trace remain retained. Only fresh interleaved buffered-series
 measurements establish that variant's performance.
 
 Bulk groups remain homogeneous, with at most 16 transactions, at most 256 words

@@ -12,7 +12,7 @@ cover, not a safety or fairness theorem.
 
 The exact profile is fetched1×1/K2/host1024/ring4/q2 with its existing R1/H1/C1
 host. The canonical IR, model and native trajectory remain those already
-qualified. The original twelve public inputs are guided at states0..837;
+qualified. The original twelve public inputs are guided at states0..837.
 states838/839 remain free. The formula retains all840 states,839 transitions,
 eight original host premises,13417 assertions and the original sampled cover
 at839. It checks only that first late query, not the whole839..1023 window.
@@ -22,7 +22,7 @@ at839. It checks only that first late query, not the whole839..1023 window.
 The13 hierarchy input equalities determine44 child storage fields: twelve
 singletons plus32 distinct producer bits ordered31 down to0. Derive each
 field from its exact original equation and alias definition. Boolean storage
-requires an equality-to-`#b1` conversion when its parent source is BitVec1;
+requires an equality-to-`#b1` conversion when its parent source is BitVec1.
 clock and reset remain BitVec1. Producer fields use exact one-bit extracts of
 the original full-width producer value, without truncation or reordering.
 
@@ -31,7 +31,7 @@ The initialization functions contain263 distinct field-to-constant equalities,
 the parent invocation of child initialization. Replace only these263 state0
 declarations with their specified constants, and retain both original
 initialization functions and every original `_i`/`_is` assertion. Clock
-initialization0 and its original `bvnot` recurrence may then expose parity;
+initialization0 and its original `bvnot` recurrence may then expose parity.
 no native clock values or private trace observations supply this substitution.
 
 Keep18 independent unknown initial memory words640bits,11 undefined slices
@@ -73,7 +73,7 @@ include it in the initial input/initialization run.
    query hash before running an engine. A separate reviewer checks certificate
    and claim boundaries.
 4. Commit implementation and qualification checkpoints. Freeze full Git status
-   and HEAD during the actual solver job; do not edit tracked files or commit
+   and HEAD during the actual solver job. Do not edit tracked files or commit
    while it runs. Preserve raw SAT/UNSAT/error/timeout, model values, kernel
    logs and owned-runtime inspection separately from model qualification.
 5. If SAT returns, require all840 complete state values and independently
@@ -101,7 +101,7 @@ matrix/aggregate gates remain open until their own evidence passes.
 MoonBit automation and repository-documentation skills keep this implementation
 private, the equations explicit and the evidence in LunaChip. Three agents
 separate implementation, equation/formula audit and unknown-state/certificate
-review; the main agent owns execution, documentation and commits.
+review. The main agent owns execution, documentation and commits.
 
 ## Implementation
 
@@ -126,7 +126,7 @@ Four focused tests pass under native deny-warning checking: token-exact AST
 parsing, producer inverse/duplicate/sort rejection, Boolean versus BitVec1
 conversion, and actual-model exclusion of unknown memories/address slices/
 anyseq. Formatting and interface generation pass without public API changes.
-Independent emitted-formula qualification is pending; no solver result is
+Independent emitted-formula qualification is pending. No solver result is
 accepted at this implementation checkpoint.
 
 ## Equation qualification
@@ -135,13 +135,13 @@ The independent audit accepts the emitted query hash above after rehashing
 every sealed predecessor entry and deriving the bindings from original ASTs.
 It checks all36960 typed input aliases,263 original initial constants and
 40542 unchanged fresh declarations. Producer inversion covers every bit31..0
-once; every alias references an already declared parent symbol or approved
-input literal. All442884 non-substituted command lines are byte-identical;
+once. Every alias references an already declared parent symbol or approved
+input literal. All442884 non-substituted command lines are byte-identical.
 the additional terminal newline is the sole serialization difference.
 
 The separate prefix review confirms840 states,839 transitions,13417 assertions,
 841 value requests and unchanged original first-query semantics. All18 memory
-words640bits and ten old held-read sample fields352bits remain fresh at0;
+words640bits and ten old held-read sample fields352bits remain fresh at0.
 eleven undefined slices166bits and four C invalid-read anyseq words remain
 fresh at every state. All24 tail public-input fields stay free. Original
 initialization, clock/reset priority, address guards, masked writes and final
@@ -163,13 +163,13 @@ starts at05:42:01.727676208Z and reaches the timestamped query839 marker at
 The host deadline expires with `TimeoutError`, `host_timeout=true` and
 `child_exit=null`. The explicit deadline stop leaves Docker exit137 and
 `OOMKilled=false`, finishing at05:52:02.895857721Z after601.168s. Raw stdout
-contains only the check marker; stderr is empty. There is no SAT/UNSAT result,
+contains only the check marker. Stderr is empty. There is no SAT/UNSAT result,
 complete state vector or witness. Unlike the prior recurrence run, this is a
 host timeout, not a fresh solver OOM or a safety failure.
 
 The retained early memory sample is1.013GiB of7.737GiB. It establishes neither
 peak memory nor performance improvement. A late observer fails to inspect the
-runtime after the runner has removed it; its partial command/output/exit files
+runtime after the runner has removed it. Its partial command/output/exit files
 remain as failed observation evidence, not an engine result. Source-freeze,
 kernel and owned-resource cleanup records remain separately auditable.
 
@@ -190,14 +190,14 @@ inventory digest is
 `cfdfcc28a338bd737c914cfcb61b156b027a6db96da97a3356c7ad86d051c426`.
 The inventory includes scripts, raw commands/results, successful reviews and
 failed late observation, and excludes only itself. It also retains six small
-formatting metadata/source-copy entries,32KiB under `_build`; the sealer's
+formatting metadata/source-copy entries,32KiB under `_build`. The sealer's
 “no caches bundled” summary means no compiled caches, not zero formatting
-metadata. Preserve the sealed bytes rather than silently cleaning this up.
+metadata. Preserve the sealed bytes instead of silently cleaning this up.
 Future artifact formatting must explicitly direct its cache outside the archive.
 Owned containers and input
-volume are removed; the unchanged QEMU-only4CPU/8GiB validation VM is stopped.
+volume are removed. The unchanged QEMU-only4CPU/8GiB validation VM is stopped.
 Four stepwise commits record plan, implementation, qualification and outcome.
-Native deny-warning reruns pass all four compiler and two audit tests; the
+Native deny-warning reruns pass all four compiler and two audit tests. The
 toolchain emits a system `libtool` empty-archive warning, not a MoonBit warning.
 
 ## Next exact candidate
@@ -207,6 +207,6 @@ separate formulation may derive the30 parent output-shadow fields from their
 original hierarchy equalities. Build a completed child state before those
 parent fields, then construct the full parent state. No output is supplied
 from the native trace. Independently check every substitution and acyclic
-dependency before another actual engine run; retain the original hierarchy
+dependency before another actual engine run. Retain the original hierarchy
 equations, initialization and all unknown-state/address semantics. This is a
 candidate, not implemented or engine-qualified here.

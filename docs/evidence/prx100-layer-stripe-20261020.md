@@ -7,7 +7,7 @@
 
 The matching MoonBit core loader, controller and bridge use two eight-row requests per sixteen-row stripe, with all unstallable DDR returns reserved before issue. FP arithmetic and all 199 integer inputs remain unchanged. All 845,696 paired FP32 words pass CPU tolerance and match the ordered model bit for bit. All 346 numerical payload files match across profiles.
 
-Timings include launch, completion, actual final-output reads and CPU comparisons, with five samples per workload/profile. Upload, integrity reads, program installation and full diagnostics are separate. Strict native tests (1,274), actual RTL replay, zero-SCC composition, fresh bounded checks and routed timing pass. Failed attempts are retained. One fixed layer/context four is exercised; full-model generation remains open.
+Timings include launch, completion, actual final-output reads and CPU comparisons, with five samples per workload/profile. Upload, integrity reads, program installation and full diagnostics are separate. Strict native tests (1,274), actual RTL replay, zero-SCC composition, fresh bounded checks and routed timing pass. Failed attempts are retained. One fixed layer/context four is exercised. Full-model generation remains open.
 
 - [Measured report](../../artifacts/prx100-layer-stripe-20261020/report.md)
 - [Every sample and benchmark metadata](../../artifacts/prx100-layer-stripe-20261020/benchmark.json)

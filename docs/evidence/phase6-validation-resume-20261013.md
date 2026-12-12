@@ -1,7 +1,7 @@
 # Phase 6 validation resumption — 2026-10-13
 
 Phase 6 remains in progress. This checkpoint restores the validation environment
-after the user-requested VM deletion and resumes the existing Store obligations;
+after the user-requested VM deletion and resumes the existing Store obligations.
 it does not add accelerator hardware, a new ABI, or a new proof-receipt framework.
 
 ## Source and native validation
@@ -20,25 +20,25 @@ accelerator tests. It has no passing result for this checkpoint. The historical
 The new partition preparation runs the native Store artifact collector: its one
 test passes with empty stderr. All eight freshly generated artifact bytestrings
 match the retained, source-qualified original Store inputs. The original bridge
-digest remains `9925e74a3d60045fd21f5fd86733827e2267baeadbbe31f6cf8ab5f5ac494121`;
+digest remains `9925e74a3d60045fd21f5fd86733827e2267baeadbbe31f6cf8ab5f5ac494121`.
 the complete input inventory remains
 `6dc96a5d5e214d6facd2349e5b066776380640bc3e7a57e4467ff4706cba800c`.
 The sealed, source-bound nineteen-helper equivalence support verifies unchanged.
 No new comparison-helper SAT outcome is claimed.
 
 The pre-existing untracked `ir/codec/decode_wbtest.mbt` is neither staged nor
-modified; its SHA-256 remains
+modified. Its SHA-256 remains
 `733a07a75a013be509738bb853b6fd8d66ca432210a8445db25780acd8d0925f`.
 
 ## Dedicated tool environment
 
 The user authorized one replacement VM: `lunachip-validation`, ARM64, four
 CPUs, eight GiB RAM, a twenty-GiB data disk and eight-GiB root disk. Host directory
-mounts are disabled; the default Docker context is not activated or replaced.
+mounts are disabled. The default Docker context is not activated or replaced.
 Only the two existing locked OCI images are restored. Actual probes report:
 
-- Yosys 0.68, source `38e001a6f`;
-- SBY v0.68 and Bitwuzla 0.9.1;
+- Yosys 0.68, source `38e001a6f`.
+- SBY v0.68 and Bitwuzla 0.9.1.
 - Verilator 5.050, release 2026-07-01.
 
 The AMD64 formal image runs through QEMU because Rosetta is unavailable. The
@@ -65,7 +65,7 @@ Prepared cones may prune unrelated state and must be reviewed independently.
 
 The container uses a read-only root, no network, no capabilities, no-new-privileges
 and only owned input/output volumes. Container-local root permits volume writes
-without a permission helper; no host repository or filesystem is mounted.
+without a permission helper. No host repository or filesystem is mounted.
 The script records actual child exit/status and retains models/logs before
 removing only its own transient volumes. Script collection success does not mean
 that an SBY task passed. All three qualified groups are required for the original
@@ -73,7 +73,7 @@ nineteen-assertion conjunction at the declared bound.
 
 The fresh inputs, selection manifest and subsequent engine work are retained in
 `artifacts/phase6-store-partition-20261013/`, outside temporary folders and sealed
-historical archives. One ordinary `_build` cache is reused; compiler outputs are
+historical archives. One ordinary `_build` cache is reused. Compiler outputs are
 not copied into proof support.
 
 Reproduction, from the repository root and with a new output directory:
@@ -93,12 +93,12 @@ Preparation has passed. The first control launch exits 1 before preparation:
 the image's default nonroot user cannot create `/out/control-work`. No model,
 SBY status, counterexample or safety result exists. Its full command/exit/logs
 are preserved separately as `control-startup-permission-error/`. The launcher
-now explicitly specifies container-local `--user 0:0`; all isolation flags,
+now explicitly specifies container-local `--user 0:0`. All isolation flags,
 source, premises and bounds remain unchanged. A fresh corrected run follows.
 
 The corrected control run at unchanged source `e24ebbb` reaches actual SBY
 `TIMEOUT`, child exit 8, after 601 seconds. Assertions at global steps 0–50
-complete; checking assumptions at 51 starts but does not finish. No engine
+complete. Checking assumptions at 51 starts but does not finish. No engine
 status or trace is returned. This is not the required 256-step safety pass,
 not a hardware counterexample, and not evidence of a solver speedup.
 
@@ -108,7 +108,7 @@ byte-for-byte, SHA-256
 It contains exactly the four selected assertions and unchanged startup premise,
 six original memories with two 4x32 result arrays and four 3x64 descriptor
 arrays, all with unknown initialization, and fifteen raw `anyseq` cells. The
-actual config retains depth256, timeout600 and `smtbmc bitwuzla`; the copied
+actual config retains depth256, timeout600 and `smtbmc bitwuzla`. The copied
 source equals the prepared selection. HEAD and complete status match before
 and after execution. Full inputs, prepared RTLIL/model/SMT and logs are retained
 in `control-output/`. Container and owned transport volumes are removed only
@@ -116,23 +116,23 @@ after collection. The user explicitly selects continued QEMU use, not Rosetta
 installation.
 
 The separate storage13 run at unchanged source `3c115b7` also returns `TIMEOUT`,
-child exit8, after602 seconds. Assertion steps0–87 complete; assumptions88 start
+child exit8, after602 seconds. Assertion steps0–87 complete. Assumptions88 start
 but do not complete. No solver status or trace is returned. Its model contains
 the exact thirteen selected conclusions, sole startup premise, six original
 unknown-initialized memories and fifteen raw `anyseq` cells. The final model
 matches its inspected live snapshot, SHA-256
 `a0ec7ac9813b00f72d194e2ee9d5fad9767be105e61325367f7be547a6a3125e`.
 Config, copied source and before/after HEAD/status remain exact. Full work is
-retained in `storage-output/`; the transport container and owned volumes are
+retained in `storage-output/`. The transport container and owned volumes are
 removed after collection.
 
 The final data2 run at unchanged source `9728286` returns `TIMEOUT`, child exit8,
-after601 seconds. Assertions0–72 complete; assertion73 starts but does not finish.
+after601 seconds. Assertions0–72 complete. Assertion73 starts but does not finish.
 There is no trace or counterexample. The prepared model contains exactly its two
 conclusions and sole startup premise, with six original unknown arrays and
 fifteen raw `anyseq` cells. Live and final model bytes agree, SHA-256
 `ae142382344a4b57418f20c83a09cf269a3cb1a411b668de75d182736a9fd9fd`.
-Config/source and before/after HEAD/status remain exact; all owned containers
+Config/source and before/after HEAD/status remain exact. All owned containers
 and volumes are removed after collection.
 
 | Group | Wall seconds | Last completed assertion step | Outcome |
@@ -145,11 +145,11 @@ None establishes the required256 bound. The complete309-file support, including
 the failed permission launch, is sealed by `files.sha256`, SHA-256
 `5b2bb8057b8ff2c97660976ed0f6c7c697543641e8469dcfdbb6ed8756002b25`.
 It uses approximately64 MiB and contains no compiler cache. The VM is stopped
-when idle; its saved profile now explicitly disables Rosetta in accordance with
+when idle. Its saved profile now explicitly disables Rosetta in accordance with
 the user's QEMU-only choice. Both pinned images remain available.
 
 The source explains an important remaining cost: `reset_establishment` checks
-all162 retained registers and the complete1,344-bit memory/read-result pair;
+all162 retained registers and the complete1,344-bit memory/read-result pair.
 the nonrising assertion compares all3,771 original storage bits. Selecting
 fewer conclusions does not remove those coupled cones. This observation is not
 a proof of the predicates or a measured explanation of every solver cost.
@@ -168,7 +168,7 @@ No FPGA execution, timing, physical RAM mapping or silicon claim follows.
 collector for the already accepted reader/three-client supporting theorem.
 It inserts only the four checked Offer tag, configured-base, active-population
 and unwritten-tail conclusions before the original global establishment check.
-The first-startup guard is retained; no later-reset bypass, premise, sampler,
+The first-startup guard is retained. No later-reset bypass, premise, sampler,
 state, cut, ABI signal or production operation is added. Removing the complete
 four-line block reconstructs the original twelve-conclusion wrapper exactly.
 The legacy six-file artifact collector remains unchanged.
@@ -176,9 +176,9 @@ The legacy six-file artifact collector remains unchanged.
 Five targeted native tests, strict native checking, native interface generation
 and formatting checks pass. Tests bind exact accepted artifact digests:
 
-- original wrapper: `aa105bc8af41f7615bebcaf146aba2843e02c08cd7ad85fe6ec3597afef247a1`;
-- sixteen-conclusion wrapper: `4b32fb7ef6ffc8689b38b01562c6f5ef59fa5d7f1b148ba9a6676fd9220c4c8b`;
-- unchanged Boolean DUT: `e2fdbb95e931cf6d86abe63b6a94b2a84037bf4798267bd5f6db5d2e9a60fa64`;
+- original wrapper: `aa105bc8af41f7615bebcaf146aba2843e02c08cd7ad85fe6ec3597afef247a1`.
+- sixteen-conclusion wrapper: `4b32fb7ef6ffc8689b38b01562c6f5ef59fa5d7f1b148ba9a6676fd9220c4c8b`.
+- unchanged Boolean DUT: `e2fdbb95e931cf6d86abe63b6a94b2a84037bf4798267bd5f6db5d2e9a60fa64`.
 - unchanged actual prove config: `dfbb6589baeda8d3cfec87c95e707615a098e89417d25154dc17c92aafe77ba0`.
 
 Opt-in generation, without executing a solver:
@@ -189,7 +189,7 @@ LUNACHIP_PHASE6_FETCHED_SUPPORTED_INPUTS_PRINT=1 moon test validation/formal/fet
 
 The collector prints `sequential-boolean.sv`, `selected.sv` and `prove.sby`
 with exact content/digest boundaries. Both source files and ordinary hierarchy
-flattening are required. This reproduces the accepted October8 theorem inputs;
+flattening are required. This reproduces the accepted October8 theorem inputs.
 no new solver execution or new theorem is claimed today. The retained
 sixteen-assertion proof remains the same scoped binary component result, not
 full-device Store safety, fetched write-path coverage, fairness or 8x8 closure.
@@ -203,7 +203,7 @@ Design commit `ba8af19`, lease commit `4522524` and clock/reset/runner commit
 Store bridge digest. Four focused native tests pass (two per family), along
 with strict native checking including warning73, interface generation,
 formatting and the runner's standalone test. An initial clock/reset test
-compared trailing module text incorrectly; its corrected full prefix/suffix
+compared trailing module text incorrectly. Its corrected full prefix/suffix
 comparison passes without changing emitted inputs.
 
 Eight fresh component tasks are retained in
@@ -211,7 +211,7 @@ Eight fresh component tasks are retained in
 against the original graph after assertion-only removal of twelve unrelated
 memory bounds. There are no new DUT state elements, control cuts, internal
 assumptions or later-reset bypasses. Minimal observers intentionally omit the
-original payload ghosts; ghost reset clearing, complete event suppression,
+original payload ghosts. Ghost reset clearing, complete event suppression,
 capture ownership/shape, publication and payload remain separate obligations.
 The existing sealed nineteen-helper support verifies unchanged.
 
@@ -219,9 +219,9 @@ The first task, `reset-ports`, passes actual basecase0–19 and k-induction unde
 the locked toolchain in36 wall seconds. Exactly one assertion checks all twelve
 original memory-port enable expressions and one assumption requires only the
 first sampled reset. The prepared model prunes both C arrays and retains four
-original descriptor memories and eleven raw `anyseq` cells; this task is enable
+original descriptor memories and eleven raw `anyseq` cells. This task is enable
 suppression, not storage preservation. Its model digest is
-`e886f7e62189e588da156cc6d4b19b480296a1477d6562a4c2d2cfdf46d4e9f4`;
+`e886f7e62189e588da156cc6d4b19b480296a1477d6562a4c2d2cfdf46d4e9f4`.
 source digest is
 `18a6ef602cfb85acf8ab2548f8a58d87d029a5a98d7b2436197c53ebc7969a77`.
 Copied source/config and before/after HEAD/status match exactly.
@@ -253,9 +253,9 @@ Two additional native tests pass, including exact reconstruction of the failed
 four-conclusion input after removing the single paired-state assertion. The
 fresh five-conclusion `lease-update-supported` task passes both basecase0–19
 and k-induction in56 wall seconds. Its actual model has exactly five assertions
-and the sole startup premise; the extra relationship is proved, not assumed.
+and the sole startup premise. The extra relationship is proved, not assumed.
 Source digest is
-`29f5161e288a61ff69f481e8a2b5e0959767305de9387d7f7725e11e72412c45`;
+`29f5161e288a61ff69f481e8a2b5e0959767305de9387d7f7725e11e72412c45`.
 model digest is
 `cdc4841fa6b75f2a7be1ee27f3b488196031a98cd38ac9f0f868188d91247025`.
 All inputs and work are retained separately in
@@ -316,10 +316,10 @@ phase6-lease-supported-20261013: 1c05c84ee89057500f9a5afcbb168a8d4faefdd37056888
 ```
 
 The support occupies approximately136 MiB combined, with no compiler cache
-inside it. The single reused repository `_build` is approximately654 MiB;
+inside it. The single reused repository `_build` is approximately654 MiB.
 the dedicated QEMU-only VM is stopped after collection. Production hardware,
 ABI and public interfaces remain unchanged. Six focused native tests and the
-runner test pass; no fresh full-native or complete Phase6 aggregate is claimed.
+runner test pass. No fresh full-native or complete Phase6 aggregate is claimed.
 
 Next: explicitly compose the checked source-bound clock/reset and lease
 relations into capture ownership/shape, publication and whole-Store payload
@@ -333,23 +333,23 @@ the failed20-step base case.
 Design commit `92ec892` defines the next composition slice. Three parallel
 agents implement capture/publication, payload observers and independent source
 review, with compiler and QEMU-only tool jobs still serial. Commit `fd259be`
-adds four capture groups; `77857ef` adds seven payload groups and the existing
+adds four capture groups. `77857ef` adds seven payload groups and the existing
 runner's opt-in collection mode. Four focused native tests, interface/format
 checks, strict native checking including warning73 and the runner test pass.
-A concatenation syntax error was corrected before collection; no hardware,
+A concatenation syntax error was corrected before collection. No hardware,
 public interface, ABI or retained original artifact changed.
 
 Fresh inputs are retained in `artifacts/phase6-capture-payload-20261013/`.
 Native tests pin the original Boolean and Store bridge bytes and reconstruct
 the complete original body after removing the new observers and twelve
 unselected bounds assertions. Every composed supporting relation is an
-assertion; startup reset remains the sole premise. No component lemma becomes
+assertion. Startup reset remains the sole premise. No component lemma becomes
 an assumed control signal or read payload.
 
 `capture-cursor` passes its three exact modular cursor/state conclusions by
 basecase0–19 and k-induction in35 wall seconds. `capture-publication` passes
 eight validity/shape/write-enable equations in35 wall seconds. Invalidation
-clears validity but does not erase shape or SRAM; final capture publishes the
+clears validity but does not erase shape or SRAM. Final capture publishes the
 selected PRE shape at the same commit. Each prepared model has exactly the
 selected assertion roster and one startup premise. Copies and before/after
 source identities match. Model digests, in that order:
@@ -394,7 +394,7 @@ conclusions,38 wall seconds), `payload-read-slot0` (seven,43 seconds) and
 unchanged captured-cell/write/reset conclusions plus the synchronous
 ReadOld/HoldLast result. This checks both physical slots against independently
 sampled raw producers, not SRAM readback or the pending payload under test.
-Prepared models have the exact6/7/7 assertion rosters and sole startup premise;
+Prepared models have the exact6/7/7 assertion rosters and sole startup premise.
 model digests in that order are:
 
 ```text
@@ -408,7 +408,7 @@ wall seconds: the basecase subprocess exits-11 before returning a solver
 status. No counterexample or trace exists. Inputs, prepared models and logs
 are retained as a tool failure, not a hardware failure or pass. The stronger
 seven-conclusion read-slot1 task subsequently passes independently, including
-those same six conclusions; the failed task itself is not reclassified or
+those same six conclusions. The failed task itself is not reclassified or
 retried unchanged. The cause of the process crash is not established.
 
 The next generation task retains the original production observer and exact
@@ -417,14 +417,14 @@ relations cleared on legal overwrite. It will check the latest-generation
 coverage missing from the narrower physical-history payload groups. Its inputs
 and engine outcome require a separate native/source/model qualification.
 
-Generation inputs are committed at `a5fb4bf`; two additional native tests pass.
+Generation inputs are committed at `a5fb4bf`. Two additional native tests pass.
 The runner uses a typed private family selector instead of growing mutually
 exclusive Boolean flags, preserving the earlier CLI commands and task policy.
 `payload-generation-storage` then passes all thirty conclusions by actual
 basecase0–19 and k-induction in36 wall seconds. The original production observer
 and **exact original** `lc_produced_storage` (p3) remain unchanged. Four checked
 generation-prefix/completion relations close legal-overwrite-to-publication
-coverage; prior component relations are checked together, never assumed.
+coverage. Prior component relations are checked together, never assumed.
 This establishes latest-generation rectangle coverage, original C-cell
 correspondence, metadata, successful-read eligibility and ReadOld/HoldLast for
 this binary2x2/K2 projection. Prepared/final SMT retain thirty assertions, the
@@ -471,10 +471,10 @@ phase6-capture-payload-20261013: 7cbc1f0fdb079c24a9113cdec0f914f99473d264d1a79e0
 phase6-generation-storage-20261013: 9500d0f6b07e17f1d419c9228661aad5d30a40bc4cf5c7e9abb162dc4a8a00aa
 ```
 
-The two supports occupy approximately188 MiB combined; the reused `_build` is
+The two supports occupy approximately188 MiB combined. The reused `_build` is
 approximately655 MiB. All owned tool containers/volumes are removed after
-collection; the dedicated QEMU-only VM is stopped. Six focused native tests,
+collection. The dedicated QEMU-only VM is stopped. Six focused native tests,
 strict checks, interface/format checks and the runner test pass. The user codec
 file is unchanged. Next: checked Store reservation and full-width cursor/shape
-relations, then original pending/DMA payload p4 composition; no unchanged failed
+relations, then original pending/DMA payload p4 composition. No unchanged failed
 task is retried or promoted.

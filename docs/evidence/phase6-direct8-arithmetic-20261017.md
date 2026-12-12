@@ -2,7 +2,7 @@
 
 Subsequent qualification: the [explicit full60 latency proof](phase6-direct8-explicit-latency-20261017.md)
 now establishes inclusive L1666/S898/M99 command-to-Done bounds. The 57/59
-selections and outcomes below remain unchanged; neither selected that final
+selections and outcomes below remain unchanged. Neither selected that final
 latency group.
 
 The four original age/potential groups now pass jointly with accepted55 on
@@ -32,7 +32,7 @@ including all 64 address bits. A sole bit-63 mutation of the add64 result
 produces an actual SAT counterexample and expected `-verify` failure. This
 qualifies the binary proof substitution, not four-state production equivalence.
 The miter SHA-256 is
-`779392fc3cf03370279a50aff4e834a324ca0bee512ecbb7c68738a7e0215eb3`;
+`779392fc3cf03370279a50aff4e834a324ca0bee512ecbb7c68738a7e0215eb3`.
 the helper-report SHA-256 is
 `957730b66955a1ef05ae1ff9fa8e1abaea7e5459c7409b926101767aaa5d8d74`.
 
@@ -46,7 +46,7 @@ One sequential baseline/adapted pair prepares the same 59-group selection:
 The approximately 11.5x time difference is one observation, not a stable
 benchmark or explanation of earlier timing variability. Unrelated host builds
 were observed earlier in the window. The coordinated VM workload and this
-task's heavy builds were serialized; the entire Mac was not reserved.
+task's heavy builds were serialized. The entire Mac was not reserved.
 This optimizes proof preparation, not production chip throughput.
 
 Both prepared models retain all 38 memories and 8,960 unknown storage INIT
@@ -65,18 +65,18 @@ interface generation, old input pins and lossless regeneration pass. No public
 interface changes result.
 
 The first attempt stops before SAT because the pinned image's Rust coreutils
-`chmod` stalls under AMD64 QEMU; a separate `timeout` probe panics. The setup
+`chmod` stalls under AMD64 QEMU. A separate `timeout` probe panics. The setup
 container is stopped and actual exit 137 retained. Its preserved output volume
 is read-only audited, copied, and verified empty at both ends before removing
 that exact owned volume. Nothing unique is deleted. The original eight
-protected volumes remain unchanged. The failed attempt is sealed separately;
+protected volumes remain unchanged. The failed attempt is sealed separately.
 no solver result or receipt is fabricated for it.
 
 The corrected diagnostic reuses the ordinary runner's pinned permission
 initializer and single-purpose byte-hash/directory queries. Process timeouts,
 all loops, parsing, transport checks and orchestration remain in MoonBit.
 The ordinary device runner is unchanged. The existing QEMU-only VM, image
-digest, Yosys 0.68, SBY 0.68 and Bitwuzla 0.9.1 remain pinned; no Rosetta,
+digest, Yosys 0.68, SBY 0.68 and Bitwuzla 0.9.1 remain pinned. No Rosetta,
 extra VM, premise, memory initialization or device time-cap extension is used.
 
 ## Unbounded results
@@ -92,15 +92,15 @@ Both tasks retain k-induction32, the original seven public premises and the
 The final numbers in the status records are process time, not wall seconds.
 Both runners exit 0 and typed result/receipt verification passes.
 
-The first task passes base steps 0–31 at 95 solver seconds; induction succeeds
+The first task passes base steps 0–31 at 95 solver seconds. Induction succeeds
 at 324 seconds and status passes at 326. It establishes original potential
 bounds and command-age history with the accepted support. Its 57-group
 selection is different from the old full-latency57 selection.
 
-The second task passes base steps 0–31 at 144 solver seconds; induction
+The second task passes base steps 0–31 at 144 solver seconds. Induction
 succeeds at 353 seconds and status passes at 355. It additionally establishes
 original potential-step and age-plus-potential in the complete 59-group
-conjunction. Induction remains meaningful work after preparation is reduced;
+conjunction. Induction remains meaningful work after preparation is reduced.
 the old timeout alone diagnosed neither a false predicate nor a missing lemma.
 
 Actual SBY model preparation reports 8.94 seconds/158.79 MB peak for the first
@@ -116,7 +116,7 @@ Independent reviews verify exact compiled sources, actual assertion counts,
 seven original premises, all original unknown arrays/read INIT, and clean
 unchanged private HEAD/status. A retained post-run MoonBit driver independently
 recomputes both helper reports/miters and verifies actual positive/negative
-SAT logs again; both commands exit 0. No extra solver job is launched.
+SAT logs again. Both commands exit 0. No extra solver job is launched.
 
 ## Retention and remaining scope
 
@@ -131,10 +131,10 @@ relocation into the main repository. This is rename, not copy-and-delete.
 Caches and copied historical regression archives are not bundled.
 
 - Setup attempt: `artifacts/phase6-direct8-arithmetic-20261017-r1`, 781 listed
-  files plus inventory, 31 MiB; inventory SHA-256
+  files plus inventory, 31 MiB. Inventory SHA-256
   `9debd432e0dc869379a56f0482b00bfc51bf8a6ca0ce38c7bd82559dee282400`.
 - Qualified attempt: `artifacts/phase6-direct8-arithmetic-20261017-r2`, 1,181
-  listed files plus inventory, 124 MiB; inventory SHA-256
+  listed files plus inventory, 124 MiB. Inventory SHA-256
   `3ecb136444ed34792567336698bd64ee484d922d49d4d3025b174bc2079e7840`.
 
 The accepted checkpoint now includes all four original age/potential groups

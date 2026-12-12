@@ -16,7 +16,7 @@ ABI, external runner or formal monitor changes are introduced.
 ## Observed ownership and drainage
 
 The real configuration handshake records origin `0xfffffffe` (4294967294).
-Producer and consumer begin at that origin; accepted publications are zero,
+Producer and consumer begin at that origin. Accepted publications are zero,
 two, four and six. The first two refills wait for committed consumer zero
 and two, respectively, and an idle host. Descriptor read ACKs do not authorize
 slot reuse.
@@ -30,7 +30,7 @@ host bytes match the independent sentinel-and-installed-packet expectation.
 
 Across 32 additional quiet edges, the consumer, producer, queue occupancy,
 oldest completion and saved slot bytes remain unchanged before and after each
-edge. There are no accepted requests, ACKs or new publications; the host has
+edge. There are no accepted requests, ACKs or new publications. The host has
 no pending response or stalled request. Publication readiness is zero because
 the reader holds a backpressured Packet. All five compute counters stay zero.
 
@@ -42,7 +42,7 @@ and producer are six. Exactly 256 descriptor-byte reads and successful ACKs
 use continuous tags zero through 255, with no operand read or write.
 Every final host byte matches sentinel 165 plus the last two descriptors.
 Reader faults, shared halt, transport fault address and all compute counters
-stay zero throughout. Only the startup reset is applied; there is no flush,
+stay zero throughout. Only the startup reset is applied. There is no flush,
 host reseeding or recovery reset.
 
 ## Validation and retained evidence
@@ -51,7 +51,7 @@ The full native slice gate passes 828/828 tests, interface generation,
 formatting, strict native checking including warning 73, default CLI smoke
 and dependency/source-size boundaries. The focused capacity test passes 1/1
 and fixture CLI tests pass 13/13. The first strict check found a deprecated
-`ArrayView.to_array` call; its actual failure is retained under
+`ArrayView.to_array` call. Its actual failure is retained under
 `native-check-failed-deprecated-view`. The corrected code uses `to_owned`.
 Determinism, all eleven artifacts, all thirty output ports, origin in the
 recorded trace, a changed observation and foreign fixture identity are checked.
@@ -74,7 +74,7 @@ The original run is `/private/tmp/lunachip-capacity-wrap-evidence-20261006.9h0OS
 The verified inventory contains 434 files with SHA-256
 `2ed411758e0f92f4b007e190e44a94a25b3a745421694e14a93d8d4c7c1db96d`.
 Dirty native validation contexts and clean committed tool contexts remain
-individually recorded; they are not claimed to share one HEAD. Frozen source
+individually recorded. They are not claimed to share one HEAD. Frozen source
 hashes match the committed implementation checkpoint.
 
 | Artifact | SHA-256 |

@@ -2,7 +2,7 @@
 
 The unchanged pinned Yosys runner passed generic synthesis for the fixed
 8x8/K16, host4096, ring4, q3 fetched concurrent graph. Source implementation
-checkpoint: `d4bbe2733d87e13284315831d5c5d86c71d5ca55`; the full native gate
+checkpoint: `d4bbe2733d87e13284315831d5c5d86c71d5ca55`. The full native gate
 subsequently passed 763/763 tests. Its canonical IR is byte-identical to the
 [independently replayed signed two-slot design](phase6-array8-20261005.md).
 All nine prior Phase 4 bundles and the earlier 1x1/K512 synthesis bundle also
@@ -12,7 +12,7 @@ compare byte-identically after this addition.
 
 Locked image:
 `ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775`,
-`linux/amd64`; recorded Yosys 0.68 (`38e001a6f`), SBY v0.68 and Bitwuzla 0.9.1.
+`linux/amd64`. Recorded Yosys 0.68 (`38e001a6f`), SBY v0.68 and Bitwuzla 0.9.1.
 The existing volume transport, runtime user 501:20, disabled networking and
 read-only root filesystem remain unchanged. No tool lock, VM, runner or warning
 policy changed. Runner exit zero and retained status `PASS` accompany zero

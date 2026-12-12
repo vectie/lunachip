@@ -1,7 +1,7 @@
 # Direct8 inductive progress composition
 
 The 11,718-edge completion obligation remains unchanged. The first full
-23,552-step BMC attempt timed out; the accepted Fence witness establishes
+23,552-step BMC attempt timed out. The accepted Fence witness establishes
 ordinal retirement reachability, not useful Store execution or universal
 completion. This work adds supporting progress conclusions on the original
 direct 8×8/K16/host4096/q3 device before composing its service allowances.
@@ -21,7 +21,7 @@ together with the following progress and observer invariants:
   does not establish this if the DUT can withdraw valid.
 - An accepted request has its matching response accepted by the second later
   rising PRE. An independent saturating age keeps counting even if a response
-  has already been offered; it must not freeze behind a stuck DUT.
+  has already been offered. It must not freeze behind a stuck DUT.
 - From the first public request offer, its response is accepted by the third
   later rising PRE: at most one request stall plus H2. ACK at the limit wins.
 - Observer ownership/age correspondence is maintained across reset, initial
@@ -64,7 +64,7 @@ original model:
 1. The two-client component now proves T6 grant service, own grant within T
    and ACK within 2*T for persistent requesters, with snapshots and routed ACK
    ownership. Actual engine persistence and uncancelled service now pass in
-   the engine component; compose those bounds over the complete command.
+   the engine component. Compose those bounds over the complete command.
 2. Loader/Store full-width cursor recurrences and local Commit/Read progress
    now pass. Compose at most 128 bytes with one commit per byte into L, and
    at most 64 words with indexed-read/payload edges into S. Keep full-width
@@ -72,7 +72,7 @@ original model:
 3. Core Clear/Run, capture traversal and lease updates now pass. Link Issue
    to the actual inner/core phases and compose the complete M99 allowance.
 4. Queue/head/retirement ownership bounds older work by six without counting
-   reserved heads or engine owners twice. Dependencies refer to older writers;
+   reserved heads or engine owners twice. Dependencies refer to older writers.
    their progress and terminal results release or reject the waiting head.
 5. Compose the seven serialized service allowances and retirement ACK slack
    with the actual ordinal watch. Retain the entire deadline and watch tail.
@@ -86,7 +86,7 @@ an internal-progress assumption.
 Run the already registered useful Store task unchanged: LoadA8×16 at256,
 LoadB16×8 at512, MatMul8×8/K16 and Store8×8 at1024, all caller ID73. Its separate
 named producer premise fixes only that public sequence. The seven original
-host premises remain; memory data and initial SRAM contents are not fixed.
+host premises remain. Memory data and initial SRAM contents are not fixed.
 
 Require all 256 distinct byte-read accept/ACK addresses and all 64 distinct
 word-write accept/ACK addresses, three earlier successful retirements and the
@@ -101,12 +101,12 @@ Use targeted native tests and strict check/info/format first. Confirm original
 completion bundles remain byte-identical and the nineteen exact comparator
 bodies still match the retained qualified miter. Register new progress inputs
 through the existing artifact registry and use the pinned runner/receipt path.
-Coordinate a fresh VM window; do not overlap the board-validation jobs.
+Coordinate a fresh VM window. Do not overlap the board-validation jobs.
 
 Retain unsuccessful runs as well as passes, exact source/tool/model identities,
 seven selected premises, original memory INIT/read INIT, full-width source
 copies and any complete witnesses. A timeout is incomplete evidence. Archive
-verification precedes relocation; old sealed archives remain immutable. No
+verification precedes relocation. Old sealed archives remain immutable. No
 result is recorded for the new progress task at this planning checkpoint.
 
 ## Native and input checkpoint
@@ -117,18 +117,18 @@ the new typed component checks and seven native observer/traffic tests. Real
 256 distinct read ACKs and 64 distinct write ACKs before Store retirement.
 High-address rejection and unknown-memory/reset preservation still pass.
 An explicit public-frame case reaches the inclusive offer-to-ACK age3 and
-accepted-request-to-ACK age2 limits with address0xffffffff and a high-bit tag;
+accepted-request-to-ACK age2 limits with address0xffffffff and a high-bit tag.
 a stuck response consumer and a changed high ACK tag are rejected.
 
 The component has eight selected conclusions and exactly the original seven
 public premises. Its typed unbounded task uses induction depth12 global steps,
-with a600-second limit; neither number replaces the original completion
+with a600-second limit. Neither number replaces the original completion
 deadline. Original direct1/direct8 harness pins, the direct8 DUT/IR and all
 old task identities remain unchanged. Strict native check, info and formatting
-pass; the only new public API is the optional artifact wrapper for this exact
+pass. The only new public API is the optional artifact wrapper for this exact
 component ID. The first transport induction and useful Store cover subsequently
 time out at their unchanged600-second limits. The former passes its base case
-but reports FIFO bounds failures during induction; the latter last checks
+but reports FIFO bounds failures during induction. The latter last checks
 step63 of23,552 and produces no witness. Neither result is accepted as a
 theorem or useful reachability. See the
 [retained engine evidence](evidence/phase6-direct8-progress-20261016.md).
@@ -148,14 +148,14 @@ one write pointer for each original FIFO. Resolve them from actual memory
 address ports and the emitter manifest, checking original register type,
 clock/reset and lack of explicit initialization. These are additional
 conclusions, not assumptions. Removing the assertion-only overlay must recover
-the original formal DUT byte-for-byte; production RTL, IR, public harness,
+the original formal DUT byte-for-byte. Production RTL, IR, public harness,
 all seven premises, unknown memory and full-width host addresses stay unchanged.
 Both base0–11 and induction subsequently pass (`PASS 0 278`,183 wall seconds).
 Fresh frozen preflight passes all20 focused tests, seven typed task checks and
 five exact nineteen-helper audits. The refinement is accepted only for this
-public transport component; the complete11718-edge composition and useful
+public transport component. The complete11718-edge composition and useful
 Store formal reachability remain open. Actual two-client grant/regrant and
 routed-owner composition subsequently pass in the linked component. Engine
 latency composition and queue ownership/rank are next, not another unchanged
 full-bound BMC retry. Useful Store needs an original-model-
-validated witness; native trajectories and the timed-out cover are not substitutes.
+validated witness. Native trajectories and the timed-out cover are not substitutes.

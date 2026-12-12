@@ -30,14 +30,14 @@ field may be omitted because it appears irrelevant to this workload.
    guessed field, native/private pin, omitted state or changed address equation
    is permitted. The reconstruction input has no free declarations and retains
    all840 complete state constructors and original-model assertions. Check those
-   concrete states directly; do not print eight million derived bits again.
+   concrete states directly. Do not print eight million derived bits again.
    This is deterministic ground evaluation, not another guided search.
 4. Independently validate the complete reconstructed state representation
    against the untouched original model and all original assertions, then perform known-mask/native
    and causal read/ACK, Store−29 and ordinal-retirement checks. SAT, decoding
    or reconstruction alone is not an accepted useful cover.
 5. Commit qualification before freezing an isolated checkout. Reserve the
-   existing QEMU-only4CPU/8GiB/20GiB VM; preserve pinned AMD64 Bitwuzla0.9.1 CLI,
+   existing QEMU-only4CPU/8GiB/20GiB VM. Preserve pinned AMD64 Bitwuzla0.9.1 CLI,
    container isolation and600-second per-process deadlines. At most one actual
    basis retrieval, followed by reconstruction and ground checks only if each
    prerequisite completes. Retain failures without unchanged retries.
@@ -46,7 +46,7 @@ field may be omitted because it appears irrelevant to this workload.
    explicit-fairness8×8 and remaining Phase6 matrix/aggregate gates stay separate.
 
 The MoonBit guide keeps automation in private `.mbtx` tools. The documentation
-skill keeps acceptance conditions and actual evidence in the repository ledger;
+skill keeps acceptance conditions and actual evidence in the repository ledger.
 there is no production hardware or public API change in this slice.
 
 ## Why the concrete representation is complete
@@ -57,11 +57,11 @@ definitions: all840 original state constructors denote unique9716-bit values.
 The original model is byte-identical and every original initialization,
 hierarchy, assumption, transition and cover assertion is retained. A clean SAT
 on this variable-free input therefore checks that concrete trace against the
-original equations, not merely against the reconstruction helpers. Printing
+original equations, not only against the reconstruction helpers. Printing
 the resulting bit strings is optional representation expansion, not a missing
 state or a waived assertion. Causal/native qualification remains separate.
 
-This refines the initial implementation approach before any actual basis run;
+This refines the initial implementation approach before any actual basis run.
 the older literal-state ground checker remains unchanged. No unsuccessful
 historical certificate is retroactively accepted by this representation change.
 
@@ -71,7 +71,7 @@ sections4.2.4 and4.2.6: ordinary function definitions are non-recursive, and
 `get-value` returns values in the current model. For this entirely finite
 Bool/BitVec input, our checked replacement of every free declaration therefore
 fixes all state definitions. The concrete original-model run validates that
-specific reconstructed assignment; it is not a new search over native values.
+specific reconstructed assignment. It is not a new search over native values.
 
 ## Offline qualification
 
@@ -88,14 +88,14 @@ An explicit protected-field audit finds all18 initially unknown memory words
 (640bits), all11 undefined slices (166bits at each of840 states), and all five
 anyseq fields (384bits at each state, including the256-bit field). All twelve
 public input fields at both free-tail states838/839 are included. Derived fields
-are represented by their existing equations; no unknown value is inferred from
+are represented by their existing equations. No unknown value is inferred from
 native simulation or filled with zero.
 
 Three targeted native deny-warning tests pass, including a15342-field
 distinguishable round trip, wrong-sort/truncation/corruption rejection and exact
 literal substitution. The independent grammar audit's negative test passes.
 Full concrete original-model and native/causal results remain conditional on
-actual certificate retrieval; offline qualification alone accepts no witness.
+actual certificate retrieval. Offline qualification alone accepts no witness.
 
 ## Pinned format probe and source freeze
 
@@ -122,7 +122,7 @@ During the basis run the PRX100 chat acknowledges no current conflict and
 commits not to start local validation containers or a heavy Mac native suite
 until this window is released. Its remote synthesis continues independently.
 This later acknowledgment is retained as coordination context, not rewritten
-as a guarantee that existed before launch; continuous runtime events still
+as a guarantee that existed before launch. Continuous runtime events still
 determine the actual non-overlap result.
 
 ## Complete actual basis retrieval
@@ -133,7 +133,7 @@ starts at10:06:11.910664450Z, enters the unchanged query at10:06:20.516655589Z,
 returns SAT at10:11:35.915797768Z and exits0 at10:11:49.089741803Z.
 Runtime-to-SAT is324.005seconds and runtime-to-clean-exit337.179seconds, within
 the original600-second deadline. The13.174-second SAT-to-exit interval includes
-retrieval and teardown; it is not an isolated extraction-time measurement.
+retrieval and teardown. It is not an isolated extraction-time measurement.
 
 Raw stdout is798482bytes, SHA256
 `bb314d7640f13e54db31bb87d618426c7746fb5477ec20bf07e334672867a988`.
@@ -155,7 +155,7 @@ Original-model and causal/native results remain pending until executed.
 
 The independent reconstruction audit re-slices all467801 raw bits and checks
 every original search line in order: exactly15342 declarations change to their
-decoded literals; all other search bytes, all840 complete state constructors,
+decoded literals. All other search bytes, all840 complete state constructors,
 and all13417 original assertions are identical. There are no remaining free
 declarations or recursive definitions. The post-check printing request alone
 is omitted. These checks bind the concrete trace to the actual returned basis.
@@ -171,7 +171,7 @@ timeout or observed Docker/kernel OOM, and owned cleanup.
 
 This is a successful original-model check of the compressed witness. The
 representation does not require another eight-million-bit solver response.
-Causal/native comparison is still required before useful-cover acceptance;
+Causal/native comparison is still required before useful-cover acceptance.
 universal safety, fairness, the original typed receipt and Phase6 completion
 are not implied by this SAT result.
 
@@ -186,14 +186,14 @@ phase. These are validation assertions on an already fixed witness, not new
 search premises. The complete sealed native reference directory also rechecks.
 
 The public ownership/history audit independently reconstructs132 reads and
-ACKs, including128 distinct descriptor bytes and four operand bytes; one
-four-byte Store at768 with mask15 and word4294967267 (signed−29); its owned
-write ACK; and four ordinal retirements with duplicate caller ID73. Every
+ACKs, including128 distinct descriptor bytes and four operand bytes. One
+four-byte Store at768 with mask15 and word4294967267 (signed−29). Its owned
+write ACK. And four ordinal retirements with duplicate caller ID73. Every
 observed handshake payload must be fully known. A negative-control test changes
 the Store word to zero and is rejected. The transcript matches the sealed
 native reference exactly, SHA256
 `785d9e58a4b40c0c6a1a9917412f95a7b5cba035a4a6673ff05a9f8de1954dd3`.
-The original host-image premises and guided public inputs bind response data;
+The original host-image premises and guided public inputs bind response data.
 native/private values never become basis-search constraints.
 
 Actual runtime
@@ -216,7 +216,7 @@ original existential useful cover at global839 in the exact
 fetched1×1/K2/host1024/ring4/q2, directed R1/H1/C1 profile. It proves a useful
 execution exists under those premises. It is not universal safety, completion
 for every fair schedule or an8×8 result. The original SBY/typed receipt is not
-fabricated; `original_typed_receipt=false` and `phase6_pass=false` remain explicit.
+fabricated. `original_typed_receipt=false` and `phase6_pass=false` remain explicit.
 
 Ten focused native deny-warning tests, all five targeted script checks, and
 frozen-checkout interface/format/status checks pass. No tracked interface or
@@ -242,7 +242,7 @@ immutable after sealing. Both referenced predecessor inventories also verify.
 
 Actual daemon listings verify all four owned runtimes, staging containers and
 input volumes absent. The coordinated window is released after observing the
-last runner's cleanup; the pre-existing VM is left running unchanged for the
+last runner's cleanup. The pre-existing VM is left running unchanged for the
 queued PRX100 jobs. No foreign resource is stopped or removed. `relocation.tsv`
 maps the recoverable evidence moves from the snapshot, and raw command paths
 remain as executed. The detached40b57e9 checkout retains empty complete status.
@@ -251,5 +251,5 @@ Eight incremental commits record plan, basis implementation, reconstruction
 qualification, pinned probe/isolation, actual retrieval, original-model check,
 native/causal acceptance and the sealed checkpoint. The formal ledger records
 the exact validated scope. Unrelated PRX100 board/status edits and the user
-codec are preserved and not staged; no new original typed receipt or Phase6
+codec are preserved and not staged. No new original typed receipt or Phase6
 aggregate result is asserted.

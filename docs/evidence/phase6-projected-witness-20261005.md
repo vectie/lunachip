@@ -4,7 +4,7 @@ A separate experimental run completes the priority cover and all four trace
 formats in 161 seconds. Its unmodified Yosys witness replays successfully on
 that same projected model at the exact selected cover/global step 21. Replay
 against the older unprojected model fails before search on a generated witness
-name mismatch. The ordinary runner and typed receipts remain unchanged;
+name mismatch. The ordinary runner and typed receipts remain unchanged.
 this is neither a production safety result nor completed runner integration.
 
 ## Exact input and execution scope
@@ -16,10 +16,10 @@ selected task and structural controls remain retained. An external, one-purpose
 MoonBit driver imports the prepared `after.json`, without repeating user prep
 or skipping SBY's standard multiclock/formal preparation. It retains the exact
 priority cover, four host assumptions, 256 global steps / 128 DUT clocks,
-timeout 600 and `smtbmc bitwuzla`; no fairness is added.
+timeout 600 and `smtbmc bitwuzla`. No fairness is added.
 
 The unchanged locked image, versions and isolated volume policy are reused.
-Source context is frozen at `c2a14f2`; the canonical DUT source binding is the
+Source context is frozen at `c2a14f2`. The canonical DUT source binding is the
 earlier projection's retained source set, not a newly generated receipt for
 that checkout. The strict-help-compiled driver runs through its exact archived
 Wasm binary, allowing the native suite to finish without another compiler.
@@ -30,7 +30,7 @@ SBY reports the exact p14 cover at global 21 after 22 solver seconds, then
 finishes PASS after 161 wall-clock seconds. VCD export takes 114 seconds between
 its start and the next-format message, versus 368 seconds in the earlier
 unprojected cover. These are two observed runs, not a repeated benchmark or a
-device-performance claim; this experiment also changes the frontend path to
+device-performance claim. This experiment also changes the frontend path to
 JSON import. Verilog testbench, SMT constraints and Yosys witness all finish.
 
 ## Replay and import limitations
@@ -60,10 +60,10 @@ The actual old A0 LoadA, caller `ffffffff`, reserves ticket 0, accepts at pre 10
 and performs a real one-byte Read at address 1023/tag 0 at pre 14. A matching
 response with fault 1 accepts at pre 16 and produces terminal fault 9/ticket 0.
 A second syntax-valid A0 descriptor with zero dimensions is already queued.
-At pre 18, the old terminal and newer intent coincide; at state 19 both DUT and
+At pre 18, the old terminal and newer intent coincide. At state 19 both DUT and
 ghost publish Pending/ticket 1, head 1 and next 2. The remembered tickets 0 and 1
 differ and p14 is sampled at 21. The new command subsequently rejects its own
-zero dimensions as Failed/ticket 1; this is not a successful reload.
+zero dimensions as Failed/ticket 1. This is not a successful reload.
 
 All other five slots stay Empty/ticket 0. All 48 typed observations are present
 and binary at their original widths, with 1,056 matching observation/monitor-alias

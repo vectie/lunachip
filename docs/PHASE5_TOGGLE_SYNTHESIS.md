@@ -23,10 +23,10 @@ register output, width, clock, reset, and whether it is payload storage with an
 enable. For synchronizer depth `N` and flattened payload leaf count `L`, the
 inventory is exactly `2*N + 3 + 2*L` registers:
 
-- one source request toggle and `N` destination request stages;
-- one held source register per payload leaf;
+- one source request toggle and `N` destination request stages.
+- one held source register per payload leaf.
 - destination valid, one destination register per payload leaf, and the
-  destination acknowledgement toggle;
+  destination acknowledgement toggle.
 - `N` source acknowledgement stages.
 
 `scripts/yosys-toggle-synthesis-check.sh` parses `pre-map.rtlil` immediately
@@ -42,7 +42,7 @@ The checker emits provenance-bound schema-v2 `toggle-synthesis.json`. It names
 the artifact kind, fixed fixture topology, expected state count, and exact
 Yosys creator. It binds `expected-toggle-shape.json`, `pre-map.json`,
 `pre-map.rtlil`, and the Yosys lock by SHA-256, byte count, and a nonempty
-assertion. The report contains exactly eight Boolean structural checks; its
+assertion. The report contains exactly eight Boolean structural checks. Its
 deterministic issue list and passing/failing totals must agree with those
 checks. `result`, `pass`, classification, and `pre_map_state_shape` are true or
 passing if and only if every check passes. All diagnostic reports clear the
@@ -62,7 +62,7 @@ exact-validates the expected contract, rehashes all four inputs, checks the
 fixed `2/1/9`, `3/2/13`, and `4/2/15` fixture mappings, and accepts only exact
 passing counts and narrow claims. The independent self-test mutates all of
 those boundaries. Its hand-authored RTLIL and synthetic pre-map JSON are parser
-evidence only; generated bundles executed by the pinned runner are the
+evidence only. Generated bundles executed by the pinned runner are the
 synthesis evidence.
 
 The focused self-test also schema-validates passing and diagnostic reports,
@@ -106,7 +106,7 @@ Safe manifests independently bind every bundle, synthesis output, report, log,
 and metadata artifact. Symbolic links, special files, unsafe paths, missing
 files, and extra files fail closed. The repository, every dependency, and all
 result manifests are rechecked after the matrix. A complete artifact manifest
-is created before the receipt is strictly sealed with `END`; `STATE pass` is
+is created before the receipt is strictly sealed with `END`. `STATE pass` is
 published atomically only after that validation succeeds.
 
 The focused self-test also runs the shared receipt/manifest adversarial suite,

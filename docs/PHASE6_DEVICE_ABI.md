@@ -36,15 +36,15 @@ aperture and a 32-byte-aligned base.
 | 27..31 | Reserved zero. |
 
 LoadA uses rows=M, columns=K and A selector. LoadB uses rows=K, columns=N and
-B selector. MatMul uses rows=M, columns=N, reduction=K and A/B/C selectors;
+B selector. MatMul uses rows=M, columns=N, reduction=K and A/B/C selectors.
 base/stride must be zero. StoreC uses rows=M, columns=N and C selector. Fence
 uses no dimensions, address or selectors. Every unused field must be zero.
 Successful loaded operand and stored result shapes must match exactly.
 
-Operands are signed INT8; each MatMul starts from zero and accumulates signed
+Operands are signed INT8. Each MatMul starts from zero and accumulates signed
 INT32 values. Arithmetic is fixed-width modular arithmetic. The legal K bound
 keeps zero-based INT8 products within INT32 range. StoreC writes little-endian
-INT32 words; there is no floating-point, vector or accumulate-existing-result
+INT32 words. There is no floating-point, vector or accumulate-existing-result
 operation in this profile.
 
 ## Portable signal interface
@@ -67,13 +67,13 @@ The interface has no physical MMIO offsets, PCIe transport or coherency policy.
 Ready/valid acceptance occurs only when both values are known one on an active
 edge. A producer holds its payload until acceptance. `halted` and
 `transport_halted` are identical aliases. A completion payload is meaningful
-only while completion_valid is one; reset suppression is not a clearing event
+only while completion_valid is one. Reset suppression is not a clearing event
 for all payload registers until the reset edge occurs.
 
 Reads transfer one byte with mask 1 and zero request data. Writes transfer four
-bytes with mask 15; base/stride must be multiples of four. Each request requires
+bytes with mask 15. Base/stride must be multiples of four. Each request requires
 one response, held by the host until response-ready. A matching accepted, owned
-response with status 0 succeeds and 1 is remote failure; a wrong global tag or
+response with status 0 succeeds and 1 is remote failure. A wrong global tag or
 status 2/3 on that accepted response is a protocol fault. Outside the wait state,
 response-ready is low and unsolicited responses are not accepted or poisoned.
 Same-edge request/response completion is not required. Global tags start at zero and wrap modulo
@@ -106,11 +106,11 @@ packet. The latter has no command obligation before atomic admission.
 | 9, 10, 11 | Remote memory failure; protocol failure; internal failure |
 | 12, 13, 14, 15 | Descriptor version; reserved bits; dimension representation; cancellation |
 
-Syntax priority is 12, 13, 1, 14; semantic preflight then checks unused fields,
+Syntax priority is 12, 13, 1, 14. Semantic preflight then checks unused fields,
 dimensions, dependency/physical availability, stride, alignment and aperture.
 Protocol failure wins over a remote failure for its owning active transfer.
 Registered poison cancels unissued accepted packets with 15. Existing terminal
-records are immutable; discovery-edge admissions remain obligations. Accepted
+records are immutable. Discovery-edge admissions remain obligations. Accepted
 compute drains, and unfinished DMA siblings preserve committed progress.
 
 Reader faults are separate: 1 alignment, 2 aperture, 3 publication, 4 remote and
@@ -135,7 +135,7 @@ and stall_cycles is zero. Dispatch, outer Issue, DMA and retirement delays are
 excluded. These are modeled clocks, not physical throughput or a coherent
 multi-register snapshot.
 
-Reset assertion suppresses all ready/valid handshakes immediately; registers
+Reset assertion suppresses all ready/valid handshakes immediately. Registers
 clear on the synchronous reset edge. The host must flush actual old accepted
 requests and responses before deassertion. Reset invalidates slot access and
 all bounded command owners, but does not erase SRAM, undo host writes or

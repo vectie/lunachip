@@ -6,7 +6,7 @@ transport component, not the fetched device's separate three-client arbiter.
 The purpose is to establish request stability, transaction ownership, local
 tag restoration and poison handling over original production equations.
 The completed [queue ownership proof](evidence/phase6-queue-owner-proof-20261007.md)
-remains unchanged; its conclusions are not added as internal premises here.
+remains unchanged. Its conclusions are not added as internal premises here.
 
 ## Exact original component
 
@@ -31,7 +31,7 @@ bus peers. They may change arbitrarily, including stalled contender payloads,
 unsolicited responses, colliding local tags and malformed external responses.
 No stability, readiness, response-match or eventual-service premise is added
 to conceal an arbiter obligation. Recompute the complete cone and leaf
-inventory; review it before accepting cuts or exposing proof inputs.
+inventory. Review it before accepting cuts or exposing proof inputs.
 
 The initial implementation is private discovery and an inspected deterministic
 inventory. Exact sequential materialization follows that review, using
@@ -56,20 +56,20 @@ The supporting clocked relation must establish these conclusions:
    owner. A sole requester can be selected without an absent peer. This is
    arbitration safety, not eventual service without host/client fairness.
 5. First-sampled joint reset establishes state. Later symbolic reset suppresses
-   public handshakes and clears state on the original edge; nonrising events
+   public handshakes and clears state on the original edge. Nonrising events
    hold retained state. Poison remains absorbing until reset.
 
 Use one first-sampled startup-reset premise and the existing initialized
 global-clock toggle. Saved public history and PRE predicates are observers,
 not controller inputs or assumptions. Prepared-model review must distinguish
 original DUT state from observer state and verify actual rising/global clock
-lowering. Response data is passed through; this slice cannot promise its
+lowering. Response data is passed through. This slice cannot promise its
 stability while the external host changes it.
 
 Client response tag/data are private construction-record aliases, not named
 ports in the canonical component IR. The formal tag conclusion compares the
 actual saved local-tag register with the independently captured raw grant tag.
-Both client tag fields refer to this register in the reviewed original source;
+Both client tag fields refer to this register in the reviewed original source.
 both data fields refer directly to raw host response data. Keep this source
 alias contract separate from formal conclusions. Do not introduce invented
 client outputs and prove a tautological alias equality, or claim a separate
@@ -89,7 +89,7 @@ First inspect exact register identities/specifications, closure and all leaves.
 Require deterministic inventory and reject source drift. Then compare retained
 registers and derived events at PRE and POST against actual direct-queue
 execution, mirroring complete foreign LogicValues and preserving startup X.
-Reuse existing byte-host scenarios and observer hooks rather than adding a
+Reuse existing byte-host scenarios and observer hooks instead of adding a
 second transport model. Include stalled requests with competing load/store
 traffic, matching and remote-fault responses, malformed tag/status and later
 reset recovery. Counters must require the claimed paths to occur.
@@ -106,7 +106,7 @@ checked payload comparison, retain original controller state and other
 assertions, and fail solely the intended conclusion after actual grant and
 at least one stalled Offer edge. Qualify actual PRE evidence without rerunning
 engines after a collector repair. Reuse source-identical accepted helper proofs
-where valid; do not retry the unchanged whole-device timeout.
+where valid. Do not retry the unchanged whole-device timeout.
 
 ## Discovery checkpoint
 
@@ -127,7 +127,7 @@ artifact bytes. The accepted private checked module has 108 nodes, eleven
 original registers/172 bits, sixteen inputs and twenty-eight original aliases.
 Independent operation-by-operation comparison preserves all seven constant
 boundaries and unknown startup state. No observer, conclusion or premise is
-added. Actual-device PRE/POST correspondence is next; a local theorem remains
+added. Actual-device PRE/POST correspondence is next. A local theorem remains
 pending.
 
 ## Actual device correspondence checkpoint
@@ -138,10 +138,10 @@ and eleven original roots/seventeen events agree at PRE and POST, preserving
 startup unknowns and the saved-PRE commit order. Required public transcript
 witnesses reach an actual tied load/store grant, three contested Store Offer
 stalls, malformed response consumption, four poison edges and reset/fresh
-matching recovery. Only tests change; the prior sealed 190-artifact comparison
+matching recovery. Only tests change. The prior sealed 190-artifact comparison
 is reused read-only. Remote/reserved status, active-Wait reset, nonrising events
 and arbitrary peers remain outside these finite cases. Reviewed observer
-conclusions and proof inputs precede local induction; no theorem is claimed.
+conclusions and proof inputs precede local induction. No theorem is claimed.
 
 ## Proof input checkpoint
 
@@ -152,7 +152,7 @@ matching remote fault without poison, both reserved statuses with consume-only
 poison, and changed nonrising peers followed by active Offer/Wait reset and
 recovery. Six deterministic exports retain the exact original state and
 boundaries with the explicit emission-only data observation described above.
-Eight reviewed conclusions use one startup-reset premise; the negative changes
+Eight reviewed conclusions use one startup-reset premise. The negative changes
 only the checked stalled-payload data bit. Defined-binary helper qualification,
 prepared-model review, local induction and causal negative qualification remain
 next. Proof-input export is not an arbiter theorem.
@@ -165,7 +165,7 @@ reuse qualifies the binary replacements with unchanged remaining RTL. Actual
 prepared models retain eleven original anyinit registers/172 bits, fifteen
 free cuts/233 bits, eight assertions and one startup-reset premise. Positive
 base case and unbounded induction pass. The comparison-only negative fails
-solely payload at global step seven; independent actual PRE review requires
+solely payload at global step seven. Independent actual PRE review requires
 reset, real grant, committed Offer stall and unchanged raw identity before
 the isolated data-bit-zero mismatch. This establishes scoped binary arbiter
 safety, not fairness, DMA bounds, Store payload preservation or the full gate.
@@ -177,6 +177,6 @@ DMA cursor and address bounds, nested SRAM checks, FIFO storage order, packet
 provenance, generation/ownership composition, the fetched three-client arbiter,
 explicit-fairness completion or the full 8x8 formal gate. A Store proof must
 retain the inner final-capture and ownership state needed to justify compute
-lease release; arbitrary core-progress cuts would permit a premature release.
+lease release. Arbitrary core-progress cuts would permit a premature release.
 No synthesis equivalence, runtime speedup, FPGA, physical timing, fabrication
 or silicon claim follows from this design.

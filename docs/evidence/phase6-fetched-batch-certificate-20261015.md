@@ -22,7 +22,7 @@ full-width addresses, masks, bounds and read/write equations remain unchanged.
    `4bffcfaba4654203e86693ef2d8e9e4c250a078e5d71b19e39cebf61a5a51af0`.
 2. Replace only the 841 post-check requests with one list containing the same
    `s0..s839` and original cover term. Mechanically compare the complete search
-   prefix and exit suffix; retain the original model/layout/guidance bytes.
+   prefix and exit suffix. Retain the original model/layout/guidance bytes.
 3. Test whitespace-independent response parsing and reject incomplete, duplicate,
    reordered, unknown-bit, wrong-width, false-cover and extra responses. A clean
    process and all 840 known 9716-bit states plus true original cover are required.
@@ -49,7 +49,7 @@ predecessor, batches only the exact original requests, and parses a single
 whitespace-independent response. Parsing requires the original term identities
 in order, all 840 known 9716-bit states, and the true original cover. It rejects
 incomplete, duplicate, reordered, extra, unknown or malformed answers. A complete
-batch may be normalized losslessly to the older sequential certificate format;
+batch may be normalized losslessly to the older sequential certificate format.
 normalization alone does not validate the witness against original equations.
 
 Three focused native deny-warning tests pass, including a synthetic full-size
@@ -71,7 +71,7 @@ The audit report digest is
 
 The pinned AMD64 Bitwuzla0.9.1 format probe exits0 and returns two known two-bit
 states plus a true cover in one multiline response. The new parser accepts it.
-This isolated synthetic probe validates command/response compatibility only;
+This isolated synthetic probe validates command/response compatibility only.
 its literals never enter the fetched search. No runtime benefit or full fetched
 witness is established by the probe.
 
@@ -86,7 +86,7 @@ seconds to SAT. These are this run's timings, not a controlled speedup result.
 At the unchanged600-second host deadline, stdout contains77 complete known
 9716-bit state pairs (`s0..s76`) and a truncated `s77` pair. The outer batch
 and original cover response are absent. The runner records `TimeoutError`,
-`host_timeout=true` and `child_exit=null`; its explicit stop yields runtime137
+`host_timeout=true` and `child_exit=null`. Its explicit stop yields runtime137
 with `OOMKilled=false`, finishing at04:47:42.858465762Z after601.388 seconds.
 Neither kernel snapshot contains an OOM event. Stderr is empty. Raw stdout
 digest is `61e3ca25da6756d58b1e0a1e2efdc20d43ebad75a892c17253ddecffd700e333`.
@@ -100,10 +100,10 @@ no normalized complete certificate, original-model ground query, causal/native
 audit, accepted cover or typed receipt is produced. An absent cover response
 is not an observed false cover value. Prior accepted Store/packet proofs remain.
 
-Retained memory samples are753.8MiB early,1.51GiB mid-run and6.094GiB near SAT;
+Retained memory samples are753.8MiB early,1.51GiB mid-run and6.094GiB near SAT.
 they are not peak measurements. The audit and run preserve all search bytes,
 unknown memory and address semantics. Batching alone did not finish certificate
-extraction under this deadline; neither safety nor unreachability follows.
+extraction under this deadline. Neither safety nor unreachability follows.
 
 ## Next extraction candidate
 
@@ -117,7 +117,7 @@ pinned binary, but suggest that command batching need not remove per-term work.
 The next separately qualified candidate is one lossless packed certificate
 expression containing all840 original9716-bit states and one encoded cover bit:
 8161441 bits in a checked order. Request and decode it after the unchanged
-`check-sat`; no constraint or declaration before the check may change. Verify
+`check-sat`. No constraint or declaration before the check may change. Verify
 all bit boundaries, Bool encoding and round-trip reconstruction before running.
 This is a candidate, not implemented or measured here. Do not repeat this same
 batch, fill missing states from native/private observations, initialize unknown

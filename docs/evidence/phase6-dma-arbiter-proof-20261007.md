@@ -13,7 +13,7 @@ gate remains open.
 The exact original component retains eleven uninitialized registers totaling
 172 bits, fifteen raw symbolic cuts totaling 233 bits and seven original
 constant boundaries. Grant, acceptance, routing and poison remain original
-derived equations. The only assumption is first-sampled joint reset; later
+derived equations. The only assumption is first-sampled joint reset. Later
 reset, contender payloads, readiness and external responses remain arbitrary.
 No stability, matching-response, ownership, history or fairness premise is
 introduced.
@@ -42,14 +42,14 @@ is unchanged.
 The audit reconstructs the complete retained 19-helper miter, checks its actual
 positive SAT success and selected negated-control failure, sealed manifest,
 original clean-source logs and tool pins. This reuses three pointwise binary
-results; no new SAT task, four-state equivalence or sequential equivalence
+results. No new SAT task, four-state equivalence or sequential equivalence
 result is claimed. The component induction is a separate new execution.
 
 ## Actual prepared model
 
 Independent inspection checks actual JSON, RTLIL and SMT, including both
 hierarchical modules and clock lowering. Positive and negative have the same
-state-role inventories; the comparison-only mutation adds no controller state.
+state-role inventories. The comparison-only mutation adds no controller state.
 
 | Actual inventory | Both models |
 | --- | ---: |
@@ -63,14 +63,14 @@ state-role inventories; the comparison-only mutation adds no controller state.
 Observer anyinit consists of seventeen PRE samples/281 bits, ten snapshot and
 history registers/237 bits, and the previous original-state pair/172 bits.
 The actual model retains the otherwise unused response-data cut. Source storage
-declarations total 867 bits; the additional 700 prepared bits are formal clock
+declarations total 867 bits. The additional 700 prepared bits are formal clock
 lowering and sampling, not extra production hardware.
 
 Six conclusions and the sole startup premise sample original rising PRE
 predicates and enable on sampled-low/current-high clock. The two global
 conclusions remain always enabled. The actual toggling clock initializes zero,
 the sampled clock one, and sampled rising predicates true. Original DUT
-state has no initial-value restriction. DUT SMT undefinedness has no premise;
+state has no initial-value restriction. DUT SMT undefinedness has no premise.
 the bridge's only premise is startup reset. Later symbolic reset has no hidden
 constraint, and raw establishment is not bypassed by its PRE value.
 
@@ -96,7 +96,7 @@ nine SBY clock seconds and thirteen process seconds. No positive trace is
 produced. This is unbounded k-induction, not a 20-step bounded-only result.
 
 Negative `bmc` reports FAIL solely for `lc_arbiter_payload` at global step
-seven, with four clock/process seconds. Its expected-failure child exits zero;
+seven, with four clock/process seconds. Its expected-failure child exits zero.
 that is not a safety PASS. VCD, Verilog testbench, SMT replay constraints and
 Yosys witness are retained.
 
@@ -113,7 +113,7 @@ At low PRE six, all original state is independently checked: state Offer,
 owner/preference zero, global next/expected tags zero, local tag `0x18000000`,
 write zero, address `0xc0000000`, bytes one, mask one and data zero. Arbitrary
 contenders have changed without altering the granted identity. Raw and saved
-tuple are `0x60000000110000000018000000`; the checked tuple is
+tuple are `0x60000000110000000018000000`. The checked tuple is
 `0x60000000110000000118000000`. Their XOR is exactly `1 << 32`, request data
 bit zero, with the local tag unchanged. Reset is zero and the same-epoch
 snapshot and committed-stall witnesses are one. All seven unmutated
@@ -123,7 +123,7 @@ sampled reset occurs in this epoch.
 Global failure step seven evaluates the preceding low PRE six predicate,
 not POST seven. Step eight is the trace sentinel. Independent manual VCD and
 equation review, plus root read-only decoding, qualify the actual causal
-sensitivity; no new collector program or synthetic diagnostic suite is
+sensitivity. No new collector program or synthetic diagnostic suite is
 claimed. The initial driver's pending classification is preserved, with
 subsequent acceptance recorded separately. No engine is rerun. Actual negative
 trace SHA256 is

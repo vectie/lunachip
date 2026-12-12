@@ -11,7 +11,7 @@ valid safety task internally without adding public formal-task identities.
 
 Every fixture uses the same depth-4, 8-bit scalar, two-pointer-stage design.
 The source and destination are sparse domains 0 and 2. Both active-high
-synchronous resets start asserted; traffic is excluded until each domain has
+synchronous resets start asserted. Traffic is excluded until each domain has
 sampled reset and two post-reset edges. Requested clocks use legal one-step
 pulses, at most three idle scheduling intervals, and atomic global-pre-state
 semantics for coincident edges. Source valid/data must hold until acceptance.
@@ -30,20 +30,20 @@ Seven assumptions bind source/destination clock legality and fairness,
 coordinated reset initialization, source protocol hold, and eventual ready.
 The twenty-two assertions are:
 
-- `source_transfer_guard_exact` and `destination_transfer_guard_exact`;
+- `source_transfer_guard_exact` and `destination_transfer_guard_exact`.
 - `write_binary_pointer_hold_or_increment` and
-  `read_binary_pointer_hold_or_increment`;
-- `write_gray_equation_exact` and `read_gray_equation_exact`;
+  `read_binary_pointer_hold_or_increment`.
+- `write_gray_equation_exact` and `read_gray_equation_exact`.
 - `write_gray_hold_or_one_bit_transition` and
-  `read_gray_hold_or_one_bit_transition`;
+  `read_gray_hold_or_one_bit_transition`.
 - `read_gray_source_pipeline_exact` and
-  `write_gray_destination_pipeline_exact`;
-- `full_equation_exact` and `nonempty_equation_exact`;
-- `write_address_selection_exact` and `read_address_selection_exact`;
-- `write_address_in_bounds` and `read_address_in_bounds`;
-- `no_write_while_full` and `no_consume_while_empty`;
-- `destination_payload_stable_under_backpressure`;
-- `watched_token_ordering` and `watched_token_data_integrity`; and
+  `write_gray_destination_pipeline_exact`.
+- `full_equation_exact` and `nonempty_equation_exact`.
+- `write_address_selection_exact` and `read_address_selection_exact`.
+- `write_address_in_bounds` and `read_address_in_bounds`.
+- `no_write_while_full` and `no_consume_while_empty`.
+- `destination_payload_stable_under_backpressure`.
+- `watched_token_ordering` and `watched_token_data_integrity`. And
 - `watched_token_consumed_under_bounded_clocks_and_eventual_ready`.
 
 Six individual cover tasks retain distinct witnesses for clock coincidence,
@@ -62,15 +62,15 @@ canonical IR, emitted production DUT, property predicates, and other monitored
 paths remain identical to the valid fixture:
 
 - Gray conversion flips one bit only in the observed write-Gray equation path,
-  leaving the transition monitor on the production Gray value;
-- full detection inverts the observed full-next result;
+  leaving the transition monitor on the production Gray value.
+- full detection inverts the observed full-next result.
 - address selection flips the observed write-address low bit to a different
-  in-range address, so selection fails while the bounds assertion still passes;
+  in-range address, so selection fails while the bounds assertion still passes.
   and
 - storage ordering flips one bit of the observed consumed word, so data
   integrity fails independently of watched-token ordering.
 - source-side read-Gray and destination-side write-Gray pipeline observations
-  are mutated independently, with separate sticky error state and labels; and
+  are mutated independently, with separate sticky error state and labels. And
 - widened write/read address observations independently set the out-of-range
   bit, making each bounds assertion falsifiable without changing selection.
 
@@ -105,21 +105,21 @@ digests, every shard's role, bound, preparation transform, complete assumption
 list, base-property union, and the supplemental p28 relation. The runner writes
 the synthetic parent `PASS` status only after all six child statuses are
 `PASS`. Every child SBY file, status, log, command, and the manifest itself is
-covered by `outputs.sha256`; the typed receipt binds that digest manifest. The
+covered by `outputs.sha256`. The typed receipt binds that digest manifest. The
 typed verifier regenerates and compares the exact shard artifacts and rejects
 missing, duplicate, extra, wrong-role, wrong-bound, wrong-transform, failed,
 or digest-mismatched evidence. For every child it also requires the executed
 `config.sby` to equal the generated SBY, nonempty SBY/engine logs and SMT2
 model, unique pinned pass/no-trace/DONE markers, the expected terminal BMC
 step, and final engine/SBY pass markers. Output inventory excludes only the
-three exact top-level typed-output files; nested files with those basenames are
+three exact top-level typed-output files. Nested files with those basenames are
 ordinary digest-bound evidence, while symbolic and special filesystem entries
 are rejected.
 
 The aggregate work directory contains an exact digest-bound copy of the
 footprint verifier. The in-container aggregate command sources that copy and
 checks every child at its declared bound before it writes the bare parent
-`PASS`; the host-side typed verification repeats the same checks afterward.
+`PASS`. The host-side typed verification repeats the same checks afterward.
 
 These checks are deliberately offline structural verification: they establish
 that the retained files form the expected complete SBY pass footprint, but do
@@ -139,9 +139,9 @@ Run the pinned matrix with:
     scripts/phase5-async-fifo-formal-gate.sh [EMPTY_RUN_ROOT]
 
 The pinned gate snapshots repository inputs, Git status, and HEAD before and
-after execution; binds validator, artifact CLI, both selftests, relevant
-schemas, lock, runner, gate, bundle, and result digests; retains per-task logs
-and typed result artifacts; and requires one bounded pass, six witnesses, and
+after execution. Binds validator, artifact CLI, both selftests, relevant
+schemas, lock, runner, gate, bundle, and result digests. Retains per-task logs
+and typed result artifacts. And requires one bounded pass, six witnesses, and
 eight isolated counterexamples across nine fixtures and fifteen tasks.
 
 This is bounded two-state functional evidence only. It excludes analog

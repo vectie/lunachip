@@ -12,13 +12,13 @@ unchanged pinned tool lock. Fresh bundles were generated at source commit
 Each is bounded to 128 global formal steps, with its existing schema-2 timing
 contract, seven assumptions, two legal clock-transition assumptions and two
 clock fairness assumptions. The first witness reaches simultaneous enqueue
-and dequeue; the second reaches watched-token consumption. No unbounded or
+and dequeue. The second reaches watched-token consumption. No unbounded or
 physical CDC claim follows.
 
 The runs used the existing network-disabled, read-only volume transport and
 the locked `linux/amd64` image
 `ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775`.
-Both complete runner invocations exited zero; their typed `result.lcfr`
+Both complete runner invocations exited zero. Their typed `result.lcfr`
 records contain `RESULT cover-witness` and bind exactly one witness.
 The retained `outputs.sha256` manifests verify after copying.
 

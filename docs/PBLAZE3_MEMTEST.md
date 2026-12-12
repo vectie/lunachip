@@ -8,10 +8,10 @@ complement. The host independently audited 189 progress snapshots and
 `status0=0xb8000000` and `status1=0x80000000`.
 See the [hardware evidence](../artifacts/pblaze3-memtest-builds-20261029-a1/README.md).
 
-This diagnostic works with the powered baseboard and Digilent JTAG cable; PCIe
+This diagnostic works with the powered baseboard and Digilent JTAG cable. PCIe
 is not required. The tested profile is eight 256 MiB x8 parts, 2 GiB total.
 The result establishes at least 2 GiB of working address space under this
-profile; chip markings and any capacity above 2 GiB remain unverified.
+profile. Chip markings and any capacity above 2 GiB remain unverified.
 No additional DDR address pin is driven.
 
 There are two independent images:
@@ -32,14 +32,14 @@ not exclude additional soldered memory outside the configured aperture.
 
 `targets/pblaze3_memtest` owns the canonical finite-state controller. Each round
 writes the entire aperture before reading it. The four 32-bit words in each
-line contain address-dependent patterns with different lane salts; the second
+line contain address-dependent patterns with different lane salts. The second
 round complements all words. Keeping all writes ahead of all reads exposes
 aliased locations instead of hiding aliasing with immediate write/read pairs.
 
 The controller and unchanged `targets/pblaze3_axi` bridge run at 50 MHz. Their
 128-bit AXI port crosses through the vendor interconnect to MIG's 200 MHz UI.
 All accesses are aligned, full-strobe, single-beat transfers. The wrapper supplies
-constant transaction IDs of zero; only one transaction can be outstanding.
+constant transaction IDs of zero. Only one transaction can be outstanding.
 The physical profile retains the accepted MIG XML byte-for-byte.
 
 Calibration is synchronized into 50 MHz. Loss of calibration or bridge health,
@@ -74,8 +74,8 @@ RLAST, calibration loss, outstanding-response drainage and reset recovery.
 - [Highest-window replay](../artifacts/pblaze3-memtest-replay-high-20261029-a1/receipt.json):
   same checks at the top of the 2 GiB aperture.
 - [Pinned Yosys and bounded formal](../artifacts/pblaze3-memtest-formal-20261029-a3/receipt.json):
-  physical digital wrapper synthesis; 40-edge controller safety at the highest
-  line; the deliberately false 256 MiB bound produces a retained counterexample.
+  physical digital wrapper synthesis. 40-edge controller safety at the highest
+  line. The deliberately false 256 MiB bound produces a retained counterexample.
 - [Host evidence checks](../artifacts/pblaze3-memtest-status-tests-20261029-a3/receipt.json):
   20 status cases in each of MoonBit and Tcl, 11 reader cases, and 12 evidence
   acceptance and rejection cases.
@@ -98,7 +98,7 @@ once at initialization, checks both BUSY flags before each command, validates
 the complete command properties, and runs one transaction synchronously.
 Every new read object is initialized with an invalid sentinel before execution.
 It must return fresh data with DONE set, BUSY clear and an OKAY response.
-The sparse reader uses the expected word's complement; the status reader uses
+The sparse reader uses the expected word's complement. The status reader uses
 `ffffffff`, which is invalid for both status registers. Sticky DONE alone
 cannot certify completion. Software cases reject an unchanged poisoned read,
 an ignored poison assignment, a command error and bad completion status.
@@ -133,10 +133,10 @@ for this test.
 The [2026-10-29 sparse hardware run](../artifacts/pblaze3-jtag-ddr-20261029-a1/README.md)
 passed both rounds and all 8,606 transactions, including address 0x7ffffffc.
 The subsequent full-window run also passed. The observation period was
-194,876 ms, after the autonomous test had already started during programming;
+194,876 ms, after the autonomous test had already started during programming.
 this is not the complete test duration or a bandwidth benchmark.
 The accepted full-window bitstream SHA256 is
 `defba20db52d1a994d57d5bd614d4fe38f5684441aea9245c5a2378dd69216b3`.
 Programming, physical implementation review and exact test receipts are bound
 in the linked evidence archive. Temporary USB ownership was restored and the
-owned hardware server stopped. The image remains volatile; SPI was not written.
+owned hardware server stopped. The image remains volatile. SPI was not written.

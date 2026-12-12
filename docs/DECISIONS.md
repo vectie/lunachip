@@ -9,7 +9,7 @@ meaning: a replacement adds a new entry and marks the old entry superseded.
 
 **Decision:** LunaWire and LunaWave live in one LunaChip repository and release.
 
-**Reason:** They share one semantics and canonical IR; releasing them
+**Reason:** They share one semantics and canonical IR. Releasing them
 independently would create an immediate compatibility matrix and allow language
 changes without a matching reference execution.
 
@@ -40,8 +40,8 @@ an external compiler version or broad HDL syntax authoritative.
 
 **Status:** Accepted
 
-**Decision:** Exactly one driver; no implicit widths, casts, clocks, resets, or
-memory collision behavior; combinational cycles are rejected.
+**Decision:** Exactly one driver. No implicit widths, casts, clocks, resets, or
+memory collision behavior. Combinational cycles are rejected.
 
 **Reason:** Convenient ambiguity becomes backend divergence and simulation/
 synthesis mismatch. Explicitness improves diagnostics, formal reasoning, and
@@ -140,7 +140,7 @@ claims protect technical decisions, users, and future investment.
 **Status:** Accepted
 
 **Decision:** LunaChip publishes a generic device ABI. LunaFlux owns any
-compiler/runtime adapter; LunaNexa observes only LunaFlux's generic hardware
+compiler/runtime adapter. LunaNexa observes only LunaFlux's generic hardware
 capability.
 
 **Reason:** Hardware construction and simulation must not couple to model
@@ -187,7 +187,7 @@ canonical IR.
 
 **Consequence:** Canonical IR schema 2 encodes every control explicitly. The
 strict schema-1 reader upgrades legacy registers to rising-edge registers with
-no reset or enable; new serialization never emits schema 1.
+no reset or enable. New serialization never emits schema 1.
 
 ## ADR-017: Failure artifacts retain exact trace results
 
@@ -258,14 +258,14 @@ have their own conformance evidence.
 
 These require implementation evidence before acceptance:
 
-- binary versus canonical textual IR serialization format;
-- digest algorithm and long-term canonicalization rules;
-- exact post-Phase-2 aggregate and hierarchy API shape;
-- native compiled-simulator strategy versus CIRCT Arc;
-- first FPGA board and host transport;
-- first physical-design target, if Phase 9 is authorized;
-- stable foreign-module contract;
+- binary versus canonical textual IR serialization format.
+- digest algorithm and long-term canonicalization rules.
+- exact post-Phase-2 aggregate and hierarchy API shape.
+- native compiled-simulator strategy versus CIRCT Arc.
+- first FPGA board and host transport.
+- first physical-design target, if Phase 9 is authorized.
+- stable foreign-module contract.
 - additional ready/valid combinators and the complete CDC primitive set.
 
 Each open decision must be resolved by a focused experiment, conformance
-fixtures, and a new ADR—not by an undocumented implementation accident.
+fixtures, and a new ADR, not by an undocumented implementation accident.

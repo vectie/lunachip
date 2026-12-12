@@ -9,7 +9,7 @@ W8A8 integer arithmetic. No full model or token generation is claimed.
 ## Change and comparison boundary
 
 The target bridge retains one16-byte read line in the50MHz source domain.
-A native read supplies all four words, serialized as four34-bit FIFO flits;
+A native read supplies all four words, serialized as four34-bit FIFO flits.
 three subsequent word reads can complete locally. Writes retain their original
 native masked-word acceptance acknowledgment and invalidate the read cache.
 Health loss, errors and coordinated physical reset also invalidate it.
@@ -26,14 +26,14 @@ The portable-core canonical IR and normalized RTL remain exactly
 `37c1a39acc22bcf7730c377f97009e7798fe2bdc1418476a3f00825c1c08ffc8` and
 `045722cdac03bb3cff358e193e2bbaa9648576e4f6710cb4c30d30467027c744`.
 Three observation-only source/interface files changed in independent commit
-ef1dce5 since the earlier campaign; this task edits none of them. A fresh
+ef1dce5 since the earlier campaign. This task edits none of them. A fresh
 207-file source guard protects the optimization campaign, and the physical
 core identity remains equal to the original board image.
 
 The prior [sealed campaign](prx100-ddr-projection-20261016.md) is immutable.
 Its18 full jobs have complete FPGA latency min2.36706ms, median2.36871ms,
-max2.36940ms. Median DDR wait is1.06819ms; core publish/execute/drain is
-1.22880ms; descriptor/operand staging is1.01549ms and overlaps DDR wait.
+max2.36940ms. Median DDR wait is1.06819ms. Core publish/execute/drain is
+1.22880ms. Descriptor/operand staging is1.01549ms and overlaps DDR wait.
 The same guest's scalar integer CPU reference took median177us per projection.
 The optimized comparison must retain START through final native write acceptance
 as the FPGA interval and report host upload/readback/checking separately.
@@ -46,20 +46,20 @@ write invalidation, held responses/source ownership, a calibration-loss pulse
 entirely between slow edges, reset during a partial four-flit line fill,
 descriptor reuse/reinitialization, protected staging writes and signed jobs.
 An early native draft rejected an aggregate exceeding the checked64-bit FIFO
-payload limit; the final design uses the existing34-bit response FIFO instead.
+payload limit. The final design uses the existing34-bit response FIFO instead.
 
 Pinned Verilator5.050 agrees with LunaWave over5559 controller edges and411
-atomic bridge events. Controller replay uses the real unchanged core; the
+atomic bridge events. Controller replay uses the real unchanged core. The
 bridge uses an independent masked128-bit DDR model. Pinned Yosys0.68 passes
 both components. The final controller RTL SHA256 is
-`603c26c203003c6a6f300851ed7e8645325f899589b606aa21a586e675eed409`;
+`603c26c203003c6a6f300851ed7e8645325f899589b606aa21a586e675eed409`.
 bridge RTL is
 `c6a9ec4449308d54f67ab745ad6f6e80c2c807060c037f5c5260b8dac07a6dd1`.
 
 Controller safety passes32 edges with only initial reset assumed and free
 core/AXI/DDR inputs. Bridge safety passes64 global steps with the retained2:1
 clock schedule and coordinated boot reset. The controller health-bypass control
-fails `p_memory_gate` at step4; the final bridge calibration bypass fails the
+fails `p_memory_gate` at step4. The final bridge calibration bypass fails the
 new `p_calibration_loss_sticky` assertion at global step13. Full traces are
 retained. These are bounded prefix checks, not unbounded/full-job/analog proofs.
 
@@ -67,19 +67,19 @@ The intermediate bridge also passed its original64-step safety task and
 calibration-bypass sensitivity control. Review then identified that calibration
 loss while the native FSM was idle needed sticky poisoning to prevent a short
 pulse from escaping cache invalidation. The first vendor build was intentionally
-stopped after checking its exact process group and working directories; it was
+stopped after checking its exact process group and working directories. It was
 never programmed. The corrected bridge adds a calibrated-once latch and the
 new native/RTL/formal checks above. Controller, core, clocks and MIG stay equal.
 
 All six actual formal runs are sealed in `formal` (229 inventoried files,
 seal `9227caaf42ccccb68c6e4bfd8f6a5bc4b2c81ac72b03ec471b6244ac0f961bc0`).
 The twelve owned transport volumes were re-copied and fully byte-compared before
-removal; the exact recovery paths are in
+removal. The exact recovery paths are in
 [the cleanup map](prx100-optimization-transport-cleanup-20261016.json).
 The original eight protected volumes remain unchanged. Two superseded native
-boundary runs were stopped and retained; only the final1137-test run is claimed.
+boundary runs were stopped and retained. Only the final1137-test run is claimed.
 
-The corrected vendor build completes synthesis; implementation peak memory
+The corrected vendor build completes synthesis. Implementation peak memory
 is4809.6MB as reported by Vivado.
 Its first route has setup+0.775ns and hold−0.134ns across31 failing endpoints,
 so the bitstream gate refuses it. The worst hold path is the response FIFO's
@@ -135,36 +135,36 @@ DDR wait falls53.47%. The nonoverlapping partition `total-DDRwait-corewait`
 is independently checked in all18 full jobs in both campaigns:3586 cycles
 before,2074 after. The1512-cycle difference is exactly the descriptor staging
 saving,**30.24us** at50MHz. Together with571.17us less median DDR wait, this
-explains the complete601.41us median job reduction. Staging overlaps DDR wait;
+explains the complete601.41us median job reduction. Staging overlaps DDR wait.
 its611.97us reduction must not be added to these nonoverlapping savings.
 
 For this fixed sequential word schedule, native read commands are derived to
 fall from2304 to576, with1728 local cache hits. This is a schedule-derived
 count, verified at line level in native/RTL tests, not a new measured hardware
 counter. Logical counters retain their original word meanings. Useful traffic
-per full job stays9216 read bytes plus2080 write bytes; dividing by complete job
+per full job stays9216 read bytes plus2080 write bytes. Dividing by complete job
 latency gives6.3917MB/s, not standalone DDR bus bandwidth.
 
 The CPU comparison uses the same scalar MoonBit/Wasm loops in the same8-vCPU
 Ubuntu22.04 KVM guest on an i7-13700, after CAD processes exit. Five integer
-batch times are183,182,182,183,183ms; FP64 times179,179,179,178,178ms. This is
+batch times are183,182,182,183,183ms. FP64 times179,179,179,178,178ms. This is
 not an optimized BLAS/inference-runtime comparison. The optimized FPGA remains
 **9.66 times slower** than the fresh scalar integer CPU reference. Existing
-core service/control time now accounts for about69.5% of complete FPGA latency;
+core service/control time now accounts for about69.5% of complete FPGA latency.
 the portable core and its byte-wide transport remain unchanged.
 
 Host diagnostics do not improve: upload11264 bytes takes17.988s, initial
 readback20.226s, first-three verified campaign23.512s, all18 full jobs/checks
 35.684s and the complete20-job workload98.235s, versus97.175s before. Summed
 RPC time is87.550s. These intervals include the same per-word JTAG calls,
-sentinels, checking and post-job readback; programming/CPU preparation are
+sentinels, checking and post-job readback. Programming/CPU preparation are
 excluded. Bulk host transport remains separate work.
 
 ## Reproduction and retained evidence
 
 Export with `moon run --target native cmd/prx100_projection -- export NEW_ROOT`.
 Pinned digital runners and the source-bound qualification are retained under
-`digital`; all six actual formal attempts are under `formal`. In the guest,
+`digital`. All six actual formal attempts are under `formal`. In the guest,
 the unchanged build/route/fixture/audit entry points remain those of the
 [baseline campaign](prx100-ddr-projection-20261016.md). The board runner now
 also accepts an explicit qualification JSON as its final optional argument:
@@ -175,7 +175,7 @@ moon run /work/prx100-projection-board.mbtx -- run QUALIFIED_BUILD FIXTURE NEW_B
 
 This run uses inputs/build/route/fixture/board roots ending in20261016-opt-a2.
 Qualification is `/work/builds/prx100-projection-qualification-20261016-opt-a2.json`.
-All scripts and actual inputs are retained; fresh runs require fresh paths.
+All scripts and actual inputs are retained. Fresh runs require fresh paths.
 Host OS, network and VM settings stay unchanged. The machine STATUS preserves
 the baseline receipts/configuration alongside the optimized audit/comparison.
 
@@ -186,7 +186,7 @@ Its tar SHA256 is
 `fa385878a9f95704d56114d960188ee8509167d3ea407ffa36daac9890816931`,
 verified across guest, Linux host and Mac, then against every extracted file.
 The first packaging attempt correctly refused a `.Xil` cache. Its driver/error
-logs are retained, and its unsealed staging directory remains on the guest;
+logs are retained, and its unsealed staging directory remains on the guest.
 the corrected selection copies flat board evidence without weakening the cache
 guard. Compiler/Verilator caches, DCPs and generated vendor libraries stay
 outside evidence. The complete local archive is

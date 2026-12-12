@@ -21,11 +21,11 @@ No Store preservation theorem or solver result is claimed there.
 
 Private supporting inputs and their exact helper/prepared-model qualification
 are now implemented. The first engine experiment completes only the positive
-base case through global samples 0–31; induction, overlap cover and selected
+base case through global samples 0–31. Induction, overlap cover and selected
 negative all time out without traces. See
 [the inconclusive experiment](evidence/phase6-store-preservation-experiment-20261007.md).
 That experiment closes no whole-Store gate. Its unchanged unbounded attempts
-are not retried; later source-bound component results below close selected
+are not retried. Later source-bound component results below close selected
 conclusions while the remaining bounded/compositional obligations stay required.
 
 ## Two different reservations
@@ -35,7 +35,7 @@ states define its whole-C reservation. Done still owns a retirement ticket but
 no longer reserves C. A successful final host response, remote or protocol
 failure, internal read failure, or cancellation ends the operational reservation
 at the state commit. The old reservation remains visible at PRE on that terminal
-edge; a conflicting MatMul cannot use release-edge credit. Acknowledging a held
+edge. A conflicting MatMul cannot use release-edge credit. Acknowledging a held
 completion is not the release event.
 
 The outer compute engine has a separate registered `leased` bit. Legal outer
@@ -47,7 +47,7 @@ compute FSM or an arbitrary completion signal.
 
 The authoritative equations are in `concurrent_storer.mbt`,
 `concurrent_ownership.mbt`, `concurrent_compute.mbt`, `slotted.mbt` and
-`stored_capture.mbt`. Later reset clears both reservations at the joint edge;
+`stored_capture.mbt`. Later reset clears both reservations at the joint edge.
 reset-gated handshakes do not imply already-cleared raw PRE state.
 
 Pending-read protection blocks a conflicting, same-C-slot inner slotted command
@@ -79,7 +79,7 @@ declaring a boundary.
 Both C memories use ReadOld, reject simultaneous writes, fault on enabled
 out-of-range access, and retain their read result when disabled. A read result
 cannot become an arbitrary payload input in a payload-preservation theorem.
-Reset invalidates metadata and pending responses; it does not erase SRAM or roll
+Reset invalidates metadata and pending responses. It does not erase SRAM or roll
 back committed host writes.
 
 ## Observation checkpoint
@@ -131,7 +131,7 @@ subsequently read and transmitted unchanged. It must retain actual capture,
 publication, ownership, selected address, both memories and their read results.
 This proves preservation, not mathematical MatMul. Review every candidate leaf
 before accepting such a boundary. Omitting Store progress/address record roots
-is permissible only if their completion correctness is explicitly excluded;
+is permissible only if their completion correctness is explicitly excluded.
 never replace an omitted control dependency with a free internal premise.
 
 ## Native witnesses and proof order
@@ -147,7 +147,7 @@ and newly captured matrices through real host writes.
 
 Holding only an already-granted public offer is insufficient: the arbiter's
 payload latch could conceal corruption of the still-pending core response.
-Use the existing byte-memory environment and matrix oracle; no internal forcing,
+Use the existing byte-memory environment and matrix oracle. No internal forcing,
 replacement transport or artificial progress is allowed. Require explicit
 overlap counters so an unexercised path cannot pass as coverage.
 
@@ -164,7 +164,7 @@ retain both complete memories and their synchronous read-result state. Inspect
 the four original accumulator registers as arithmetic candidates, while keeping
 their actual write-data muxes, cursors, capture and publication controls. Other
 foreign input, register and memory leaves need complete source signatures and
-seed provenance; loader, arbiter and A/B-validity dependencies are control
+seed provenance. Loader, arbiter and A/B-validity dependencies are control
 candidates, not automatically accepted cuts. Require deterministic discovery,
 exact source bindings and rejection of omitted storage/port dependencies before
 materialization. Do not add a proof exporter or global observer in this step.
@@ -173,11 +173,11 @@ Sensitivity changes only checked conclusions, not controller or memory behavior.
 A payload mismatch requires genuine Store acceptance, indexed read and committed
 pregrant/offer hold. A premature-release sensitivity requires actual intermediate
 capture with an outstanding original lease, not a fabricated state. Preserve
-other conclusions and public premises; independently qualify the exact sampled
+other conclusions and public premises. Independently qualify the exact sampled
 PRE frame and sole intended failure.
 
 Use targeted tests during implementation, then interface, format and strict
-native checks at the checkpoint. Reuse unchanged accepted source-bound evidence;
+native checks at the checkpoint. Reuse unchanged accepted source-bound evidence.
 do not retry the unchanged whole-device timeout. Commit design, observation and
 verified native work in coherent steps. FIFO storage/provenance composition,
 DMA and nested memory bounds, fairness, fetched transport and full 8x8 formal
@@ -189,27 +189,27 @@ The next implementation separates checked conclusions, not the original DUT:
 
 - Clock/reset support checks register reset establishment, suppression of real
   handshakes, memory/read-result retention on reset, and nonrising state hold
-  independently. Reset remains synchronous; raw PRE reservations need not be
+  independently. Reset remains synchronous. Raw PRE reservations need not be
   cleared before the reset edge. SRAM contents are never assumed zero.
 - Lease support checks the outer registered lease update and exact release,
   old-PRE Store exclusion, and same-C pending-read protection through its ACK
-  edge. Held Done is not an operational Store reservation; outer admission and
+  edge. Held Done is not an operational Store reservation. Outer admission and
   the inner slotted handshake must not be conflated.
 - Each selected lemma retains the original projected transitions, source
   bindings, arbitrary arithmetic producers and startup-only reset premise.
-  Removing unrelated assertion statements is permitted; adding an internal
+  Removing unrelated assertion statements is permitted. Adding an internal
   assumption, free control input or later-reset bypass is not.
 
 Use separate unbounded k-induction tasks where the relations permit them, with
 the locked engine, multiclock lowering, fatal preparation warnings and retained
-prepared models. An induction depth alone is not a safety result; the approved
+prepared models. An induction depth alone is not a safety result. The approved
 full-conjunction gate below requires actual basecase and induction acceptance.
 A passing component theorem is accepted only for its exact
-conclusions and source; composition into payload preservation remains separate.
+conclusions and source. Composition into payload preservation remains separate.
 Timeouts and induction counterexamples must be retained without promoting the
 Phase 6 gate. Do not repeat unchanged previous partitions.
 
-Source work may run in parallel agents; native compilation and external engine
+Source work may run in parallel agents. Native compilation and external engine
 runs stay serial on the dedicated QEMU-only validation VM. Commit the design,
 then targeted-test-qualified implementation, then qualified engine outcomes in
 separate checkpoints. Reuse the single repository compiler cache and keep it
@@ -221,12 +221,12 @@ all twelve actual memory-port enables under current reset, all 162 register
 reset values after the prior sampled reset, retention of the 1,344 memory/read
 bits under that reset, and nonrising hold of the 2,427 register bits and 1,344
 memory/read bits. These minimal observers do not check the original payload
-ghost clearing or complete reset-event suppression; those remain composition
+ghost clearing or complete reset-event suppression. Those remain composition
 obligations.
 
 Three lease tasks check twelve conclusions: exact final capture/release and
-registered lease update with Issue ownership; operational Store reservation and
-conflicting admissions; and pending-read exclusions, update and saved-selector
+registered lease update with Issue ownership. Operational Store reservation and
+conflicting admissions. And pending-read exclusions, update and saved-selector
 hold. Exact final capture preserves the source's modular four-bit addition.
 The older widened five-bit relation additionally requires checked reachable
 shape/cursor bounds. These tasks deliberately do not establish capture implies
@@ -236,7 +236,7 @@ Generating a task is not evidence that any conclusion passed an engine.
 The [actual engine checkpoint](evidence/phase6-validation-resume-20261013.md)
 now passes all five clock/reset tasks and three lease tasks by k-induction,
 checking eighteen conclusions. Issue ownership needs one additional **checked**
-outer/inner state-phase assertion; the original failed conjunction and partial
+outer/inner state-phase assertion. The original failed conjunction and partial
 trace are preserved. This is not a hardware repair or an internal assumption.
 The exact successful source/model inventories and unsuccessful attempt are
 sealed, while the full Store conjunction and Phase6 gate remain open. The next
@@ -249,7 +249,7 @@ Continue from the eighteen checked clock/reset and lease conclusions, without
 turning them into internal assumptions. New private tasks first separate exact
 capture-cursor and metadata transitions from reachable capture ownership,
 shape and bounds. Final capture must write the last physical cell and publish
-the selected slot's validity/shape on the same commit; invalidation clears
+the selected slot's validity/shape on the same commit. Invalidation clears
 validity while the existing shape fields retain their source-defined behavior.
 Compose the needed checked support with the original capture/lease conclusion.
 
@@ -259,7 +259,7 @@ result. Carry the independent expectation through the saved pending response
 and original Store DMA grant/public write. Per-cell “last captured value” is a
 narrower theorem than complete current-generation rectangle coverage. A
 tracked-read or successful-fault guard is not evidence that every admitted
-Store read obtains that basis; that eligibility and full generation linkage
+Store read obtains that basis. That eligibility and full generation linkage
 must be checked separately before accepting whole-Store preservation.
 
 Retain both C memories and real read state, exact controls, source selectors,
@@ -274,13 +274,13 @@ or inconclusive engine evidence independently.
 The [accepted capture/payload checkpoint](evidence/phase6-validation-resume-20261013.md)
 now closes the original capture/lease p2 and produced-storage p3 conclusions
 with jointly checked cursor, ownership, shape, metadata and generation-prefix
-support. Eleven scoped tasks pass k-induction; one smaller engine crash is
+support. Eleven scoped tasks pass k-induction. One smaller engine crash is
 preserved as an error while a stronger read task proves its cell conclusions.
 The joint raw-producer-to-public-Store transport task passes with an explicit
 captured-read basis guard. It is not yet original p4: connecting latest-generation
 eligibility to that basis and proving the full13-bit Store cursor, selected
 shape and reservation relation remain the next checked composition step.
-Production hardware, ABI and public interfaces are unchanged; the complete
+Production hardware, ABI and public interfaces are unchanged. The complete
 Store conjunction and Phase6 remain open.
 
 ## Original Store p4 checked composition (2026-10-13)
@@ -288,23 +288,23 @@ Store conjunction and Phase6 remain open.
 The [accepted p4 checkpoint](evidence/phase6-store-p4-composition-20261013.md)
 now jointly proves exact original p1, p3 and p4 with85 checked assertions for
 the unchanged binary2x2/K2 projection. Generation publication/coverage links
-directly to original synchronous reads and pending raw-producer expectations;
+directly to original synchronous reads and pending raw-producer expectations.
 no second physical-history observer or extra payload-basis guard is needed.
 Old-PRE Store reservation protects selected metadata/cells through terminal
 edges. Full13-bit cursor bounds justify the actual truncated read fault/address,
 while host-address arithmetic retains its original32-bit modular semantics.
 
 Three actual tasks pass k-induction. A narrower70-assertion cursor task times
-out after failed induction due to unlinked generation metadata; its partial
+out after failed induction due to unlinked generation metadata. Its partial
 trace is retained. Every cursor relation passes inside the stronger83/85 tasks
-that jointly assert original p3; the unsuccessful task is not reclassified.
+that jointly assert original p3. The unsuccessful task is not reclassified.
 Both C memories and real read state retain unknown initialization, arithmetic
 producers remain arbitrary, and startup-only reset is the sole premise.
 
 Next compose original p5 cursor/progress/terminal and p6 complete reset ghosts,
 then full Store conjunction and memory bounds. BMC256, overlap/sensitivity,
 packet/fetched and explicit-fairness8x8 obligations remain required. Hardware,
-ABI and public interfaces are unchanged; Phase6 is still in progress.
+ABI and public interfaces are unchanged. Phase6 is still in progress.
 
 ## Whole original Store safety conjunction (2026-10-13)
 
@@ -312,11 +312,11 @@ The [accepted full safety checkpoint](evidence/phase6-store-full-composition-202
 jointly proves all nineteen original safety conclusions for the unchanged
 binary2x2/K2 projection: original p1–p6, twelve enabled memory-port bounds and
 global nonrising hold. Full109 assertions comprise those19 and90 checked
-supports; the only original statement removed is the unrelated overlap cover.
+supports. The only original statement removed is the unrelated overlap cover.
 Earlier proofs are never converted to internal assumptions.
 
 P5 and p6 require no new runtime observers. P6 keeps original complete reset
-ghosts, all162 register reset checks and1,344-bit memory/read retention; global
+ghosts, all162 register reset checks and1,344-bit memory/read retention. Global
 hold observes3,771 physical-state bits. Eight additional range assertions bind
 the actual depth3 FIFO pointers after validating original fire/hold/reset/wrap
 recurrences. Four C UInt2/depth4 bounds are legitimate binary tautologies, not
@@ -333,14 +333,14 @@ payload-sensitivity trace after complete checksum, source and trace review.
 They are existential/sensitivity results, not new universal premises.
 
 The fresh full109 BMC256 run times out at601s after checking assertions0–45,
-while checking assumptions46; it produces no counterexample or trace. Its
+while checking assumptions46. It produces no counterexample or trace. Its
 prepared/final models match the accepted full proof after task-filename
 normalization. No separate BMC256 PASS is credited and no unchanged retry is
 scheduled.
 
 The user explicitly accepts the stronger sealed unbounded theorem as this
 exact projection's safety gate on2026-10-13. All nineteen original assertions
-hold jointly under the same sole startup premise, beyond256 global steps;
+hold jointly under the same sole startup premise, beyond256 global steps.
 depth20 by itself or a partial component result would not establish that.
 The Store projection's safety, original overlap and selected payload-sensitivity
 obligations are accepted without reclassifying any BMC timeout. A separate

@@ -18,12 +18,12 @@ all five source digests, exact clean committed HEAD and empty full before/after
 source status. Every retained input is byte-identical to the sealed export.
 Original DUT state, transitions, collectors and all nine conclusions remain
 unchanged. The only negative source difference is the guarded checked-loader
-ticket plus one; it does not change the real engine ticket.
+ticket plus one. It does not change the real engine ticket.
 
 The pinned image is
 `ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775`.
 Actual versions are Yosys 0.68, SBY v0.68 and Bitwuzla 0.9.1. Tool lock SHA-256
-is `b068cdf2900f18b15ec6b484971ac6c8c634767f67ad2a42ef009469b1830973`;
+is `b068cdf2900f18b15ec6b484971ac6c8c634767f67ad2a42ef009469b1830973`.
 existing version-runner SHA-256 is
 `82f85a040af591720a52d20ad9c18b8d0828163fb766f1fe3a1fed499144f56a`.
 Execution explicitly uses Docker context `colima-lunachip-phase3`, volume
@@ -43,13 +43,13 @@ reuse records plus their manifest. The historical miter SHA-256 is
 `f4668f135892b3728aa73dc3706c20ae19d7812ffc32af52b9b8751ec519f939`.
 
 No identical helper engine is rerun. This reuse establishes pointwise binary
-helper qualification; the ownership induction is a new, separate execution.
+helper qualification. The ownership induction is a new, separate execution.
 It does not establish four-state equivalence or universal sequential RTL
 equivalence.
 
 ## Actual prepared model and clock semantics
 
-Independent review checks actual RTLIL, JSON and SMT, rather than inferring
+Independent review checks actual RTLIL, JSON and SMT, instead of inferring
 prepared state from source declarations.
 
 | Actual prepared inventory | Positive | Negative |
@@ -65,7 +65,7 @@ prepared state from source declarations.
 Every original cut name and type is preserved: 24x1, 13x2, 4x4, 23x13, 14x32
 and 4x64 bits. Observer anyinit comprises 42 retained PRE samples/312 bits
 and previous-state pair/304 bits. Eight unused FIFO PRE samples/12 bits are
-removed; positive also removes three negative-only history flags. These are
+removed. Positive also removes three negative-only history flags. These are
 optimized measurements, not the earlier source declaration counts of 58
 observers/635 bits plus a separate one-bit clock.
 
@@ -92,7 +92,7 @@ SMT SHA-256:
 Both serial jobs use smtbmc/Bitwuzla, multiclock enabled, depth 20 and timeout
 600 seconds. Positive `prove` reports explicit base-case PASS and induction
 PASS: 27 SBY clock seconds and 46 process seconds. This is scoped unbounded
-k-induction, not merely a 20-step bounded pass. No positive trace is produced.
+k-induction, not only a 20-step bounded pass. No positive trace is produced.
 
 Negative `bmc` retains all nine assertions and reports FAIL solely for
 `lc_owner_engine_identity` at global step 13: 49 clock seconds and 52 process
@@ -115,7 +115,7 @@ its committed entry/ticket at loader acceptance and clears epochs on sampled
 reset. Genuine additional admission at PRE 10 is also observed.
 
 The failure at global step 13 evaluates the preceding low PRE 12 predicate.
-Current POST 13 reset is one and mutation gate zero; those POST values are not
+Current POST 13 reset is one and mutation gate zero. Those POST values are not
 the sampled witness. POST 11 reset is also not a rising-edge sampled reset and
 does not break the causal epoch. No POST-only admission or mutation-derived
 ownership is substituted for the real PRE chain.
@@ -125,21 +125,21 @@ POST-only, unknown, missing, wrong-ticket, no-admission and wrong-sole-label
 cases. Actual collection exits zero after checking exact source copies,
 complete six-input and 41-engine-artifact membership/digests before and after,
 the sole failure and complete trace formats. No engine is rerun. The initial
-driver result remains honestly causal-qualification-pending; subsequent
+driver result remains honestly causal-qualification-pending. Subsequent
 acceptance is supplied by the separate collector log.
 
 ## Retained attempts and validation cadence
 
-The initial read-only helper script has four JSON-construction compiler errors;
+The initial read-only helper script has four JSON-construction compiler errors.
 its source and complete failed logs are retained. Four `.to_json()` repairs
 produce a successful read-only reuse qualification. The initial collector has
-two missing asynchronous `Unit` return annotations; its original source and
+two missing asynchronous `Unit` return annotations. Its original source and
 complete failed logs remain. Two annotations and a reviewed literal inventory
 pin precede successful synthetic and actual collector runs. Neither repair
 changes engine inputs, and no failed attempt is relabeled a pass.
 
 An interactive digest check initially names the parent manifest from the wrong
-directory and exits two. The corrected read-only path verifies with exit zero;
+directory and exits two. The corrected read-only path verifies with exit zero.
 no evidence is changed. The support work note distinguishes that interactive
 diagnostic from complete raw child logs.
 

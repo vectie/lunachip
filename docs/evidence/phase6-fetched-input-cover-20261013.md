@@ -17,7 +17,7 @@ Solver-native SMTC guidance avoids adding hardware or observer state. Native
 PRE frame n supplies inputs at global states2n and2n+1, following the existing
 clock-low initial state and alternating clock contract. The unguided tail
 remains free. A narrowed cover-query window may omit early reachability
-queries only; it must retain the complete initialized transition prefix and
+queries only. It must retain the complete initialized transition prefix and
 all original assumptions. Confirm that behavior in the pinned engine before
 execution, and qualify the actual trace mapping independently.
 
@@ -36,7 +36,7 @@ execution, and qualify the actual trace mapping independently.
    with progress2,2,0,4. Verify all original host premises and unknown memory
    initialization in the prepared model. Seal unique evidence without caches.
 
-A qualified guided witness may close the original existential useful cover;
+A qualified guided witness may close the original existential useful cover.
 it cannot establish symbolic safety, general arithmetic correctness, fairness
 or Phase6 completion. The full fetched safety horizon, dependency/address
 composition, explicit-fairness8×8 and remaining matrix gates are unchanged.
@@ -47,7 +47,7 @@ The private guidance generator validates419 complete PRE frames and5028 input
 rows. Native tests bind its whitelist and widths to the original hardware and
 twelve actual anyseq declarations, unchanged DUT/harness hashes and eight host
 premises. Four focused native tests pass, including the real sealed trajectory
-collector. Strict native checking, formatting and interface generation pass;
+collector. Strict native checking, formatting and interface generation pass.
 public interfaces are unchanged. The runner's two deny-warning tests pass.
 
 The generated `scenario.smtc` has SHA256
@@ -55,7 +55,7 @@ The generated `scenario.smtc` has SHA256
 It constrains only twelve public inputs at each paired state0..837. The tail
 838..1023 is free. No original RTL, harness or property-selection byte changes.
 The derived configuration adds only SMTC input guidance and `skip832`, retaining
-bound1024 and timeout600. Prepared input hashes use `inputs.sha256`; the final
+bound1024 and timeout600. Prepared input hashes use `inputs.sha256`. The final
 archive seal is separate and written only once after qualification.
 
 The pinned SBY0.68 adapter maps skip/depth to `-t832:1024`. Its cover engine
@@ -64,7 +64,7 @@ guidance, then each original transition before testing whether to skip that
 state's reachability query. The sources are retained in the guidance archive.
 This confirms that skip832 does not replace the initialized prefix with an
 arbitrary starting state. Native PRE418 does not by itself fix the sampled
-cover index; actual clocked-property lag still requires trace qualification.
+cover index. Actual clocked-property lag still requires trace qualification.
 
 Three agents separately implement the private collector, implement the scoped
 runner, and review input/clock/source boundaries. Root serializes compilation,
@@ -86,7 +86,7 @@ TIMEOUT, rejected safety property, or evidence that the cover is unreachable.
 Independent review of the actual prepared model passes: DUT/harness and all
 three final models are byte-identical to the ordinary original cover, with
 eight original assumptions, zero assertions, one nonconstant cover, two
-modules and ten memories retaining unknown initialization. No trace exists;
+modules and ten memories retaining unknown initialization. No trace exists.
 trace qualification is explicitly unavailable. The complete123-file archive
 `artifacts/phase6-fetched-input-cover-20261013` is sealed by inventory digest
 `199847b205d751fafeeb72e9c1bf659f607d83d5aa8e3ce66748cd359bcd0778`.
@@ -104,15 +104,15 @@ The original prepare832 path and its ERROR remain reproducible and retained.
 The separately committed skip839 experiment ran on clean `2408081` with
 identical HEAD/full status before and after. Actual status is `TIMEOUT 8 85`,
 child exit8, wall601 seconds. It logs skipped states0..552 and never reaches
-query839. There is no SAT/UNSAT result, witness or counterexample; the earlier
+query839. There is no SAT/UNSAT result, witness or counterexample. The earlier
 skip832 OOM and ordinary-cover TIMEOUT remain unchanged.
 
 The independent actual-model audit again passes with byte-identical DUT,
 harness, SMT, JNY and prepared RTLIL, all eight premises, the original
 nonconstant cover and ten unknown-initialized memories. The trace auditor
-builds successfully but cannot run without a trace; its unavailable outcome is
+builds successfully but cannot run without a trace. Its unavailable outcome is
 explicitly retained. Heavy concurrent host compiler load was observed during
-the slower prefix construction; this was not an isolated causal experiment.
+the slower prefix construction. This was not an isolated causal experiment.
 The VM and601-second limit were not enlarged or changed mid-run.
 
 The128-file later archive `artifacts/phase6-fetched-input-cover-late-20261013`
@@ -131,7 +131,7 @@ No memory-saving, reachability or equivalence claim is made for this candidate.
 
 Three agents implement guidance and runner and independently review source,
 clock mapping, actual models and trace availability. The MoonBit skills keep
-the generator private and automation in `.mbtx`; the documentation skill keeps
+the generator private and automation in `.mbtx`. The documentation skill keeps
 the outcomes and claim boundaries in this repository ledger. Four real native
 guidance tests and two runner tests pass. The useful formal cover, full fetched
 safety, fairness8×8 and remaining Phase6 matrix/aggregate are still open.

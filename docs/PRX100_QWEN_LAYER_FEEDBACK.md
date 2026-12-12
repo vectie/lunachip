@@ -7,21 +7,21 @@ sum may complete within one core period. It must retain round-to-nearest-even,
 gradual underflow, signed zeros, infinities and canonical quiet NaNs. No
 reassociation, partial sums, FMA or precision reduction is authorized by this
 experimental contract. The integer core and all existing generators remain
-unchanged; new behavior uses an explicit opt-in profile.
+unchanged. New behavior uses an explicit opt-in profile.
 
 Weight delivery must keep pace with faster feedback. Measure the new core
 first, then widen or restructure the target path only when its measured supply
 rate limits useful issue. Memory mapping must fit the existing Artix-7 and its
-135 block RAM tiles; no failing image may be programmed. Preserve explicit
+135 block RAM tiles. No failing image may be programmed. Preserve explicit
 CDC reservations, ordered packets, bounds, reset, health and fault behavior.
 
 The matched delivery candidate groups two 128-bit native lines into one
 256-bit response, supplying sixteen BF16 weights per core edge. The sixteen-row
 request still owns all 128 native lines. Publication waits for both constituent
-lines; the two CDC banks each reserve all eight data FIFOs together. Core
+lines. The two CDC banks each reserve all eight data FIFOs together. Core
 weight storage uses eight independent 32-bit banks per row instead of four.
 The existing distributed-memory lowering handles the resulting 256 shallow
-weight banks; program and scratch storage remain block RAM. Logical byte
+weight banks. Program and scratch storage remain block RAM. Logical byte
 counters, packed weight order, host register ABI and external pins are unchanged.
 The arithmetic-only profile remains available to isolate weight-delivery gains.
 
@@ -42,13 +42,13 @@ ends at the final pair. Single-stripe and batched rejection followed immediately
 by two valid line writes are required native and actual RTL regression sequences.
 The failing routed image was not programmed. Unchanged core/controller proofs
 may be reused within this task only after every RTL, harness, bound and witness
-input byte matches; all corrected bridge properties must be checked afresh.
+input byte matches. All corrected bridge properties must be checked afresh.
 
 Before board execution, require targeted arithmetic and matrix tests, strict
 native phase gates, actual RTL differential replay, pinned digital synthesis,
 named bounded formal checks and negative controls, and strict routed timing,
 DRC, clock and bus-skew checks. Existing exported profiles must remain exact.
-Preserve unique inputs, every failed attempt and raw evidence; reuse working
+Preserve unique inputs, every failed attempt and raw evidence. Reuse working
 caches outside sealed archives. Use the pinned Linux formatter and compiler.
 
 Compare the same complete Qwen3-0.6B layer-0/context-four and cached position-3

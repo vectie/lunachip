@@ -11,7 +11,7 @@ SystemVerilog monitor. Phase 6 remains in progress.
 
 The clean frozen checkout is
 `/private/tmp/lunachip-packet-provenance-native-20261006.vlphin`.
-Every command below returns actual child exit 0; each records the same HEAD
+Every command below returns actual child exit 0. Each records the same HEAD
 before and after, with zero-byte full Git status on both sides.
 
 | Log label | Check |
@@ -25,7 +25,7 @@ before and after, with zero-byte full Git status on both sides.
 | clean-boundaries | dependency isolation and source-size checks |
 | clean-bootstrap | existing native LunaChip counter example |
 
-The affected tests run serially with `--no-parallelize -j 1`; the full native
+The affected tests run serially with `--no-parallelize -j 1`. The full native
 matrix and independent RTL/synthesis/formal matrices are not rerun for this
 supporting slice. The previous complete native checkpoint remains separate.
 The only public API additions are the two approved queue fixture enum cases.
@@ -35,8 +35,8 @@ changes accompany them.
 The original working-tree native replay returned exit2 because its test used
 the output API for public input pins. The corrected test resolves actual input
 nodes and rejects missing or unknown values. Its working-tree retry and the
-clean frozen test pass; the original failure and both source contexts remain
-retained rather than relabeled as hardware results.
+clean frozen test pass. The original failure and both source contexts remain
+retained instead of relabeled as hardware results.
 
 ## Packet transfer coverage
 
@@ -48,7 +48,7 @@ response, subsequent captured head, reservation entry/ticket and ordinal ACK.
 The eighth admission coincides with an older FIFO pop and older retirement:
 two older packets remain in the FIFO and five older admitted packets remain
 unretired. Required flags confirm this corner, full pop/refill, held completion
-and every watched transfer. The first epoch drains eight packets; the second
+and every watched transfer. The first epoch drains eight packets. The second
 holds seven outstanding packets, then joint reset cancels three live entries,
 one captured unreserved head and three queued packets. Four quiet edges expose
 no stale completion. A fresh epoch drains eight packets with restarted tickets.
@@ -66,12 +66,12 @@ This new inventory is not a proof result.
 
 Both profiles retain all 115 observations, the unchanged production IR/RTL and
 the exact Boolean adapter. Its existing 19-helper pointwise evidence matches
-the same source hashes; it is reused, not rerun, and supplies neither four-state
+the same source hashes. It is reused, not rerun, and supplies neither four-state
 nor sequential device equivalence. The property manifest declares four public
 assumptions, seven assertions and three covers. Positive safety selects all
-seven assertions; its cover selects only p13; the negative selects only p12.
+seven assertions. Its cover selects only p13. The negative selects only p12.
 Restoring the one checked lane-two bit-zero expression reproduces the complete
-positive harness. Raw saved packet and transfer updates remain unchanged;
+positive harness. Raw saved packet and transfer updates remain unchanged.
 the identical sticky failure diagnostic naturally records the altered check.
 
 Actual p12 sensitivity, coherent p13 witness and full seven-assertion safety

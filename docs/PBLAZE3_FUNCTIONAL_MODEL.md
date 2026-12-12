@@ -47,7 +47,7 @@ the existing emulator and host checker.
 An accepted START requires count 2,025, advances the launch sequence to one,
 and atomically publishes PREFIX.model-request by writing a fresh temporary
 file and renaming it in the same directory. Status remains BUSY while the worker runs.
-Host writes are rejected after START; repeated START does not advance the
+Host writes are rejected after START. Repeated START does not advance the
 sequence. The worker checks the exact program hash, count, final HALT, asset
 hashes, and quiet-NaN output poison. The existing model initializes its scratch
 with quiet NaNs and rejects nonfinite or uninitialized reads.
@@ -61,7 +61,7 @@ terminal, or sequence markers without overwriting them. Reset, repeated jobs,
 and cycle-performance counters are
 outside this backend's scope.
 
-An I/O error during publication can leave partially updated fake-DDR files;
+An I/O error during publication can leave partially updated fake-DDR files.
 these are not completed results. DONE is published only after all writes and
 readbacks succeed. Reconstructible staging and fake-DDR copies use NoSync to
 avoid unnecessary storage barriers. Unique receipts and terminal commits keep
@@ -102,5 +102,5 @@ and no false DONE. Their initial transport state is seeded directly. The
 [completed full host integration gate](../artifacts/pblaze3-full-layer-host-functional-20261028-a3/README.md)
 instead performs every upload/readback through the unchanged precompiled Linux
 campaign, then checks 80 computed regions and all 27 inputs. Its README records
-the exact worker/campaign commands and timeout bounds; its independent audits
+the exact worker/campaign commands and timeout bounds. Its independent audits
 cover all 32,400 program words and 123,200 FP32 outputs.

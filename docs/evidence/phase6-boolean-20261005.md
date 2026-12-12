@@ -2,7 +2,7 @@
 
 The isolated dependency formal adapter now uses native Boolean comparisons
 instead of production four-state comparison helper bodies. Pinned pointwise
-SAT equivalence passes for all19 current helpers; a negated miter fails its
+SAT equivalence passes for all19 current helpers. A negated miter fails its
 selected proof. The fresh priority-cover task also completes with a retained
 witness and verified typed receipt. Neither result is a dependency safety
 proof. Production RTL and canonical IR remain unchanged.
@@ -36,7 +36,7 @@ helpers from the archived production source and exact replacements from the
 fresh adapter. A combinational miter compares every helper with arbitrary
 64-bit operands. Sharing operands does not restrict the input projection for
 any width. SAT uses `-enable_undef -set-def-inputs -prove all_equivalent 1
--verify`; operands may take every binary value. There are no value constraints,
+-verify`. Operands may take every binary value. There are no value constraints,
 reset, memory, state or progress assumptions, and no X-wildcard `-prove-x`.
 The exact old X-default paths remain available to the checker.
 
@@ -46,14 +46,14 @@ runner checks image identity and Yosys0.68/SBYv0.68/Bitwuzla0.9.1 versions first
 Actual SAT reports `no model found: SUCCESS!`, exit0. Negating only the combined
 miter yields an actual SAT failure, `proof did fail`, exit1. Both logs and
 inputs remain retained. The checker records both source digests and the lock
-digest; it does not manufacture a sequential formal-result receipt.
+digest. It does not manufacture a sequential formal-result receipt.
 
 Three earlier probe attempts are retained separately: extraction encountered
 an unchanged memory-knownness helper, the frontend could not read a seekable
 module from piped stdin, and the first function renaming changed only its
 declaration. These are probe errors, not equivalence results. The completed
 fourth attempt uses owned-volume input and renames both function declaration
-and result assignment. Transport resources are removed after each run; host
+and result assignment. Transport resources are removed after each run. Host
 evidence is preserved.
 
 Native validation passes strict checking with warning73, interface generation,
@@ -78,9 +78,9 @@ moon run --deny-warn scripts/phase6-dependency-boolean-equivalence.mbtx -- /abso
 ```
 
 Check `result.txt`, source bindings in `inputs.txt`, exact miter and both actual
-logs before running a device task. The equivalence precondition is procedural;
+logs before running a device task. The equivalence precondition is procedural.
 the ordinary job schema and runner do not enforce it automatically. Retain
-fresh inputs and outputs rather than overwriting earlier evidence.
+fresh inputs and outputs instead of overwriting earlier evidence.
 
 Original root: `/private/tmp/lunachip-phase6-boolean-20261005.eg54q2`.
 Retention: `/Users/kq/Workspace/lunachip/.phase6-boolean-evidence-20261005`.
@@ -93,9 +93,9 @@ At checkpoint `58d3869`, the unchanged pinned runner completed
 SBY PASS and431 elapsed seconds. It selected only
 `reachable_older_terminal_with_new_intent`, bound256 global steps /128 DUT
 clocks, the same four host/reset assumptions and no fairness. The canonical
-result records `RESULT cover-witness`; the existing full typed-artifact
+result records `RESULT cover-witness`. The existing full typed-artifact
 verifier passes task/result/execution/status/version/provenance/output-inventory
-and witness-digest binding. All four trace formats completed; the VCD retains
+and witness-digest binding. All four trace formats completed. The VCD retains
 full values through step21 and the normal final step22 clock marker.
 
 Independent trace review confirms real DMA and same-slot publication priority.
@@ -104,11 +104,11 @@ single-row stride `0x80000000`. Its one-byte read at1023/tag0 accepts before
 step15. At pre-step16 a matching response handshakes with remote status1,
 not successful data. Steps17/18 expose terminal fault9/ticket0 while both DUT
 and independent ghost A0 remain Pending/ticket0, with matching collection.
-On that same reservation edge a syntax-valid new A0 intent publishes ticket1;
+On that same reservation edge a syntax-valid new A0 intent publishes ticket1.
 its zero dimensions will independently reject later with shape fault3.
 
 At steps19/20 both DUT and ghost A0 are Pending/ticket1, not the old terminal's
-Failed generation; next-ticket counters are2 and the selected priority cover
+Failed generation. Next-ticket counters are2 and the selected priority cover
 predicate is true. The other five writers remain Empty/ticket0, and all six
 status/ticket pairs match along the complete witness. The later shape fault
 changes only the new ticket1 generation to Failed at step21. The solver's
@@ -136,7 +136,7 @@ VM remains2 CPUs /4094447616 bytes. Trace export still dominates: the new
 run spent roughly389 seconds after reachability finishing its trace formats.
 
 The exact `priority-output` and outer `priority-run.log` are retained beside
-the equivalence evidence; complete copies compare byte-identically.
+the equivalence evidence. Complete copies compare byte-identically.
 
 | Artifact | SHA-256 |
 |---|---|
@@ -157,35 +157,35 @@ At checkpoint `a7912f0`, the unchanged runner completed
 `phase6-dependency-negative-new-intent-priority-bmc` with runner exit0,
 SBY `FAIL` after453s and exactly the declared `new_intent_wins_matching_older_terminal`
 stable assertion failure at global step21. The canonical result records
-`RESULT counterexample`; full typed-artifact verification passes. All four
+`RESULT counterexample`. Full typed-artifact verification passes. All four
 trace formats completed. Production RTL, canonical IR and the Boolean-adapted
 DUT are byte-identical to the positive fixture, so the completed pointwise
 equivalence precondition applies to these exact DUT bytes too. Only the
-checked ticket comparison is mutated; neither hardware nor ghost history is.
+checked ticket comparison is mutated. Neither hardware nor ghost history is.
 
 Independent full-trace inspection identifies B0/slot2, not the positive
 witness's A0. Old LoadB ticket0 has shape1x1, base1023 and legal one-row stride
-`0x80000000`. Its one-byte request accepts at pre-step14/address1023/tag0;
+`0x80000000`. Its one-byte request accepts at pre-step14/address1023/tag0.
 a matching remote-error response handshakes at pre-step16/status1/tag0.
 Steps17/18 expose actual load terminal fault9/ticket0 coincident with a new
 syntax-valid B0 reservation: collect and intent masks are4, old B0 is
 Pending/ticket0, and next-ticket is1. The new command's zero dimensions do not
-prevent syntax-valid intent publication; they cause its own later shape fault.
+prevent syntax-valid intent publication. They cause its own later shape fault.
 
 At steps19/20 both actual and independent B0 are Pending/ticket1, next-ticket2,
 with saved old/new tickets0/1 and active priority check for slot2. Only the
 checked ticket is incorrectly0, making the selected predicate false. Sampling
-pre-step20 accounts for the reported global failure21; post-step21 B0 becomes
+pre-step20 accounts for the reported global failure21. Post-step21 B0 becomes
 Failed/ticket1 from its own local shape fault3 and the transient check ends.
 All six actual/ghost status and ticket pairs match at every complete state:
 264 scalar comparisons across22 states, zero mismatches. Initial reset is
-active only at step0; all four legal-host assumptions hold at sampled rising
+active only at step0. All four legal-host assumptions hold at sampled rising
 pre-edges. Odd intermediate states are not additional assumption sampling.
 This is an intended monitor-sensitivity counterexample, not a production bug
 or a dependency safety proof.
 
 Complete `negative-priority`, `negative-priority-output` and outer log are
-retained beside the positive evidence; copied input/output directories compare
+retained beside the positive evidence. Copied input/output directories compare
 byte-identically. Exact SHA-256 bindings are:
 
 | Artifact | SHA-256 |
@@ -204,27 +204,27 @@ steps /128 DUT clocks and timeout600. The prepared model also retains the
 twenty emitter-owned memory-bounds assertions: seven selected monitor labels
 does not mean seven total assertions. The pinned runner returned exit8 and
 SBY `TIMEOUT` after601 elapsed seconds. The last log entry checks assertions
-at global step69; no solver status or trace was produced. This is not a
+at global step69. No solver status or trace was produced. This is not a
 256-step bounded proof, a counterexample or an unreachable result. Progress
 logs do not establish even a separately certified shorter-bound result.
 
 The full `safety-output` and `safety-run.log` are retained beside the completed
 cover, with a byte-identical copy of the output directory. No canonical result
 or typed receipt was manufactured for this incomplete run. Outer-log SHA-256
-is `16bfb4a05bfc72d6b8d0bed01c4e4ca6461d4a601eca214b9158a01558bbe13d`;
+is `16bfb4a05bfc72d6b8d0bed01c4e4ca6461d4a601eca214b9158a01558bbe13d`.
 the actual SBY status file SHA-256 is
 `eb670dc212e56bf91281aa76f6b1615b52185bf16f2d1a31bd3a7121477b795c`.
 The helper refinement enables a complete selected witness but does not yet
 make the broader safety task affordable within its declared budget. The bound
 and assumptions have not been weakened, and no unchanged retry follows.
-Preparation finished in about18s; subsequent incremental unrolling/search,
+Preparation finished in about18s. Subsequent incremental unrolling/search,
 not trace export, consumed the remaining budget. The conjunction's log does
 not identify a hardest individual property. Any local relational invariant
-must be independently proved before composition; it may not simply be assumed
+must be independently proved before composition. It may not be assumed
 in the original task.
 
 The helper result proves only pointwise Boolean equivalence for the current
-inventory; the cover proves this one reachable priority scenario. Dependency
+inventory. The cover proves this one reachable priority scenario. Dependency
 safety, the four other covers,
 the remaining inner-identity negative, FIFO/retirement/lease properties,
 liveness and the full Phase6 gate remain

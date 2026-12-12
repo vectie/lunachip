@@ -42,7 +42,7 @@ matching successful host responses, transport poison is unreachable.
 Measure a transaction from its actual grant, including the initial Offer
 boundary, using an independent saturating timer. Prove routed response ACK
 within the candidate T=6 DUT edges. A response merely becoming available
-does not stop the timer; inclusive ACK at the limit wins.
+does not stop the timer. Inclusive ACK at the limit wins.
 
 For each actual client request, independently watch persistence through local
 request acceptance and then its routed ACK. Before acceptance a withdrawn
@@ -90,7 +90,7 @@ then seal and relocate a verified archive. No result is claimed by this plan.
 
 ## Input checkpoint
 
-The following checkpoints retain the implementation and preflight history;
+The following checkpoints retain the implementation and preflight history.
 the accepted result is recorded above and in the final section.
 
 Eight focused native tests pass, including exact default-probe preservation,
@@ -112,7 +112,7 @@ counts4/2/2. The existing32-edge watch-admission window is unchanged.
 
 Independent observers compare all snapshot fields without truncating address,
 data or local-tag high bits. Sensitivity tests reject bit31 changes and an
-offered-but-unaccepted response at the T6 limit; inclusive ACK at T6/client12
+offered-but-unaccepted response at the T6 limit. Inclusive ACK at T6/client12
 passes. Local request acceptance and ACK require a genuinely active granted
 watch, so an unrelated ACK cannot clear it. Original unknown SRAM/read state
 and separate reset-preservation checks still pass. These are native finite
@@ -121,7 +121,7 @@ trajectories, not a formal completion result or a Store solver witness.
 The three automation suites pass six tests in total. The runner/reviewer
 retain the106-obligation model, original seven premises, depth32 and explicit
 component scope. Shared-VM coordination permits up to two sequential600-second
-jobs after a clean snapshot preflight; no engine job has run at this checkpoint.
+jobs after a clean snapshot preflight. No engine job has run at this checkpoint.
 
 ## Compiled property placement
 
@@ -134,7 +134,7 @@ produced by this failed preflight, which is retained separately.
 Extend placement verification across the exact digest-bound job source roster.
 Legacy properties still require their wrapper labels. The supported child
 scope must name the actual single compiled DUT module instantiated as
-`lc_dut`; each label must occur once across all compiled files and inside its
+`lc_dut`. Each label must occur once across all compiled files and inside its
 declared module. A child assumption is rejected. Canonical regeneration and
 source hashes remain mandatory. Six verifier tests cover legacy FIFO bundles,
 the new child assertions, wrong/duplicate/moved/uncompiled labels and unsafe
@@ -153,7 +153,7 @@ safe prefixed names, so archived source copies cannot become a build package.
 Fresh preparation passes30 native, six verifier and six automation tests,
 eight typed tasks and six exact helper audits. Its full arbiter bundle is
 byte-identical to the stopped preflight. The pinned task passes base0–31 and
-temporal induction; independent model review confirms all106 assertions,
+temporal induction. Independent model review confirms all106 assertions,
 seven premises,38 memories/8960 unknown storage bits, unknown read INIT and
 exact compiled sources. The result/receipt and sealed archive are verified.
 The VM is released, including the unused second job slot.
@@ -165,4 +165,4 @@ one 128-assertion conjunction under the same seven premises. Next compose the
 whole-command latency bounds, then connect every Done engine to its live
 retirement entry and the queue's six-predecessor rank. Local Done release is
 not that ownership proof. Preserve collector allocation priority and the
-original deadline; do not rerun the unchanged long BMC as a substitute.
+original deadline. Do not rerun the unchanged long BMC as a substitute.

@@ -15,7 +15,7 @@ step and the remaining lease/payload obligations.
 
 `queued_concurrent_store_preservation_fixture()` constructs the ordinary direct
 queued device at 2x2/K2/host1024/q3. Optional collectors only read existing
-handles and append host metadata; they allocate no hardware and replace no
+handles and append host metadata. They allocate no hardware and replace no
 original transition or expression. There is no new device debug port.
 
 The 83 observations comprise 48 distinct original registers totaling 515 bits,
@@ -23,12 +23,12 @@ The 83 observations comprise 48 distinct original registers totaling 515 bits,
 read references. Register roots cover Store, outer compute including `leased`,
 inner slotted/capture and execute control, C-valid/shape metadata, and read
 identity/fault state. Each C memory is resolved through the actual MemoryRead
-memory/port IDs, with its complete original specification rather than a guessed
+memory/port IDs, with its complete original specification instead of a guessed
 name or ordinal.
 
 Four independent black-box tests compare the whole fixture module and canonical
-bytes with ordinary construction; independently enumerate roles, types and
-register controls; verify both depth-four C memories and their actual ports;
+bytes with ordinary construction. Independently enumerate roles, types and
+register controls. Verify both depth-four C memories and their actual ports.
 and preserve the preceding 115-role queue and 48-role dependency inventories.
 Memory checks retain ReadOld, Reject writes, enabled-access Fault, OneCycle
 reads and HoldLast read results. These inventories are not a discovered or
@@ -37,8 +37,8 @@ accepted projection size.
 Independent source review accepts the nine construction hooks, three metadata
 source files and two test files. The root separately reviews the explicit
 trait-declaration repair. `StoreTerminal` is fault/cancellation only, not
-successful final-response release; `CoreFinalStep` is a raw comparison, not an
-advance event. Pending-read protection blocks inner admission through ACK;
+successful final-response release. `CoreFinalStep` is a raw comparison, not an
+advance event. Pending-read protection blocks inner admission through ACK.
 outer compute can legally acquire Issue after Store Done while a prior read
 response drains. The observation view does not change these semantics.
 
@@ -53,7 +53,7 @@ actual read-window edges without any Store bus grant.
 Same-C0 overwrite is blocked. Opposite-slot C1 compute is accepted and must
 perform five Run advances, six capture advances and the final capture while
 Store still cannot receive a grant. Compute acknowledgment removes compute
-busy as an alternative explanation; the still-reserved C0 remains blocked.
+busy as an alternative explanation. The still-reserved C0 remains blocked.
 After the actual loader response, the first offered Store word must equal the
 old C0 oracle. Delaying the grant matters: an already-latched arbiter payload
 could otherwise conceal corruption of the pending read response.
@@ -74,7 +74,7 @@ The detached checkout
 is clean at the complete source commit above. Module-wide interface generation,
 format checking, strict native checking with warning 73, targeted tests,
 exporter build, fresh artifact comparison, source patch capture and toolchain
-version capture all exit zero. All sixteen corresponding HEAD records agree;
+version capture all exit zero. All sixteen corresponding HEAD records agree.
 all sixteen status records are empty. Tests cover `designs/flux_tile`,
 `validation/formal`, `cmd/phase6-formal-fixtures` and `cmd/phase4-formal`.
 The full module test matrix is not rerun. Five focused new tests also pass in
@@ -92,7 +92,7 @@ Both verify all 485 inventoried files, with manifest SHA256
 `4491784b3244322b4b1c9adcff22e31eb9d77b23bae10335571f08932e023d7f`.
 Recursive copies are exact excluding disposable build/dependency caches.
 The initial strict-check failure contains twenty public trait-declaration
-diagnostics; explicit Debug/Eq extensions fix it without a hardware change.
+diagnostics. Explicit Debug/Eq extensions fix it without a hardware change.
 The unsuccessful attempt and subsequent successful checks are retained.
 
 The user-authorized cleanup removed exactly two rebuildable `_build` caches

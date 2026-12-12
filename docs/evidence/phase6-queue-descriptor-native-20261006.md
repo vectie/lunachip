@@ -5,7 +5,7 @@ the full native gate: 838/838 tests, strict checking including warning 73,
 public interface generation, formatting, CLI smoke and dependency/source-size
 boundaries. The implementations are committed separately as `8ca341c` and
 `011a0485865571a6237f6b92ed3c82ce9a24cfe4` and integrated into the main repository.
-Phase 6 remains in progress; this checkpoint establishes native generation
+Phase 6 remains in progress. This checkpoint establishes native generation
 and replay behavior, not device formal safety or independent RTL agreement.
 
 ## Native validation and source context
@@ -20,14 +20,14 @@ Original logs are under
 `/private/tmp/lunachip-descriptor-rejection-support-20261006.wApINc`.
 They retain the initial mixed-error compile failure, both output-order test
 failures, corrected targeted passes and the full gate. Canonical IR sorts
-outputs; corrected identity tests compare complete canonical bytes and emit
+outputs. Corrected identity tests compare complete canonical bytes and emit
 RTL from the independently constructed module's original output order.
 
 ## Queue exporter and exact adapter check
 
 The unchanged direct 1x1/K2/host1024/q3 DUT supplies all 115 exact typed
 observations. The positive bundle contains three structural assertions and a
-full/refill capture cover; the negative changes only the selected population
+full/refill capture cover. The negative changes only the selected population
 comparison after genuine admission and reservation. It adds no ordinary IR
 node, register, memory or ABI port.
 
@@ -44,7 +44,7 @@ not four-state or sequential device equivalence.
 Queue inputs, helper results and old formal comparisons are under
 `/private/tmp/lunachip-phase6-formal-compat-20261006.ISG3ZQ`.
 The actual queue safety, cover and selected counterexample remain separate
-task results; helper equivalence cannot stand in for them.
+task results. Helper equivalence cannot stand in for them.
 
 ## Descriptor rejection replay
 
@@ -57,7 +57,7 @@ with results 6, an unrelated retained result 35 and fresh recovery result 27.
 
 The bundle contains 11 deterministic artifacts and 30 defined output taps,
 for 433,920 expected observations. Its identity-bound reference self-audit is
-Equal; it is not an independently executed RTL audit. The workload contract is
+Equal. It is not an independently executed RTL audit. The workload contract is
 [the descriptor rejection specification](../PHASE6_DIFFERENTIAL_DESCRIPTOR_REJECTION.md).
 
 | Replay input | SHA-256 |

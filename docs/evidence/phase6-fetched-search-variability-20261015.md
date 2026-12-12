@@ -26,21 +26,21 @@ remain untouched. A search-only SAT is not an accepted cover certificate.
 2. Reverify the sealed packed predecessor and the unchanged search bytes with
    an independent audit. Preserve the pinned AMD64 Bitwuzla0.9.1 CLI and defaults,
    QEMU-only4CPU/8GiB/20GiB VM, isolation and600-second host deadline. Retained
-   help from all three earlier runs shows seed27644437 and one solver thread;
+   help from all three earlier runs shows seed27644437 and one solver thread.
    this rules out differing advertised defaults, not every nondeterminism source.
 3. Refuse to start while any other container is running. Observe container
    lifecycle events continuously and sample process CPU ticks, resident memory,
    VM pressure and host load during the actual search. Stop only our own runtime
-   if overlap is observed; any foreign start contaminates the measurement even
+   if overlap is observed. Any foreign start contaminates the measurement even
    if the search later returns. Never stop or modify another job.
 4. Run one predeclared search-only diagnostic once the VM is idle. A second
    sequential replicate is permitted only if the first is uncontaminated and
-   the validation window remains idle. At most two600-second runs; no new VM,
+   the validation window remains idle. At most two600-second runs. No new VM,
    resource increase, seed tuning, unchanged blind retry or formula modification.
 5. Retain actual SAT/UNSAT/timeout/OOM, wall and sampled CPU observations, source
    identity, event stream, input checks and owned cleanup. Compare only like-for-
    like measurements and state limits on causal attribution. Seal unique evidence
-   and commit findings; do not promote search timing into witness acceptance.
+   and commit findings. Do not promote search timing into witness acceptance.
 
 The MoonBit automation and repository-documentation skills keep this work private
 to LunaChip validation. Hardware, public APIs, the user codec, accepted Store and
@@ -58,7 +58,7 @@ cancellation. A separate interval/timestamp audit test also passes.
 
 The detached Git worktree is
 `/Users/kq/Workspace/lunachip/_build/phase6-search-snapshot-20261015`.
-Inputs were prepared at36292a2; execution is frozen at
+Inputs were prepared at36292a2. Execution is frozen at
 `ee5196559953fd06fa23e06387da8e6db23fe158`, whose only further instrumentation
 change retains timestamped runtime output. Query bytes are identical in both
 prepared replicas, SHA256
@@ -69,7 +69,7 @@ The app worktree helper is bound to the separate LunaNexa checkout, so the
 LunaChip snapshot is created directly with Git, detached at the declared commit.
 
 The user authorizes coordination with the PRX100 chat. Its current synthesis
-finishes normally; it commits to start no more containers for the reserved
+finishes normally. It commits to start no more containers for the reserved
 window. Our probe starts only after the VM's running-container list is empty.
 The actual pinned synthetic observer probe exits0, records own start/die with
 no foreign overlap, preserves clean worktree HEAD/status and performs owned
@@ -105,7 +105,7 @@ or physical host cycles. Raw stdout SHA256 is
 Host conditions are not constant. The PRX100 native suite overlaps A until its
 reported completion at13:37:27Shanghai. At05:32:20Z, host swap occupancy is about
 29962M and compressor occupancy is739348 host pages. By05:35:46Z, machine-wide
-swap-in/out counters increase by12314/23300; compression/decompression counters
+swap-in/out counters increase by12314/23300. Compression/decompression counters
 also increase. These are observed host memory changes, not process attribution
 or proof of the timing cause. VM memory-pressure averages remain zero in the
 retained samples. No exclusive-host baseline or packing speedup is claimed.
@@ -113,7 +113,7 @@ retained samples. No exclusive-host baseline or packing speedup is claimed.
 RunB starts only after A's clean audit, empty VM preflight and the other chat's
 confirmation that the native suite has exited and no further heavy validation
 will start in the reserved window. It uses the exact same query and execution
-snapshot. Both measurements are complete; no third run is performed.
+snapshot. Both measurements are complete. No third run is performed.
 
 ## Second measurement and interpretation
 
@@ -138,7 +138,7 @@ B's observed SAT elapsed time is134.831seconds, or29.206%, lower. Query entry
 and search both change by roughly the same proportion. This is consistent with
 a host-throughput hypothesis, but it does not distinguish physical throughput,
 cache state or differing internal solver work. Guest CPU-to-uptime ratios are
-0.9852 and0.9843; these are not instruction counts or physical CPU cycles.
+0.9852 and0.9843. These are not instruction counts or physical CPU cycles.
 Two observations do not establish a variance distribution or causal regression.
 
 The B host-counter interval05:43:36–05:47:45Z, which extends beyond its runtime,
@@ -153,7 +153,7 @@ occupancy alone is not an appropriate new validation gate.
 The operational conclusion is narrower and actionable: a clean detached source
 snapshot and an observed VM reservation remove the prior checkout/VM-overlap
 blockers. Avoid overlapping known heavy host validation and retain load/paging
-observations; do not change memory initialization, address semantics or search
+observations. Do not change memory initialization, address semantics or search
 constraints to chase wall time. The packed-certificate timeout is not established
 as a packing regression. Next is separately qualified packed retrieval in this
 frozen, reserved context, followed by untouched-model and causal/native witness
@@ -164,12 +164,12 @@ checks if a complete certificate returns. Search-only SAT is not that witness.
 Six focused native deny-warning tests, targeted script checking, snapshot
 interface generation/formatting and diff/status checks pass with raw records.
 The pinned observer probe and both actual measurement audits pass. A's original
-optional-duration JSON is retained; the final v2 reports use explicit number/null
+optional-duration JSON is retained. The final v2 reports use explicit number/null
 encoding with a regression assertion and identical CPU sample bytes. No raw solver
 output or historical failure is overwritten.
 
 All three owned runtimes/staging containers and input volumes are removed and
-absent in read-only closure listings. The user-authorized VM window is released;
+absent in read-only closure listings. The user-authorized VM window is released.
 the pre-existing VM is left unchanged for the other job. No foreign resource is
 stopped or deleted. The clean detached checkout remains available for the next
 Phase6 slice. Unrelated PRX100 edits and the user codec are untouched.
@@ -179,7 +179,7 @@ Evidence is relocated to
 paths in `relocation.tsv`. The original tool command paths remain recorded rather
 than rewritten. Source identities, two complete self-contained SMT inputs,
 actual outcomes, continuous events, timestamped logs, counters, host snapshots,
-audits and focused validation are retained; no old regression tree or build cache
+audits and focused validation are retained. No old regression tree or build cache
 is bundled. Useful fetched cover, full fetched safety, explicit-fairness8×8 and
 the remaining matrix/aggregate remain open.
 
@@ -187,7 +187,7 @@ The1027-file archive is sealed, about137MiB without build caches. Its1026-entry
 inventory SHA256 is
 `a879d53d74eb0d831bcf7e55b6448af253781a52c7cc97502fb2b27090b6b896`.
 Exact directory-walk/hash verification covers every entry and rejects extra
-files; the unchanged packed predecessor also rechecks. Six stepwise commits
+files. The unchanged packed predecessor also rechecks. Six stepwise commits
 record plan, instrumentation, timestamp capture, qualification, A's outcome and
-the final comparison. The formal ledger is updated; concurrent PRX100 changes
+the final comparison. The formal ledger is updated. Concurrent PRX100 changes
 in the shared status/board documents are deliberately left unstaged and intact.

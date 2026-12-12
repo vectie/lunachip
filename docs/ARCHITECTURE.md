@@ -47,7 +47,7 @@ internal/*            source maps, graph algorithms, codecs, helpers
 
 Public concrete types live in their owning public package. `internal/*` must
 not own concrete types that users are expected to construct, match, or call
-methods on. Files are cohesive; MoonBit files do not create namespaces.
+methods on. Files are cohesive. MoonBit files do not create namespaces.
 
 Allowed dependency direction:
 
@@ -69,16 +69,16 @@ and any LunaFlux/LunaNexa import.
 
 LunaWire is an embedded MoonBit library. The host program executes once during
 elaboration and calls builders that create hardware nodes. Generator loops and
-conditionals are host behavior; resulting hardware is static.
+conditionals are host behavior. Resulting hardware is static.
 
 The elaborator owns:
 
-- unique design, module, value, instance, memory, domain, and property IDs;
-- hierarchical lexical naming and stable source spans;
-- construction-time type and direction checks;
-- immutable module finalization;
-- deterministic traversal independent of hash-map order;
-- lowering aggregate `Bundle`/`Vec` interfaces to canonical ground values;
+- unique design, module, value, instance, memory, domain, and property IDs.
+- hierarchical lexical naming and stable source spans.
+- construction-time type and direction checks.
+- immutable module finalization.
+- deterministic traversal independent of hash-map order.
+- lowering aggregate `Bundle`/`Vec` interfaces to canonical ground values.
 - recording parameter values as metadata, not runtime hardware state.
 
 Builders use explicit `finish` operations that return validated immutable
@@ -117,11 +117,11 @@ policy explicit.
 
 Canonicalization must not change behavior. It:
 
-- resolves all widths and aggregate layouts;
-- assigns stable IDs using deterministic design order;
-- normalizes literals and commutative operands under documented rules;
-- removes unreachable elaboration metadata while retaining source maps;
-- sorts semantically unordered metadata by stable key;
+- resolves all widths and aggregate layouts.
+- assigns stable IDs using deterministic design order.
+- normalizes literals and commutative operands under documented rules.
+- removes unreachable elaboration metadata while retaining source maps.
+- sorts semantically unordered metadata by stable key.
 - rejects unresolved capabilities or unknown semantic operations.
 
 The serialized digest covers the semantic payload and declared schema, not
@@ -131,40 +131,40 @@ timestamps, absolute workspace paths, or tool-host details.
 
 The minimum ordered pipeline is:
 
-1. schema and reference integrity;
-2. name and hierarchy validation;
-3. width and signedness resolution;
-4. direction and driver analysis;
-5. combinational dependency construction and cycle detection;
-6. clock/reset domain validation;
-7. memory port and collision-policy validation;
-8. property type/domain validation;
-9. target capability validation;
+1. schema and reference integrity.
+2. name and hierarchy validation.
+3. width and signedness resolution.
+4. direction and driver analysis.
+5. combinational dependency construction and cycle detection.
+6. clock/reset domain validation.
+7. memory port and collision-policy validation.
+8. property type/domain validation.
+9. target capability validation.
 10. deterministic canonicalization and digest.
 
 Diagnostics carry a stable code, severity, primary source span, related spans,
-semantic path, and suggested correction. User errors are checked diagnostics;
+semantic path, and suggested correction. User errors are checked diagnostics.
 internal invariant failures are product defects and must include replay data.
 
 ## LunaWave reference engine
 
 LunaWave consumes validated canonical IR lowered to Simulation IR:
 
-- hierarchy is flattened into stable signal and state slots;
-- combinational dependencies are topologically scheduled;
-- registers and memories occupy explicit state regions;
-- clock edges and external input changes are deterministic events;
+- hierarchy is flattened into stable signal and state slots.
+- combinational dependencies are topologically scheduled.
+- registers and memories occupy explicit state regions.
+- clock edges and external input changes are deterministic events.
 - trace taps map state slots back to canonical paths and source spans.
 
 For a simple synchronous step, the engine:
 
-1. applies input events at the current timestamp;
-2. settles combinational logic to the scheduled fixed point (acyclic initially);
-3. evaluates pre-edge properties;
-4. computes all active-edge register and memory updates from old state;
-5. commits updates simultaneously;
-6. settles resulting combinational logic;
-7. evaluates post-edge properties and records changed trace values;
+1. applies input events at the current timestamp.
+2. settles combinational logic to the scheduled fixed point (acyclic initially).
+3. evaluates pre-edge properties.
+4. computes all active-edge register and memory updates from old state.
+5. commits updates simultaneously.
+6. settles resulting combinational logic.
+7. evaluates post-edge properties and records changed trace values.
 8. advances to the next deterministic event.
 
 Simulated time is integer ticks with a design timebase. Wall-clock tasks,
@@ -174,11 +174,11 @@ threads, and MoonBit async timing never define hardware ordering.
 
 The reference engine favors clarity:
 
-- packed value bits plus packed known masks;
-- contiguous state slots;
-- immutable compiled schedule;
-- reusable scratch buffers;
-- no allocation in the steady-state cycle loop after model preparation;
+- packed value bits plus packed known masks.
+- contiguous state slots.
+- immutable compiled schedule.
+- reusable scratch buffers.
+- no allocation in the steady-state cycle loop after model preparation.
 - trace recording only for selected taps and only on changes.
 
 The later compiled engine must implement the same conformance suite. It may
@@ -211,7 +211,7 @@ inside LunaWave.
 
 ## FluxTile-0 architecture
 
-FluxTile-0 is host attached rather than a CPU extension:
+FluxTile-0 is host attached instead of a CPU extension:
 
 ```text
 command ring -> descriptor frontend -> dependency scoreboard
@@ -232,7 +232,7 @@ The first command set is `LoadTile`, `MatMul`, `StoreTile`, and `Fence`.
 `Vector` is added only after the matrix path is stable. Descriptors carry
 version, opcode, flags, bounded addresses, dimensions, strides, dependency
 tokens, and completion identity. Invalid or unsupported commands complete with
-a typed fault; they never execute partially without a specified fault rule.
+a typed fault. They never execute partially without a specified fault rule.
 
 The first correctness oracle is a simple MoonBit matrix model. Performance
 counters report cycles, active-array cycles, stall categories, bytes moved,
@@ -255,4 +255,4 @@ simulation ticks, queued events, trace volume, and memory allocation.
 
 External tools run through pinned, isolated toolchain environments with
 explicit input/output directories. Their logs and versions enter evidence
-manifests; their exit status alone is insufficient evidence.
+manifests. Their exit status alone is insufficient evidence.

@@ -4,7 +4,7 @@ Status: accepted for the PRX100 streaming experiment, 2026-10-19.
 
 The existing DDR bridge is one deterministic MoonBit hardware builder. Its
 native command, source ownership, fault drainage and CDC state share many
-signals. The streaming profile changes only the response-FIFO construction;
+signals. The streaming profile changes only the response-FIFO construction.
 it leaves the arithmetic core, controller and legacy bridge generators intact.
 
 Keep that builder in `targets/prx100_layer_ddr/bridge.mbt`, currently 836 lines.
@@ -23,7 +23,7 @@ and RTL for every legacy profile before changing this exception.
 Extend this exception for the related opt-in four-row read-ahead profile.
 Counter geometry, emission limits and native address selection belong beside
 the existing shared owner/fault state. Balanced buffer selection and offset
-advancement live in focused `read_ahead.mbt`; replay tests and formal additions
+advancement live in focused `read_ahead.mbt`. Replay tests and formal additions
 remain separate. Avoid a simultaneous structural refactor of the qualified
 legacy FSM. Require byte-identical legacy IR/RTL, exact unchanged core/controller
 sources, and the [read-ahead gates](PRX100_QWEN_LAYER_READ_AHEAD.md). The exception
@@ -46,16 +46,16 @@ to the existing builder. Its focused address helper explicitly removes seven
 alignment bits from the extent arithmetic while retaining complete packet
 shape, alignment, reserved-bit and zero-stride rejection. No packet encoding,
 clock/reset, owner state, FIFO geometry or cycle contract changes. Extend the
-exception for this seam; require exact legacy graphs, an actual canonical-IR
+exception for this seam. Require exact legacy graphs, an actual canonical-IR
 full-header equivalence miter with a boundary negative, fresh bridge replay and
 formal checks, and a new physically qualified image. The helper and miter stay
-in the focused address files rather than increasing the shared state machine.
+in the focused address files instead of increasing the shared state machine.
 
 ## Sixteen-row continuation, 2026-10-21
 
 Extend the exception for the related fixed sixteen-row owner, reserving 128
 native returns in the existing state machine. Counter widths, buffer capacity
-and terminal counts stay adjacent to their existing ownership and fault logic;
+and terminal counts stay adjacent to their existing ownership and fault logic.
 the aligned extent helper and property specialization remain in focused files.
 The [sixteen-row contract](PRX100_QWEN_LAYER_SIXTEEN_ROW.md) requires matched
 core/controller selection, exact legacy exports and all fresh digital/physical
@@ -68,11 +68,11 @@ sixteen-row owner still reserves 128 native lines. Only its response width
 changes: two returned native lines form one eight-word core packet, and the
 available-data predicate must cover both lines before publication. Each of two
 CDC banks now joins eight independently checked FIFO flags. Packet counters
-continue to count logical words; bounds and native memory traffic are unchanged.
+continue to count logical words. Bounds and native memory traffic are unchanged.
 Keep these width-dependent conditions beside the existing owner/fault state,
 with FIFO construction in `streaming.mbt`. Require fresh ordering, backpressure,
 reset, fault, differential and formal gates and byte-identical legacy exports.
 The [feedback contract](PRX100_QWEN_LAYER_FEEDBACK.md) defines this experiment.
-The aligned eight-word buffer selector stays in focused `delivery.mbt`; the
+The aligned eight-word buffer selector stays in focused `delivery.mbt`. The
 builder selects it only for the delivery profile and retains the scalar path.
 The proof bundle adds the alignment invariant without removing prior checks.

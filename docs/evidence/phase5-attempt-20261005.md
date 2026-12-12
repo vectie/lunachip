@@ -11,7 +11,7 @@ using volume transport.
 Completed before the failure:
 
 - warning-strict native check, all 542 tests, CLI smoke, and dependency/source
-  boundaries;
+  boundaries.
 - the pinned synchronizer differential gate, including its required negative
   ordering case. Child receipt SHA-256:
   `0fcc6817107510d6902eebb21c6e6b4e34159ea8e9fb4ec6a93a976b0a118169`.
@@ -33,18 +33,18 @@ SHA-256: `a38fef41e46145e38fc460f469e2bec5cc589b04de7b68256c41aca425fae046`.
 
 Retained local artifacts:
 
-- aggregate attempt: `/private/tmp/lunachip-phase5-aggregate-20261005`;
+- aggregate attempt: `/private/tmp/lunachip-phase5-aggregate-20261005`.
 - failed aggregate summary SHA-256:
-  `948ab43d520b7ca498d749e18f6e779038c33dde5e1f923fb784b0310eae2f1a`;
+  `948ab43d520b7ca498d749e18f6e779038c33dde5e1f923fb784b0310eae2f1a`.
 - incomplete artifact manifest SHA-256:
-  `34b63cb11089e46230b11e38c576939e927443bf24a6a32d674e3137236061b4`;
+  `34b63cb11089e46230b11e38c576939e927443bf24a6a32d674e3137236061b4`.
 - standalone handshake rerun: `/private/tmp/lunachip-handshake-20261005-shortname`.
 
 The aggregate stopped before FIFO differential, three synthesis gates, and
 three formal gates. Individual successes are not combined into a phase pass:
 all nine child gates and native validation still need one successful aggregate
 run on an unchanged snapshot. Temporary local artifacts are not durable
-checked-in evidence; this note records their identities and the observed
+checked-in evidence. This note records their identities and the observed
 failure without promoting any additional product claim.
 
 ## Second aggregate attempt
@@ -53,7 +53,7 @@ An unchanged clean snapshot of `61b38aff6e06ec4cdeefb63c11ca5c631c15780a`
 ran the aggregate at `/private/tmp/lunachip-phase5-aggregate-20261005-r2`.
 Native validation (542 tests), all three differential gates, and all three
 synthesis gates passed. The FIFO synthesis receipt records actual pinned
-pre-map typed-graph and memory-topology checks for three profiles; physical
+pre-map typed-graph and memory-topology checks for three profiles. Physical
 RAM mapping and timing remain unclaimed.
 
 | Child receipt | SHA-256 |
@@ -68,7 +68,7 @@ RAM mapping and timing remain unclaimed.
 The aggregate stopped during synchronizer formal. Its deliberately broken
 pipeline correctly failed the named assertion at step 7 and retained a
 counterexample, but the separate pinned `sby --version` process crashed with
-`Segmentation fault`. The resulting version record lacked `SBY v0.68`; the
+`Segmentation fault`. The resulting version record lacked `SBY v0.68`. The
 runner correctly refused evidence with a version mismatch. The incomplete
 aggregate summary hashes to
 `8b40f3ab0fb79be429e57d72dd21f1e8751f6c7dccbb56453433b1e4319d0802`.
@@ -78,7 +78,7 @@ synchronizer formal run also passed all four fixtures/five tasks, including
 the required negative controls, at
 `/private/tmp/lunachip-sync-formal-resume-20261005`. Its receipt hashes to
 `138885cf5df412358be7118f815ab52eefea5fa6a4aab998eba08049eb300e1a`.
-The underlying executable crash has not been established as a source defect;
+The underlying executable crash has not been established as a source defect.
 no runner, lock, assertion, or version check was weakened. Separate child
 passes still do not replace a successful unchanged-snapshot aggregate.
 
@@ -87,11 +87,11 @@ passes still do not replace a successful unchanged-snapshot aggregate.
 A fresh unchanged aggregate at
 `/private/tmp/lunachip-phase5-aggregate-20261005-r3` again passed native,
 three differential, and three synthesis gates. It stopped with status 139
-when launching `valid-synchronizer-bmc`; this time the task itself failed to
+when launching `valid-synchronizer-bmc`. This time the task itself failed to
 start, not only a version probe. Its log contains the transport initializer
 and `Segmentation fault`, with no formal result. The incomplete aggregate
 summary hashes to
-`cc3c48b7209ddf0fe66d6bc996cc27f6466e4dd5cbf13ac13a0f58bc018d66e6`;
+`cc3c48b7209ddf0fe66d6bc996cc27f6466e4dd5cbf13ac13a0f58bc018d66e6`.
 the failed task log hashes to
 `e1bcb9bb9ffa32a62833e9d15f1a31509bd306a8b3f370b11c324bc27a9f0749`.
 
@@ -101,14 +101,14 @@ at `/private/tmp/lunachip-toggle-formal-resume-20261005`, receipt SHA-256
 A standalone FIFO attempt at `/private/tmp/lunachip-fifo-formal-resume-20261005`
 retained another missing-SBY-version failure after its intended broken-address
 counterexample. These failures establish repeated external process-startup
-instability; they do not establish a positive hardware assertion failure.
+instability. They do not establish a positive hardware assertion failure.
 
 Read-only runtime inspection found an aarch64 VZ guest with Rosetta disabled,
 running the pinned linux/amd64 image through QEMU x86-64 7.0.0. The image's SBY
 entry point invokes `/usr/bin/python3`, Python 3.14.4. Newer Python under that
 older cross-architecture emulator is a plausible explanation, not a proven
 root cause. No VM configuration, image lock, assertion, or evidence check was
-changed. Reproduction on a more reliable supported runtime remains required;
+changed. Reproduction on a more reliable supported runtime remains required.
 Phase 5 is still incomplete.
 
 ## FIFO retry: bounded checks passed, cover run incomplete

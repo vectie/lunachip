@@ -4,19 +4,19 @@ FPDDR1.3 adds a separate `buffered_dot_product()` constructor and `prx100_fpo`
 target. Integer and existing FP profiles remain unchanged. The multiplier,
 accumulator expressions, increasing-K order and FP32 RNE behavior are the
 FPDDR1.2 arithmetic, with the same `4*K+4` active compute cycles. MMIO magic is
-0x46504433; version is 0x00010003. Core/UI clocks remain 50/100 MHz.
+0x46504433. Version is 0x00010003. Core/UI clocks remain 50/100 MHz.
 
 Each lane now has two 1,024-word operand banks. `start_bank` is captured at
-accepted START; `active_bank` reports it. `write_bank` selects the load bank.
+accepted START. `active_bank` reports it. `write_bank` selects the load bank.
 Loads to the active bank while busy are ignored. Opposite-bank loads may run
 during computation, including a simultaneous START targeting the other bank.
 Same-bank START/load conflicts reject START and the conflicting load. Lengths
-remain 1..1024; reset cancels control/pipelines and requires operands to reload.
+remain 1..1024. Reset cancels control/pipelines and requires operands to reload.
 
 The feeder fills the unchanged weight and activation caches, waits for a free
 operand bank, then packs all eight lanes in 1,025 cycles. After packing, the
 activation cache can receive the next vector. Prepared-minus-retired never
-exceeds two; a bank becomes reusable only after its result has been captured.
+exceeds two. A bank becomes reusable only after its result has been captured.
 The executor starts prepared jobs in order. A held eight-word result permits
 the next computation to run while the previous result is written to DDR. If
 writeback stalls, completion capture waits until that held result is published.
@@ -48,12 +48,12 @@ counts equal the requested count, occupancy is zero, and feeder is idle. The
 0x30/0x60 diagnostics retain final publication index/vector meanings, and
 0x80..0x9c mirror the final captured result. Core words remain 8,192 per job.
 The host reads 34 consecutive counter/result words at 0x30, versus 16 in
-FPDDR1.2; host timing comparisons must disclose this extra diagnostic readback.
+FPDDR1.2. Host timing comparisons must disclose this extra diagnostic readback.
 
 Qualification includes bank-conflict, simultaneous START/load, stalled held
 result, overlapping health fault, exact activity inclusion/exclusion and real
-nonzero DDR/packing overlap tests; full native gates; actual core/controller RTL
-traces and CPU references; pinned synthesis; scoped control/helper formal checks;
+nonzero DDR/packing overlap tests. Full native gates. Actual core/controller RTL
+traces and CPU references. Pinned synthesis. Scoped control/helper formal checks.
 and routed timing/clock/bus-skew checks. Physical comparisons use identical
 Qwen inputs and job batches with CAD idle. Pipeline filling and draining remain
 visible: throughput gains depend on batch size, and single-job latency is a

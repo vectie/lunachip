@@ -4,7 +4,7 @@ The PRX100 layer CLI in `cmd/prx100_layer/main.mbt` currently has 830 lines.
 This is a limited exception to the 800-line guide. It exposes versioned export,
 replay, reference and formal commands whose historical invocations are retained
 in sealed board evidence. The contiguous-weight experiment adds an explicit
-profile rather than changing the meaning of an existing command.
+profile instead of changing the meaning of an existing command.
 
 Keep this dispatcher stable during the measured hardware comparison. Arithmetic,
 core construction, replay generation, formal harnesses and reference execution

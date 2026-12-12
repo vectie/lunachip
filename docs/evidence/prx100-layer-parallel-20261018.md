@@ -8,9 +8,9 @@ scalar FPGA baseline and the separate operation model. They also pass the
 unchanged independent CPU reference tolerance. The integer core is unchanged.
 
 The optimized scalar CPU reference takes **93 ms** for this four-token layer.
-The earlier 2.750 s CPU figure was a native **debug** build; a fresh debug run
+The earlier 2.750 s CPU figure was a native **debug** build. A fresh debug run
 takes 2.751 s. Use the release result as the CPU performance baseline. This
-FPGA implementation improves its earlier FPGA design substantially; it remains
+FPGA implementation improves its earlier FPGA design substantially. It remains
 slower than the CPU.
 
 ## Workload and construction
@@ -20,8 +20,8 @@ This is the same layer0 and checkpoint revision
 [scalar experiment](prx100-layer-20261018.md): hidden1024, intermediate3072,
 16 query heads, eight KV heads, head dimension128, RMS epsilon1e-6 and
 RoPE theta1000000. Three embedding inputs (token IDs42,100,1000) form the
-causal prefill; token42 at position3 performs cached decode. Context capacity
-is eight; tested context is four. This does not establish full-model generation.
+causal prefill. Token42 at position3 performs cached decode. Context capacity
+is eight. Tested context is four. This does not establish full-model generation.
 
 The FPGA still executes input RMSNorm, Q/K/V projections, Q/K head RMSNorm,
 RoPE, causal grouped-query attention and stable softmax, output projection and
@@ -30,10 +30,10 @@ projection and the final residual. The host supplies weights, embeddings,
 immutable RoPE coefficients and descriptors. It supplies no runtime CPU
 normalization, attention or MLP intermediate to the device.
 
-Weights remain BF16; activations, separately rounded products and ordered
+Weights remain BF16. Activations, separately rounded products and ordered
 accumulations remain FP32. Nonlinear approximations, numerical tolerance and
 the 2,025-descriptor program are unchanged. The seven matrices occupy
-31,457,280 bytes; all27 uploaded assets occupy31,485,952 bytes.
+31,457,280 bytes. All27 uploaded assets occupy31,485,952 bytes.
 
 `designs/qwen_layer/parallel.mbt` implements four independent row accumulators,
 with four packed weight-line BRAMs and a shared scratch activation read.
@@ -46,7 +46,7 @@ Each stripe loads four128-byte weight lines, issues64 products per lane,
 drains the read/multiply/accumulate pipeline, and advances the k-chunk. Four
 row results use the original single scratch write port. DDR staging remains
 serialized. Opcode4 takes this path when n is divisible by four and input/
-output spans are disjoint; other shapes and in-place spans use the scalar
+output spans are disjoint. Other shapes and in-place spans use the scalar
 path. All28 matrices in this workload qualify:62,914,560 of63,078,888 main
 products are DDR matrix products (99.74%). This is a static workload profile,
 not a measured per-state runtime breakdown.
@@ -61,7 +61,7 @@ RTL is handwritten. See the [implementation contract](../PRX100_QWEN_LAYER_PARAL
 Both profiles use the same board,25MHz core,100MHz DDR UI,6MHz CPU_TAG/JTAG,
 host driver/decoder, assets, program, CPU arrays, poisoning and complete
 diagnostic/KV readbacks. Campaigns are sequential, with three warm samples per
-profile; this is not an interleaved statistical study.
+profile. This is not an interleaved statistical study.
 
 | Measurement | Scalar FPGA | Four-lane FPGA | Speedup |
 | --- | ---: | ---: | ---: |
@@ -76,7 +76,7 @@ profile; this is not an interleaved statistical study.
 Warm application samples are21.991634–22.198934 s for the scalar design
 (22.178887,22.198934,21.991634) and9.982690–10.109005 s for the candidate
 (9.982690,10.109005,10.043216). Every candidate sample is faster than every
-baseline sample. Warm kernel latency falls77.462%; warm application falls54.717%.
+baseline sample. Warm kernel latency falls77.462%. Warm application falls54.717%.
 
 Kernel time is the actual active-cycle counter divided by the qualified nominal
 25MHz clock. It includes DDR staging, operators, instruction control and all
@@ -105,12 +105,12 @@ intervals. The large cold transfer cost explains its smaller improvement.
 Main products exclude nonlinear-unit internal multiplies. DDR responses include
 store acknowledgments. The candidate records212 controls,6,717 bulk groups
 and98,828 AXI transactions. Queue final response status is not represented as
-individual status for every transaction; complete actual-byte checks establish
+individual status for every transaction. Complete actual-byte checks establish
 the payloads.
 
 ## CPU comparison and numerical checks
 
-The native release CPU samples are **93,93,93 ms**; the traced four-token run
+The native release CPU samples are **93,93,93 ms**. The traced four-token run
 is103 ms. Fresh native debug samples are2751,2753,2750 ms. Release runs occur
 after the FPGA campaign and collection finish, avoiding load on timed board
 runs. Every one of108 asset/program/reference binary files is byte-identical
@@ -118,7 +118,7 @@ between CPU builds, including all80 mathematical CPU stage arrays.
 
 CPU samples exclude asset loading/decoding and file/trace IO. The reference is
 scalar MoonBit, not optimized BLAS. FPGA kernel time is37.22× this CPU release
-compute time; warm diagnostic application is107.99×, with different boundaries.
+compute time. Warm diagnostic application is107.99×, with different boundaries.
 No CPU acceleration or full-model inference performance is claimed.
 
 Each physical profile executes four full programs plus separate prefill/decode:
@@ -132,16 +132,16 @@ Every word is additionally exact to the separate FP32 descriptor/arithmetic
 model and byte-identical across FPGA profiles. Five CPU/program/emulator source
 files are unchanged from the sealed scalar experiment. The fresh CPU fixture
 has identical asset/stage hashes, tokens, descriptor bytes and tolerances.
-All31,485,952 input bytes match both the initial and final physical readbacks;
+All31,485,952 input bytes match both the initial and final physical readbacks.
 all three program readbacks match. Six deliberately invalid/busy accesses
 return the expected SLVERR. The final board is DONE/idle, healthy, error0 and
-configuration CRC-error0. The task-owned hardware server is closed; the
+configuration CRC-error0. The task-owned hardware server is closed. The
 validated volatile image remains configured and flash is unchanged.
 
 ## Qualification and retained failures
 
 Vivado2025.2 qualifies `xc7a100tfgg676-2` on CPU_TAG `ME10E06D1010A`, FPGA ID
-`13631093`. The corrected full build initially misses setup by0.216 ns; its
+`13631093`. The corrected full build initially misses setup by0.216 ns. Its
 worst path is nonlinear instruction index `lc_n3458` to FP32 register `lc_n3462`.
 Post-route AggressiveExplore and hold repair close the same RTL at25MHz:
 setup **+0.013 ns**, hold **+0.052 ns**, zero failing setup/hold/pulse-width
@@ -155,12 +155,12 @@ constraint was weakened for the repair.
 All **1,235 native tests pass**, including ten targeted core/controller tests.
 The recorded Linux workspace runs `moon info`, `moon fmt`, strict native check
 and strict native test with the pinned baseline SDK. Only its existing C
-allocation-probe manifest has the documented GNU feature macro/libdl override;
+allocation-probe manifest has the documented GNU feature macro/libdl override.
 repository hardware is unchanged by that environment adjustment. One active
 native working cache is reused. New public scripts pass type checks.
 
 The exact physical RTL passes102,804 LunaWave/Verilator cycles and2,261,688
-output-word checks;835 raw uninitialized RAM outputs are ignored only while
+output-word checks. 835 raw uninitialized RAM outputs are ignored only while
 their valid signal is zero. The multiplier passes100,000 native raw-bit product
 checks and100,002-edge RTL replay, plus full generic Yosys synthesis. The whole
 physical core/controller pass pinned Yosys0.68 coarse memory-preserving synthesis.
@@ -170,17 +170,17 @@ Tcl comparison records to the bitstream and counter/wall-clock measurements.
 A regression found that a delayed last-product token could escape a fault after
 DDR health loss during drain. Completion/accumulation now require an active
 compute state, healthy memory and no reset. The initial native failure, source
-snapshot and unqualified initial CAD are retained; that image was never
+snapshot and unqualified initial CAD are retained. That image was never
 programmed. The corrected native and RTL traces test health-loss drain/fault
 stickiness and reset, alongside signed matrices, multiple stripes/row groups,
 stalls, repeated starts, tails, in-place fallback, response errors and bad LAST.
 
 Actual-core BMC48 passes eight control assertions with Bitwuzla, initial reset
 only and all other inputs/unwritten RAM symbolic. Its1500 s attempt times out
-at the last step; a2400 s retry passes with byte-identical DUT/assertions and
+at the last step. A2400 s retry passes with byte-identical DUT/assertions and
 unchanged bound/assumptions. A slower Z3 alternative and an earlier rejected-
 source run are deliberately stopped and retained without a proof/counterexample
-claim. BMC48 reaches initial descriptor issue, not a complete four-line stripe;
+claim. BMC48 reaches initial descriptor issue, not a complete four-line stripe.
 it is not an arithmetic or full-layer liveness proof. Controller BMC32 and its
 genuine negative counterexample are inherited only after exact DUT identity
 against the prior sealed evidence. `formal-selection.json` records runner
@@ -216,15 +216,15 @@ It retains unique task source/IR/RTL, actual board data, reference inputs,
 CPU debug/release identities, solver models/logs, CAD reports and all failed/
 stopped attempts. Its `SHA256SUMS` and `SEAL` bind a closed inventory. Compiled
 caches, Verilator objects and CAD checkpoints/projects are excluded. Prior
-sealed archives remain immutable; inherited evidence is identified by seal.
+sealed archives remain immutable. Inherited evidence is identified by seal.
 
 Use `moon run --target native cmd/prx100_layer -- export-parallel NEW_ROOT`.
 The same CLI provides `replay-parallel`, `pipeline-replay` and
 `core-formal-parallel`. The archived corrected formal job/actual runner retain
 the2400/3000 s budgets used for the accepted proof. The public build driver
-generates the full25MHz design; `prx100-layer-parallel-route.mbtx` applies the
+generates the full25MHz design. `prx100-layer-parallel-route.mbtx` applies the
 source-bound physical repair with strict timing/DRC gates. The original board,
-data and configuration auditors remain enabled; `prx100-layer-parallel-audit.mbtx`
+data and configuration auditors remain enabled. `prx100-layer-parallel-audit.mbtx`
 additionally verifies cross-profile bytes, conditions and measured gains.
 Historical host status/recovery are preserved with a task-scoped integer-
 unchanged flag. No full-model generation, optimized-BLAS, power or ASIC claim

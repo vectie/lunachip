@@ -17,19 +17,19 @@ Recover loader and Store base, stride, row, column and shape from the original
 UInt64 DMA address expression before its UInt32 encoding. Follow their cursor
 register updates to the actual acceptance and advancement events. Reuse the
 existing physical C-memory and core-shape discovery with explicit 8×8/K16
-parameters; preserve its older 1×1 defaults and artifact identities. Recover
+parameters. Preserve its older 1×1 defaults and artifact identities. Recover
 compute issue, terminal, lease acquisition and release from their actual
 register equations. Resolve every alias through the emitter name manifest.
 
 No production hardware, ports, memory equations or address encoders change.
 Unknown SRAM and registered read initialization remain unknown. All previous
 public transport and arbiter conclusions remain jointly asserted under exactly
-the original seven public premises; no internal progress premise is added.
+the original seven public premises. No internal progress premise is added.
 
 ## Conclusions to establish
 
 - Loader and Store hold valid and the complete request payload while waiting
-  for local acceptance. Local acceptance moves the engine to Wait; its routed
+  for local acceptance. Local acceptance moves the engine to Wait. Its routed
   ACK advances the real controller. This supplies the persistence qualification
   missing from the arbiter component.
 - Acceptance resets the full UInt13 cursors. Committed loader bytes and Store
@@ -40,7 +40,7 @@ the original seven public premises; no internal progress premise is added.
 - Core Clear/Run steps advance the real accepted-step counter toward the held
   total. Capture traverses the actual active rectangle, including the first
   capture on core Done, and the final write leaves capture ownership.
-- Legal compute acceptance acquires a lease; the actual final capture or
+- Legal compute acceptance acquires a lease. The actual final capture or
   terminal-without-ownership event releases it. Preserve acceptance priority
   and the original fault path. A local release equation alone is not a bound
   on the time until that release.
@@ -50,7 +50,7 @@ the original seven public premises; no internal progress premise is added.
 First test exact discovery, old artifact identities and reversible proof-only
 overlays. Add independent native observers to both complete slot pipelines,
 competing traffic and fault cases. Sensitivity checks must detect withdrawn
-requests, changed high payload/cursor bits and stalled advancement; do not
+requests, changed high payload/cursor bits and stalled advancement. Do not
 sample unused unknown SRAM values merely because an alias exists.
 
 Export typed conclusions at their compiled DUT scope. Run the pinned unbounded
@@ -84,7 +84,7 @@ are unchanged. Input validation is not a solver result.
 Actual two-slot competing traffic checks 512 committed loader bytes, 128 Store
 ACKs, 60 core advancement edges, 128 physical capture writes and two lease
 transitions to free. Release is also signalled at terminal collection after
-the final capture; counting those events as additional lease transitions would
+the final capture. Counting those events as additional lease transitions would
 be incorrect. Negative controls reject withdrawn requests, high-bit cursor
 corruption, a stuck final capture cursor and a lease held after final capture.
 
@@ -99,9 +99,9 @@ clean source state and protected-volume cleanup. This is not a proof pass.
 
 An additive `-owner-support` task retains every original conclusion and adds
 seven jointly asserted relationships: pending reads belong to Store's
-Request/Wait/Done phases; compute leases have the actual Issue/Run phase;
-owned inner selectors match their compute snapshot; active loader and Store
-commands exclude conflicting leases; all operand prefixes stay within K16;
+Request/Wait/Done phases. Compute leases have the actual Issue/Run phase.
+owned inner selectors match their compute snapshot. Active loader and Store
+commands exclude conflicting leases. All operand prefixes stay within K16.
 and the selected full-width loader cursor is within its physical bank prefix.
 
 The additional 43 aliases are recovered from actual memory ports and response
@@ -123,7 +123,7 @@ qualification or trace. Its independently reviewed archive is sealed at
 Selected-bank readiness alone is not closed under B's row wrap: an abstract
 start with row 0, column 7 and every prefix 0 satisfies the selected-bank
 condition. Committing column 7 advances to row 1, column 0, where bank 0's
-prefix is still 0. Such a start is not a reachable production trace; earlier
+prefix is still 0. Such a start is not a reachable production trace. Earlier
 columns in that row would already have committed. The induction hypothesis
 needs to carry that fact explicitly.
 
@@ -137,13 +137,13 @@ An additive `-owner-prefix-support` task appends this conclusion to all 43
 earlier conclusions: 44 selected, 128 total assertions, the same seven premises
 and 257 aliases. Earlier engine task bytes remain pinned. Validate the carry
 against the original native trajectories and every supported B rectangle,
-then use a fresh coordinated VM window; do not rerun during the target task's
+then use a fresh coordinated VM window. Do not rerun during the target task's
 reserved window.
 
 ## Accepted unbounded component
 
 On clean `ded0a8f`, the completed-prefix task returns `PASS 0 854`, runner 0,
-598 host wall seconds. Base 0–31 and induction both pass; the typed result and
+598 host wall seconds. Base 0–31 and induction both pass. The typed result and
 receipt verify. SBY reports 587 elapsed seconds within the original 600-second
 cap. Fresh frozen preparation passes 43 native, six verifier and seven
 automation tests, eleven typed tasks and nine exact helper audits.
@@ -164,11 +164,11 @@ wrap and permits longer previously loaded prefixes.
 Next connect Issue to the actual inner/core phases, compose L1666/S898/M99
 command-to-Done bounds, then prove live entry ownership, dependency drainage
 and the six-predecessor rank before selecting the final deadline. The VM is
-released; useful Store reachability and the Phase 6 aggregate remain open.
+released. Useful Store reachability and the Phase 6 aggregate remain open.
 
 The subsequent [Issue/core and latency profiles](PHASE6_DIRECT8_ENGINE_LATENCY.md)
 implement finite command potentials and service-age composition. Their two
-pinned conjunctions pass base 0–31 but time out before induction completes;
+pinned conjunctions pass base 0–31 but time out before induction completes.
 they do not extend this accepted 44-conclusion result. The next candidate
 support distinguishes successful inner Done with a cleared core from faulted
 inner Done awaiting fault ACK. Both attempts preserve the original unknown

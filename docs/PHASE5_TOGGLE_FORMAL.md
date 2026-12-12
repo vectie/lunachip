@@ -62,17 +62,17 @@ transaction and follows every leaf through capture and exactly one consume.
 
 The six stable assertions are:
 
-1. `one_item_in_flight_capacity`;
-2. `source_payload_stable_while_outstanding`;
-3. `destination_response_stable_under_backpressure`;
-4. `no_duplicate_acknowledge_or_consume`;
-5. `watched_transaction_data_integrity`; and
+1. `one_item_in_flight_capacity`.
+2. `source_payload_stable_while_outstanding`.
+3. `destination_response_stable_under_backpressure`.
+4. `no_duplicate_acknowledge_or_consume`.
+5. `watched_transaction_data_integrity`. And
 6. `watched_transaction_completes_under_bounded_clocks_and_eventual_ready`.
 
 Three distinct cover tasks require individual retained witnesses for:
 
-- `coincident_source_destination_edge`;
-- `simultaneous_destination_consume_and_refill`; and
+- `coincident_source_destination_edge`.
+- `simultaneous_destination_consume_and_refill`. And
 - `watched_transaction_accept_capture_consume`.
 
 Each negative bundle names exactly one expected stable assertion label. Its
@@ -98,7 +98,7 @@ add ports. The harness connects those explicit ports and contains no
 hierarchical internal taps. Canonical IR, ordinary production emission, and
 the public MoonBit API remain unchanged. The DUT source archived in a formal
 bundle is intentionally the adapted source, not byte-identical ordinary
-production output; its digest is bound by the source set, job, regeneration,
+production output. Its digest is bound by the source set, job, regeneration,
 and repository evidence. Emitter-format or inventory drift fails bundle
 generation closed.
 
@@ -128,8 +128,8 @@ incomplete evidence before checking executables, Docker, or the pinned
 provider. Every explicitly logged tool/provider preflight and matrix
 subprocess records a uniquely named `COMMAND` entry and its exact exit status.
 Deterministic repository capture, provider-field extraction, receipt assembly,
-and manifest assembly run inside the fail-closed lifecycle; their outputs are
-bound by resulting digests rather than represented as child commands. Provider
+and manifest assembly run inside the fail-closed lifecycle. Their outputs are
+bound by resulting digests instead of represented as child commands. Provider
 evidence binds the Docker context and daemon output, locked OCI platform,
 manifest digest, config digest, and volume transport.
 
@@ -146,7 +146,7 @@ canonical typed verifier and artifact CLI. This binds the execution manifest,
 typed-result grammar and task identity, result digest, Phase 4 receipt, tool
 and status artifacts, complete `outputs.sha256` inventory, and the retained
 witness or counterexample when required. Negative execution labels must equal
-the six fixed fixture/property mappings; any merely nonempty alternative is
+the six fixed fixture/property mappings. Any merely nonempty alternative is
 rejected.
 
 All generated bundles, task outputs, Phase 4 receipts, command logs,
@@ -156,10 +156,10 @@ artifact and rejects symbolic or special files. A pass still requires exactly
 three bounded safety results, three individual cover witnesses, and six
 isolated counterexamples across nine fixtures and twelve tasks. Only after all
 matrix, repository, dependency, receipt-grammar, and artifact checks pass does
-the gate add `END` and atomically publish `STATE pass`; any failure retains the
+the gate add `END` and atomically publish `STATE pass`. Any failure retains the
 incomplete receipt and logs.
 
 This evidence excludes analog metastability, MTBF, physical placement,
 routing, recovery/removal, timing closure, silicon reliability, and lossless
 operation across unilateral reset. If the pinned OCI runtime is unavailable,
-the gate fails closed; a host-tool substitution is not evidence.
+the gate fails closed. A host-tool substitution is not evidence.

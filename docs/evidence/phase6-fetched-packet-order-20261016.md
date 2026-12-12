@@ -10,7 +10,7 @@ provenance and the remaining Phase 6 gates are separate.
 ## Implementation sequence
 
 1. Bind actual FIFO port addresses, enables, data and cell identifiers through
-   the canonical graph and emitted name manifest. Add nonfeeding observers only;
+   the canonical graph and emitted name manifest. Add nonfeeding observers only.
    preserve the production graph and all original memory equations.
 2. Track the oldest accepted packet with an independent two-entry ghost queue.
    Check live cell correspondence, synchronous ReadOld response correspondence,
@@ -28,7 +28,7 @@ provenance and the remaining Phase 6 gates are separate.
 The observer uses two uninitialized 256-bit registers, a one-bit read pointer,
 a one-bit write pointer and a two-bit occupancy. These match the original FIFO
 address types exactly. Only control resets. An accepted reader packet fills the
-next free ghost slot; a pop saves the previous oldest word before any same-edge
+next free ghost slot. A pop saves the previous oldest word before any same-edge
 push updates that slot. Live original cells must equal the corresponding ghost
 words. No unwritten cell or invalid read result is constrained.
 
@@ -36,7 +36,7 @@ An independent four-phase history follows pop, response capture, reservation
 and dispatch. It checks the original synchronous read result during the response
 phase and all four captured head lanes during both unreserved and reserved
 phases. Constant cell references are formal observation taps inside the emitted
-DUT; they do not add canonical memory ports, alter existing synchronous ports or
+DUT. They do not add canonical memory ports, alter existing synchronous ports or
 feed the production logic. Removing the observer restores the original binary
 helper-qualified DUT text byte for byte.
 
@@ -54,7 +54,7 @@ inactive. This is an incorrect observer conclusion, not a demonstrated
 production ordering defect. The failed attempt is retained separately.
 
 Its actual final status is `TIMEOUT 8 108`, child8, at the unchanged 600-second
-deadline (601 wall seconds). The induction trace export is incomplete; it is
+deadline (601 wall seconds). The induction trace export is incomplete. It is
 not a validated reachable counterexample. The sealed 28MiB archive
 `artifacts/phase6-fetched-packet-order-20261016-r1` has inventory SHA256
 `08ba7b8bdcdd3fe94731e1b99245fe7efa44510dfdf9aa0b279102367453c5f1`,
@@ -64,8 +64,8 @@ unknown read INIT and twenty complete qualified helper pairs. No proof credit
 is taken from this conjunction. A prelaunch invocation missing Docker context
 was rejected before a solver ran and is recorded separately from the actual job.
 
-The corrected equation is `capture == (!reset && response_phase)`; it checks
-reset suppression rather than bypassing the assertion or constraining reset.
+The corrected equation is `capture == (!reset && response_phase)`. It checks
+reset suppression instead of bypassing the assertion or constraining reset.
 A targeted native regression interrupts a genuinely fetched response before
 capture, observes capture become false, and verifies all 18 storage words and
 all ten registered read outputs are unchanged across the reset edge, including
@@ -76,14 +76,14 @@ the original 20-command trajectory and the byte-identical dependency baseline.
 
 On clean `6e1efb64278460fc37d0ca19c895f4e3201fb3f5`, actual pinned SBY returns
 `PASS 0 162`, child0, in 95 wall seconds. Induction succeeds at 51 engine
-seconds; basecase 0–19 passes at 65 seconds. The log records successful
+seconds. Basecase 0–19 passes at 65 seconds. The log records successful
 k-induction and no traces. This is an unbounded theorem, not a 20-step BMC pass.
 
 All 104 earlier conclusions remain checked jointly with the 15 new conclusions:
 capacity, pointer correspondence, head phase, two live cell relations, ReadOld
 response equality, captured packet equality, capture/pop events, reservation and
 dispatch ordering, and four complete lane control/address correspondences.
-Each packet comparison covers all 256 bits; duplicate caller IDs do not replace
+Each packet comparison covers all 256 bits. Duplicate caller IDs do not replace
 the FIFO sequence. Full simultaneous pop/refill samples the old packet before
 the replacement is written. Unknown unwritten cells and invalid read results
 remain unconstrained.
@@ -133,5 +133,5 @@ Packet-to-head ordering now composes with intended-generation/dependency
 control for this exact fetched profile. Physical captured SRAM generation/value
 composition, explicit-fairness 8x8 completion, typed safety receipt integration
 and the final same-snapshot matrix/aggregate remain open. Older direct-q3 and
-8x8 scopes are not promoted; the directed useful Store cover receipt is unchanged.
+8x8 scopes are not promoted. The directed useful Store cover receipt is unchanged.
 Phase 6 remains incomplete.

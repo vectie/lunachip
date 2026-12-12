@@ -4,7 +4,7 @@ Latest original-direct8 checkpoint (2026-10-17): all four age/potential groups
 and explicit inclusive L1666/S898/M99 command latency pass jointly with
 accepted55 in the pointwise-qualified binary model. The positive 11,718-edge
 retirement theorem remains open. See
-[explicit latency evidence](evidence/phase6-direct8-explicit-latency-20261017.md);
+[explicit latency evidence](evidence/phase6-direct8-explicit-latency-20261017.md).
 the small bounded proposal below and historical timeouts retain their scopes.
 
 This document proposes a bounded eventual-completion check for the direct
@@ -25,7 +25,7 @@ the three direct-q3 fixtures below through the existing typed contracts and
 exporter. Working native fixture/registry/CLI tests pass 23/23. Generation is
 not an activated proof or a qualified deadline result. The supporting
 FIFO-to-head prefix now has accepted base case, induction, cover and negative
-evidence; full retirement/provenance composition, Store/DMA and the other
+evidence. Full retirement/provenance composition, Store/DMA and the other
 supporting obligations remain open. See
 [the scoped FIFO proof](evidence/phase6-fifo-prefix-proof-20261007.md).
 
@@ -41,7 +41,7 @@ the same direct-q3 service arithmetic gives candidate `L=1666`, `S=898`,
 the first 32 post-reset edges. Those numbers are an unqualified arithmetic
 extension, not an accepted bound or proof. An inductive deadline proof may
 avoid that large bounded unroll, but cannot shorten the obligation. Fetched
-publication additionally needs a fresh three-client arbiter/reader allowance;
+publication additionally needs a fresh three-client arbiter/reader allowance.
 neither direct deadline applies unchanged.
 
 ### Direct8 validation checkpoint, 2026-10-16
@@ -60,12 +60,12 @@ seven public premises and23552-step horizon remain. The existing pinned runner
 and typed receipt path are used without a new solver framework.
 
 The subsequent full-bound positive run on clean `dea8c5e` times out at600
-seconds (last logged assertion check41 of23,552); the11,718-edge deadline is
+seconds (last logged assertion check41 of23,552). The11,718-edge deadline is
 not qualified. Its ordinal-retirement cover passes at global step13 with a
 complete successful Fence witness: admission frame2, ordinal1 retirement
 frame12 at age5. Terminal state is observed on that retirement edge, not
 recorded as a separately executed terminal task. The useful Store cover and
-supporting progress composition remain open; the earlier252-edge proposal is
+supporting progress composition remain open. The earlier252-edge proposal is
 not silently promoted. Both original unknown memory and full-width address
 semantics remain. See the
 [direct8 evidence and immutable archive pins](evidence/phase6-direct8-fairness-20261016.md).
@@ -93,7 +93,7 @@ including T6 grant service, persistent-client own grant within T and ACK within
 2*T, full snapshots/routed ownership and local head/Done/collector transitions.
 All 38 memories/8960 unknown storage bits, unknown read INIT and full-width
 addresses remain. This arbiter component alone does not establish engine
-persistence, live retirement ownership or cursor/capture/dependency ranks;
+persistence, live retirement ownership or cursor/capture/dependency ranks.
 the 11,718-edge deadline is not selected or qualified by this task. See
 [arbiter progress evidence](evidence/phase6-direct8-arbiter-progress-20261016.md).
 
@@ -112,7 +112,7 @@ Two subsequent Issue/core and latency profiles on clean c8112da and 40ed661
 select 53/55 conclusions and 137/139 actual assertions. Both pass base 0–31
 but time out before induction completes under the original 600-second cap.
 The seven premises, unknown memory, full-width addresses and 11,718-edge
-obligation remain unchanged. No L1666/S898/M99 theorem is accepted from them;
+obligation remain unchanged. No L1666/S898/M99 theorem is accepted from them.
 see [the retained latency attempts](evidence/phase6-direct8-engine-latency-20261016.md).
 
 The next Done-core phase and full latency/support tasks on clean `a9ab630`
@@ -121,12 +121,12 @@ pass base 0–31 but time out before induction completes under the unchanged
 600-second cap. Successful/faulted Done linkage and original pending-response
 slot support are jointly asserted, never assumed. Both attempts preserve the
 seven premises, unknown memory/read INIT and full-width addresses, and neither
-produces a proof receipt. No L1666/S898/M99 or 11,718-edge theorem is promoted;
+produces a proof receipt. No L1666/S898/M99 or 11,718-edge theorem is promoted.
 see [the Done linkage evidence](evidence/phase6-direct8-done-core-20261017.md).
 
 The isolated 48-conclusion phase task then passes on clean `94cb36d`:
 `PASS 0 835`, runner 0, 596 SBY clock seconds within the original 600-second
-cap and 608 host wall seconds. Base 0–31 and unbounded k-induction32 both pass;
+cap and 608 host wall seconds. Base 0–31 and unbounded k-induction32 both pass.
 the typed result and receipt verify. Independent review confirms 132 actual
 assertions, seven original premises, 38 memories/8,960 unknown storage bits,
 unknown read INIT and exact clean sources. The accepted engine/prefix
@@ -143,33 +143,33 @@ and the same seven premises. Base 0–31 passes, but the task times out before
 induction completes under the original 600-second cap (`TIMEOUT 8 294`).
 Independent review retains unknown memory/read INIT, full-width addresses and
 exact clean sources. No proof receipt is produced, and full 57 is not executed
-in that window. The accepted result remains 48; L1666/S898/M99 and the final
+in that window. The accepted result remains 48. L1666/S898/M99 and the final
 deadline remain open. See [the retained service composition outcome](evidence/phase6-direct8-service-age-potential-20261017.md).
 
 The next split on clean `d750ff2` accepts an unbounded 51-conclusion ACK/credit
 proof: `PASS 0 773`, runner 0, 512 SBY seconds within the original cap and
-526 host wall seconds. Base 0–31 and k-induction32 pass; typed result binding
+526 host wall seconds. Base 0–31 and k-induction32 pass. Typed result binding
 and independent review confirm 135 actual assertions, seven premises, all
 38 memories/8,960 unknown bits, unknown read INIT and full-width addresses.
 The new proof covers the prior 48 plus age-11 ACK, grant service age-4 and
 client credit carry. The independent 49-conclusion ownership task passes base 0–31
-but times out before induction (`TIMEOUT 8 300`); no ownership receipt is
+but times out before induction (`TIMEOUT 8 300`). No ownership receipt is
 produced. `d8l_client_phase` is the only remaining conclusion in the original
 52. Neither result qualifies command potentials, L1666/S898/M99 or the final
-retirement deadline; all earlier timeouts remain intact. See the
+retirement deadline. All earlier timeouts remain intact. See the
 [accepted ACK/credit evidence](evidence/phase6-direct8-service-split-20261017.md#accepted-ack-and-credit-result).
 
 The pending-response composition on clean `1b369ad` then closes the remaining
 client/engine phase-ownership conclusion. Original-equation metadata aliases
 add three asserted support groups: active Store/C-slot shape, full UInt32
 pending-response ID identity and accepted/pending good UInt2 status. The
-joint55 task selects all original 52 service/phase groups plus those three;
+joint55 task selects all original 52 service/phase groups plus those three.
 it passes base 0–31 and unbounded k-induction32 (`PASS 0 917`, runner 0),
 589 SBY clock seconds and 602 host wall seconds under the original cap.
 Typed result/receipt binding and independent review verify 139 actual
 assertions, seven original premises, all 38 memories/8,960 unknown bits,
 unknown read INIT, full UInt13 cursors and UInt64 DMA address arithmetic.
-The smaller payload51 task times out and receives no receipt; all previous
+The smaller payload51 task times out and receives no receipt. All previous
 timeouts remain intact. The accepted joint proof qualifies their included
 facts without manufacturing component receipts.
 
@@ -186,10 +186,10 @@ support and adds the five unchanged original age/potential/latency groups.
 Full60 (144 actual assertions) times out at the original cap: last base
 assertion check 23, induction attempt 24, no complete base pass or receipt.
 The distinct age/potential59 task (143 actual) passes base 0–31 but times out
-with induction at 21; it also produces no trace or receipt. Both independent
+with induction at 21. It also produces no trace or receipt. Both independent
 reviews verify seven original premises, unknown memory/read INIT, full-width
 coordinates/addresses and exact clean sources. No new unbounded fact is
-accepted; joint55 remains the checkpoint and all five age/potential/latency
+accepted. Joint55 remains the checkpoint and all five age/potential/latency
 groups remain open. Preparation/search costs are retained separately rather
 than inferred as a false predicate or hardware-performance result. See
 [the command-age evidence](evidence/phase6-direct8-latency-composition-20261017.md).
@@ -197,7 +197,7 @@ than inferred as a false predicate or hardware-performance result. See
 The qualified arithmetic follow-up on clean `3b07994` now closes those four
 age/potential groups, without selecting the fifth explicit latency group.
 Pinned all-binary SAT qualifies all 13 same-width add/sub helpers, with an
-actual high-bit negative control; production RTL and old task inputs remain
+actual high-bit negative control. Production RTL and old task inputs remain
 unchanged. A same-selection preparation pair reports 92.14→7.99 seconds,
 with exact full parameters for 38 memories/8,960 unknown bits and read INIT.
 Accepted55+bounds/history57 and the complete age/potential59 both pass
@@ -232,7 +232,7 @@ Caller IDs may repeat. Consequently, `completion_id == watched_id` is not a
 sufficient identity check. An independent monitor must count admitted packets
 and public retirement handshakes in order. At the watched admission, snapshot
 the number of older admitted packets that have not retired. Each subsequent
-`completion_valid && completion_ready` decrements that older count until zero;
+`completion_valid && completion_ready` decrements that older count until zero.
 the next handshake retires the watched packet. Account atomically for an older
 retirement on the watch edge when initializing the count. A packet admitted
 on that edge cannot itself retire on that edge.
@@ -240,7 +240,7 @@ on that edge cannot itself retire on that edge.
 This ordinal watch does not restrict IDs or assume an internal ticket value.
 Typed observations at the existing private seams can link the independently
 tracked packet to its head reservation and internal ticket for supporting
-checks. Resolve those observations through the emitted name manifest; do not
+checks. Resolve those observations through the emitted name manifest. Do not
 add ABI debug ports or guess node ordinals.
 
 The proposed completion obligation is retirement acceptance, which is
@@ -254,7 +254,7 @@ exercise useful work and the write path.
 All ages below count DUT rising edges, not global formal steps. Let `e0` be
 the edge accepting the watch. The deadline allows retirement acceptance on
 any edge through `e0 + D`, inclusive. A monitor must fail if the watched
-packet has not retired at that deadline; it must not silently stop checking
+packet has not retired at that deadline. It must not silently stop checking
 an active watch when the search horizon ends.
 
 Use the existing clock contract: two global formal steps per DUT clock, with
@@ -268,7 +268,7 @@ meanings:
 - If a public request first offers `memory_request_valid=1` at edge `e`,
   `memory_request_ready` must allow acceptance on one of the `R` edge
   opportunities `e` through `e + R - 1`. The request remains offered until
-  acceptance; payload stability is a DUT property, not a host assumption.
+  acceptance. Payload stability is a DUT property, not a host assumption.
 - After a request accepted at edge `a`, the host offers one matching,
   successful response on an edge from `a + 1` through `a + H`, inclusive. Match
   `memory_response_tag` to the accepted `memory_request_tag` and require
@@ -278,13 +278,13 @@ meanings:
   DUT readiness. Permit no unsolicited or duplicate response and no earlier
   accepted malformed or remote-fault response. For this controller, the
   accepted owner should enter Wait after edge `a` and assert response
-  readiness in that window; establish that as a DUT supporting invariant,
+  readiness in that window. Establish that as a DUT supporting invariant,
   never a fairness premise. An isolated response pulse only at edge `a` does
   not fulfill the obligation.
 - If public `completion_valid` first offers a retirement at edge `e`,
   `completion_ready` must allow its acceptance on one of the `C` edge
   opportunities `e` through `e + C - 1`. Apply this to every retirement,
-  including older packets, not just the watch.
+  including older packets, not only the watch.
 
 The producer must hold valid and all four lanes while its descriptor is
 stalled. Successful-host assumptions apply to every accepted bus transaction
@@ -328,7 +328,7 @@ and two earlier FIFO packets ahead of the watch in the depth-three FIFO.
 The full-FIFO simultaneous pop/push case instead has up to three older FIFO
 packets before the edge plus three retirement entries, with no occupied head
 in the pop state. Both cases give six predecessors. A reserved head is
-already represented by its retirement entry; engine-owned packets are also
+already represented by its retirement entry. Engine-owned packets are also
 represented there. Neither can be counted again. See
 [queue composition](../designs/flux_tile/queued_concurrent_graph.mbt),
 [head transitions](../designs/flux_tile/queued_concurrent_dispatch.mbt) and
@@ -378,7 +378,7 @@ is Issue and inner command acceptance, one Clear/prefetch edge, at most
 `K + rows + columns - 2 = 2` Run edges, one C capture edge, slotted terminal
 consumption by the concurrent compute controller, and engine Done collection
 and ACK. Eight edges conservatively cover this path and its reuse boundary.
-`step_ready` is wired to constant one by the implementation; it is not a
+`step_ready` is wired to constant one by the implementation. It is not a
 fairness assumption. See
 [engine wiring](../designs/flux_tile/concurrent_clients.mbt),
 [core schedule](../designs/flux_tile/execute_graph.mbt),
@@ -402,7 +402,7 @@ than assumed as internal progress:
   produce their synchronous responses together. Occupancies and pointer
   ranges must justify the six-predecessor bound and independent ordinal
   monitor.
-- Every dispatched engine command owns exactly one live retirement entry;
+- Every dispatched engine command owns exactly one live retirement entry.
   head reservation, ticket assignment, terminal collection and retirement
   preserve that ownership without loss, duplicate collection or ID aliasing.
 - Pending dependency generations refer to older writers. The head snapshots
@@ -411,7 +411,7 @@ than assumed as internal progress:
   generations reject instead of waiting for future work. Same-edge writer
   publication must take priority over older terminal updates.
 - Engine and slot conflicts drain accepted older owners. A younger command
-  cannot seize the watched command's occupied engine or conflicting lease;
+  cannot seize the watched command's occupied engine or conflicting lease.
   unrelated bus competition is bounded by the actual two-client arbitration.
 - A legal loader cursor starts at zero and advances monotonically on commit,
   so initialization prefixes permit its writes. A legal Store holds its
@@ -419,7 +419,7 @@ than assumed as internal progress:
 - Compute accepts at most the configured dimensions, advances its bounded
   wavefront without an internal step stall, captures every C cell and releases
   leases at final capture. Invalid preflight takes a terminal path.
-- Engine completion ready is asserted outside reset; collectors match
+- Engine completion ready is asserted outside reset. Collectors match
   internal tickets and cannot discard an outstanding completion. Fence waits
   for older terminal records, not their external ACKs. Public retirement
   remains ordered and stable under backpressure.
@@ -448,21 +448,21 @@ Suggested task identities and obligations are:
 - `phase6-flux-tile-direct-q3-eventual-r2-h2-c2-d252-bmc`: assert the ordinally
   watched retirement handshake by age 252 under the named assumptions.
 - A terminal cover for an admitted watch, plus a retirement-handshake cover
-  for that same watch. Covers must identify the watched packet rather than
+  for that same watch. Covers must identify the watched packet instead of
   any unrelated completion.
 - A successful LoadA, LoadB, MatMul and Store sequence, watching the admitted
   Store. Require an actual write request and its matching ACK, followed by
   successful watched retirement. A rejection-only witness does not establish
   useful-work or write-path reachability.
 - A sensitivity task using identical RTL and host assumptions but a deadline
-  of one DUT edge. Watch a real admitted, legal `1*2` LoadA; select only the
+  of one DUT edge. Watch a real admitted, legal `1*2` LoadA. Select only the
   shortened-deadline assertion. Its retained counterexample must show actual
   admission and failure of that deadline, not a startup failure. This checks
   the monitor and does not claim a production defect.
 
 Also seek witnesses for nonzero older occupancy, retirement backpressure,
 competing bus owners and a pending dependency. These expose the assumptions
-and controller paths behind the conservative bound; they do not replace the
+and controller paths behind the conservative bound. They do not replace the
 supporting invariants or extend a safety result beyond its selected horizon.
 
 Retain exact assumption labels, edge conventions, watch identity and window,

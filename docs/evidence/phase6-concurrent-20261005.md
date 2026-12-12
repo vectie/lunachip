@@ -16,7 +16,7 @@ descriptor encoding 0.2. Configuration: 1x1 array, reduction capacity 512,
 The real byte-memory host fetched ten descriptors and retired ten ordered
 successes. It first produced C0=6, then loaded the other operand slots and
 published MatMul, StoreC0, LoadA0 and Fence together. Three commands share
-caller ID 77; retirement is checked by ordinal, not by an ID lookup.
+caller ID 77. Retirement is checked by ordinal, not by an ID lookup.
 
 During edges where the new MatMul active counter advanced, the host accepted
 95 descriptor reads, 31 operand reads and one StoreC0 write. The store ACK
@@ -26,7 +26,7 @@ accepted 13 operand reads. The fixture does not claim capture overlap, Fence
 before that completion ACK, or engine reuse while the oldest record is held.
 
 The host accepted 1,860 transactions, reading 1,858 bytes and writing eight.
-The independent signed matrix oracle produced C1=81,664; all 4096 host bytes,
+The independent signed matrix oracle produced C1=81,664. All 4096 host bytes,
 including padding and final descriptor-slot contents, match the expected
 memory. Producer and consumer both finish at ten. The latest MatMul counters
 are accepted=active=512, elapsed=513, capture=1 and stall=0. These are functional
@@ -61,8 +61,8 @@ compares every artifact byte and the complete expected TSV. Typed comparison
 rejects a real output mutation and a result carrying another fixture identity.
 All eleven original K2 fixture artifacts remain byte-identical to the retained
 first replay after the private host/trace refactoring. The only added public
-entry point is the predefined concurrent generator; host and trace helpers
-remain private. Existing export/audit reports are unchanged; help lists the
+entry point is the predefined concurrent generator. Host and trace helpers
+remain private. Existing export/audit reports are unchanged. Help lists the
 two new commands.
 
 The complete native slice gate passed interface generation, formatting,

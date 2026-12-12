@@ -10,7 +10,7 @@ repository, startup service, bridge or firewall change was made.
 The KVM guest runs Ubuntu22.04.5 x86-64 with8 virtual CPUs,40GiB RAM and a400GiB
 sparse disk. The initial24GiB allocation was increased after actual synthesis
 memory pressure. A16GiB guest swap file was added during synthesis, within the
-same VM disk. Its host storage root is `/data/lunachip-prx100`; guest SSH binds
+same VM disk. Its host storage root is `/data/lunachip-prx100`. Guest SSH binds
 only to host loopback port22240. The guest disk depends on the retained Ubuntu
 cloud-image backing file. The VM does not automatically start after reboot.
 Access and restart instructions are retained in `ACCESS.txt` and
@@ -23,14 +23,14 @@ token privately inside the guest. Credentials and token contents are excluded
 from evidence.
 
 The batch installer completed with exit0. Vivado ML Standard and Artix-7 device
-support are installed at `/tools/amd/2025.2/Vivado`; other device families and
+support are installed at `/tools/amd/2025.2/Vivado`. Other device families and
 optional products were excluded. The configuration SHA256 is
 `a6782eb4d042c7a74233d922b4487f7198321860891fc68c47fcb6690841db47`.
 The executable's actual version output identifies2025.2, SW Build6299465,
 IP Build6300035 and SharedData Build6298862. An actual Tcl query resolves
 `xc7a100tfgg676-2`, and synthesis obtains a license for that device.
 
-Guest logs live under `/work/logs`; build inputs, commands, source identities
+Guest logs live under `/work/logs`. Build inputs, commands, source identities
 and results live under `/work/builds`. The launcher pin binds executable bytes
 and complete version output, not the entire installation or cross-host
 bitstream reproducibility.
@@ -62,17 +62,17 @@ after heavy swapping, before a clean guest shutdown and RAM increase.
 The40GiB attempt `/work/builds/prx100-smoke-vivado-20261015-a4` was also stopped
 with SIGTERM(exit143) after synthesis approached40GiB resident memory without
 completing. No additional RAM was allocated. Installation, device recognition
-and license acquisition pass; PRX100 implementation remains unqualified.
-An RTL/inference investigation is required before retrying the full target;
+and license acquisition pass. PRX100 implementation remains unqualified.
+An RTL/inference investigation is required before retrying the full target.
 the source of this memory growth has not been established. No BRAM mapping,
 routed timing or real bitstream is claimed.
 
 The final local strict native suite passes1061/1061, with interface generation,
 formatting and warning-strict checking complete. Pinned Verilator5.050 lint,
-build and execution pass for the normalized composed byte interface; all3655
+build and execution pass for the normalized composed byte interface. All3655
 cycles agree with the typed comparator. Actual and expected result files have
 SHA256 `86d9e19924f59adc6490da652f6322a78ed57bb5c9e9066584ffc580a7f69f10`.
-The new result identity binds the normalized RTL; the stimulus is unchanged.
+The new result identity binds the normalized RTL. The stimulus is unchanged.
 Pinned Yosys0.68 generic synthesis and final `check -assert` also pass. These
 tools and scopes are the same as in the preceding PRX100 preparation ledger.
 No new formal theorem, completed Phase6/7 gate or board execution is claimed.
@@ -85,7 +85,7 @@ guest Git source bundle are retained under
 `artifacts/prx100-vivado-qualification-20261015`, with a SHA256 inventory and
 seal. It includes current independent digital evidence and host package
 inventory comparisons. Compiler caches, vendor binaries, credentials and the
-AMD authentication token are excluded. Original working copies are preserved;
+AMD authentication token are excluded. Original working copies are preserved.
 no historical archive or unrelated cache was modified or removed.
 
 The first local retention attempt exceeded the process-output capture limit
@@ -93,7 +93,7 @@ while checking a large decompressed Yosys result. Its partial working copy,
 exact driver and failure log are preserved at
 `/private/tmp/prx100-vivado-retention-attempt1-20261015`. The corrected driver
 streams decompression to separate working files and uses complete `cmp`
-checks; those verification copies also remain outside the final archive.
+checks. Those verification copies also remain outside the final archive.
 
 ## Access
 
@@ -112,16 +112,16 @@ vivado -version
 ```
 
 The server's `/data/lunachip-prx100/ACCESS.txt` records build and restart
-instructions. Choose a fresh directory for every build; existing outputs are
+instructions. Choose a fresh directory for every build. Existing outputs are
 deliberately refused.
 
 ## Physical connection
 
-The CP2102 UART was detected earlier; the latest host USB check finds neither
+The CP2102 UART was detected earlier. The latest host USB check finds neither
 board USB device. The board schematic
 shows an onboard FT2232HL path from the CPU_TAG USB connector through the FPGA
 JTAG selector. Connect a second USB data cable to that connector before
 concluding an external programmer is required. Follow the board connection
-instructions in `targets/prx100/README.mbt.md`; power off before changing
+instructions in `targets/prx100/README.mbt.md`. Power off before changing
 jumpers. No USB pass-through, FPGA programming or physical execution has been
 performed.

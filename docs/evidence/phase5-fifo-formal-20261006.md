@@ -12,7 +12,7 @@ and nine child gates pass together on one unchanged snapshot.
 The safety task partitions the same twenty-two assertions into five internal
 shards, each retaining all seven parent assumptions and the parent bound of
 128 global steps. All five shards pass. The supplemental completion shard
-repeats the exact completion relation at bound 204; it does not broaden the
+repeats the exact completion relation at bound 204. It does not broaden the
 parent bound or establish an unbounded proof.
 
 The six cover tasks retain witnesses for coincident edges, full occupancy,
@@ -24,7 +24,7 @@ synchronizer pipelines and both address bounds.
 The locked OCI provider uses Yosys 0.68, SBY v0.68 and Bitwuzla 0.9.1 on
 `linux/amd64`, with image digest
 `10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775`.
-The Docker context remains `colima-lunachip-phase3`; the two-CPU, 4-GiB VM,
+The Docker context remains `colima-lunachip-phase3`. The two-CPU, 4-GiB VM,
 volume transport, assumptions, bounds, warning policy and tool pins are
 unchanged. Start/end repository manifests and Git status match exactly.
 
@@ -50,7 +50,7 @@ DOCKER_CONTEXT=colima-lunachip-phase3 LUNACHIP_YOSYS_MOUNT_MODE=volume sh script
 ```
 
 This result closes the standalone FIFO formal requirement without modifying
-earlier incomplete receipts. The aggregate must rerun its own child gates;
+earlier incomplete receipts. The aggregate must rerun its own child gates.
 this standalone receipt is not a substitute. The claim is a bounded digital
 two-state result, not metastability, MTBF, unilateral-reset, timing, physical
 RAM or full-device fairness evidence.

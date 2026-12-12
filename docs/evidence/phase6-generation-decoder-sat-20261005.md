@@ -11,7 +11,7 @@ not full-device safety or sequential composition.
 The extractor follows actual fault-priority muxes, snapshot status and ticket
 selectors over all six writer roots, and all six writer publication and ticket
 intent trees. It checks types, constants, holds and shared aliases. Every
-projection must already be inside the original combinational closure; no
+projection must already be inside the original combinational closure. No
 extra cut, input, production node or device port is introduced.
 
 | Projection | Original NodeId | Type | Comparison |
@@ -27,7 +27,7 @@ extra cut, input, production node or device port is introduced.
 Syntax validation uses full bytes and all raw dimension bits. Raw source
 selection remains defined for malformed descriptors and uses the actual
 low-three-bit opcode projection. Production semantic checks truncate opcode
-and dimensions; the independent syntax-valid guard prevents falsely requiring
+and dimensions. The independent syntax-valid guard prevents falsely requiring
 those intermediates to agree on malformed syntax. The reference consumes no
 DUT decoder, readiness or rejection predicates.
 
@@ -67,7 +67,7 @@ JSON and VCD models for each control, with all 18 PRE-state pairs equal. The
 priority model is unchanged: A0 Pending/ticket1 plus matching terminal and new
 intent produces Pending/ticket0. Its head state0 with reservation1 highlights
 the free-cut scope. Rejection is a valid StoreC1 with an Empty source snapshot,
-independent fault5 and actual rejection1; this is not a prior failed-terminal
+independent fault5 and actual rejection1. This is not a prior failed-terminal
 history. The negated-step model is a nonvacuous valid 1x1/K2 MatMul with two
 saved Success snapshots. A negated implication may also fail on a vacuous
 antecedent, so that control is only a plumbing check.
