@@ -4,15 +4,15 @@ Two additive profiles implement Issue/core phase linkage and finite-potential
 composition for L1666, S898 and M99. Both pass base global steps 0–31 but time
 out before induction completes. Neither profile has a typed proof result or
 receipt. The accepted component remains the earlier 44-conclusion engine/prefix
-proof; whole-command bounds and the 11,718-edge theorem remain open.
+proof. Whole-command bounds and the 11,718-edge theorem remain open.
 
 ## First latency profile
 
 Frozen source: c8112daaac2445ce90be068dbd57f59c1027a101.
 Task: phase6-flux-tile-direct8-q3-engine-latency-r2-h2-prove.
-Result: TIMEOUT 8 295; runner 8; 608 host wall seconds. SBY reports 601 elapsed
+Result: TIMEOUT 8 295. Runner 8. 608 host wall seconds. SBY reports 601 elapsed
 seconds under the unchanged 600-second cap. Base 0–31 passes at 162 solver
-seconds. Induction last reports step 13; no trace is produced.
+seconds. Induction last reports step 13. No trace is produced.
 
 Nine new groups retain all earlier 44 conclusions, for 53 selected conclusions
 and 137 actual assertions: Issue/core linkage, immediate Issue acceptance,
@@ -36,9 +36,9 @@ Inventory SHA256:
 
 Frozen source: 40ed661f769edfad7edec5b4df3033d61d00f594.
 Task: phase6-flux-tile-direct8-q3-engine-latency-r2-h2-service-credit-prove.
-Result: TIMEOUT 8 296; runner 8; 610 host wall seconds. SBY reports 601 elapsed
+Result: TIMEOUT 8 296. Runner 8. 610 host wall seconds. SBY reports 601 elapsed
 seconds under the same cap. Base 0–31 passes at 163 solver seconds. Induction
-last reports step 12; no trace is produced.
+last reports step 12. No trace is produced.
 
 This profile keeps all 53 conclusions and adds inclusive grant-age-4 service
 and client service-age carry. A waiting client carries age through the competing
@@ -65,7 +65,7 @@ First frozen preparation passes 48 native, six verifier and seven automation
 tests, twelve typed task checks and ten exact nineteen-helper audits. The
 service-credit preparation passes 50 native, six verifier and seven automation
 tests, thirteen typed task checks and eleven exact helper audits. Strict native
-checking, formatting and interface generation pass; public interfaces do not
+checking, formatting and interface generation pass. Public interfaces do not
 change.
 
 Independent native observers check both complete competing slot pipelines and
@@ -86,7 +86,7 @@ byte-identical. Older accepted and timed-out bundles retain their pinned hashes.
 
 The original 11,718-edge deadline, full watch tail, fairness windows, QEMU-only
 tool environment and pinned image remain unchanged. Both runners remove only
-their two owned transport volumes; before/after inventories match and eight
+their two owned transport volumes. Before/after inventories match and eight
 protected volumes remain. Final ps-a is empty. The reserved two-attempt VM
 window is released with no further job queued.
 
@@ -100,7 +100,7 @@ archives are the recovery locations. Compiler caches are not archived.
 
 An additional host-only abstract observer example, added after both frozen
 attempts, shows a precision gap in the current latency phase relation. All four
-targeted latency-observer tests pass, including this new regression; it is not
+targeted latency-observer tests pass, including this new regression. It is not
 part of either frozen solver snapshot. Outer Run, inner Done, core Done and
 fault 0 satisfy that relation. On the original terminal collection equations, the inner
 controller becomes Idle and the outer controller becomes Done, but the core
@@ -111,7 +111,7 @@ This example concerns the latency observer relation alone. It is not a reachable
 device trace, a solver counterexample or proof that it caused either timeout.
 In a reachable successful completion, final capture would already have cleared
 the core before inner Done. The next candidate support is therefore the exact
-inner-Done/core-fault relationship: successful inner Done requires core Idle;
+inner-Done/core-fault relationship: successful inner Done requires core Idle.
 faulted inner Done retains core Done until its collection edge. Prove this
 on original equations as an additional conclusion before claiming phase closure.
 

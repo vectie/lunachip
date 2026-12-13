@@ -23,14 +23,14 @@ core. Production emission and all old fixture bytes remain unchanged.
 Run targeted native regressions, then one fresh preflight on a clean frozen
 private snapshot using the existing cache. Repeat the cheap pinned pointwise
 SAT qualification and actual bit-63 negative control for the same 13 helper
-pairs; verify the new full60 report/miter against them before and after its
+pairs. Verify the new full60 report/miter against them before and after its
 device measurement. Do not repeat the preparation benchmark. Retain actual
 tool versions, compiled copies, model memories, premises, logs and outcomes.
 
 Run one distinct full60 job with original k-induction32 and 600-second cap in
 the coordinated VM window. No unchanged repeat, fallback device job or cap
 extension. Accept only a real typed result/receipt plus independent original-
-model and helper qualification review; retain timeouts honestly. Release the
+model and helper qualification review. Retain timeouts honestly. Release the
 window after final review/transport checks, before light sealing/documentation.
 Commit plan, validated implementation and reviewed sealed outcome separately.
 
@@ -43,11 +43,11 @@ Phase 6 gate open. Keep all older unsuccessful archives immutable.
 On frozen `8e3902ff8b033f233dc2f3aeb63f6c1bcc59bf1d`, the focused native
 regressions pass 5/5, and fresh preflight passes 83 tests, 27 typed fixture
 checks and 25 comparator audits. Fresh SAT helper qualification and the actual
-bit-63 negative control pass; full60's exact helpers are rechecked after the
+bit-63 negative control pass. Full60's exact helpers are rechecked after the
 device run as well.
 
 The single original-cap k32 job passes: `PASS 0 538`, runner 0, 403 SBY wall
-seconds. Base 0–31 passes at 114 solver seconds; induction succeeds at 379
+seconds. Base 0–31 passes at 114 solver seconds. Induction succeeds at 379
 and status passes at 381. Typed result/receipt verification and independent
 144-assertion, seven-premise, original unknown-memory/source review pass.
 

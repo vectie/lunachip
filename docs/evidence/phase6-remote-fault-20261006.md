@@ -18,14 +18,14 @@ No production hardware, ABI or external runner changes are introduced.
 The first StoreC0 writes its first four-byte word successfully. Its second
 accepted word request has tag 201 and address 1540. The host commits only the
 low two bytes before returning the saved matching status 1 response. Completion
-fault 9 reports four successful bytes and address 1540; the failing ACK adds no
+fault 9 reports four successful bytes and address 1540. The failing ACK adds no
 successful progress. Before retry descriptors overwrite the ring, all 4096
 host bytes match the independent checkpoint, including second-word bytes
 `[203,255,165,165]`. A full four-byte host write followed by a changed ACK would
 not pass that checkpoint.
 
 Retry stores the same C0 generation without reset or recomputation. C0 is
-`[-23,-53]`; both stores of the distinct unrelated C1 result `[35,93]` check
+`[-23,-53]`. Both stores of the distinct unrelated C1 result `[35,93]` check
 each actual accepted word against the independent oracle, preventing a later
 overwrite from hiding an incorrect first transfer.
 
@@ -35,11 +35,11 @@ completion reports two successful bytes and address 771. The fourth byte is not
 requested during this failed reload. The dependent MatMul rejects with fault 4
 and StoreC with fault 5, both with zero progress and address. That three-command
 group issues 96 descriptor reads, zero operand reads, zero C0 writes and two C1
-writes; all five compute counters remain unchanged before and after every edge.
+writes. All five compute counters remain unchanged before and after every edge.
 The rejected store destination remains sentinel 165.
 
 Successful reload, recomputation and store create fresh generations and produce
-`[-16,33]`. Three actual active edges and two capture edges are observed; final
+`[-16,33]`. Three actual active edges and two capture edges are observed. Final
 accepted/active/elapsed/stall/capture counters are `[3,3,4,0,2]`. Final all-byte
 checks cover the old C0, distinct C1, recovered C0, padding and final ring slots.
 There is only the startup reset: no joint reset, flush or host reinitialization.
@@ -57,7 +57,7 @@ distinct functional measures, not physical throughput.
 The full native slice gate passes 825/825 tests, interface generation, formatting,
 strict native checking including warning 73, default CLI smoke and dependency
 and source-size boundaries. The focused remote test passes 1/1 and fixture CLI
-tests pass 12/12. The initial CLI run found a stale expected help string;
+tests pass 12/12. The initial CLI run found a stale expected help string.
 `cli-tests-failed-help` retains its actual failure. The corrected run also tests
 missing and excess arguments for both new commands. Determinism, all artifacts,
 complete output ports, a changed observation and foreign fixture identity are
@@ -77,7 +77,7 @@ The original run is `/private/tmp/lunachip-remote-fault-evidence-20261006.xRVfK2
 The verified inventory contains 417 files with SHA-256
 `3316d6b5d7cd9f19ecec2e7fde138363d9eb7592450206b089e45051a6b59ae8`.
 Dirty native validation contexts and clean committed tool contexts remain
-individually recorded; they are not claimed to share one HEAD. Frozen source
+individually recorded. They are not claimed to share one HEAD. Frozen source
 hashes match the committed implementation checkpoint.
 
 | Artifact | SHA-256 |

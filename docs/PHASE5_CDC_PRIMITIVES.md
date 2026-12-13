@@ -33,18 +33,18 @@ stages.
 
 Canonical metadata owns:
 
-- primitive ID and stable debug name;
+- primitive ID and stable debug name.
 - source node and its declared source class (`Asynchronous` or one exact
-  source domain);
-- destination domain;
-- ordered stage-register node IDs;
-- exact destination reset contract; and
+  source domain).
+- destination domain.
+- ordered stage-register node IDs.
+- exact destination reset contract. And
 - the final stage as the sole typed synchronized output.
 
 Validation requires every stage to be a one-bit register in the destination
-domain with no enable. Stage zero samples only the declared source; every later
+domain with no enable. Stage zero samples only the declared source. Every later
 stage samples only its predecessor. All stages use the same supported reset
-contract. Intermediate stages may feed only the next stage; the final stage is
+contract. Intermediate stages may feed only the next stage. The final stage is
 the only primitive output. Source and destination domains must differ when the
 source is timed. An ordinary two-flop chain without this exact checked record
 remains an unsafe crossing.
@@ -60,13 +60,13 @@ declared first-stage input dependency. Every ordinary stage register has
 destination-domain provenance, but only the final stage is an allowed
 primitive output. SystemVerilog emits the ordinary register chain plus stable
 preservation attributes only when the selected backend contract explicitly
-supports them; attributes never substitute for structural validation.
+supports them. Attributes never substitute for structural validation.
 
-Required tests include stage counts 2, 3, and 4; sparse domain IDs; coincident
-source/destination edges; unknown source values; reset/enable/type/fanout
-tampering; wrong or equal domains; per-bit reconvergence; generic two-flop
-rejection; schema round trips and malformed records; simulation/RTL
-differential latency; synthesis shape; and named formal properties.
+Required tests include stage counts 2, 3, and 4. Sparse domain IDs. Coincident
+source/destination edges. Unknown source values. Reset/enable/type/fanout
+tampering. Wrong or equal domains. Per-bit reconvergence. Generic two-flop
+rejection. Schema round trips and malformed records. Simulation/RTL
+differential latency. Synthesis shape. And named formal properties.
 
 The focused resetless pre-map synthesis-structure contract, checker, and pinned
 runner gate are specified in docs/PHASE5_CDC_SYNTHESIS.md.
@@ -96,7 +96,7 @@ differential oracle, and bounded data-integrity/formal safety properties.
 
 ## Asynchronous-FIFO slice
 
-The FIFO owns private dual-domain storage; LunaChip's generic memory remains
+The FIFO owns private dual-domain storage. LunaChip's generic memory remains
 single-domain. Depth is a power of two of at least four. Data width and depth
 are bounded by declared resource limits, and pointer synchronization uses two
 to four stages.
@@ -133,16 +133,16 @@ that a design is safe to simulate, emit, or prove.
 
 There is no public unchecked execution API. Private white-box tests may call a
 kernel entry point only to test atomic event machinery with deliberately raw
-cross-coupled state; that symbol is not exported by the package interface.
+cross-coupled state. That symbol is not exported by the package interface.
 
 ## Commit and gate order
 
-1. primitive IR types, invariants, schema-4 codec, and negative fixtures;
-2. LunaWire bit-synchronizer construction and CDC provenance roles;
+1. primitive IR types, invariants, schema-4 codec, and negative fixtures.
+2. LunaWire bit-synchronizer construction and CDC provenance roles.
 3. simulator/RTL differential, synthesis, and named formal evidence for the
-   bit synchronizer;
-4. handshake IR, construction, execution, emission, and evidence;
-5. asynchronous-FIFO IR, construction, execution, emission, and evidence;
+   bit synchronizer.
+4. handshake IR, construction, execution, emission, and evidence.
+5. asynchronous-FIFO IR, construction, execution, emission, and evidence.
 6. one unchanged-snapshot Phase 5 aggregate gate.
 
 Every numbered item is reviewed, warning-strict tested, and committed before
@@ -159,12 +159,12 @@ the next begins.
   [`AsyncQueue.scala`](https://github.com/chipsalliance/rocket-chip/blob/master/src/main/scala/util/AsyncQueue.scala).
   Its explicit per-domain source/sink structure, Gray indices, minimum
   synchronizer depth, and reset coordination reinforce keeping an asynchronous
-  queue as a first-class component rather than a generic memory mode.
+  queue as a first-class component instead of a generic memory mode.
 - CIRCT [`seq` dialect documentation](https://circt.llvm.org/docs/Dialects/Seq/)
   and
   [rationale](https://circt.llvm.org/docs/Dialects/Seq/RationaleSeq/). Its
   explicit clocked state operations reinforce retaining visible sequential
   structure instead of hiding behavior in backend annotations.
 
-These sources inform the architecture; LunaChip's exact semantics and claim
+These sources inform the architecture. LunaChip's exact semantics and claim
 boundary are defined by its own checked contracts and tests.

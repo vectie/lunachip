@@ -12,22 +12,22 @@ or primary project repositories.
 an embedded host-language program constructs a hardware graph. That validates
 using MoonBit itself for LunaWire elaboration instead of first building a new
 parser and language server. Chisel also demonstrates the value of retaining
-high-level type/debug information through lowering; its documented debug
+high-level type/debug information through lowering. Its documented debug
 intrinsics carry aggregate and source concepts toward CIRCT.
 
 LunaChip adopts:
 
-- executable parameterized generators;
-- hardware values distinct from host-language values;
-- staged elaboration into explicit IR;
+- executable parameterized generators.
+- hardware values distinct from host-language values.
+- staged elaboration into explicit IR.
 - standard RTL as an output boundary.
 
 LunaChip deliberately avoids:
 
-- inheriting Scala/JVM as a runtime/toolchain requirement;
-- ambiguous connection precedence;
+- inheriting Scala/JVM as a runtime/toolchain requirement.
+- ambiguous connection precedence.
 - making FIRRTL or a changing external compiler dialect its sole semantic
-  source of truth;
+  source of truth.
 - reproducing the complete feature and compatibility surface on day one.
 
 ### Amaranth
@@ -35,7 +35,7 @@ LunaChip deliberately avoids:
 [Amaranth's simulator documentation](https://amaranth-lang.org/docs/amaranth/v0.5.0/simulator.html)
 shows an approachable construction language can ship an integrated simulator,
 testbench model, clocks, and VCD tracing. Its installation documentation also
-shows how an HDL can use Yosys and FPGA-family tools rather than owning
+shows how an HDL can use Yosys and FPGA-family tools instead of owning
 synthesis and place-and-route.
 
 LunaChip adopts the integrated construction/simulation experience and explicit
@@ -58,9 +58,9 @@ backend and a source of architectural lessons.
 
 LunaChip nevertheless keeps its canonical IR independent because:
 
-- LunaWire semantics need a small stable contract;
-- external dialect versions may evolve independently;
-- a MoonBit reference implementation is needed to adjudicate backend bugs;
+- LunaWire semantics need a small stable contract.
+- external dialect versions may evolve independently.
+- a MoonBit reference implementation is needed to adjudicate backend bugs.
 - users should be able to inspect and replay designs without an LLVM/C++ stack.
 
 ## Simulation
@@ -72,10 +72,10 @@ oracle and speed baseline for emitted SystemVerilog.
 
 LunaWave's initial target is not “faster than Verilator.” Its value is:
 
-- exact LunaWire semantics without a text-RTL translation step;
-- deterministic startup, snapshots, and replay;
-- source-level paths and diagnostics;
-- known-mask visibility;
+- exact LunaWire semantics without a text-RTL translation step.
+- deterministic startup, snapshots, and replay.
+- source-level paths and diagnostics.
+- known-mask visibility.
 - tight MoonBit unit and property testing.
 
 Once correctness stabilizes, a compiled Simulation IR may narrow the speed gap.
@@ -108,10 +108,10 @@ parameters and the importance of overlapping memory access with execution.
 
 FluxTile-0 adopts those broad architectural lessons but starts smaller:
 
-- host command ring instead of a RISC-V RoCC/custom-instruction dependency;
-- fixed 8×8 INT8/INT32 first configuration;
-- simple abstract memory port before AXI;
-- matrix multiplication rather than a full DNN operator stack;
+- host command ring instead of a RISC-V RoCC/custom-instruction dependency.
+- fixed 8×8 INT8/INT32 first configuration.
+- simple abstract memory port before AXI.
+- matrix multiplication instead of a full DNN operator stack.
 - explicit device ABI intended for an external LunaFlux adapter.
 
 This reduces SoC integration and software-toolchain scope while still testing
@@ -193,11 +193,11 @@ The research supports four progressively harder but distinct outcomes:
 3. Useful FPGA tensor accelerator: feasible after substantial memory, timing,
    verification, and driver work.
 4. Small physical research test chip: possible with external EDA/PDK/shuttle
-   infrastructure; not equivalent to a competitive inference ASIC.
+   infrastructure. Not equivalent to a competitive inference ASIC.
 
 A competitive LLM ASIC additionally requires modern memory interfaces,
 advanced process access, licensed hard IP, physical design, design-for-test,
 verification at much larger scale, packaging, boards, firmware, and production
-operations. LunaChip should earn each evidence level rather than treating that
+operations. LunaChip should earn each evidence level instead of treating that
 destination as an initial product promise.
 

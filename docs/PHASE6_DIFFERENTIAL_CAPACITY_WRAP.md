@@ -50,7 +50,7 @@ installed packets at this boundary.
 
 Hold for another 32 complete quiet edges. Before and after every edge, require
 unchanged consumer, producer, queue occupancy and oldest completion. No request
-or ACK may be accepted; pending and stalled host state stay empty. Compare the
+or ACK may be accepted. Pending and stalled host state stay empty. Compare the
 saved 32 bytes of slot one throughout. Publication readiness is zero because
 the reader holds a backpressured Packet, not because ring occupancy exhausts
 all physical credit. Keep all five compute counters zero.
@@ -63,7 +63,7 @@ completion obligation only when the held packet is admitted. Require consumer
 and producer four, queue occupancy zero and an idle host before installing the
 last pair. Publish producer six and retire 407 and 408 in order.
 
-Final producer and consumer are six; all eight packets produce exactly eight
+Final producer and consumer are six. All eight packets produce exactly eight
 retirements. Require 256 accepted descriptor-byte reads and successful ACKs,
 global tags zero through 255, zero operand reads, zero writes and zero compute
 counters. Reader faults, shared halt, transport fault address and halted alias
@@ -76,7 +76,7 @@ transport flush is permitted.
 Add only the fixture generator `generate_capacity_wrap_bundle`, CLI
 `export-capacity-wrap` and `audit-capacity-wrap`, and bounded private workload,
 host, checks and stimulus helpers. Forward a private optional `config_origin`
-through the ordinary trace writer with default zero; both LunaWave drives and
+through the ordinary trace writer with default zero. Both LunaWave drives and
 exported TSV must record the same nonzero origin. If reusing FaultContext, keep
 its origin immutable and observe actual configuration acceptance there. Existing
 zero-origin callers retain identical stimuli and artifacts.
@@ -89,7 +89,7 @@ their 88 artifacts to remain byte-identical. Commit the implementation after
 native and compatibility checks, then run unchanged pinned Verilator
 lint/build/execute and typed actual-trace audit. Preserve actual logs and
 original receipts, including failed attempts, separately from this specification.
-Compiler, tests and engines run serially; agents may edit isolated files or
+Compiler, tests and engines run serially. Agents may edit isolated files or
 review while those commands run on another frozen checkout.
 
 This replay tests reader origin and producer/consumer wrap, not internal queue

@@ -11,7 +11,7 @@ premises, unknown memory and full-width addresses.
 On clean `a2f8b8222e5995f9a81ce55e71314d2996cee8d2`, task
 `phase6-flux-tile-direct8-q3-arbiter-queue-progress-r2-h2-prove` returns
 `PASS 0 564`, runner child 0, 310 wall seconds. Base case 0–31 passes at 182
-engine seconds; temporal induction succeeds at 192 seconds and reports passed
+engine seconds. Temporal induction succeeds at 192 seconds and reports passed
 at 197 seconds. Both branches finish within the original 600-second limit.
 Induction depth 32 global steps is not a reduced completion horizon.
 
@@ -31,11 +31,11 @@ fourteen new groups:
 
 - Actual Idle selection and grant-to-Offer transition capture the complete
   selected payload and owner. Offer/Wait retain address, data, mask, size and
-  local tag; preference updates on public request acceptance.
+  local tag. Preference updates on public request acceptance.
 - Wait/tag history, routed ready/valid and ACK ownership hold. Matching
   successful public responses cannot poison the arbiter.
 - A granted transaction receives its ACK within T=6 DUT edges. Independent
-  saturating time continues after a response is merely offered; inclusive ACK
+  saturating time continues after a response is merely offered. Inclusive ACK
   at the limit wins.
 - A persistent client receives its own grant within T and its ACK within 2*T,
   allowing a competing transaction or residual owner. Before local acceptance,
@@ -61,14 +61,14 @@ not hidden assumptions. See the
 The metadata-only direct queue fixture accepts the 8×8 profile while retaining
 its byte-identical default 1×1 graph. Its 115 roles refer to existing nodes.
 Original arbiter equations resolve eleven state registers, 22 interface roles
-and 17 events; all 165 backend aliases use actual emitter names. The older
+and 17 events. All 165 backend aliases use actual emitter names. The older
 free-input arbiter projection is not substituted into this proof.
 
 Removing the exact proof-only overlay recovers the accepted FIFO-supported
 formal DUT byte-for-byte. Production RTL, canonical IR, public harness and
 name manifest remain unchanged. All 38 memories, 8960 unknown initial storage
 bits and unknown read INIT remain in the actual compiled model. All nineteen
-qualified comparator bodies remain exact; no address truncation or SRAM
+qualified comparator bodies remain exact. No address truncation or SRAM
 initialization is introduced.
 
 The first frozen preflight on `2df7b4d` passes 30 native and six script tests
@@ -78,10 +78,10 @@ DUT, with no added ports. No VM job, model, result, receipt or trace is produced
 by that stopped attempt.
 
 Commit `09509ac` checks labels across the exact digest-bound job source roster.
-Legacy predicates still require wrapper labels; child conclusions require the
+Legacy predicates still require wrapper labels. Child conclusions require the
 actual single compiled DUT module instantiated as `lc_dut`, one label across
 all compiled files and correct module placement. Child assumptions are
-rejected; canonical regeneration and source hashes remain mandatory. Six
+rejected. Canonical regeneration and source hashes remain mandatory. Six
 verifier tests cover legacy FIFO bundles and wrong, duplicated, moved,
 uncompiled and unsafe source cases. The complete fresh arbiter bundle is
 byte-identical to the first export: verification support changes, not search
@@ -96,7 +96,7 @@ high-address rejection pass. An eight-command overlap requires real arbitration
 contention, 512 read grants/ACKs, 128 write grants/ACKs, eight head paths and
 matching Done/collector counts 4/2/2. Those counts are transfers across two
 pipelines, not claims of 512 distinct host addresses. Native sensitivity tests
-reject bit 31 snapshot changes and a stuck response consumer; inclusive T6/
+reject bit 31 snapshot changes and a stuck response consumer. Inclusive T6/
 client 12 ACKs pass. Original unknown-memory and reset-preservation checks pass.
 These native trajectories are not formal reachability witnesses.
 
@@ -138,7 +138,7 @@ Prove engine request persistence, loader cursor/commit and Store word progress,
 bounded compute/capture and lease release, every engine's live entry ownership,
 older-writer dependency drainage and the six-predecessor queue rank. Then
 compose the candidate L1666/S898/M99 allowances and final 11,718 deadline.
-The full 23,552-step positive BMC and useful Store cover timeouts remain honest;
+The full 23,552-step positive BMC and useful Store cover timeouts remain honest.
 no completion horizon or watch tail is shortened. Useful Store formal
 reachability, final typed aggregate integration and the same-snapshot Phase 6
 gate remain open. Fetched publication needs its own transport allowance.

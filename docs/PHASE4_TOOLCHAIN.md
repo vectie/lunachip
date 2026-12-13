@@ -7,7 +7,7 @@ warning-strict, and fail-closed. The lock, schemas, validator, negative
 self-tests, command generation, and both Docker transports are implemented.
 The selected image has passed the nine-fixture Phase 4 synthesis matrix through
 the volume transport on an arm64 host. That result establishes the synthesis
-claims in `PHASE4_SYNTHESIS.md`; formal BMC/induction/cover claims remain bound
+claims in `PHASE4_SYNTHESIS.md`. Formal BMC/induction/cover claims remain bound
 to their separate formal-gate evidence.
 
 The boundary covers generic synthesis plus safety BMC, safety proof by
@@ -22,7 +22,7 @@ YosysHQ publishes the official [Yosys source](https://github.com/YosysHQ/yosys),
 It does not publish an official combined Yosys/SBY OCI image. LunaChip therefore
 uses a third-party image whose build input is public and auditable: the
 [Zubax FPGA toolchain recipe](https://github.com/Zubax/fpga-toolchain-docker/blob/484793d8832ca010f6e3068f53677fa4f92a1177/oss/Dockerfile).
-The publisher distinction is intentional; Zubax is the OCI publisher, while
+The publisher distinction is intentional. Zubax is the OCI publisher, while
 YosysHQ and Bitwuzla remain the upstream tool sources.
 
 The executable identity is exactly:
@@ -36,7 +36,7 @@ oss/Dockerfile sha256: 741a232801ceaec884b5a7f74bcc7862378d34f88ed9632aa71932d3c
 ```
 
 The image's `latest` tag is discovery metadata only. Execution always uses the
-manifest digest and always requests `linux/amd64`; the non-executable
+manifest digest and always requests `linux/amd64`. The non-executable
 `unknown/unknown` attestation manifest associated with the tag is not selected.
 An arm64 host therefore requires Docker's amd64 emulation support. There is no
 native-host, archive, alternate-image, alternate-solver, or mutable-tag
@@ -54,13 +54,13 @@ The tool versions are checked again inside every execution and archived as
 `tool-versions.txt`. Before execution, the exact locked repository manifest is
 required in `RepoDigests`. The image ID must equal either the locked OCI config
 digest (Docker's classic image store) or the locked manifest digest (Docker's
-containerd image store); any other local identity is rejected. The config is
+containerd image store). Any other local identity is rejected. The config is
 No tag lookup or mutable reference occurs when the container starts.
 
 ## Locked synthesis flow
 
 The validator accepts only content-digested `.sv` sources and a safe Yosys top
-identifier. The runner creates `yosys.ys`; a caller does not provide a script.
+identifier. The runner creates `yosys.ys`. A caller does not provide a script.
 For every source it uses `read_verilog -sv -noautowire`, then:
 
 ```text
@@ -81,7 +81,7 @@ Yosys runs with `-Q -T -e '.*'`: matching warnings are errors, banner and
 footer timestamps are suppressed, and there are no warning waivers. Before
 generic synthesis maps memories to cells, the runner executes `proc` and
 `memory -nomap`, records `stat`, and archives the checkpoint as both
-`pre-map.rtlil` and `pre-map.json`; this makes memory inference reviewable
+`pre-map.rtlil` and `pre-map.json`. This makes memory inference reviewable
 instead of inferring efficiency from a final flattened netlist, while giving
 typed structural checkers a graph format that does not depend on line-oriented
 regular expressions. Successful output contains the generated script, exact
@@ -96,7 +96,7 @@ weakening the pre-map inference observation.
 
 ## Locked formal flow and claim vocabulary
 
-The manifest fixes one of three pairs; any mismatch is invalid:
+The manifest fixes one of three pairs. Any mismatch is invalid:
 
 | Mode | Locked claim | Meaning of `PASS` |
 | --- | --- | --- |
@@ -106,8 +106,8 @@ The manifest fixes one of three pairs; any mismatch is invalid:
 
 The generated SBY configuration uses only `smtbmc bitwuzla` and fixes
 `multiclock on`. The latter is required for the explicit global-formal-clock
-harness that derives the design clock; omitting it would change the transition
-system rather than merely reducing performance. Manifest `bound`
+harness that derives the design clock. Omitting it would change the transition
+system instead of merely reducing performance. Manifest `bound`
 becomes SBY `depth`: it is a bounded horizon in `bmc`/`cover` and the
 k-induction depth in `prove`. The [official SBY reference](https://yosyshq.readthedocs.io/projects/sby/en/stable/reference.html)
 defines this mode-dependent option, supported engines, and Bitwuzla support. The
@@ -116,11 +116,11 @@ explains the separate base and induction checks.
 
 An induction failure is not automatically a reachable design bug: the failed
 induction state can be unreachable from reset. A base-case failure supplies a
-bounded reachable counterexample under the declared assumptions; an induction
+bounded reachable counterexample under the declared assumptions. An induction
 failure is retained and classified as an induction failure. Likewise, timeout,
 unknown, tool error, and an unexpected result are non-pass outcomes. The
 manifest's `expect` field is a regression expectation used by SBY to determine
-its exit code; it never upgrades the semantic strength of a result.
+its exit code. It never upgrades the semantic strength of a result.
 
 The generated SBY script uses `multiclock on`, `logger -werror .*`,
 `read_verilog -formal -sv -noautowire`, `hierarchy -check`, and `prep`. Each task has a maximum bound of
@@ -148,7 +148,7 @@ HOME=/tmp TMPDIR=/tmp PYTHONDONTWRITEBYTECODE=1
 
 Input is read-only and output is the only persistent writable area. The default
 bind transport is for a local Docker daemon. With a remote daemon, set
-`LUNACHIP_YOSYS_MOUNT_MODE=volume`; the runner stages bytes with `docker cp`,
+`LUNACHIP_YOSYS_MOUNT_MODE=volume`. The runner stages bytes with `docker cp`,
 uses scoped volumes, copies results back, rejects symlinked output, and cleans
 all scoped resources. A new Docker volume is root-owned, so one isolated
 container from the same pinned image changes only `/out`'s mode before
@@ -189,7 +189,7 @@ scripts/phase4-yosys-provision.sh oci
 
 Provisioning pulls only the digest-addressed amd64 image and verifies the three
 versions. A real Phase 4 gate must then run representative successful synthesis,
-bounded, induction, and cover jobs plus deliberately failing safety fixtures;
-retain counterexamples; hash the lock, manifest, sources, generated commands,
-versions, netlists, logs, statuses, and traces; and report tool failure or
+bounded, induction, and cover jobs plus deliberately failing safety fixtures.
+retain counterexamples. Hash the lock, manifest, sources, generated commands,
+versions, netlists, logs, statuses, and traces. And report tool failure or
 registry unavailability without substituting another provider.

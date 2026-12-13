@@ -16,11 +16,11 @@ domain, no memories, fourteen free nonstate cuts totaling 335 bits, and the
 original clock. Reset, enable, initialization, next expressions, widths and
 aliases are preserved. All DUT register initial values remain arbitrary.
 The independent ghost retains its unchanged decoder and sequential generation
-prefix: next/head initialize zero; the other 272 generation bits are arbitrary.
+prefix: next/head initialize zero. The other 272 generation bits are arbitrary.
 
 The clock initializes zero and toggles on each global step, exactly as in the
 full harness. The only environment assumption is the existing first-edge
-`lc_seen_edge || lc_reset`. Later reset and every nonstate cut remain symbolic;
+`lc_seen_edge || lc_reset`. Later reset and every nonstate cut remain symbolic.
 there is no equality, event-validity, owner, authorization, readiness or fairness
 assumption. The compared fields are raw next/head, six writer status/ticket
 pairs and two dependency snapshot status/ticket pairs.
@@ -32,7 +32,7 @@ Four assertions are conclusions, not assumptions:
 - Both banks agree at every global phase once the initial reset edge commits.
 - The full 672-bit DUT/ghost pair holds over every nonrising interval.
 
-The saved previous-reset flag initializes zero; the hold monitor's prior data
+The saved previous-reset flag initializes zero. The hold monitor's prior data
 does not. Its initialized observation flag disables only nonexistent history.
 The actual materializer, not a handwritten POST-fed register bank, is emitted.
 Public interfaces, production hardware, ordinary bundles, runners, locks and
@@ -42,7 +42,7 @@ simulator runtime work.
 ## Native and compatibility validation
 
 The full native suite passes 802/802. A subsequent comment-only correction
-changes “proved” to “asserted”; all 81 formal-package tests and strict native
+changes “proved” to “asserted”. All 81 formal-package tests and strict native
 warning73 checking pass again. Interface generation, formatting, default CLI
 smoke and dependency/source-size boundaries pass. Source reviews independently
 check exact register mapping and clock/reset sampling.
@@ -50,11 +50,11 @@ check exact register mapping and clock/reset sampling.
 Fresh exports preserve the original eight lemma artifacts byte-for-byte, and
 all 46 artifacts across four ordinary dependency bundles. Five new files are
 appended through the existing `generation-lemma` command, with a separate input
-inventory; no new public function, ordinary task, schema or CLI flag is added.
+inventory. No new public function, ordinary task, schema or CLI flag is added.
 
 The unchanged comparison-helper checker receives exact copies of sequential
 production and Boolean-adapted SV. All thirteen helpers pass pointwise SAT
-equivalence over defined binary operands; the negated miter fails its selected
+equivalence over defined binary operands. The negated miter fails its selected
 proof. This does not establish four-state equivalence or replace the sequential
 check.
 
@@ -66,7 +66,7 @@ production IR binding. It runs two serial SBY jobs using the existing pinned
 image: Yosys 0.68 `38e001a6f`, SBY v0.68, Bitwuzla 0.9.1.
 
 Positive: `mode prove`, depth12, timeout600, multiclock on, smtbmc/Bitwuzla.
-Actual SBY PASS/exit0 in eight seconds; basecase checks global steps0–11 and
+Actual SBY PASS/exit0 in eight seconds. Basecase checks global steps0–11 and
 passes. Induction tries steps12,11,10,9 and succeeds, reporting both temporal
 induction success and engine PASS. There is no positive counterexample.
 
@@ -87,12 +87,12 @@ determine acceptance.
 
 Independent inspection of both actual prepared models observes four assertions,
 one assumption, 35 anyinit, 18 anyseq, 49 ff and no memories. All eighteen DUT
-current-state samples remain arbitrary (336 bits); reset-next sample zeros are
+current-state samples remain arbitrary (336 bits). Reset-next sample zeros are
 not current-state initializers. The ghost retains sixteen arbitrary fields
 (272 bits), and the previous-pair monitor retains 672 arbitrary bits. Four
-additional anyseq cells are original ghost indexed-read default witnesses;
+additional anyseq cells are original ghost indexed-read default witnesses.
 fourteen are the shared event cuts. Rising checks use prior predicate samples
-and the `01` edge detector; global established/hold remain enabled assertions.
+and the `01` edge detector. Global established/hold remain enabled assertions.
 The negative starts with unequal banks, resets them to zero, holds them, then
 commits equal next-ticket1 and A0 Pending/ticket0. Its selected failure at
 global3 evaluates the preceding pre-edge predicate. Neither relation nor
@@ -102,7 +102,7 @@ sampler coherence is introduced as an assumption.
 
 This establishes the clock/reset bridge for generation/snapshot bookkeeping
 under arbitrary shared binary events. Composition into the full DUT still
-needs explicit boundary substitution and initialization justification; no
+needs explicit boundary substitution and initialization justification. No
 bank is eliminated from ordinary tasks here. Engine ownership, saved Issue
 authorization, FIFO/memory safety, leases, retirement, ticket uniqueness,
 liveness, physical timing and the ordinary full gate remain unfinished.
@@ -119,7 +119,7 @@ independent review are retained under
 `/private/tmp/lunachip-generation-bridge-20261006.HXsH0r/`. A byte-identical copy
 is saved under
 `/Users/kq/Workspace/lunachip/.phase6-generation-bridge-evidence-20261006/`.
-All 267 inventoried files verify in both locations; script build caches alone
+All 267 inventoried files verify in both locations. Script build caches alone
 are excluded. Existing nested proof inventories are verified, not rewritten.
 
 | Artifact | SHA-256 |

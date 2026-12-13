@@ -18,13 +18,13 @@ must retain their identities.
 
 The 16-row image uses 134.5 of 135 BRAM tiles. The 32-row emission therefore
 maps its small weight and scalar-cache banks to distributed RAM while keeping large program
-and scratch memories in BRAM. This is a deterministic target mapping attribute;
+and scratch memories in BRAM. This is a deterministic target mapping attribute.
 the canonical IR memory sizes, read latency, ReadOld collision policy and
 HoldLast behavior do not change. Legacy emissions retain their original bytes.
 
 Eight existing four-row batch requests fill each 32-row stripe. Requests and
 responses retain their old packet format, ordered lanes and checked LAST.
-Only complete inactive banks become active; reset, health loss and malformed
+Only complete inactive banks become active. Reset, health loss and malformed
 responses remain terminal. Nonmultiples of 32 and overlapping scratch ranges
 use the existing scalar fallback.
 
@@ -45,7 +45,7 @@ aligned final-output pages and persistent MoonBit CPU checker: five four-token
 layer samples, one three-token prefill and five repeated cached position-3
 decode samples. Every final and diagnostic tensor must pass CPU tolerance and
 match the unchanged ordered operation model bit for bit. Resident end-to-end
-timing includes launch, polling, counters, actual readback and CPU checks;
+timing includes launch, polling, counters, actual readback and CPU checks.
 initial weight upload, integrity checks, program installation and complete
 diagnostics are recorded separately. All observations are retained.
 
@@ -63,23 +63,23 @@ Both profiles used the same 100/3 MHz core clock, 100 MHz DDR UI, 10 MHz JTAG,
 FPGA kernel latency changes 648.207 → 641.950 ms for the full layer and
 164.041 → 162.477 ms for decode: only 0.97% and 0.95% lower. End-to-end savings
 also contain launch/readback variation. Doubling arithmetic rows has limited
-benefit with the existing DDR packet path and unchanged scalar/nonlinear work;
+benefit with the existing DDR packet path and unchanged scalar/nonlinear work.
 these measurements do not establish a new detailed stall attribution. All five
 observations per workload/profile are retained, without a confidence claim.
 
 All 845,696 FP32 words pass CPU tolerance and match the ordered operation model
-bit for bit; all 346 cross-profile tensor/input payloads are identical. Maximum
+bit for bit. All 346 cross-profile tensor/input payloads are identical. Maximum
 stage/final CPU absolute errors remain 3.0517578125e-5 / 2.86102294921875e-6.
 Weights, intermediates and KV stay resident. Initial upload, preparation,
 program switching, input integrity and full diagnostics are separate costs.
-This remains one fixed complete layer with context four, rather than full-model
+This remains one fixed complete layer with context four, instead of full-model
 inference.
 
 The design uses 60,373/63,400 LUTs, 70/135 BRAM tiles and 51/240 DSPs. Routed
 setup/hold slack is +0.030/+0.062 ns, with no failing endpoints. Earlier resource
 and timing failures remain in the evidence. All 1,267 strict pinned native tests
 pass. Actual physical RTL differential simulation covers 107,786 cycles and
-2,479,078 output words; exact-composition Yosys synthesis has no combinational
+2,479,078 output words. Exact-composition Yosys synthesis has no combinational
 SCCs. Full bounded core (48 frames) and multiplier (6 frames) checks pass, with
 retained negative witnesses and no assertion deletion or input abstraction.
 All 199 protected integer inputs remain unchanged, and the legacy 16-row export

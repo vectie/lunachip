@@ -23,15 +23,15 @@ active-high reset in their own domain for the initial slice.
 
 Source-domain state consists of:
 
-- `request_toggle`;
-- one payload-hold register for every flattened payload leaf; and
+- `request_toggle`.
+- one payload-hold register for every flattened payload leaf. And
 - the ordered acknowledgement synchronizer stages.
 
 Destination-domain state consists of:
 
-- the ordered request synchronizer stages;
-- `acknowledgement_toggle`;
-- `destination_valid`; and
+- the ordered request synchronizer stages.
+- `acknowledgement_toggle`.
+- `destination_valid`. And
 - one destination payload register for every flattened payload leaf.
 
 The final acknowledgement synchronizer stage is `acknowledgement_seen`. The
@@ -64,7 +64,7 @@ These rules give the following destination-edge priority table:
 | 1 | 1 | otherwise | hold response and defer acknowledgement |
 
 The table is evaluated from one destination pre-state. At a coincident source
-and destination event, both domains likewise sample one global pre-state; a
+and destination event, both domains likewise sample one global pre-state. A
 new source request cannot advance a destination synchronizer stage in that
 same atomic event.
 
@@ -85,7 +85,7 @@ and delivery observations during the coordinated reset window are excluded.
 A unilateral reset while a request or destination response is outstanding is
 a flush/loss operation. Its deterministic digital state is still compared
 between LunaWave and emitted RTL, but the evidence class must say
-`expected-reset-flush-loss`; it must never be counted as a delivered or
+`expected-reset-flush-loss`. It must never be counted as a delivered or
 lossless transaction. Independent-reset recovery is a future, separately
 versioned protocol.
 
@@ -100,18 +100,18 @@ register. Aggregate leaf paths remain in canonical flatten order.
 Admission checks the exact transition structure above. In particular:
 
 - request and acknowledgement chains use the declared opposite-domain toggle
-  as stage-zero input and have no enable;
-- every later synchronizer stage samples only its predecessor;
+  as stage-zero input and have no enable.
+- every later synchronizer stage samples only its predecessor.
 - payload-hold registers are source-domain state enabled only by source
-  acceptance;
+  acceptance.
 - destination payload registers, destination valid, and acknowledgement are
-  destination-domain state controlled only by the capture/consume table;
+  destination-domain state controlled only by the capture/consume table.
 - the unsynchronized source payload bus may feed only the matching destination
-  capture data inputs inside this primitive;
+  capture data inputs inside this primitive.
 - payload leaf types and order match at the source hold, destination capture,
-  and external destination endpoint;
+  and external destination endpoint.
 - intermediate synchronizer stages and private toggles have no external or
-  hidden fanout; and
+  hidden fanout. And
 - source and destination domains differ and all nodes belong to one module.
 
 The CDC pass grants the stable payload-bus exemption only to the declared
@@ -134,26 +134,26 @@ must not regenerate clock schedules independently for those paths.
 
 Directed native tests cover:
 
-1. coordinated reset from idle phase zero and idle phase one;
+1. coordinated reset from idle phase zero and idle phase one.
 2. one source acceptance, request-chain latency, destination capture, and
-   acknowledgement-chain latency for synchronizer depths two, three, and four;
-3. source ready deassertion and complete payload stability while outstanding;
-4. destination valid and complete payload stability during long backpressure;
-5. consumption without refill and consumption with same-edge refill;
+   acknowledgement-chain latency for synchronizer depths two, three, and four.
+3. source ready deassertion and complete payload stability while outstanding.
+4. destination valid and complete payload stability during long backpressure.
+5. consumption without refill and consumption with same-edge refill.
 6. a new source item waiting behind a full destination response without
-   overwriting either payload;
+   overwriting either payload.
 7. coincident source/destination edges and both permutations of the caller's
-   drive and domain arrays;
+   drive and domain arrays.
 8. known-zero controls, unknown controls as non-transfers/diagnostics, and
-   mixed known/unknown payload bits in the native four-state model;
+   mixed known/unknown payload bits in the native four-state model.
 9. coordinated reset while idle and unilateral reset at each mid-flight phase,
-   with the latter classified as expected flush/loss; and
+   with the latter classified as expected flush/loss. And
 10. seeded reduced rational schedules with coprime and non-coprime periods,
     varied phases, long asymmetric gaps, and deliberate coincidences.
 
 At least one payload fixture is multi-leaf, for example a Unicode-named record
 containing a tag and a vector, so the evidence checks complete aggregate hold,
-capture, endpoint ordering, and trace source mapping rather than only a scalar
+capture, endpoint ordering, and trace source mapping instead of only a scalar
 bus.
 
 Schema-2 replay tests bind the canonical IR digest, normalized timebase,
@@ -173,7 +173,7 @@ multi-clock cycle meaning.
 
 ## SystemVerilog evidence
 
-The production emitter lowers the visible registers and combinational logic;
+The production emitter lowers the visible registers and combinational logic.
 it does not emit a behavioral handshake black box. Unit tests bind every
 register to its declared clock and synchronous reset, confirm that the source
 payload bus reaches only destination capture data inputs, and confirm that
@@ -194,21 +194,21 @@ regression.
 
 Every C++ event performs exactly:
 
-1. lower all clocks and apply all fully-known drives;
-2. evaluate once;
-3. raise every listed clock without an intervening evaluation;
-4. evaluate once; and
+1. lower all clocks and apply all fully-known drives.
+2. evaluate once.
+3. raise every listed clock without an intervening evaluation.
+4. evaluate once. And
 5. sample every declared output at the exact event time and boundary.
 
 The external differential matrix contains:
 
 - a two-stage directed scalar fixture with backpressure and acknowledgement
-  round trip;
+  round trip.
 - a three-stage multi-leaf fixture with coprime rational periods and nonzero
-  phases;
+  phases.
 - a two- or four-stage non-coprime zero-phase fixture that reaches
-  simultaneous destination consume/refill;
-- a coordinated-reset and expected-unilateral-flush fixture; and
+  simultaneous destination consume/refill.
+- a coordinated-reset and expected-unilateral-flush fixture. And
 - a fixed-seed matrix of reduced rational schedules and ready/valid/payload
   streams.
 
@@ -228,22 +228,22 @@ input manifest, and the physical-claim exclusions.
 
 The synthesis bundle uses the production public constructor, canonical CDC
 admission, codec, and SystemVerilog emitter. A dedicated versioned handshake
-shape manifest identifies all state roles and payload leaves; it must not
+shape manifest identifies all state roles and payload leaves. It must not
 overload the bit-synchronizer shape schema.
 
 For synchronizer depth `N` and `L` flattened payload leaves, the expected
 pre-map state is exactly `2*N + 3 + 2*L` positive-edge registers:
 
-- `N` request synchronizer stages in the destination domain;
-- `N` acknowledgement synchronizer stages in the source domain;
-- request toggle, acknowledgement toggle, and destination valid; and
+- `N` request synchronizer stages in the destination domain.
+- `N` acknowledgement synchronizer stages in the source domain.
+- request toggle, acknowledgement toggle, and destination valid. And
 - `L` source payload-hold plus `L` destination payload registers.
 
 The checker proves exact clocks, widths, reset muxes, predecessor chains,
 payload correspondence, capture/consume enables, endpoint aliases, absence of
 bypass, absence of extra sequential state, and absence of memories/latches.
 It checks pre-map RTLIL from the existing pinned runner. A passing report says
-only that the generic pre-map state/dataflow shape matches; placement,
+only that the generic pre-map state/dataflow shape matches. Placement,
 metastability, MTBF, and timing closure remain false.
 
 Checker self-tests include a missing request stage, acknowledgement bypass,
@@ -263,22 +263,22 @@ ready assumption for completion claims.
 
 The stable assertion labels are:
 
-1. `one_item_in_flight_capacity`;
-2. `source_payload_stable_while_outstanding`;
-3. `destination_response_stable_under_backpressure`;
-4. `no_duplicate_acknowledge_or_consume`;
-5. `watched_transaction_data_integrity`; and
+1. `one_item_in_flight_capacity`.
+2. `source_payload_stable_while_outstanding`.
+3. `destination_response_stable_under_backpressure`.
+4. `no_duplicate_acknowledge_or_consume`.
+5. `watched_transaction_data_integrity`. And
 6. `watched_transaction_completes_under_bounded_clocks_and_eventual_ready`.
 
 The completion bound is generated from the declared request/acknowledgement
-stage counts, maximum source/destination clock gaps, and eventual-ready bound;
+stage counts, maximum source/destination clock gaps, and eventual-ready bound.
 the exact derivation and integer result are included in the task manifest.
 There is no unconditional liveness claim.
 
 Separate covers are:
 
-- `coincident_source_destination_edge`;
-- `simultaneous_destination_consume_and_refill`; and
+- `coincident_source_destination_edge`.
+- `simultaneous_destination_consume_and_refill`. And
 - `watched_transaction_accept_capture_consume`.
 
 The watched-transaction ghost state nondeterministically selects one accepted
@@ -300,16 +300,16 @@ unsupported, or tool error are all non-pass.
 The reviewable implementation order is:
 
 1. primitive type, exact structural validator, codec golden, and malformed
-   records;
-2. public LunaWire constructor and CDC provenance/fanout tests;
-3. LunaWave directed, unknown-control, reset, and atomic-order tests;
+   records.
+2. public LunaWire constructor and CDC provenance/fanout tests.
+3. LunaWave directed, unknown-control, reset, and atomic-order tests.
 4. phase-neutral width-aware Verilator-v2 bridge extraction with unchanged
-   synchronizer bundles;
-5. handshake replay/trace/VCD and pinned differential fixtures;
-6. synthesis shape checker, self-tests, and pinned synthesis matrix;
-7. formal bundles, isolated negatives, covers, and pinned formal matrix; and
+   synchronizer bundles.
+5. handshake replay/trace/VCD and pinned differential fixtures.
+6. synthesis shape checker, self-tests, and pinned synthesis matrix.
+7. formal bundles, isolated negatives, covers, and pinned formal matrix. And
 8. inclusion in the unchanged-snapshot aggregate Phase 5 gate.
 
 Each step is warning-strict tested and committed before the next. Pinned gates
-fail closed when their exact OCI tool is unavailable; a host-tool fallback is
+fail closed when their exact OCI tool is unavailable. A host-tool fallback is
 not evidence.

@@ -11,7 +11,7 @@ integer core, integer target, and FP1.1 BRAM profile remain unchanged.
 Three independent, 64 KiB-aligned, 28-bit DDR base addresses select weights,
 activations and results. They must be distinct. Weights are eight channel-major
 rows of 1024 BF16 values (16 KiB). Adjacent values occupy the low and high halves
-of a 32-bit word. One activation vector is 1024 BF16 values (2 KiB); up to three
+of a 32-bit word. One activation vector is 1024 BF16 values (2 KiB). Up to three
 vectors occupy consecutive 2 KiB regions. Results occupy 32 bytes per job, with
 eight FP32 words in channel order. Up to 48 jobs fit in one batch. Vector index
 cycles through the configured one to three vectors.
@@ -22,7 +22,7 @@ use aligned 128-byte streams through the existing bridge. A pipelined BRAM
 loader combines one BF16 activation and weight per cycle into the FP core's
 eight operand banks. It issues 8192 packed words, with explicit one-edge BRAM
 read latency, before starting the unchanged FP core. The requested reduction
-length is 1..1024; the storage layout and staging extents are fixed.
+length is 1..1024. The storage layout and staging extents are fixed.
 
 Each lane retains the FP1.1 sequential FP32 RNE order and special-value policy.
 The core still takes 5*K+4 cycles. Two 16-byte writes publish the eight results
@@ -39,9 +39,9 @@ There is no resident-data preservation claim across physical reset.
 
 The DDR portal is available only while idle or DONE and memory is healthy.
 START and configuration require no portal owner or pending portal read.
-AW/W may arrive independently; AXI responses remain stable under backpressure.
+AW/W may arrive independently. AXI responses remain stable under backpressure.
 Requests and streamed responses retain ownership until the expected final beat.
-Malformed last markers, unowned responses and nonzero faults fail closed; an
+Malformed last markers, unowned responses and nonzero faults fail closed. An
 accepted stream is drained where possible. No younger job or result is
 published after failure. Recovery from a job/protocol/health/watchdog fault
 requires coordinated physical reset. Invalid configuration accesses return
@@ -52,7 +52,7 @@ payloads and native MIG command/WDF ownership are reused without modification.
 
 ## Control ABI
 
-All offsets below are byte addresses; writes must be aligned with all strobes.
+All offsets below are byte addresses. Writes must be aligned with all strobes.
 Read counters after DONE for a coherent snapshot.
 
 |Offset|Meaning|
@@ -97,7 +97,7 @@ comparison for every output across short/cold/warm/batched jobs, and independent
 raw-traffic audit with a corrupted-result negative control. Report upload,
 readback, hardware staging/compute/write completion, launch/poll/readback and
 whole-campaign times separately. Engine time and host time are different
-measurements. This remains the same selected eight-channel Qwen projection;
+measurements. This remains the same selected eight-channel Qwen projection.
 full-model execution and a general model-serving runtime are outside this task.
 
 Vendor burst semantics are described in AMD's

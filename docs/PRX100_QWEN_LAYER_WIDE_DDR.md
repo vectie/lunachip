@@ -28,7 +28,7 @@ physical packet count. Only the overlap loader issues marked requests.
 The native MIG interface and its eight-command reservation remain unchanged.
 Thirty-two reserved word registers absorb all eight unstallable 128-bit native
 returns. The emitter advances by four words for a marked request. Faulted
-suffixes drain with zero data and a shared nonzero fault; previously queued
+suffixes drain with zero data and a shared nonzero fault. Previously queued
 packets remain stable. Loss of calibration poisons the bridge until coordinated
 reset. A job reset does not independently reset CDC endpoints.
 
@@ -39,20 +39,20 @@ a shared write pulse. Another reservation verifies a readable entry in every
 destination FIFO before publishing a held response. There is no independent
 writer or reader that can spend those reservations. All four transfers advance
 together, including under backpressure. These reservations permit one packet
-per two core edges, a theoretical 200 MB/s payload ceiling at 25 MHz; this is
+per two core edges, a theoretical 200 MB/s payload ceiling at 25 MHz. This is
 not a measured native-DDR bandwidth claim. The UI side admits at most one packet
 per two UI edges. CDC Gray-pointer synchronizers retain explicit physical
 ASYNC_REG/SHREG_EXTRACT annotations for all 22 stage vectors.
 
 Each ping-pong weight stripe has four subword memories per output lane. One
 packet writes all four banks on the same edge. Computation reads the bank
-selected by the low packed-word index; the selector is delayed with the
+selected by the low packed-word index. The selector is delayed with the
 one-cycle synchronous ReadOld/HoldLast read. BF16 half selection and the
 three-stage FP32 multiplier are unchanged. Accumulation preserves the original
 per-row K order and separate round-to-nearest-even multiply/add operations.
-Only a complete stripe becomes active; delayed arithmetic tokens cannot revive
+Only a complete stripe becomes active. Delayed arithmetic tokens cannot revive
 a terminal fault. `ddr_beats` continues counting logical 32-bit words, including
-the existing store acknowledgements, rather than physical wide packets.
+the existing store acknowledgements, instead of physical wide packets.
 
 ## Validation boundary
 
@@ -71,4 +71,4 @@ campaign. The workload, CPU reference, host driver and all raw stage/KV
 readbacks retain the prior complete-layer benchmark boundaries. Measurements
 and final qualification status belong in the task evidence report.
 
-Physical qualification and the fresh CPU-verified complete-layer A/B campaign pass; see [the measured evidence](evidence/prx100-layer-wide-20261019.md).
+Physical qualification and the fresh CPU-verified complete-layer A/B campaign pass. See [the measured evidence](evidence/prx100-layer-wide-20261019.md).

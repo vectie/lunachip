@@ -11,7 +11,7 @@ UART target and Device ABI, and uses separate source/build/bitstream identities.
 It connects MIG7Series native128-bit BL8 transactions to a MoonBit/LunaWire
 memory tester. CPU_TAG drives a32-bit AXI4-Lite register interface through
 JTAG-to-AXI. Both digital interfaces use MIG's nominal100MHz UI clock.
-The tester models a native beat as four explicit32-bit lanes; the structural
+The tester models a native beat as four explicit32-bit lanes. The structural
 vendor wrapper packs/unpacks the128-bit MIG bus. No value-width extension to
 portable LunaWire/LunaWave semantics is introduced.
 The physical wrapper owns the external50MHz input buffer,200MHz reference,
@@ -22,12 +22,12 @@ outside canonical LunaWire semantics.
 
 The populated MT41J128M16HA-125 is256MiB x16, with14 row,10 column and3 bank
 address bits. One native user beat transfers16 bytes. MIG native addresses
-count16-bit memory words; sequential BL8 commands therefore increment by8,
+count16-bit memory words. Sequential BL8 commands therefore increment by8,
 not16. For beat index i, byte address=16*i and native command address=8*i.
 Confirm these parameters and100MHz `ui_clk` against generated/routed reports
 before hardware execution. Physical pins are in the [board investigation](PRX100_DDR_DATA_PATH.md).
 
-Each test covers a configured count of16-byte beats, from byte0 upward;
+Each test covers a configured count of16-byte beats, from byte0 upward.
 16777216 beats is the complete256MiB. Writing and reading are separate phases,
 so address aliases cannot pass by reading immediately after every write.
 Command and write-data handshakes are independently held until accepted.
@@ -39,26 +39,26 @@ response sequencing fail the test. Reset abandons work and does not clear DRAM.
 Pattern modes:0=zeros,1=ones,2=AAAA checkerboard,3=5555 checkerboard,
 4=address/seed-dependent invertible xorshift words,5=inverted mode4,
 6=mode4 with odd byte lanes masked,7=mode4 with even byte lanes masked.
-Mode6 requires a preceding complete zero write; its read expectation is zero
+Mode6 requires a preceding complete zero write. Its read expectation is zero
 on preserved odd bytes. Mode7 follows mode6 with the same seed and expects
 the complete mode4 pattern. This tests both physical DM lanes over the full
 memory. All command inputs are latched at start and stable through the run.
 
 Write cycles count from entering the write phase through acceptance of the
-last command and data beat. This is controller ingress timing; buffered
+last command and data beat. This is controller ingress timing. Buffered
 physical writes may drain afterward. Read cycles include command issuance,
 response latency and final comparison. Full-memory sustained rates amortize
-bounded MIG queues; neither is a JTAG transfer rate or a line-rate claim.
+bounded MIG queues. Neither is a JTAG transfer rate or a line-rate claim.
 Counters are64-bit UI cycles and are stable after completion. Count actual
 accepted write commands/data and issued reads/checked responses independently.
 
 ## AXI4-Lite registers
 
-Addresses are aligned byte offsets. Only full32-bit writes are accepted;
+Addresses are aligned byte offsets. Only full32-bit writes are accepted.
 unknown addresses, partial writes, configuration writes while busy and invalid
 START requests return SLVERR. AW and W may arrive in either order and are
 latched independently. B/R payloads remain stable under backpressure. Reads
-capture one register value at AR acceptance; read counters after completion
+capture one register value at AR acceptance. Read counters after completion
 for a coherent multiword snapshot. No burst or out-of-window alias is allowed.
 
 | Offset | Register |
@@ -85,7 +85,7 @@ for a coherent multiword snapshot. No burst or out-of-window alias is allowed.
 |6C| Accepted write data beats |
 
 Additional dedicated observation pins in the canonical test module may expose
-the FSM/counters to the independent simulation harness; they are not new core
+the FSM/counters to the independent simulation harness. They are not new core
 ports. Test success requires done, no error/mismatch, exact accepted counts
 and checked responses, and positive completed-phase cycle counts. FPGA DONE
 alone is never memory-test success.
@@ -98,10 +98,10 @@ fault injection and reset. Check emitted RTL with pinned independent tools.
 Generate exact MIG/clock/JTAG configs, close setup/hold timing and relevant
 pin/clock DRC before volatile programming through the identified CPU_TAG cable.
 Retain all failed attempts and exact physical captures. Keep the previously
-qualified Array8 bitstream available for recovery; do not program flash.
+qualified Array8 bitstream available for recovery. Do not program flash.
 
 On hardware, first establish calibration and a small diagnostic range, then
 run every full-memory pattern, both byte-mask phases, descending-address reads,
 idle/retention reads and repeat runs. Report actual checked bytes and errors,
 clock/data rate and separate write/read/combined measured bandwidth. A failed
-calibration or test is retained and investigated rather than labeled a pass.
+calibration or test is retained and investigated instead of labeled a pass.

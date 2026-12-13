@@ -3,13 +3,13 @@
 This separate `jtag-ddr-2g` image accesses DDR through the FPGA's JTAG port.
 It needs the powered baseboard and JTAG cable, with no PCIe connection. Existing
 production and ILA profiles are unchanged. A successful build is not a capacity
-measurement; recorded board transactions establish the measured result.
+measurement. Recorded board transactions establish the measured result.
 
 The first image has one AXI4 JTAG master, 32-bit addresses/data and four ID bits.
 A vendor AXI Interconnect connects it to the existing 128-bit MIG interface and
 a read-only GPIO. The interconnect performs width conversion and the 50 MHz to
 200 MHz clock crossing. The raw board oscillator passes through one IBUF and
-one BUFG; it clocks JTAG, GPIO and the debug hub. A `No_buffer` clock wizard
+one BUFG. It clocks JTAG, GPIO and the debug hub. A `No_buffer` clock wizard
 generates the MIG reference clock. There are no PCIe reference clock, PERST,
 XDMA, link or transceiver ports, and no ILA in this image.
 
@@ -23,18 +23,18 @@ XDMA, link or transceiver ports, and no ILA in this image.
 | GPIO bit 3 | — | Source clock wizard locked |
 
 Each status flag passes through a three-stage XPM synchronizer into raw50.
-The healthy value is exactly `0x0000000f`; upper bits must be zero. These are
+The healthy value is exactly `0x0000000f`. Upper bits must be zero. These are
 independent sampled levels, not a coherent event log. Short transitions can be
 missed. Select the single `hw_axi` object belonging to the identity-checked
-target device rather than assuming an instance name assigned by Hardware Manager.
+target device instead of assuming an instance name assigned by Hardware Manager.
 
 Source-clock lock drives MIG's active-low physical reset. MIG UI reset, source
-lock and MIG lock also feed reset controllers in the raw50 and UI domains;
+lock and MIG lock also feed reset controllers in the raw50 and UI domains.
 these reset the JTAG transaction owner, both interconnect sides and MIG AXI
 together, with synchronous release in each clock domain. Calibration does not
 gate any clock or reset. GPIO remains readable during calibration while UI reset
 is released. When UI reset remains asserted, the transport and GPIO are
-unavailable; this is not evidence of zero memory. The accepted
+unavailable. This is not evidence of zero memory. The accepted
 [`ddr-status-ila` image](PBLAZE3_ILA.md) is the independent startup fallback.
 After any transport reset or lost transaction, restart the test from initialization.
 
@@ -51,7 +51,7 @@ upsizer packs these transfers to the full 128-bit MI width. Nonmodifiable narrow
 commands are outside this diagnostic contract. Generated converter parameters
 and RTL must be reviewed before programming. See AMD's
 [AXI upsizer description](https://docs.amd.com/r/en-US/pg059-axi-interconnect/AXI-Upsizer).
-The component marking remains a provisional profile; no A15 output or 4 GiB
+The component marking remains a provisional profile. No A15 output or 4 GiB
 profile is added.
 
 Generate a fresh bundle from the repository root:
@@ -63,7 +63,7 @@ moon run --deny-warn --warn-list +73 scripts/pblaze3-jtag-ddr-build.mbtx export 
 
 The exporter does not run Vivado or access hardware. Its output works with the
 existing build/transfer runners. Use unique lowercase run IDs and fresh output
-paths; select the separate 2026.1 pin explicitly:
+paths. Select the separate 2026.1 pin explicitly:
 
 ```sh
 moon run scripts/pblaze3-remote.mbtx prepare /tmp/lunachip-pblaze3-jtag-ddr-inputs-NEW arrival-jtag-ddr-prepare-a1 /tmp/lunachip-pblaze3-jtag-ddr-prepare-NEW --pin /work/builds/vivado-2026.1-pin.json
@@ -74,9 +74,9 @@ The recipe uses a fresh isolated MIG working copy and rejects any further XML
 mutation. It asserts interface widths, exact address regions, bus peers, reset
 connections and clock sources. Child synthesis/route logs must complete without
 errors or critical warnings. Setup, hold, timing coverage, pulse width, bus skew
-and DRC must pass before bitstream generation; final message counts and nonempty
+and DRC must pass before bitstream generation. Final message counts and nonempty
 bit/LTX outputs are checked again. CDC reports are retained for independent
-review; producing a report alone does not establish CDC safety. Source and
+review. Producing a report alone does not establish CDC safety. Source and
 effective XML hashes are retained separately. No cache reuse is enabled for this
 new shell.
 
@@ -93,7 +93,7 @@ reader are documented in [PBLAZE3_MEMTEST.md](PBLAZE3_MEMTEST.md).
 The actual 2026.1 core retains DONE across `reset_hw_axi`. The host initializes
 the core once, requires idle BUSY flags before each synchronous command, and
 poisons every new read object's DATA with the expected word's complement.
-Completion requires the exact readback plus DONE=1, BUSY=0 and OKAY; a previous
+Completion requires the exact readback plus DONE=1, BUSY=0 and OKAY. A previous
 DONE flag or an unchanged read object is insufficient. The
 [host regression](../artifacts/pblaze3-jtag-ddr-host-tests-20261029-a4/receipt.json)
 models sticky DONE and rejects stale reads, ignored initialization, aliasing,

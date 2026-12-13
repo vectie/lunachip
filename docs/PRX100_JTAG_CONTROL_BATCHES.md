@@ -7,7 +7,7 @@ MoonBit hardware remains the source of the emitted RTL. No new synthesis or
 place-and-route is needed for this change.
 
 Two host strategies were measured on that same bitstream. The explicit-queue
-candidate is `scripts/prx100-fpc-board.mbtx`; the selected compact driver is
+candidate is `scripts/prx100-fpc-board.mbtx`. The selected compact driver is
 `scripts/prx100-fpc-compact-board.mbtx`.
 
 | Profile | Model transfers | Configuration and START | Completed-job reads |
@@ -23,7 +23,7 @@ of `run_hw_axi` calls alone does not predict latency for tiny queues.
 
 The compact profile combines adjacent status and error registers in a
 two-word read at byte address 8. The error word follows status in the same
-burst. A completed snapshot requires DONE=5 and error=0; the full counter
+burst. A completed snapshot requires DONE=5 and error=0. The full counter
 and output checks follow. Intermediate busy snapshots also require error=0.
 No invalid or reserved address is added to a burst.
 
@@ -38,14 +38,14 @@ values and recompute every output from that state.
 The cable is CPU_TAG `ME10E06D1010A` at 30 MHz. The driver checks the FPGA
 identity, bitstream and source qualification, both runtime AXI queue depths
 (16), and configuration DONE/CRC. The core and DDR interface remain at 50 MHz
-and 100 MHz respectively. Programming is volatile; configuration flash is
+and 100 MHz respectively. Programming is volatile. Configuration flash is
 untouched.
 
 ## Ordering and access boundary
 
 The prelaunch cache-valid read remains a separate, checked transaction in
 every profile. The remainder of this section describes the explicit-queue
-candidate; the compact profile uses the coalescing rules above.
+candidate. The compact profile uses the coalescing rules above.
 The launch group contains exactly a three-word write at byte address 32
 (K, job count, vector count), followed by START=1 at byte address 16. Both
 are writes through the same AXI master. All descriptors must be valid before
@@ -56,7 +56,7 @@ the CPU and exact job counters.
 Polling remains serial and checks errors. Only after observing DONE=5 may
 the diagnostic group read the output DDR range, the 34-word counter burst
 at byte address 48, and the one-word error register at byte address 12.
-These are stable completed-job reads; no read/write dependency is put into
+These are stable completed-job reads. No read/write dependency is put into
 a mixed-direction queue. Larger output ranges use two bursts. No group
 exceeds 16 entries, no burst exceeds 256 words or crosses a 4 KiB boundary.
 
@@ -66,7 +66,7 @@ creating objects. Negative controls exercise phase, direction, order,
 descriptor and address rejection without issuing those invalid groups.
 
 Vivado exposes the final group response. `GROUP_OKAY` in the raw log means
-that observed final response; it does not establish each queued request's
+that observed final response. It does not establish each queued request's
 individual AXI response. Full operand readbacks, every output, the complete
 counter set and the error read provide independent content/behavior checks.
 The group auditor verifies launch order and cache-read adjacency, and
@@ -80,7 +80,7 @@ repeated full projections, warm batches of 1/18/48, and a final cold batch.
 Each campaign runs 106 projections and checks 848 outputs against an
 independent scalar reference using BF16 operands, separately rounded FP32
 multiply and increasing-K FP32 accumulation. Complement poisoning precedes
-the actual model upload; all actual operands are read before and after the
+the actual model upload. All actual operands are read before and after the
 campaign. Scratch, guard, cache, error and exact counter checks are retained.
 
 Resident wall time starts before configuration/cache checks and ends after
@@ -97,7 +97,7 @@ Qualification time also includes poison and initial checks. Programming and
 Vivado startup are excluded from these workload timings.
 
 Raw transactions, group timing, per-batch timing, the CPU audit, group audit
-and timing audit are retained. Queued raw/stage timing zeroes are placeholders;
+and timing audit are retained. Queued raw/stage timing zeroes are placeholders.
 `queues.tsv` contains their real group timings. Independent audits run on
 Linux and macOS and must produce byte-identical receipts. Measured results
 are recorded in `docs/evidence/prx100-fpc-20261018.md`.

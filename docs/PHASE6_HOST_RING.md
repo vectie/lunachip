@@ -3,7 +3,7 @@
 The provisional `ring_tile` shell connects the hardware descriptor-ring
 reader, bounded command frontend, and real load/compute/store engine to one
 host-memory request/response port. Host software writes descriptor bytes and
-publishes a producer count; hardware fetches those bytes, enqueues complete
+publishes a producer count. Hardware fetches those bytes, enqueues complete
 packets, executes commands, and stores matrix results. The external memory
 environment never performs the device computation.
 
@@ -16,15 +16,15 @@ RTL, synthesis, and named formal gates retain the requirements in `PLAN.md`.
 
 `ring_tile(rows~, columns~, max_reduction~, host_bytes~, ring_depth~,
 queue_depth~)` preserves the existing compute/aperture limits. Host ring depths
-are 2/4/8/16; command queue depths are 2 through 16. These are distinct
+are 2/4/8/16. Command queue depths are 2 through 16. These are distinct
 capacities. The host ring stores published descriptors until the hardware
-copies them into the command queue; the queue then owns that copied packet.
+copies them into the command queue. The queue then owns that copied packet.
 
 The direct `descriptor_valid` and four input lanes of `queued_tile` disappear
 from this shell. The host instead uses `config_valid`, `config_base`,
 `config_origin`, and `publish_valid`, `publish_producer`, with the reader's
 ready outputs. Configuration is accepted once until joint reset. The reader
-validates alignment/aperture before setting `configured`; both counts start
+validates alignment/aperture before setting `configured`. Both counts start
 at the accepted origin on successful configuration. Publication is checked
 against pre-edge free capacity, without same-edge packet-transfer credit.
 See `PHASE6_RING.md` for exact reader rules.
@@ -61,7 +61,7 @@ payload, even while descriptor fetch continues into available queue slots.
 
 Host software must make descriptor bytes visible before publication and must
 not overwrite a slot before consumer advancement. The configuration origin
-is a real empty-ring starting sequence; it allows wrapping UInt32 counters
+is a real empty-ring starting sequence. It allows wrapping UInt32 counters
 without a hidden simulator-state override. Power-of-two ring depth makes low
 consumer bits select the correct physical slot through counter wrap.
 
@@ -89,7 +89,7 @@ external requests.
 
 A matching remote failure is retired normally and delivered only to its owner.
 Reader remote fault 4 stops further descriptor fetch and preserves its
-consumer count; previously accepted commands can still execute and complete.
+consumer count. Previously accepted commands can still execute and complete.
 Data remote fault 9 retains its documented partial-side-effect behavior and
 does not cancel unrelated queued commands.
 
@@ -101,14 +101,14 @@ descriptor admission until joint reset.
 The environment must return exactly one response for each accepted request.
 Outside the response-wait state the shell keeps response-ready zero, accepts
 no response, and performs no ownership/tag validation. It does not claim an
-unsolicited-response detector; no synthetic owner, descriptor ID, or command
+unsolicited-response detector. No synthetic owner, descriptor ID, or command
 completion is inferred from a response with no outstanding request.
 
 When the data engine owns the malformed response, its accepted command first
 produces fault 10 with its failing byte address and committed progress. Later
 accepted queue entries complete in order as fault 15 with zero progress.
 When the reader owns it, the reader retains sticky fault 5 and its actual
-failed address; a queue head that is still executing is cancelled as fault 15
+failed address. A queue head that is still executing is cancelled as fault 15
 with its committed transfer progress, and unissued accepted entries return
 fault 15 with zero progress. A partially fetched descriptor is not an accepted
 queue entry and receives no command completion.
@@ -126,7 +126,7 @@ Reset is a joint device/transport flush barrier. It suppresses handshakes,
 clears arbitration ownership/tags, reader configuration/counters/faults,
 queue/head/completion state, transport poison, and operand/result validity.
 The environment must discard old pending requests and responses before reset
-deassertion. Previously accepted host writes remain committed; reset makes
+deassertion. Previously accepted host writes remain committed. Reset makes
 no rollback or atomic-store promise. Interrupted and queued commands do not
 receive manufactured post-reset abort completions.
 
@@ -137,10 +137,10 @@ descriptor/data reads and result writes with deterministic stalls/latency.
 It contains no controller, queue, ring-reader, or matrix implementation.
 
 The integration cases cover a fetched five-command padded signed matrix
-workload whose final host words match the independent matrix oracle; a held
-completion that fills the bounded queue and stalls ring-slot release; genuine
-origin/counter/slot wrap; data-owned malformed responses; reader-owned poison
-with committed cancellation progress; immutable already held completions;
-reader-only remote failures while accepted data work drains; and recovery
+workload whose final host words match the independent matrix oracle. A held
+completion that fills the bounded queue and stalls ring-slot release. Genuine
+origin/counter/slot wrap. Data-owned malformed responses. Reader-owned poison
+with committed cancellation progress. Immutable already held completions.
+reader-only remote failures while accepted data work drains. And recovery
 after an actual external transport flush. These target the composed device
-boundary; passing them alone is not the frozen Phase 6 independent-tool gate.
+boundary. Passing them alone is not the frozen Phase 6 independent-tool gate.

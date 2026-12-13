@@ -12,17 +12,17 @@ those costs. `read-finish.tsv` now partitions every command-group finish
 interval into `status_us`, `data_us`, `decode_us` and residual `other_us`.
 Their sum must equal both `total_us` and the matching queue finish interval.
 Residual time includes trace construction/writes, list handling and timer
-overhead. The new profile record is written after that interval; its cost
+overhead. The new profile record is written after that interval. Its cost
 remains inside the outer batch/application timers. Both profiles have the
 same instrumentation, and all raw observations are retained.
 
-The prior decoder tries underscore splitting, normalizes DATA and validates
+The prior decoder tries `_` splitting, normalizes DATA and validates
 its width/hexadecimal characters, then slices one eight-character word per
 Tcl loop iteration. The new decoder first validates compact DATA directly.
 It normalizes underscores/ASCII whitespace only when necessary, validates
 the requested width and hexadecimal character set, then uses a cached
 `%8s` format per burst length. Tcl `scan` produces all fixed-width strings
-in one operation. The returned count must equal the requested count; the
+in one operation. The returned count must equal the requested count. The
 list is reversed into increasing-address order and letter case is normalized.
 Using string conversion preserves leading zeros and avoids numeric conversion.
 Both paths reject burst lengths outside 1–256. The format cache is bounded
@@ -62,4 +62,4 @@ The [measurement report](evidence/prx100-fpz-20261018.md) distinguishes
 diagnostic pilots, fresh interleaved primary measurements, isolated decoder
 benchmarks and inherited hardware qualification. Historical aggregate logs
 cannot retroactively prove the precise cause of the earlier finish-time
-variation; fresh phase profiles establish where current time is spent.
+variation. Fresh phase profiles establish where current time is spent.

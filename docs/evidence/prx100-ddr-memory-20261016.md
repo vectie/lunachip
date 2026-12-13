@@ -34,10 +34,10 @@ Canonical tester IR SHA256:
 `f347b9f477a8264fcbf73f3b8c35ac0fa3e1b4e925853196257e0b705385e402`.
 
 The first implementation missed setup by0.316ns in the tester's first-error
-snapshot enable path; its bitstream gate correctly refused it. Post-route
+snapshot enable path. Its bitstream gate correctly refused it. Post-route
 `phys_opt_design -directive AggressiveExplore` and `route_design -directive
 Explore` closed timing without changing RTL or clock constraints. The first
-MIG generation also warned about an unsupported DQS setting; the qualified
+MIG generation also warned about an unsupported DQS setting. The qualified
 second generation uses the accepted setting. Both attempts and their exact
 inputs/logs remain retained. No critical/error DRC was waived. See
 `guest/route-a1/{timing,drc,clocks,ui-clock}.txt` for actual reports.
@@ -47,14 +47,14 @@ inputs/logs remain retained. No critical/error DRC was waived. See
 Each full case covers16,777,216 distinct16-byte beats, byte addresses
 `0x00000000..0x0fffffff`. Command and write-data acceptances, issued reads and
 checked responses are counted independently. Separate write and verify phases
-expose aliases. Native addresses count16-bit words, so BL8 increments by8;
+expose aliases. Native addresses count16-bit words, so BL8 increments by8.
 the extra native rank bit is held zero.
 
 Each calibration cycle runs a64KiB address-pattern check, then full-memory
 zeros, ones, both checkerboards, address/seed-dependent words and their
-inverse; both complementary byte masks; reverse reads; three more pattern
-seeds;5-second masked-data and10-second address-data idle checks; two
-deliberate wrong-seed read-only checks; and a correct-seed full reverse read.
+inverse. Both complementary byte masks. Reverse reads. Three more pattern
+seeds. 5-second masked-data and10-second address-data idle checks. Two
+deliberate wrong-seed read-only checks. And a correct-seed full reverse read.
 
 Each intentional negative reports exactly16,777,216 bad beats. The forward
 first error is byte0 and the reverse first error is `0x0ffffff0`. An independent
@@ -85,9 +85,9 @@ decimal. Statistics include full-memory unmasked positive cases only.
 
 For example, a1's full address case took19,811,382 write cycles and25,864,945
 read cycles:198.114ms and258.649ms for256MiB each way. Write timing ends at
-final MIG command/data acceptance; buffered physical writes can drain later.
+final MIG command/data acceptance. Buffered physical writes can drain later.
 Read timing includes final comparison. Combined rate divides total write/read
-bytes by the sum of the separate phase durations; it is not simultaneous
+bytes by the sum of the separate phase durations. It is not simultaneous
 traffic. JTAG carries commands/counter snapshots, not the full test payload.
 These results establish neither host upload nor Ethernet bandwidth. Masked
 bus-byte rates are retained separately in the raw report.
@@ -104,8 +104,8 @@ The complete strict native regression passed **1103/1103 tests**, including
 the five new DDR validation cases. Final `moon info`, `moon fmt` and
 `moon check --target native --deny-warn` gates pass. Target automation scripts
 are separately formatted and checked. A premature full run was interrupted
-for CLI corrections; another caught an unrelated concurrently edited formal
-test before it was complete. Both attempts are retained; the final complete
+for CLI corrections. Another caught an unrelated concurrently edited formal
+test before it was complete. Both attempts are retained. The final complete
 run has zero failures.
 
 Pinned Verilator matched27 observed outputs over2078 cycles. Pinned Yosys
@@ -118,7 +118,7 @@ retained with their corrected runs.
 
 The three physical captures have tabbed headers and single-space rows from
 Tcl's original default join separator. The independent auditor accepts the
-exact retained format; the current driver explicitly emits tabs. Captures
+exact retained format. The current driver explicitly emits tabs. Captures
 were not edited. Scripts and as-run drivers both remain archived.
 
 Copy the scripts to `/work` in the existing guest, use
@@ -133,13 +133,13 @@ moon run /work/prx100-ddr-audit.mbtx -- audit /work/builds/prx100-ddr-board-2026
 ```
 
 The config driver requires the retained `schema-example.prj` at
-`/work/prx100-ddr-schema-example.prj`; it replaces all timings/geometry/pins with
+`/work/prx100-ddr-schema-example.prj`. It replaces all timings/geometry/pins with
 PRX100 values. Export physical/replay/formal bundles using `cmd/prx100_ddr`.
 Drivers enforce tool/source inventories, FPGA/cable identity, timing/DRC and
 DONE/CRC. The auditor independently checks all54 row counts/flags/errors,
 endpoint words and rates. See the [diagnostic contract](../PRX100_DDR_DIAGNOSTIC.md).
 
-Sealed evidence: `artifacts/prx100-ddr-memory-20261016`; guest subset:
+Sealed evidence: `artifacts/prx100-ddr-memory-20261016`. Guest subset:
 `/work/builds/prx100-ddr-memory-evidence-20261016`. Both retain SHA256SUMS/SEAL,
 unique inputs, exact scripts/RTL/configs, reports, raw results and the qualified
 bitstream. Compiler/Verilator/vendor implementation/DCP caches remain outside.

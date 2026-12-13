@@ -1,7 +1,7 @@
 # FluxTile formal implementation and claim scope
 
 The Phase 6 formal gate is unfinished. Reuse the existing property/task/result
-contracts and pinned Yosys/SymbiYosys runner; add scoped FluxTile fixture families,
+contracts and pinned Yosys/SymbiYosys runner. Add scoped FluxTile fixture families,
 not another receipt framework. Small configurations provide named pilot checks
 but do not replace the 8x8 product proof or any requirement in `PLAN.md`.
 
@@ -15,7 +15,7 @@ FluxTile formal outcome.
 The first [actual pilot result](evidence/phase6-formal-pilot-20261005.md)
 retains the expected request-bounds monitor counterexample and a real
 held-request and owned-response cover witnesses. Valid safety and the
-first-terminal reachability result remain unrecorded; no completed pilot task
+first-terminal reachability result remain unrecorded. No completed pilot task
 proves production safety.
 
 Export one approved fixture into a new directory:
@@ -28,7 +28,7 @@ The valid bundle contains one 256-step bounded safety task and three separate
 reachability tasks. Two negative bundles mutate only monitor observations,
 selecting the exact request-bounds or stalled-request assertion. They test
 monitor sensitivity, not defects in production RTL. All five host assumptions
-are explicit; no fairness or successful-response assumption is made. Later
+are explicit. No fairness or successful-response assumption is made. Later
 reset tasks model the ABI's joint-flushed peer, not a stale response presented
 during reset, which the independent fault/reset replay checks separately.
 
@@ -45,7 +45,7 @@ At 128 DUT clocks, these covers do not establish write-path reachability:
 successful Store requires at least four fetched descriptors (LoadA, LoadB,
 MatMul and Store), whose 128 descriptor bytes alone require at least 384 DUT
 edges. The first pilot therefore claims only the reachable first-packet/read
-path; the write branch of payload/alignment/aperture assertions is unexercised.
+path. The write branch of payload/alignment/aperture assertions is unexercised.
 An actual-write cover and safety depth reaching that path remain required for
 the complete public transport gate. A longer cover alone cannot extend the
 shorter safety result.
@@ -54,14 +54,14 @@ An initial bounded search of 128 DUT clocks is a pilot, not a proof deadline.
 If the existing two-step clock harness is reused, record 256 global formal
 steps and the exact clock relationship. Bounds and assumptions must be named
 in the task, not inferred from simulator cycle counts. A bounded pass is only
-a pass to that bound; induction remains a separately selected task.
+a pass to that bound. Induction remains a separately selected task.
 
 ## Queue issue and dependency correctness
 
 Public pins cannot establish private illegal-issue rejection, atomicity of the
 four descriptor lanes, latest-writer semantics or slot leases. Introduce only
 typed formal observation bindings at existing private composition seams.
-Resolve actual node IDs through the emitted name manifest; never guess
+Resolve actual node IDs through the emitted name manifest. Never guess
 ordinals, hierarchical names or add debug ports to the device ABI. Preserve
 production canonical graphs and previous fixture bytes.
 
@@ -89,9 +89,9 @@ The [implemented structural exporter](evidence/phase6-queue-descriptor-native-20
 now passes the 838-test full native gate and preserves all 93 older formal
 artifact bytes. Its exact 19-helper Boolean SAT check and negated control pass.
 Actual structural safety, full/refill cover and population sensitivity remain
-separate task outcomes; the [actual queue pilot](evidence/phase6-queue-formal-20261006.md)
+separate task outcomes. The [actual queue pilot](evidence/phase6-queue-formal-20261006.md)
 now retains a complete full/refill cover and selected population counterexample.
-Structural safety times out at the unchanged bound and remains unfinished;
+Structural safety times out at the unchanged bound and remains unfinished.
 no device safety pass follows from native generation or helper equivalence. The next
 [retirement record checks](PHASE6_QUEUE_RETIREMENT_RECORDS.md) are specified
 without weakening the original queue or dependency obligations.
@@ -109,7 +109,7 @@ establish its required external safety, cover or selected counterexample.
 
 The `flux-tile-dependency` family now exports the unchanged direct queued
 1x1/K2/host1024/q3 graph through this seam. Its isolated formal DUT resolves
-all 48 typed observations through the emitted name manifest; production RTL
+all 48 typed observations through the emitted name manifest. Production RTL
 is retained separately and remains identical across all variants. No new IR
 node, public ABI signal or guessed hierarchy is introduced. The compiled
 adapter adds observation ports to the isolated formal copy. It also replaces
@@ -117,14 +117,14 @@ only that copy's scalar equality/less-than helper bodies with native Boolean
 comparisons. The ordinary production emitter retains four-state semantics.
 Every register, memory, port, node assignment, invalid-memory X fallback,
 property and observation remains unchanged. Uninitialized hardware state still
-has arbitrary binary formal values; the adapter does not force it to zero.
+has arbitrary binary formal values. The adapter does not force it to zero.
 
 The [pointwise helper check](evidence/phase6-boolean-20261005.md) passes pinned
 SAT equivalence for all19 helpers actually emitted here (12 equality widths
 and7 unsigned comparison widths), plus a negated-miter sensitivity control.
 It does not prove four-state or sequential device equivalence, nor prospective
 signed helper widths. Equivalence must be checked against the exact fresh
-adapter before a device task; this is a procedural precondition, not a new
+adapter before a device task. This is a procedural precondition, not a new
 runner schema or automatic preflight check. The existing runner is unchanged.
 
 An independent monitor decodes raw descriptor syntax and priority, tracks six
@@ -132,7 +132,7 @@ writer statuses/tickets and the next reservation ticket, and snapshots sources
 before publishing a new intent. It independently predicts local rejection,
 collects only matching Pending generations, and gives newer writer intent
 priority over an older matching terminal. Outer compute acceptance captures
-authorization and ticket/ABC/MNK identity; inner acceptance is checked against
+authorization and ticket/ABC/MNK identity. Inner acceptance is checked against
 that saved authorization, not a subsequently changed latest writer.
 
 Seven assertions check generation/model agreement, prepublication snapshots,
@@ -140,23 +140,23 @@ consumer admission, exact unavailable-dependency rejection, publication
 priority, outer-to-inner identity and accepted-owner terminal tickets. The
 four legal-host assumptions specify initial reset, descriptor hold, response
 hold and joint-reset response flush. Malformed descriptors/responses, remote
-faults and later reset remain symbolic; there is no fairness assumption.
+faults and later reset remain symbolic. There is no fairness assumption.
 
 `phase6-dependency-latest-writer` contains one bounded safety task and five
-separate covers: a failed operand reload followed by Mat fault4; a failed Mat
-generation followed by Store fault5; invalid syntax preserving a usable prior
-generation; a matching older terminal concurrent with newer intent; and actual
+separate covers: a failed operand reload followed by Mat fault4. A failed Mat
+generation followed by Store fault5. Invalid syntax preserving a usable prior
+generation. A matching older terminal concurrent with newer intent. And actual
 authorized outer-to-inner compute. Cover history binds the same generation
 ticket instead of accumulating unrelated events.
 
 Three comparison-only monitor negatives select one exact assertion each:
 `phase6-dependency-negative-failed-generation` changes a genuinely observed
-Failed status to Success; `phase6-dependency-negative-new-intent-priority`
+Failed status to Success. `phase6-dependency-negative-new-intent-priority`
 compares a new ticket as the matching older terminal ticket only on the actual
-coincidence; `phase6-dependency-negative-inner-identity` flips reduction bit0
+coincidence. `phase6-dependency-negative-inner-identity` flips reduction bit0
 only on real inner acceptance. They do not mutate production RTL or ghost
 history. All tasks retain 256 global steps / 128 DUT clocks and timeout600.
-Native generation checks are not actual proof results; all positive witnesses,
+Native generation checks are not actual proof results. All positive witnesses,
 selected sensitivity failures and safety execution remain independently
 required. This pilot does not prove FIFO atomicity, retirement, leases, ticket
 wrap, eventual completion or the complete device.
@@ -170,11 +170,11 @@ The fresh priority comparison-only negative also completes with runner exit0,
 SBY FAIL after453s and the exact selected assertion at global21. Its complete
 trace shows actual/ghost B0 Pending/ticket1 while only the checked comparison
 substitutes the old ticket0. All six actual/ghost status/ticket pairs match
-through the witness; complete typed evidence verifies. This is monitor
+through the witness. Complete typed evidence verifies. This is monitor
 sensitivity, not a production defect.
 The fresh all-seven-assertion Boolean-adapter safety task also timed out after
 601s, last checking global step69 of the required256. Complete output and log
-are retained separately; there is no solver status, trace or typed proof
+are retained separately. There is no solver status, trace or typed proof
 receipt. A shorter progress prefix is not substituted for the declared gate.
 The [local generation lemma](PHASE6_GENERATION_LEMMA.md) describes an
 exact production-IR cut and independent reset/transition proof as a possible
@@ -190,7 +190,7 @@ readiness, rejection or ownership predicate is
 assumed to make the full task pass.
 The separate [generation-support fixture experiment](evidence/phase6-generation-support-20261006.md)
 appends p16's reset-guarded all-eighteen-field assertion without replacing any
-original assertion or assumption. All 46 ordinary artifacts remain unchanged;
+original assertion or assumption. All 46 ordinary artifacts remain unchanged.
 798 native tests pass. Actual preparation has 28 assertions/four assumptions and
 unchanged DUT state/memory choices. Its 256-step task times out after 601s while
 checking assumptions at global step 62, without a trace or typed proof receipt.
@@ -203,7 +203,7 @@ a solver, validate projected replay or establish a speedup. Complete projected
 witness/counterexample checks remain necessary before integration.
 A [separate projected JSON experiment](evidence/phase6-projected-witness-20261005.md)
 completes p14 at global 21, all four trace formats and same-model witness replay.
-Older-model replay fails on an autogenerated symbolic witness name; JSON import
+Older-model replay fails on an autogenerated symbolic witness name. JSON import
 also drops 112 net signedness metadata fields. No ordinary runner receipt,
 cross-model replay or production safety result is claimed. Direct-preparation
 integration and the complete projected negative remain required.
@@ -221,7 +221,7 @@ descriptor0.2 byte image. No internal progress is assumed.
 The cover requires all 32 ordered one-byte descriptor read handshakes and 32
 owned matching ACKs, no outstanding response or new bus handshake on the
 retirement edge, P=C=1 and actual successful Fence ID1 retirement. Counts
-saturate rather than wrap. Its 12 explicit host/reset assumptions and one
+saturate instead of wrap. Its 12 explicit host/reset assumptions and one
 cover contain no safety assertion or fairness deadline. The 256-step bound
 and timeout600 remain unchanged. This concrete legal-host reachability profile
 does not replace the original timed-out symbolic first-terminal task or prove
@@ -231,10 +231,10 @@ EOF at global128 without a witness. Its complete attempt remains retained.
 The directed profile now drives its12 host inputs directly from the same
 legal-host equations and actual handshake state, exposing constants before
 SMT. Bound, timeout, selected assumptions, observation timing, production RTL
-and all symbolic pilot profiles remain unchanged. Speedup is unmeasured;
+and all symbolic pilot profiles remain unchanged. Speedup is unmeasured.
 the external result remains required. The fresh direct-host run also stopped
 with solver EOF after493s, last logged step127, with no witness. Both complete
-attempts are retained separately; neither proves an unreachable cover, a
+attempts are retained separately. Neither proves an unreachable cover, a
 production defect or a successful formal result. Scoped kernel journal logs
 now correlate both solver EOFs with global VM OOM kills of Bitwuzla. No VM
 allocation or tool setting has been changed. No unchanged retry follows.
@@ -242,7 +242,7 @@ allocation or tool setting has been changed. No unchanged retry follows.
 The CLI exports all eight exact identities only into fresh directories. The
 phase-neutral verifier rejects cross-family fixture selection. The original
 three public-transport bundles and standard inventory remain unchanged.
-The integrated formal/exporter tests pass 59/59; all three original FluxTile
+The integrated formal/exporter tests pass 59/59. All three original FluxTile
 bundles and every bundle in all four older formal families compare
 byte-identically after fresh export. The full native gate passes 772/772,
 including interface generation, formatting, strict check with warning73,
@@ -255,7 +255,7 @@ subsequent full-horizon safety timeout into a proof.
 The private generation discovery/transfer checkpoint at `c2a14f2` passes
 785/785 native tests and 65/65 formal-package tests, including ten new focused
 tests. Interface generation, formatting, strict warning73 check, CLI smoke
-and source boundaries pass; public interfaces and a fresh complete dependency
+and source boundaries pass. Public interfaces and a fresh complete dependency
 bundle are unchanged. Independent ghost SAT and composition remain required.
 
 The first dependency sensitivity execution stopped during strict Yosys
@@ -263,7 +263,7 @@ preprocessing: automatic conversion of a tiny reference array to registers
 triggered `logger -werror .*`, before any solver status or trace. The complete
 attempt is retained at
 `/Users/kq/Workspace/lunachip/.phase6-dependency-evidence-20261005/negative-failed-output`
-with its immutable input and outer log. Source checkpoint `6d1beeb`; runner
+with its immutable input and outer log. Source checkpoint `6d1beeb`. Runner
 exit16, SBY `ERROR`, elapsed40s. It is neither a counterexample nor a proof.
 
 The harness now explicitly declares its nine tiny reference arrays as fixed
@@ -271,7 +271,7 @@ register banks with declaration-local `mem2reg` attributes. The
 [pinned frontend source](https://raw.githubusercontent.com/YosysHQ/yosys/38e001a6f/frontends/ast/simplify.cc)
 uses the same register conversion for explicit and automatic cases. No global
 warning waiver, `nomem2reg`, production-memory attribute, tool lock or property
-change is introduced. Regenerated hashes and a fresh output are required;
+change is introduced. Regenerated hashes and a fresh output are required.
 native checks cannot establish successful tool parsing or proof execution.
 The [fresh retry](evidence/phase6-dependency-20261005.md) now completed with
 the exact selected Failed-generation monitor counterexample at step13 and a
@@ -280,8 +280,8 @@ the inner-identity negative remain unrecorded.
 
 First check the direct 1x1/K2/q3 queued device so descriptor fetching does not
 hide control coverage behind a long horizon. Observe actual lane push/pop,
-responses and occupancies; head reservation/decoded fields; engine and inner
-core acceptance; writer/status/tickets and leases; valid/terminal retirement
+responses and occupancies. Head reservation/decoded fields. Engine and inner
+core acceptance. Writer/status/tickets and leases. Valid/terminal retirement
 entries. Independently model intended latest writers in the monitor rather
 than asserting the DUT's own dependency-ready predicate. Checks must catch
 failed generations falling back to old valid SRAM, syntax rejection erasing
@@ -298,7 +298,7 @@ The next [exact queue control transition lemma](PHASE6_QUEUE_CONTROL_LEMMA.md)
 retains production control registers and transfer equations while explicitly
 abstracting terminal timing. Its contiguous retirement-ring invariant closes a
 gap in population-only induction. Discovery, native extraction, local proof and
-whole-device composition are separate checkpoints; none removes the original
+whole-device composition are separate checkpoints. None removes the original
 queue assertions, assumptions or bounded obligations.
 
 The [local queue-control induction checkpoint](evidence/phase6-queue-control-proof-20261006.md)
@@ -316,12 +316,12 @@ invalid, halted or never admitted. State initial reset followed by no reset,
 producer payload hold, request-ready within R DUT edges, a matching successful
 response within H edges and completion-ready within C edges. Do not assume
 internal device progress. If testing poison or remote faults, use separate
-tasks with their documented terminal obligations rather than successful-host
+tasks with their documented terminal obligations instead of successful-host
 assumptions that exclude those cases.
 
 Derive the completion deadline from bounded older owners, arbitration grants,
 maximum transfer counts, dispatch/collector gaps, compute wavefront steps and
-capture. Every term must follow actual controller transitions; measured average
+capture. Every term must follow actual controller transitions. Measured average
 latency is not a bound. Activate the watch early enough for the full deadline,
 require a terminal cover and retain a deliberately shortened-deadline failure
 to reject vacuous progress assertions. A direct-queue bound cannot be reused
@@ -331,7 +331,7 @@ The [direct-queue completion proposal](PHASE6_FORMAL_COMPLETION.md) derives
 a candidate 252-edge deadline for R=H=C=2 from controller transitions,
 including six possible predecessors. It specifies an admission/retirement
 ordinal watch so duplicate caller IDs cannot satisfy the wrong obligation.
-Supporting invariants and actual proof/cover/sensitivity results remain required;
+Supporting invariants and actual proof/cover/sensitivity results remain required.
 the candidate deadline is not recorded formal evidence.
 
 ## Existing export and evidence path
@@ -341,14 +341,14 @@ Use `FormalPropertyPlan`, `FormalSignalBinding` and
 `formal/systemverilog::integrate()` convenience function emits concurrent SVA,
 so it is not the existing locked-Yosys export path. Reuse `BoundedProofTask`,
 `GateTask`, `verify_task_property_binding`, `map_sby_result` and artifact
-regeneration/verification selection; extend its family registry additively and
+regeneration/verification selection. Extend its family registry additively and
 keep prior canonical bundles unchanged.
 
 Retain exact labels, engines, bounds, legal/fairness assumptions, clock steps,
 source/RTL/tool identities and witness/counterexample digests. Tool startup
 failure means incomplete execution, never a hardware counterexample or pass.
-The first synthesis slice has passed under the unchanged lock; formal
-execution must be checked independently rather than assuming an earlier
+The first synthesis slice has passed under the unchanged lock. Formal
+execution must be checked independently instead of assuming an earlier
 startup problem persists or has been permanently resolved.
 
 ## Remaining closure sequence
@@ -357,28 +357,28 @@ Finish the original storage and composition obligations before another
 monolithic device attempt. Reuse the accepted queue-control/monitor, ownership
 and generation/compute proofs only through audited exact original-node
 bindings. The existing selected FIFO induction excludes data ordering and
-uses a depth-two UInt8 configuration; it does not establish four depth-three
+uses a depth-two UInt8 configuration. It does not establish four depth-three
 Bits64 descriptor lanes. Retain their actual storage, pointers, synchronous
 read results and head capture before proving packet/retirement provenance.
 
 Complete [Store storage and lease preservation](PHASE6_STORE_PRESERVATION.md),
 DMA cursor/address bounds and nested-memory bounds. The fetched device also
-needs the actual three-client arbiter and reader relations; the accepted
+needs the actual three-client arbiter and reader relations. The accepted
 two-client theorem is not interchangeable. Successful fetched Store needs a
 write-path cover and a safety horizon reaching that path, not the existing
 128-DUT-edge pilot.
 
 Implement the [ordinal fairness monitor and reviewed deadline](PHASE6_FORMAL_COMPLETION.md)
-without assuming internal progress. Derive separate fetched and 8x8 bounds;
+without assuming internal progress. Derive separate fetched and 8x8 bounds.
 the direct 252-edge proposal cannot be reused unchanged. Register and audit
 the concrete 8x8 formal scope, then run the phase-boundary native/tool gates
 and reconcile every required result. Numerical oracle and independent RTL
-results satisfy the numerical requirement; a universal formal MatMul arithmetic
+results satisfy the numerical requirement. A universal formal MatMul arithmetic
 theorem is not an additional Phase 6 prerequisite.
 
 Independent source work may proceed on FIFO/provenance, Store/DMA, fetched
 transport and fairness in parallel. Native and solver jobs remain serialized
-on the current constrained host. Preserve unsuccessful results; do not weaken
+on the current constrained host. Preserve unsuccessful results. Do not weaken
 premises or substitute shorter bounds for the declared gate.
 
 ## Fetched reader and three client transport checkpoint
@@ -386,7 +386,7 @@ premises or substitute shorter bounds for the declared gate.
 The current private projection starts from a fresh ordinary
 `ring_concurrent_tile(rows=1, columns=1, max_reduction=2, host_bytes=1024UL,
 ring_depth=4, queue_depth=2)` graph. Its canonical design wrapper remains
-`phase6-fetched-concurrent-1x1-k2`; the retained original design has digest
+`phase6-fetched-concurrent-1x1-k2`. The retained original design has digest
 `d47c7cccaa7dc7d8021b0fabc6a4eb7d4977bb53c1c5fa06416bbbb5e531cf79`.
 Discovery must reconstruct and check this identity, not reuse direct-device
 node numbers, observation inventories or proof digests.
@@ -413,7 +413,7 @@ accepted two-client theorem closes that obligation.
 At `e32ebef`, strict native check and the four-test source/witness checkpoint
 pass. The independently reviewed component export has twelve checked
 conclusions, one startup joint-reset premise and a coherent packet cover.
-Its wrappers instantiate the full Boolean component module; a runner must
+Its wrappers instantiate the full Boolean component module. A runner must
 include both sources and flatten that ordinary hierarchy, not replace it
 with internal free inputs. All 21 explicit component boundaries remain.
 The original twelve conclusions now have an independently qualified unbounded
@@ -431,14 +431,14 @@ Complete helper support is sealed at
 The support has not been mirrored into the repository.
 
 The actual whole-twelve `bmc256` attempt at clean `e32ebef` times out after
-601s, child exit8. It completes through step92 and begins checking step93;
+601s, child exit8. It completes through step92 and begins checking step93.
 there is no returned counterexample or trace and no full256 safety pass.
 Complete work is retained in
 `/private/tmp/lunachip-fetched-transport-driver-20261007.UswxX2/bmc-output`.
 An independently reviewed whole-twelve induction derivative keeps the same
 393-node Boolean component, unchanged positive wrapper and sole premise.
 Any acceptance requires both base0–19 and temporal induction, actual SBY
-PASS/child0 and independent prepared-model qualification; base20 alone is
+PASS/child0 and independent prepared-model qualification. Base20 alone is
 not substituted for the incomplete256 bound. Full fetched-device write-path
 and fairness obligations remain separate.
 
@@ -447,10 +447,10 @@ FAIL, yielding SBY `UNKNOWN`, child exit4 in310s. Independent review confirms
 byte-identical prepared models and complete VCD/SMTC/Yosys-witness/replay
 traces. The failing global establishment assertion observes an arbitrary
 Offer predecessor whose saved arbiter reader tag differs from the reader's
-current tag. At actual request acceptance the reader saves its current tag;
+current tag. At actual request acceptance the reader saves its current tag.
 the resulting Wait relation then fails. This is not a reset-reachable DUT
 counterexample. The next supporting invariant must be **checked**, relating
-an Offer owned by the reader to the current reader tag; it must not become
+an Offer owned by the reader to the current reader tag. It must not become
 an assumption. Actual support remains at
 `/private/tmp/lunachip-fetched-transport-induction-20261008.7gyAXf/prove-output`.
 
@@ -468,11 +468,11 @@ Their respective roots are
 
 The accepted derivative checks all four support relations: Offer reader-tag
 ownership, configured base/state validity, nonempty active-reader population,
-and zero unwritten byte-shadow tail. It adds assertions, not assumptions;
+and zero unwritten byte-shadow tail. It adds assertions, not assumptions.
 removing their four complete lines reconstructs the original twelve-conclusion
 wrapper exactly. No DUT state, observer update, initialization, cut or premise
 changes. The fourth relation has only the original startup-history guard, not
-a later-reset bypass. Base 0–19 passes in 36s and temporal induction in 9s;
+a later-reset bypass. Base 0–19 passes in 36s and temporal induction in 9s.
 SBY returns `PASS`, child exit 0, with 40s reported elapsed time (52s process).
 This unbounded theorem establishes the original component conclusions beyond
 their declared 256 bound under the same sole startup joint-reset premise.
@@ -491,7 +491,7 @@ and qualification digest
 `354c4bfba36424cf793a8155019278fe492001e0d2c2e1518bfdb63a2019b6c1`.
 The repository mirror `.phase6-fetched-support-evidence-20261008` passes the
 complete checksum inventory and byte-for-byte directory comparison. Original
-unsuccessful attempts remain retained separately; they are not reclassified
+unsuccessful attempts remain retained separately. They are not reclassified
 as passes by the later strengthened induction.
 
 The October13 [source-reproduction checkpoint](evidence/phase6-validation-resume-20261013.md)
@@ -502,7 +502,7 @@ identities. The original twelve-conclusion source and six-artifact collector
 remain unchanged. The four global relations are checked assertions with the
 original startup guard, not premises or later-reset bypasses. Opt-in native
 collection prints the three inputs without running a solver. This removes an
-artifact-only reproduction step; it is not new engine evidence or Phase6 closure.
+artifact-only reproduction step. It is not new engine evidence or Phase6 closure.
 
 ## Accepted Store projection safety gate
 
@@ -511,7 +511,7 @@ passes all nineteen original safety properties jointly by basecase and unbounded
 k-induction, with ninety additional supports checked as assertions under the
 same sole startup reset. On2026-10-13 the user explicitly accepts that stronger
 theorem as the safety gate for the exact binary2x2/K2/host1024/q3 projection.
-It establishes safety beyond256 global steps; no bounded timeout is relabeled
+It establishes safety beyond256 global steps. No bounded timeout is relabeled
 as a pass and induction depth alone is not credited as a theorem.
 
 The [current Store ledger](evidence/phase6-store-bounded-20261013.md) also verifies
@@ -536,7 +536,7 @@ Prepared models retain exact assertion rosters, all original register/read
 bindings, four unknown-initialized q3/Bits64 arrays and the1,900-bit physical
 state observation. The full theorem meets the existing bounded-or-complete-
 unbounded qualification route without relabeling any earlier timeout. Verified
-same-source p13 cover and selected p12 sensitivity remain accepted; that cover
+same-source p13 cover and selected p12 sensitivity remain accepted. That cover
 is local-error retirement, not useful Store work.
 
 This accepts the exact packet projection, not the whole Phase6 gate.
@@ -565,7 +565,7 @@ the historical seal verify without a new equivalence run.
 The useful formal cover and full-device safety horizon remain open. A later
 input-guided cover may restrict only public inputs along the recorded native
 trajectory while preserving all original host assumptions and the complete
-initialized DUT prefix; it cannot establish symbolic safety or fairness.
+initialized DUT prefix. It cannot establish symbolic safety or fairness.
 Do not retry the unchanged timeout. Exact accepted Store and packet scopes,
 explicit-fairness8x8 and all remaining Phase6 gates stay unchanged.
 
@@ -575,12 +575,12 @@ The [input-guided ledger](evidence/phase6-fetched-input-cover-20261013.md)
 binds419 complete native PRE frames to twelve original public inputs at global
 states0..837. Tail838..1023 remains free of input guidance. The pinned engine
 retains initialization, all transitions and eight original host premises even
-when early queries are skipped; no output, private state or memory is guided.
+when early queries are skipped. No output, private state or memory is guided.
 
 Skip832 actually returns `ERROR 16 803` with a kernel-confirmed Bitwuzla OOM
 kill at query832. The separate skip839 variant returns `TIMEOUT 8 85` after
 601 wall seconds, stopping at552 before any reachability query. Independent
-reviews accept both unchanged actual models; no trace exists to qualify.
+reviews accept both unchanged actual models. No trace exists to qualify.
 Neither is a cover PASS, safety FAIL or evidence of unreachability. Prior
 accepted Store/packet proofs and recorded timeouts are unchanged.
 
@@ -600,8 +600,8 @@ address guards. Every other mapped item/equation is retained. Packed-state
 export preserves every functional definition and initialization clause, with
 complete disjoint field coverage and no new premise or state cut.
 
-Actual outcomes are separately retained: original mapped SBY exporter ERROR;
-folded standalone host timeout before query839; packed standalone query839
+Actual outcomes are separately retained: original mapped SBY exporter ERROR.
+folded standalone host timeout before query839. Packed standalone query839
 followed by kernel-confirmed Bitwuzla OOM. The packed prefix completes in 4s,
 but no SAT/UNSAT result or trace returns. The useful cover stays unaccepted.
 Standalone outcomes have no fabricated SBY status or original typed receipt
@@ -610,14 +610,14 @@ acceptance and all historical failures remain unchanged.
 
 Field-split state reconstruction and exact transition recurrence are now
 implemented and independently qualified for the original first late query839.
-The full initialized states0..839 and all839 transitions remain; only the
+The full initialized states0..839 and all839 transitions remain. Only the
 existing public inputs are guided. Complete565-leaf/9716-bit reconstruction
 preserves Bool/BitVec sorts, memory initialization and original equations.
 Recurrence substitutes386779 uniquely determined fields from461 original
 transition sources while retaining those original transition assertions.
 
 Both actual direct Bitwuzla runs end in kernel-confirmed OOM, child137 without
-host timeout: field split about322s at7.47GiB anonymous RSS; recurrence about
+host timeout: field split about322s at7.47GiB anonymous RSS. Recurrence about
 451s at7.48GiB. Neither returns SAT/UNSAT or a certificate. No first-query
 failure exhausts the original1024-step search window, and neither outcome
 is a proof failure or SBY/typed receipt. Exact substitution and fewer fresh
@@ -637,7 +637,7 @@ results.
 The [alias/initialization checkpoint](evidence/phase6-fetched-alias-init-20261014.md)
 now implements the previously proposed derivation. Independent AST review
 accepts all44 typed input aliases and263 original state0 constants. All36960
-input substitutions and263 initial substitutions are checked;40542 fields
+input substitutions and263 initial substitutions are checked. 40542 fields
 remain fresh. Producer bits invert the original concatenation exactly31..0.
 Same-step aliases reference declared parent fields/literals, never the whole
 state they construct. All original initialization, hierarchy, transition,
@@ -650,7 +650,7 @@ No address guard, read/write/collision equation or reset priority is altered.
 
 Actual direct pinned Bitwuzla reaches check839 in6.819s, then the600-second
 host deadline expires with `TimeoutError`, null child exit and no verdict/model.
-The runner explicitly stops the runtime; subsequent Docker exit137 has
+The runner explicitly stops the runtime. Subsequent Docker exit137 has
 `OOMKilled=false`. Kernel review is retained separately. This is a host timeout,
 not an OOM, safety counterexample, unreachability result or typed formal receipt.
 The early1.013GiB sample is not peak memory. No useful cover is accepted.
@@ -659,7 +659,7 @@ The next separately reviewed candidate is30 output-shadow substitutions from
 original hierarchy equations, using a complete child state before parent
 construction to avoid cycles. Native outputs/private state are not guidance.
 This candidate is not implemented or engine-qualified in the current checkpoint.
-Accepted Store/packet scopes and every historical timeout remain unchanged;
+Accepted Store/packet scopes and every historical timeout remain unchanged.
 full fetched safety, explicit-fairness8×8 and remaining aggregate gates are open.
 
 ## Exact output shadows and partial SAT certificate
@@ -667,18 +667,18 @@ full fetched safety, explicit-fairness8×8 and remaining aggregate gates are ope
 The [output-shadow checkpoint](evidence/phase6-fetched-output-shadow-20261014.md)
 independently qualifies30 original hierarchy-derived outputs using840 complete
 7857-bit child states, avoiding same-step parent-state cycles. All458 child
-leaves, including `_is`, remain;25200 fresh output shadows become exact original
+leaves, including `_is`, remain. 25200 fresh output shadows become exact original
 output-function calls. All other model/command bytes, initialized-prefix states,
 unknown-memory/address semantics, guidance, premises and sampled cover remain.
 
 Pinned direct Bitwuzla returns SAT after467.461 seconds. The unchanged600-second
 deadline then interrupts certificate serialization after79 known9716-bit states
-(`s0..s78`); states79..839 and the final cover response are absent. Explicit stop
+(`s0..s78`). States79..839 and the final cover response are absent. Explicit stop
 produces runtime137 with no Docker/kernel OOM. This is SAT plus incomplete
 certificate extraction, not UNSAT, safety failure or accepted cover evidence.
 
 The independent outcome audit and certificate-preparer refusal pass. No untouched
-original-model ground check or causal/native audit runs; no original SBY/SMTBMC
+original-model ground check or causal/native audit runs. No original SBY/SMTBMC
 typed receipt or aggregate gate is fabricated. Next candidate batches the same
 841 certificate terms while leaving all search constraints unchanged. Complete
 batched parsing, original-model checking and causal validation are required
@@ -694,14 +694,14 @@ held-read, anyseq, initialization and read/write semantics remain unchanged.
 
 The pinned run returns SAT at410.840 seconds, then times out during serialization
 at the unchanged600-second deadline. Only77 complete9716-bit states and a state77
-fragment are retained; no closed batch or original cover response returns.
+fragment are retained. No closed batch or original cover response returns.
 The explicit timeout stop produces runtime137 with no Docker/kernel OOM.
 Complete-certificate extraction is refused. No original-model ground or causal
 audit runs, and no cover, typed receipt, safety/fairness or aggregate pass follows.
 
 Next candidate packs all840states and the encoded original cover bit into one
 lossless8161441-bit observation expression after the unchanged check. Its layout
-and decoder require separate qualification; no performance claim or resource
+and decoder require separate qualification. No performance claim or resource
 increase is implied. Prior accepted scopes and all historical outcomes remain.
 
 ## One lossless certificate expression without search changes
@@ -714,7 +714,7 @@ initialization, all13417 assertions, unknown memory, held reads, anyseq and
 full-width address equations. Focused tests and actual pinned tiny/full-width
 synthetic format/decoder checks pass. Synthetic literals never enter search.
 
-The fetched run times out before SAT/UNSAT at600seconds; it never exercises
+The fetched run times out before SAT/UNSAT at600seconds. It never exercises
 full-search extraction. Runtime137 follows explicit stop without observed OOM.
 The unchanged runner also exits1 at checkout-freeze validation: HEAD matches,
 but ten unrelated untracked PRX100 additions change full Git status. Prepared
@@ -723,9 +723,9 @@ waived. The partial outcome is retained, not promoted to an accepted run.
 
 No fetched certificate, original-model ground/causal validation, cover, typed
 receipt or Phase6 pass follows. All owned resources are removed. Another job
-restarts the stopped VM; its foreign runtime is left untouched and handover
+restarts the stopped VM. Its foreign runtime is left untouched and handover
 metadata is retained. Further work must coordinate a non-overlapping snapshot
-and investigate search variability; no unchanged retry or resource increase is
+and investigate search variability. No unchanged retry or resource increase is
 performed here. Existing accepted scopes and remaining safety/fairness gates
 are unchanged.
 
@@ -733,20 +733,20 @@ are unchanged.
 
 The [2026-10-15 search-timing checkpoint](evidence/phase6-fetched-search-variability-20261015.md)
 uses detached ee51965 and a VM window coordinated with the PRX100 chat. Both
-search-only diagnostics retain every search byte through `check-sat`; only the
+search-only diagnostics retain every search byte through `check-sat`. Only the
 post-check certificate observation is omitted. Original initialized prefix,
 unknown memory, held reads, anyseq and full-width address equations are unchanged.
 
 Both return SAT and exit0 with clean checkout/input audits, complete observed
 runtime intervals and no foreign container overlap or observed OOM. Runtime-to-
-SAT times are461.656 and326.826seconds; query-to-SAT times are448.902 and317.777.
+SAT times are461.656 and326.826seconds. Query-to-SAT times are448.902 and317.777.
 The observed29.206% elapsed difference is not a controlled speedup or packing
 regression. Host native-test overlap and changing memory/paging conditions are
 recorded, but physical throughput, cache state and solver work are not separately
 controlled. No exclusive-host or sole-cause claim follows.
 
 Six focused native tests and both measurement audits pass. Owned resources are
-removed; the pre-existing shared VM is left unchanged and its reservation is
+removed. The pre-existing shared VM is left unchanged and its reservation is
 released. The clean snapshot remains available. Next is qualified packed
 certificate retrieval under this isolated workflow, then untouched-model and
 causal/native checking. Search-only SAT supplies no complete certificate,
@@ -760,7 +760,7 @@ qualified packed query and original600-second deadline are retained. All input,
 source and continuous container-interval audits pass without overlap or observed
 OOM. SAT returns349.984seconds after runtime start, but the deadline expires
 before a complete certificate returns. Raw output is8211bytes, ending during
-the echoed expression; no complete state vector or final cover value is present.
+the echoed expression. No complete state vector or final cover value is present.
 
 The production decoder declines normalization. The committed original-model
 ground preparer refuses this actual timeout and creates no ground directory.
@@ -768,11 +768,11 @@ Ten focused native tests and targeted checks pass, but successful complete-
 certificate preparation, original-model ground solving and causal/native
 witness validation remain unexecuted. No useful fetched cover or typed receipt
 is accepted. Unknown memory, initialization and full-width address semantics
-are unchanged; accepted Store/packet scopes and other Phase6 gates are untouched.
+are unchanged. Accepted Store/packet scopes and other Phase6 gates are untouched.
 
-Owned resources are removed and verified absent; the reservation is released
+Owned resources are removed and verified absent. The reservation is released
 and the pre-existing VM is left unchanged. Further work should qualify a
-lossless independent-field-basis certificate rather than repeat the same run.
+lossless independent-field-basis certificate instead of repeat the same run.
 That observation/reconstruction experiment is not implemented here and may
 not omit unknown-memory, undefined-address or free-tail fields.
 
@@ -782,7 +782,7 @@ The [2026-10-15 basis-certificate checkpoint](evidence/phase6-fetched-basis-cert
 retrieves all15342 independent declared fields in one467801-bit payload, about
 94.3percent fewer bits than the full state vectors. The entire original search
 prefix is unchanged. All unknown memory, undefined slices, anyseq and free-tail
-fields remain represented; no native/private pin or new search premise is added.
+fields remain represented. No native/private pin or new search premise is added.
 
 The actual basis run returns SAT and exits0 within337.179seconds. Strict
 decoding and an independent raw-bit/line audit replace exactly those declarations
@@ -797,12 +797,12 @@ leaves517 native X bits unpinned and checks all840 clock phases. The independent
 audited causal transcript includes132 distinct reads/ACKs, numeric Store−29 at
 768, its owned write ACK and four ordinal retirements. A wrong-Store negative
 control is rejected. All three actual input/source/interval/outcome audits pass
-with no overlap, timeout or observed OOM; ten focused tests and targeted checks
+with no overlap, timeout or observed OOM. Ten focused tests and targeted checks
 pass on the frozen checkout.
 
 This validates the original existential useful cover at global839 for the exact
 fetched1×1/K2/host1024/ring4/q2, directed R1/H1/C1 model. The compressed witness
-contains every state through its concrete definitions; this is not missing-state
+contains every state through its concrete definitions. This is not missing-state
 substitution or a retrospective waiver for earlier incomplete outputs.
 Historical failures remain unchanged. There is no fabricated original typed
 receipt or Phase6 aggregate PASS. Typed-receipt/evidence reconciliation, full
@@ -816,15 +816,15 @@ now publishes a typed bounded `CoverWitness` for that validated existential
 cover. A separate840-state validation task records the actual Bitwuzla0.9.1
 independent-field/concrete-original-model method through global839. It retains
 the original source-set, eight assumptions, selected cover and clock/reset
-contract. The linked original1024-step SBY task is byte-identical; no SBY PASS
+contract. The linked original1024-step SBY task is byte-identical. No SBY PASS
 or historical receipt status is fabricated.
 
 The host-only collector checks every file in all three sealed input archives
 before and after encoding, reads the saved typed result back and reconciles
 the saved receipt and aggregate. All32 targeted tests, native checks,
 interface generation and formatting pass. A provenance-directory publication
-bug in the first collection is fixed with a regression; that failed attempt
-is sealed separately rather than overwritten. The successful archive
+bug in the first collection is fixed with a regression. That failed attempt
+is sealed separately instead of overwritten. The successful archive
 `artifacts/phase6-fetched-receipt-integration-20261015-r2` has inventory SHA256
 `694d32d0857980dc6f6baf33f7c93f7a565dadc0cb48c08b0febabca5f58ea91`
 and is independently verified.
@@ -842,7 +842,7 @@ Store/packet safety scopes and failed runs remain unchanged.
 The [symbolic composition checkpoint](evidence/phase6-fetched-safety-composition-20261015.md)
 binds all reader/three-client state and former boundaries to exact nodes in the
 complete fetched1×1/K2/host1024/ring4/q2 graph. The view adds observation outputs
-only; every original node, domain, memory/port and metadata entry is retained.
+only. Every original node, domain, memory/port and metadata entry is retained.
 Only twelve original nonclock public inputs are free. All sixteen component
 relations remain checked conclusions under the original five public-peer
 premises, not the directed useful-cover assumptions. Conditional reader-to-four-
@@ -853,7 +853,7 @@ reports a C-result memory bound and trace export times out. Five additional
 checked physical-shape supports follow original core admission, guarded latches,
 fault/state and stored-result equations. The full50-assertion candidate retains
 all eight original public conclusions and twenty memory bounds. Its basecase
-also passes0–19; induction reports completion stability under backpressure, then
+also passes0–19. Induction reports completion stability under backpressure, then
 trace export times out. Both actual results are `TIMEOUT`, child8,601 wall seconds,
 not unbounded passes or validated reset-reachable counterexamples. No individual
 support or memory bound is credited from either unsuccessful conjunction.
@@ -863,7 +863,7 @@ all ten arrays with640 unknown initial storage bits and unknown read INIT. The
 same twenty complete Boolean helper pairs match retained SAT-qualified inputs.
 The original64-bit DMA admission/encoding calculations, full13-bit cursors and
 34-bit public end-exclusive aperture check are unchanged. Seventeen focused
-native regressions and the three standalone automation tests pass; this is not
+native regressions and the three standalone automation tests pass. This is not
 the complete phase-boundary matrix. The earlier preparation error is retained
 separately, and the final22MiB archive
 `artifacts/phase6-fetched-safety-composition-20261015-r3` has inventory SHA256
@@ -872,9 +872,9 @@ separately, and the final22MiB archive
 The next checked relations are actual q2 retirement/head/terminal-record
 ownership, followed by full-width DMA rectangle/cursor and downstream dependency
 composition. No internal stability, address legality or initialized FIFO premise
-is introduced. The reserved VM window is released after owned cleanup; retained
+is introduced. The reserved VM window is released after owned cleanup. Retained
 PRX100 recovery volumes are untouched. Phase6 symbolic safety, fairness8×8 and
-remaining matrix/final aggregate gates remain open; the accepted directed Store
+remaining matrix/final aggregate gates remain open. The accepted directed Store
 cover receipt and previous safety scopes are unchanged.
 
 ## Fetched q2 retirement and held completion unbounded proof
@@ -882,12 +882,12 @@ cover receipt and previous safety scopes are unchanged.
 The [retirement ownership checkpoint](evidence/phase6-fetched-retirement-20261015.md)
 now accepts the complete74-assertion symbolic fetched1×1/K2/host1024/ring4/q2
 conjunction by actual base case and k-induction. On clean `f383d7d`, SBY returns
-`PASS 0 121`, child0,82 wall seconds; induction succeeds at28 engine seconds
+`PASS 0 121`, child0,82 wall seconds. Induction succeeds at28 engine seconds
 and basecase0–19 passes at55 seconds. This is an unbounded binary theorem for
 the named exact profile, not a short bounded pass or a q3/8×8 theorem.
 
 The fixed queue observation fixture captures102 typed existing nodes without
-altering ordinary hardware. Its only public API addition is that fixed fixture;
+altering ordinary hardware. Its only public API addition is that fixed fixture.
 the older direct fixture keeps115 roles and its48-role dependency fixture is
 unchanged. Proof views add observations only and preserve every original node,
 domain, memory/port and metadata entry. All seven prior fetched safety artifacts
@@ -902,7 +902,7 @@ relations, six original public transport assertions, conditional descriptor
 admission, five physical shape supports and26 retirement/observer/capture/
 exclusivity conclusions. Checked public history links and full UInt4 capture
 coordinates recovered before the original UInt8 address truncation complete
-the induction kernel. Every relation is asserted, never assumed; original
+the induction kernel. Every relation is asserted, never assumed. Original
 modular updates and Done-state cursor behavior are unchanged.
 
 Prepared-model review matches all74 labels, exactly the five original public
@@ -919,13 +919,13 @@ Earlier timeouts, failed formatting preparation and an explicitly recovered
 premature-seal attempt remain retained and are not reclassified.
 
 Request aperture and payload legality are not selected in that74-property
-checkpoint; its76-assertion full source was prepared but unexecuted then.
+checkpoint. Its76-assertion full source was prepared but unexecuted then.
 The64-bit DMA arithmetic,13-bit cursors,
 32-bit request encoding and34-bit end-exclusive check remain unchanged. Exact
 full-width DMA/address composition, full packet/dependency provenance, explicit-
 fairness8×8 completion, typed receipt integration and final same-snapshot matrix/
 aggregate still require their gates. No older q3 scope is silently promoted.
-All owned VM resources are cleaned and the final reserved window released;
+All owned VM resources are cleaned and the final reserved window released.
 PRX100 recovery volumes/configuration are untouched. Phase6 remains incomplete,
 and the accepted directed useful Store cover receipt remains unchanged.
 
@@ -936,9 +936,9 @@ now accepts all91 assertions of the exact symbolic fetched1×1/K2/host1024/
 ring4/q2 conjunction. This includes all eight original public transport
 conclusions, all twenty memory bounds and the previously accepted retirement/
 reader/three-client relations. Actual pinned SBY on clean `9e3a563` returns
-`PASS 0 132`, child0,89 wall seconds. Induction succeeds at30 engine seconds;
+`PASS 0 132`, child0,89 wall seconds. Induction succeeds at30 engine seconds.
 basecase0–19 passes at59 seconds. This is an unbounded binary theorem for the
-named profile, not merely a20-step BMC or a complete8×8 device proof.
+named profile, not only a20-step BMC or a complete8×8 device proof.
 
 Seventeen observation aliases follow actual client encoders and accepted
 latches without changing any production node, domain, memory/port or metadata.
@@ -947,7 +947,7 @@ full UInt13 cursor bounds, original UInt64 aperture/stride/alignment and element
 addresses, lossless UInt32 encoding, and legality of the held104-bit arbiter
 snapshot. An independent observer samples the actual C-response word and full
 address only on a genuine Store grant and checks their saved/public composition.
-Done remains excluded from active cursor bounds; original modular updates and
+Done remains excluded from active cursor bounds. Original modular updates and
 the UInt34 public end-exclusive comparison remain unchanged. No high-bit pin,
 private progress premise, initialized memory or directed host image is added.
 
@@ -958,13 +958,13 @@ config copies and full clean before/after Git identity match. Thirteen frozen
 focused native tests pass, including nine DMA trajectories with high addresses,
 legal high stride, aperture edges, alignment/stride rejection, stalls and numeric
 Store−29. Targeted checks, interfaces, formatting and three standalone automation
-tests pass; all seven prior retirement artifacts remain byte-identical.
+tests pass. All seven prior retirement artifacts remain byte-identical.
 
 The sealed24MiB archive `artifacts/phase6-fetched-dma-20261015-r1` has inventory
 SHA256 `343c3ba71c7e7c3e54ed3ea000bcc33bf8b357e06e881630c298d7792609a899`,
 verified before/after relocation. The unchanged76-property baseline timeout is
 retained separately and not reclassified. Both non-overlapping VM windows are
-released after owned cleanup; PRX100 recovery volumes/configuration remain.
+released after owned cleanup. PRX100 recovery volumes/configuration remain.
 
 This closes full public transport aperture/payload safety and local response-
 to-DMA payload preservation for this profile. Full capture-generation/latest-
@@ -993,7 +993,7 @@ ownership. Global correspondence and busy/Issue history are also checked
 without a later-reset bypass, not introduced as internal premises. Authorization
 comes from the accepted command, not a later recheck of mutable latest writers.
 
-A fixed48-role fetched fixture adds typed existing-node observations only;
+A fixed48-role fetched fixture adds typed existing-node observations only.
 ordinary hardware, its canonical digest and the older directq3 fixture are
 unchanged. All five prior DMA artifacts and twenty helper plans remain
 byte-identical. Prepared-model review matches all104 labels, the same five
@@ -1014,7 +1014,7 @@ source/config copies and clean before/after Git identity match.
 The sealed27MiB archive `artifacts/phase6-fetched-dependency-20261016-r1` has
 inventory SHA256 `7ce42ceaacbb760ae63bc5d4c1a275e014c488d383f5cadc8b3d7c5fa2e975eb`,
 verified before/after relocation. The single exclusive VM window is released
-after owned cleanup; the eight protected PRX100 volumes and VM configuration
+after owned cleanup. The eight protected PRX100 volumes and VM configuration
 are unchanged, QEMU only. Earlier scoped results and failures remain intact.
 
 The accepted scope is intended-generation/dependency control from the actual
@@ -1028,7 +1028,7 @@ and final same-snapshot matrix/aggregate remain open. Phase6 is incomplete.
 The [packet ordering checkpoint](evidence/phase6-fetched-packet-order-20261016.md)
 passes all 119 assertions jointly for the exact symbolic fetched1×1/K2/host1024/
 ring4/q2 profile. Actual pinned SBY on clean `6e1efb6` returns `PASS 0 162`,
-child0, in 95 wall seconds. Induction succeeds at 51 engine seconds; basecase
+child0, in 95 wall seconds. Induction succeeds at 51 engine seconds. Basecase
 0–19 passes at 65 seconds, with successful k-induction and no traces. This is
 an unbounded binary theorem, not a 20-step bounded result or an 8×8 gate pass.
 
@@ -1038,18 +1038,18 @@ history saves full 256-bit accepted packets and compares the live original
 FIFO cells, synchronous ReadOld responses, captured head, reservation and
 dispatch. It preserves the old packet during simultaneous full pop/refill.
 All four actual UInt1 FIFO addresses and lane control/occupancy relations are
-checked; no larger address is truncated. Ghost control resets, payloads do not.
+checked. No larger address is truncated. Ghost control resets, payloads do not.
 Unwritten cells and invalid read results remain unconstrained. The canonical
 production graph, original memory ports/policies and device ABI are unchanged.
 
 The first candidate exposes an observer error: capture was equated with the
 response phase without the original reset gate. Its basecase passes but
-induction fails; actual final status is `TIMEOUT 8 108`, child8, after 601 wall
+induction fails. Actual final status is `TIMEOUT 8 108`, child8, after 601 wall
 seconds during incomplete trace export. No reachable counterexample or proof
 credit is claimed from it. A native reset-at-response regression reproduces
 capture suppression while preserving all 18 storage words and ten read outputs,
 including unknown masks. The corrected candidate changes exactly that assertion
-line; configuration, observation IR, name manifest and search constraints stay
+line. Configuration, observation IR, name manifest and search constraints stay
 identical. Reset is not restricted or assumed away.
 
 Prepared-model review matches all 119 labels, exactly the original five public
@@ -1059,7 +1059,7 @@ UInt13 fields/cursors, UInt64 arithmetic, UInt32 request encoding, UInt34 public
 aperture checks and modular UInt32 tickets remain intact. Nineteen frozen
 focused native tests pass, including per-edge packet checks across 20 commands
 and two reset epochs. Targeted checking, interfaces, formatting and the runner
-test pass; older dependency artifacts remain byte-identical.
+test pass. Older dependency artifacts remain byte-identical.
 
 The accepted 27MiB archive `artifacts/phase6-fetched-packet-order-20261016-r2`
 has inventory SHA256
@@ -1068,7 +1068,7 @@ The separate 28MiB first-attempt archive has inventory SHA256
 `08ba7b8bdcdd3fe94731e1b99245fe7efa44510dfdf9aa0b279102367453c5f1`.
 Both are verified before and after relocation. Each separately confirmed VM
 window is released after owned cleanup, before host-only review/archival.
-Protected PRX100 volumes/configuration remain unchanged; QEMU only.
+Protected PRX100 volumes/configuration remain unchanged. QEMU only.
 
 Formal fetched packet-to-head ordering now composes with intended-generation
 and dependency control for this profile. Physical SRAM capture-generation/value
@@ -1093,11 +1093,11 @@ original memory ports/policies and device ABI. Ten arrays retain640 unknown
 initial storage bits and unknown read INIT. Reset invalidates control without
 erasing memory or initializing payload histories. Original UInt13 fields/cursors,
 UInt64 arithmetic, UInt32 request encoding/modular tickets and UInt34 public
-aperture checks remain intact. Only the original five public assumptions apply;
+aperture checks remain intact. Only the original five public assumptions apply.
 no internal ownership/progress or successful-response premise is added.
 
 Four changed candidates are retained as unsuccessful, not accepted proofs.
-The first two motivate checked ownership/lease histories; the third reveals
+The first two motivate checked ownership/lease histories. The third reveals
 an observer error confusing internal arbiter snapshot with later public/client
 acceptance. The observer now saves the independent pending word/full address
 at the internal snapshot and checks public acceptance separately. This changes
@@ -1106,11 +1106,11 @@ before client acceptance under stalls.
 
 The corrected fourth candidate on clean `bf2630f` returns actual pinned
 `TIMEOUT 8 144`, child8, after601 wall seconds. Basecase0–19 passes at87 engine
-seconds; induction fails at284 seconds and identifies
+seconds. Induction fails at284 seconds and identifies
 `lc_full_dut.lc_fs_store_grant_identity` at321 seconds. Trace export remains
 incomplete. No reachable counterexample or unbounded/subset proof credit is
 claimed. Prepared-model review matches all162 labels, five assumptions, zero
-covers, all unknown arrays and twenty complete qualified binary helper pairs;
+covers, all unknown arrays and twenty complete qualified binary helper pairs.
 submitted copies and clean before/after Git identity match.
 
 All22 focused frozen native tests and preparation checks pass. Both C slots,
@@ -1120,12 +1120,12 @@ prior119-property packet artifacts remain byte-identical. The sealed fourth
 archive `artifacts/phase6-fetched-sram-20261016-r4` has inventory SHA256
 `6da1e4021d5c291b69a766571f67ee28da653e4133718a2c05502c2bcae0a6a9`,
 verified before and after relocation. The three earlier failed archives remain
-separately sealed. Each confirmed VM window is released after owned cleanup;
+separately sealed. Each confirmed VM window is released after owned cleanup.
 the eight protected PRX100 volumes/configuration remain unchanged, QEMU only.
 
 At that checkpoint, pending-read generation/request ownership at internal Store
 snapshot remains unresolved. The subsequent proof derives and checks this link
-from original transitions rather than assuming it or sampling the output under
+from original transitions instead of assuming it or sampling the output under
 test. These initial failures do not extend the accepted119-property gate.
 
 ## Fetched C SRAM generation and Store provenance unbounded proof
@@ -1133,7 +1133,7 @@ test. These initial failures do not extend the accepted119-property gate.
 The [physical SRAM checkpoint](evidence/phase6-fetched-sram-provenance-20261016.md)
 passes all164 assertions jointly on clean `f935df3` for the exact symbolic
 fetched1×1/K2/host1024/ring4/q2 profile. Actual pinned SBY returns `PASS 0 281`,
-child0, in170 wall seconds. Basecase0–19 passes at88 engine seconds; induction
+child0, in170 wall seconds. Basecase0–19 passes at88 engine seconds. Induction
 succeeds at132 seconds and returns pass at133 seconds. The final log records
 successful k-induction and no traces. This is an unbounded binary theorem,
 not a20-step-only or general8×8 result.
@@ -1144,7 +1144,7 @@ the actual SInt32 accumulator on capture, checks both original C write ports
 and physical cells, and connects full producer tickets with complete publication
 and logical Success. Enabled synchronous ReadOld/HoldLast and pending response
 identity preserve that captured word. Internal arbiter snapshot saves the
-independent pending word/full UInt64 address; Offer/Wait and public Store
+independent pending word/full UInt64 address. Offer/Wait and public Store
 payload/address match that origin, separately from later client acceptance.
 
 Two final checked ownership relations close the composition. A held Store
@@ -1152,7 +1152,7 @@ Request must retain its accepted read's basis, full producer ticket, full Store
 ID and C slot. A syntax-valid reserved MatMul head must retain the selected
 Pending C intent/full head ticket before Compute acceptance, with the original
 raw Poison exception where publication is disabled. These are conclusions,
-not private assumptions; no new proof state is added. All prior162 corrected
+not private assumptions. No new proof state is added. All prior162 corrected
 conclusions remain selected. The163-property predecessor is retained as actual
 `TIMEOUT 8 222`, child8, after601 wall seconds, with passing basecase and failed
 induction at `lc_fs_busy_not_latest_success_0`. It receives no subset proof
@@ -1162,7 +1162,7 @@ Prepared-model review matches all164 labels, exactly five original public
 assumptions, zero covers, ten arrays retaining640 unknown initial storage bits
 and unknown read INIT, and twenty complete qualified binary helper pairs.
 Submitted source/config copies and clean before/after Git identity match.
-Each final candidate adds exactly one assertion line; configuration, observation
+Each final candidate adds exactly one assertion line. Configuration, observation
 IR and name manifest are byte-identical. Canonical production hardware, original
 memory ports/policies and device ABI are unchanged. Reset invalidates control
 without erasing memory or initializing payload histories. Original UInt13
@@ -1177,7 +1177,7 @@ artifacts remain byte-identical. The accepted archive
 `59a95a862d7679907f8c9154d518223d7188590f44cca41d8456d09632c53d30`.
 The separately retained r5 timeout has inventory SHA256
 `1ecceee1e85846935448557cc6c9faecd3dafcf22253d054a65c9473e7a990d4`.
-Both are verified before and after relocation; all four older failures remain
+Both are verified before and after relocation. All four older failures remain
 immutable. Separate one-job VM windows are released after owned cleanup, before
 host review/archive, with eight protected PRX100 volumes and QEMU/configuration
 unchanged. No further local Docker job is queued.
@@ -1195,23 +1195,23 @@ The original direct8x8/K16/host4096/q3 design now passes13 focused frozen
 native tests, including real useful pipelines in both slots under explicit
 R2/H2/C2 delays, repeated caller IDs, ordinal older work and high-address fault
 rejection. All38 arrays begin with8960 unknown storage bits and unknown read
-results; a separate reset preserves memory and read-state known masks. No
+results. A separate reset preserves memory and read-state known masks. No
 production graph, address width, arithmetic or memory policy changes.
 
 The one pinned direct8 shortened-deadline task has a qualified counterexample
 on clean `88c4d3e955b4286f15302eb9ed330d340bb3d062`: actual SBY `FAIL 0 194`,
 expected-failure runner exit0, typed result verification passing. It fails only
 the declared deadline at global step5 after a genuine full-packet LoadA
-admission; the independent trace review confirms active age1 with no ordinal
+admission. The independent trace review confirms active age1 with no ordinal
 ACK. Preparation retains seven original public assumptions, all38 unknown
 arrays/8960 bits and all76 production memory-bound assertions. The full23552
 global-step bound and600-second limit remain unchanged. The19 emitted comparator
-bodies exactly reuse the retained qualified miter; the original fetched20-body
+bodies exactly reuse the retained qualified miter. The original fetched20-body
 audit remains unchanged and passing.
 
 The sealed archive `artifacts/phase6-direct8-fairness-20261016-r2` has inventory
 SHA256 `6ae64159641533ea7c52e5e0cf2e580cfe2e0fff9ce123f3375457c81f844ba2`.
-It is verified before and after relocation; the failed r1 preflight is retained
+It is verified before and after relocation. The failed r1 preflight is retained
 separately. The VM window is released after owned cleanup, before host review,
 with eight protected volumes and QEMU/configuration unchanged. See
 [direct8 details](evidence/phase6-direct8-fairness-20261016.md).
@@ -1232,7 +1232,7 @@ The positive six-conclusion BMC returns `TIMEOUT 8 130`, runner exit8 and601
 wall seconds. Its last logged assertion check is step41, not completion of the
 bound. It produces no counterexample, passing result, trace or typed receipt.
 The base model retains all38 arrays/8,960 unknown INIT bits and unknown read
-INIT; all38 memory identities remain in the SMT encoding. All82 assertions
+INIT. All38 memory identities remain in the SMT encoding. All82 assertions
 (six selected conclusions plus76 memory bounds) and seven premises match.
 The11,718-edge deadline remains open.
 
@@ -1241,11 +1241,11 @@ seconds, with its selected cover reached at global step13. Typed result and
 receipt verification pass. Complete-trace review independently counts public
 admissions/retirements, matches all256 watched packet bits and ID, and finds
 ordinal1 admitted in PRE frame2 and retired in frame12 at age5. The successful
-Fence also reaches terminal state on that edge; the next rising frame clears
+Fence also reaches terminal state on that edge. The next rising frame clears
 the active watch. This is scoped reachability, not useful Store work or a
 universal deadline proof. The separate terminal task was not run.
 
-The standard SBY cover preparation removes assertions, not assumptions; its
+The standard SBY cover preparation removes assertions, not assumptions. Its
 SMT contains seven assumptions, one cover and zero assertions. Host review is
 corrected against that retained preparation script without changing or rerunning
 the solver. Both base/SMT models retain all38 memories and original unknown
@@ -1254,7 +1254,7 @@ initialization semantics. The cover is not a safety or memory-bounds proof.
 The sealed archive `artifacts/phase6-direct8-positive-20261016-r1` has inventory
 SHA256 `3e7e7d1f179633f6d6128d64aa7e85533d535f9919c134ee9e7f1d89829ef031`,
 verified before and after relocation. Both attempts and host-review versions
-are retained. The VM is released after owned cleanup, before host review;
+are retained. The VM is released after owned cleanup, before host review.
 eight protected volumes and QEMU/configuration remain unchanged. See
 [the complete direct8 evidence](evidence/phase6-direct8-fairness-20261016.md).
 

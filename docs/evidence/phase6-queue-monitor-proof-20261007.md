@@ -21,7 +21,7 @@ history reads only the original public handshakes, never internal population.
 
 The eight existing one-bit cuts remain reset, poison, descriptor-valid,
 completion-ready, raw dispatch finish and three terminal bits. Terminal aliases
-refer to the same cuts already feeding production logic; completion validity
+refer to the same cuts already feeding production logic. Completion validity
 and descriptor readiness use the actual existing output drivers. Native tests
 check typed identities and reject mismatches. No independent transfer event,
 new state, boundary cut, shadow controller or held-input premise is added.
@@ -35,7 +35,7 @@ retirement population RHS by R+1 after saved admission/reservation history.
 It is not the earlier current-reserve-XOR sensitivity test.
 
 The six exported files are proof inputs only. No task family, profile, typed
-result receipt or permanent runner is added; original production and formal
+result receipt or permanent runner is added. Original production and formal
 bundles are unchanged. Arbitrary terminal timing does not establish engine
 identity, packet provenance or ownership of a reserved dispatch entry.
 
@@ -66,22 +66,22 @@ all source hashes, and unchanged source/helper/exporter bindings.
 The production/controller/Boolean sources exactly match the accepted four
 comparison-helper proof inputs. The historical sealed inventory and actual
 positive/negated SAT results were independently verified. Only that pointwise
-binary helper lemma is reused; earlier six-conclusion induction, four-state
+binary helper lemma is reused. Earlier six-conclusion induction, four-state
 semantics and full-device equivalence are not substituted. Identical helper
 engines were not rerun.
 
 ## Actual engine results
 
 Both jobs run serially through the unchanged AMD64 Yosys 0.68, SBY v0.68 and
-Bitwuzla 0.9.1 image. Explicit Docker context is `colima-lunachip-phase3`;
+Bitwuzla 0.9.1 image. Explicit Docker context is `colima-lunachip-phase3`.
 scoped volume transport, pinned permission initializer, numeric host UID/GID,
 network disabled, read-only root and dropped capabilities remain unchanged.
 Global context and VM resource configuration were not changed.
 
 Positive configuration: prove depth 12, timeout 600, multiclock on,
-smtbmc/Bitwuzla. Actual child exit 0 and SBY PASS; explicit base case and
+smtbmc/Bitwuzla. Actual child exit 0 and SBY PASS. Explicit base case and
 induction both pass. Elapsed SBY clock time is three seconds. No trace is
-produced. This is unbounded k-induction of the scoped conclusions, not merely
+produced. This is unbounded k-induction of the scoped conclusions, not only
 twelve-step bounded safety and not a measured speedup.
 
 Negative configuration: BMC depth 12, timeout 600, all three assertions active.
@@ -91,11 +91,11 @@ SMTC and witness formats are complete and independently audited.
 
 Both actual prepared models retain exactly three assertions, one startup
 assumption, eight one-bit anyseq cells, sixteen DUT anyinit registers totaling
-37 bits, and no cover or memory. Positive has 622 cells/49 ff cells; negative
+37 bits, and no cover or memory. Positive has 622 cells/49 ff cells. Negative
 has 643/53, including clock and PRE samplers. Yosys removes unobserved monitor
 state: positive retains thirteen monitor registers/32 bits, negative retains
 fifteen/34. Thus 72 bits is the exact source inventory, not optimized state
-count. The same initialized-zero clock globally toggles; assertions and the
+count. The same initialized-zero clock globally toggles. Assertions and the
 sole premise retain rising-edge PRE sampling. Copied engine sources exactly
 match their staged inputs.
 
@@ -103,13 +103,13 @@ match their staged inputs.
 
 The initial outer proof command exits 1 despite both expected engine results.
 Its classifier accepts positive but rejects negative because the VCD live-entry
-sum has width three rather than the source-declared five. Yosys explicitly
-removes the two constant-zero upper bits; SMT zero-extends the sum for its
+sum has width three instead of the source-declared five. Yosys explicitly
+removes the two constant-zero upper bits. SMT zero-extends the sum for its
 five-bit comparisons. This is a collector representation error, not a failed
 DUT criterion. The original driver, rejection, result and complete outputs
 remain unchanged and inventoried.
 
-The corrected external collector pins exactly three bits for this one role;
+The corrected external collector pins exactly three bits for this one role.
 it does not permit arbitrary width narrowing or change causal checks. A
 read-only retained-output mode applies the same proof and counterexample
 criteria using saved child exits. Corrected synthetic PRE/POST/missing/unknown
@@ -129,8 +129,8 @@ state two, reserve one, R zero, allocation of entry zero. Failure PRE `#100`,
 sampled at `#110`, has reset zero, sampled/history flags one, FIFO occupancy
 two in all lanes, head state three, outstanding three, R one, live mask `001`,
 read zero/write one, physical population three and checked R two. Raw relation
-and invariant are true; p4=true, p5=false, p6=true. Current reserve is zero,
-so genuine saved history—not a current reserve defect—qualifies the failure.
+and invariant are true. P4=true, p5=false, p6=true. Current reserve is zero,
+so genuine saved history (not a current reserve defect) qualifies the failure.
 
 ## Retention and reproduction
 
@@ -140,7 +140,7 @@ Retained copy: `.phase6-queue-monitor-proof-evidence-20261007` in this repositor
 The inventory contains 596 files with SHA-256
 `47018399f391333496cd8c769927a4fe29efe0c21202e3f78941f2a45cb81c47`.
 All digests verify in both roots and complete contents compare equal. Neither
-root may be changed by later experiments; build caches are outside them.
+root may be changed by later experiments. Build caches are outside them.
 
 Regenerate inputs from the clean implementation commit into a fresh directory:
 
@@ -149,14 +149,14 @@ moon run --target native cmd/phase6-formal-fixtures -- queue-monitor NEW_DIRECTO
 ~~~
 
 Retained command JSON records exact native, export and engine invocations.
-Original proof-output keeps its own verified inventory and initial rejection;
+Original proof-output keeps its own verified inventory and initial rejection.
 the separate retained-qualification logs record the subsequent read-only pass.
 Never rerun automation in a sealed evidence root or overwrite its results.
 
 ## Remaining gate
 
 The [full-device composition timeout](phase6-queue-control-composition-20261007.md)
-is unchanged; this supporting theorem is not a machine-checked discharge of
+is unchanged. This supporting theorem is not a machine-checked discharge of
 the full conjunct. Do not retry that full run unchanged or introduce internal
 progress/relation premises to obtain a pass. Original complete assertion
 inventories, bounds and timeouts remain required.

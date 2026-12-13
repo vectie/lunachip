@@ -9,7 +9,7 @@ checkpoint is not a preservation theorem or completed Phase 6 gate.
 
 Projection source: `b3907c0ed3547e13f8ebac41b22cc2202fc66f62`.
 Correspondence source: `eb3cb93d7f07910ab15d43c9a30069b225cb8680`.
-Both pass strict native check; four structural tests and one correspondence
+Both pass strict native check. Four structural tests and one correspondence
 test pass. Clean and preview report/workload stdout are byte-identical.
 
 The original ordinary direct 2x2/K2/host1024/q3 IR digest remains
@@ -37,7 +37,7 @@ startup unknown storage and same-count adversarial source/plan drift.
 At every sample, mirror only ordinary selected public inputs and the four raw
 production arithmetic `LogicValue`s, including unknown masks. Compare all
 retained registers, SRAM cells, read states, observations, public outputs and
-clock/time identity. Both simulators commit using unchanged PRE values; refresh
+clock/time identity. Both simulators commit using unchanged PRE values. Refresh
 arithmetic cuts only after both commits.
 
 The run records 426 PRE and 426 POST comparisons, two reset edges, eleven public
@@ -45,21 +45,21 @@ admissions and ten retirements. A real delayed Loader transaction owns the bus
 while C0's indexed read is pending. Opposite-C1 computation then performs one
 inner admission and all four captures, including final capture, before Store
 grant. C0's old response remains unchanged. Pending-read protection is
-same-C-slot only; no impossible all-slot stall is assumed.
+same-C-slot only. No impossible all-slot stall is assumed.
 
 After the actual Loader ACK, the first public Store offer stalls for three
 edges. Seventeen byte-read ACKs and eight four-byte write ACKs pair with actual
 accepted host requests. Both complete output matrices and the entire host byte
 image match the independent signed oracle:
 old C0 `[53,73,93,129]`, fresh C1 `[38,48,13,-55]`.
-All caller IDs repeat as 73; request addresses, masks, tags and row strides are
+All caller IDs repeat as 73. Request addresses, masks, tags and row strides are
 checked individually.
 
 Later reset occurs during a genuine unaccepted Store Offer, with Store still
 in Request(2), not Wait(3). All twenty SRAM cells and six held read states retain
-their exact data/masks; control and result validity clear. A fresh Fence admits
+their exact data/masks. Control and result validity clear. A fresh Fence admits
 and retires afterward. Unknown comparison samples include 162 register, four
-arithmetic, 1,102 read and 2,740 cell samples; startup storage is not zeroed.
+arithmetic, 1,102 read and 2,740 cell samples. Startup storage is not zeroed.
 
 ## Sealed evidence and limits
 

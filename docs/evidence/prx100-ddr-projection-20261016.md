@@ -4,7 +4,7 @@ The target-specific MoonBit controller connects the qualified DDR3 interface
 to the unchanged Array8/K16 core through a4KiB synchronous staging memory.
 It sequences LoadA, LoadB, MatMul and StoreC descriptors, drains completions,
 stores every partial in DDR and accumulates eight INT32 final sums. The host
-uploads operands, starts a complete job and checks its results; it no longer
+uploads operands, starts a complete job and checks its results. It no longer
 publishes each individual K16 tile. The normative register, packing, ownership,
 reset and measurement rules are in the
 [target contract](../PRX100_DDR_CORE_CONTRACT.md).
@@ -14,7 +14,7 @@ with1536 real-projection partials,24 smoke partials and160 final sums checked.
 An independent original-fixture/raw-transaction audit passes all12392 accesses.
 Median complete FPGA job latency is **2.36871ms**, versus **177us** for the
 same scalar integer CPU reference. This proves autonomous data flow and exact
-arithmetic; the current complete FPGA path is13.4 times slower than that CPU
+arithmetic. The current complete FPGA path is13.4 times slower than that CPU
 reference. All207 protected production/interface files remain unchanged.
 
 The board remains calibrated and quiescent in the volatile projection image,
@@ -28,7 +28,7 @@ unchanged.
 All207 protected production/interface identities remain byte-identical to the
 pre-task snapshot: portable accelerator, device contract, canonical IR,
 simulation, general emission and existing UART target. Core IR SHA256 is
-`37c1a39acc22bcf7730c377f97009e7798fe2bdc1418476a3f00825c1c08ffc8`;
+`37c1a39acc22bcf7730c377f97009e7798fe2bdc1418476a3f00825c1c08ffc8`.
 normalized core SystemVerilog SHA256 is
 `045722cdac03bb3cff358e193e2bbaa9648576e4f6710cb4c30d30467027c744`,
 also identical to the previously programmed Array8 design.
@@ -42,9 +42,9 @@ stalls, all word lanes/masks, malformed responses, calibration loss and reset.
 Pinned Verilator5.050 replays all5628 controller clock edges and333 atomic
 dual-clock bridge events against LunaWave. Pinned Yosys0.68 synthesizes both
 new components with passing structural checks. Controller stimulus includes
-captured feedback from the unchanged core's simulation; the bridge uses an
+captured feedback from the unchanged core's simulation. The bridge uses an
 independent masked native-DDR model. Observation export is tested to
-leave production IR unchanged; formal instrumentation only exposes existing
+leave production IR unchanged. Formal instrumentation only exposes existing
 nodes and is mechanically stripped back to the exact production RTL.
 
 | Actual formal attempt | Result and scope |
@@ -61,20 +61,20 @@ and payload stable until its response. A concurrent AXI request can no longer
 preempt a blocked request. A dedicated native regression exercises both channel
 orders. The timeout and every failed/successful formal attempt remain retained.
 These bounded properties do not establish unbounded liveness, full-job formal
-correctness or analog CDC behavior; complete jobs have separate native, emitted
+correctness or analog CDC behavior. Complete jobs have separate native, emitted
 RTL and physical gates.
 
 An initial repository-wide boundary encountered old sealed evidence source
 packages during package discovery. It was interrupted and retained. The
 idempotent `scripts/prx100-evidence-boundary.mbtx` creates a nested module fence
 in the unsealed `artifacts` parent, excluding evidence from root source discovery.
-No sealed archive was changed; the prior standalone DDR archive's seal and all
+No sealed archive was changed. The prior standalone DDR archive's seal and all
 364 inventory entries independently reverify. The subsequent complete native
 boundary passes without archive rewrite diagnostics.
 
 The six formal attempts are sealed before transport cleanup. Every removed
 input/output volume was re-copied and fully directory/byte-compared against the
-verified archive; the exact twelve removed volumes and recovery paths are in
+verified archive. The exact twelve removed volumes and recovery paths are in
 [the cleanup map](prx100-projection-transport-cleanup-20261016.json). The eight
 protected earlier recovery volumes are untouched.
 
@@ -88,7 +88,7 @@ was explicitly stopped. Its exact process group, including identified Vivado
 helpers, was checked against the build directory before termination. The next
 attempt reuses the historically successful Array8 `-flatten_hierarchy none`
 and default synthesis directive. RTL, clocks, MIG and portable-core identities
-remain identical; no OOM or synthesis failure is inferred from that stop.
+remain identical. No OOM or synthesis failure is inferred from that stop.
 
 The hierarchy-preserving build completes synthesis in10m18s, with peak4779MiB.
 Its first route passes setup(+0.686ns) but has four hold endpoints failing,
@@ -100,8 +100,8 @@ No clocks, RTL, timing exceptions or original checkpoints are changed.
 
 The final routed target uses19668 LUTs,14051 registers,4.5 BRAM tiles and11 DSPs.
 The synthesis report explicitly identifies the projection staging memory as a
-block RAM. Core/staging run50MHz; MIG UI is100MHz. DRC has zero error/critical
-violations; retained warning reports remain part of the evidence.
+block RAM. Core/staging run50MHz. MIG UI is100MHz. DRC has zero error/critical
+violations. Retained warning reports remain part of the evidence.
 
 CDC reports retain twelve synchronized-bit and three synchronized-reset info
 rows, plus one unsuppressed vendor CDC-10 advisory. That advisory is the common
@@ -120,7 +120,7 @@ The workload reuses Qwen/Qwen3-0.6B revision
 full reduction K1024 and normalized embedding inputs for token IDs42,100,1000.
 The original fixture SHA256 is
 `409ca5210ca8a10a2799f66590ab0ccee51f1cc501d8dc738a1334a71dfe225e`.
-This is an eight-output block from a real model projection; no full layer,
+This is an eight-output block from a real model projection. No full layer,
 model, attention, KV cache or generated token is implied.
 
 Each full job reads9216 useful DDR bytes and writes2080:8192 weight-code
@@ -142,7 +142,7 @@ original row-major codes, independently recomputes original FP64 dots, and binds
 results to raw OKAY JTAG transactions, job sequence ranges, counters and recorded
 outputs. A sensitivity fixture changes one partial consistently in the raw RPC
 line, transaction JSON and partial JSON. The audit rejects it specifically at
-the independent CPU DDR comparison; the actual board capture is untouched.
+the independent CPU DDR comparison. The actual board capture is untouched.
 Replaying the audit on the Mac produces a byte-identical report to the Linux
 guest. The final strict native check and target automation formatting checks pass.
 
@@ -154,7 +154,7 @@ guest. The final strict native check and target automation formatting checks pas
 
 All repeated sums match these values. Host dequantization matches the quantized
 CPU reference within1e−9. Maximum absolute error against original FP64 is
-0.00281449,0.00424659 and0.00498970 respectively; relative L2 errors are
+0.00281449,0.00424659 and0.00498970 respectively. Relative L2 errors are
 0.0263487,0.00923302 and0.0169166. These are unchanged quantization errors from
 the same fixture.
 
@@ -168,40 +168,40 @@ the same fixture.
 | Scalar CPU integer,us/projection |5 batches of1000|176|**177**|179|
 | Scalar CPU FP64,us/projection |5 batches of1000|178|179|180|
 
-Median DDR-wait time is1.06819ms; core publish/execute/drain is1.22880ms.
+Median DDR-wait time is1.06819ms. Core publish/execute/drain is1.22880ms.
 Descriptor/operand staging is1.01549ms and overlaps DDR wait. Existing compute
 counter time is only0.03072ms per full job. Thus serialized word transfers and
 core data loading/control dominate, with arithmetic-counter time about1.3% of
 complete job time. Useful DDR traffic divided by complete job latency is about
-4.769MB/s; this denominator includes the complete sequencer/core job and is
+4.769MB/s. This denominator includes the complete sequencer/core job and is
 not a standalone DDR bus-bandwidth measurement.
 
 The JTAG diagnostic client writes11264 bytes in17.327s and reads them back in
 20.171s: about650 and558 useful bytes/s respectively. These timings include
-one Vivado RPC per word. All operands are uploaded once before any job; weights
+one Vivado RPC per word. All operands are uploaded once before any job. Weights
 and three activation regions remain resident through the repeats.
 
 The first three complete-verification runs take22.661s, including sentinel
 writes and reading every partial. The18-full-job campaign takes34.873s,
 including those checks and15 resident runs. The entire20-job diagnostic
 workload takes97.175s, including upload, initial/post-job complete operand
-readbacks, portal bounds, guards, smokes, configuration, counters and results;
+readbacks, portal bounds, guards, smokes, configuration, counters and results.
 programming and CPU preparation are outside that interval. Summed RPC time is
 86.458s. These diagnostic timings are not minimal inference latency.
 
 FPGA job counters cover START through final MIG command/data acceptance.
-Subsequent readback proves visibility; the counter does not measure physical
+Subsequent readback proves visibility. The counter does not measure physical
 write drain. Operand staging includes descriptor writes and DDR-fill waits,
 so it overlaps DDR wait. The existing compute counter remains separate.
 Host upload, verification, launch/poll/result and complete workload wall time
 are reported separately. The CPU comparison uses the same scalar MoonBit/Wasm
-loops as the earlier experiment, with five1000-projection samples; it is not
+loops as the earlier experiment, with five1000-projection samples. It is not
 an optimized BLAS or inference-runtime benchmark.
 
 Next target work should improve burst DDR movement and pipeline BRAM/core
 loading, and then qualify a bulk host loader such as the planned Ethernet path.
 The current word portal remains a diagnostic transport. Larger/batched real
-blocks need their own numerical/performance checks; full-model operators,
+blocks need their own numerical/performance checks. Full-model operators,
 weight/KV capacity and runtime integration remain separate.
 
 ## Reproduction entry points
@@ -226,7 +226,7 @@ moon run /work/prx100-projection-audit.mbtx -- audit BOARD_RUN FIXTURE NEW_REPOR
 The board runner requires the passing production-RTL-bound digital
 qualification JSON, routed timing/DRC, exact clock qualification, bitstream
 hash, original core identity and fixture inventory before programming. CPU_TAG
-is identified by serial `ME10E06D1010A` and FPGA ID13631093; JTAG runs at1MHz.
+is identified by serial `ME10E06D1010A` and FPGA ID13631093. JTAG runs at1MHz.
 Programming is volatile. The earlier Array8 and standalone DDR images remain
 available for recovery. The host OS, network and VM configuration are unchanged.
 
@@ -261,5 +261,5 @@ The host `STATUS.json` now records the actual projection image and audit while
 preserving all earlier workload receipts. Its old version is retained as
 `STATUS-before-ddr-projection-20261016.json`. The local archive includes both
 status snapshots and the update driver. Sealed prior DDR evidence remains
-unchanged; this continuation references it rather than copying its regression
+unchanged. This continuation references it instead of copying its regression
 archive.

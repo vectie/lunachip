@@ -107,7 +107,7 @@ Coalescing contiguous FP32 LOADs reduced measured scalar DDR response time from 
 
 Scalar STORE now accounts for 92.31% of residual response cycles. In the isolated streams, writing the 151,936 FP32 logits costs 2,279,041 response cycles per output. This is the largest remaining scalar stream.
 
-All scalar LOAD descriptors in these four programs start on 128-byte boundaries and contain 128, 192 or 1,024 words. A 128-word head previously incurred 128 serial round trips. It now uses four 128-byte AXI reads. The core captures all 32 words per response and drains them in address order through the existing scratch write port. Short and unaligned prefixes/tails use scalar requests. Each output reads 1,664,000 useful FP32 bytes. The logical model payload includes weights and vector data; the whole-generation percentage divides it by measured wall time and the 12.8 GB/s MIG peak. Matrix percentages use measured matrix time only.
+All scalar LOAD descriptors in these four programs start on 128-byte boundaries and contain 128, 192 or 1,024 words. A 128-word head previously incurred 128 serial round trips. It now uses four 128-byte AXI reads. The core captures all 32 words per response and drains them in address order through the existing scratch write port. Short and unaligned prefixes/tails use scalar requests. Each output reads 1,664,000 useful FP32 bytes. The logical model payload includes weights and vector data. The whole-generation percentage divides it by measured wall time and the 12.8 GB/s MIG peak. Matrix percentages use measured matrix time only.
 
 | Replayed address stream | FP32 words/output | Previous response cycles/output | Coalesced response cycles/output |
 |---|---:|---:|---:|
@@ -132,7 +132,7 @@ The separate on-board probe grouped original descriptors by tensor role and pres
 
 Active cycles include core execution and instructions fetched from resident DDR. The position rows average the same three timed trials.
 
-The same PBlaze3, LunaFlux binary, BF16 checkpoint, resident programs, raw `Hello` prompt, 40 MHz compute clock, 200 MHz MIG and 30 MHz JTAG were used. One warm-up preceded three four-output trials. Individual generation trials spanned 0.57802–0.59723 tokens/s before and 0.65728–0.66568 after. The timed loop read the four-byte FPGA argmax. Checkpoint transfer and independent reference validation ran outside timing. The twelve complete 151,936-entry FP32 logit vectors matched the baseline byte for byte. [Input identity](../artifacts/pblaze3-scalar-load64-20261112-a1/unchanged-data-path.log) and [residency](../artifacts/pblaze3-scalar-load64-20261112-a1/residency.json).
+This same PBlaze3, LunaFlux binary, BF16 checkpoint, resident programs, raw `Hello` prompt, 40 MHz compute clock, 200 MHz MIG and 30 MHz JTAG were used. One warm-up preceded three four-output trials. Individual generation trials spanned 0.57802–0.59723 tokens/s before and 0.65728–0.66568 after. The timed loop read the four-byte FPGA argmax. Checkpoint transfer and independent reference validation ran outside timing. The twelve complete 151,936-entry FP32 logit vectors matched the baseline byte for byte. [Input identity](../artifacts/pblaze3-scalar-load64-20261112-a1/unchanged-data-path.log) and [residency](../artifacts/pblaze3-scalar-load64-20261112-a1/residency.json).
 
 Reproduce this image with `moon run --target native --release cmd/pblaze3 -- export-inference-64-load-lines /tmp/pblaze3-load-lines` using a fresh output directory. The prior configuration remains available as `export-inference-64-prefetch`.
 
@@ -166,7 +166,7 @@ Each output waited 2,392,309 cycles for matrix weights, down from 30,952,100 (92
 
 The compute-side port transfers 128 bytes per 40 MHz edge. The 1024-bit clock converter feeds the width converter at 200 MHz, where one compute-side beat becomes two 512-bit MIG beats. The unchanged 64-lane BF16 datapath consumes up to 128 useful weight bytes per issue edge, or 5.12 GB/s. The MIG UI and DDR3 pins provide a 12.8 GB/s peak. At batch one these lanes can therefore consume at most 40% of the configured MIG peak as unique matrix weights at the measured clock.
 
-Each long row carries 512 bytes (four compute beats, eight MIG beats). An aligned 16-row request batch fetches 8 KiB of real weights at the original row stride. Two on-chip buffers span 256 columns by 64 rows each. Prefetch continues into the next row group while the current group finishes. The 234 row-major descriptors per output retain their original addresses and payload; the old image read 9,312,256 rows of 128 bytes, the new image reads 2,328,064 rows of 512 bytes. These request counts follow from the resident program and transfer geometry. Measured bus counters are reported separately.
+Each long row carries 512 bytes (four compute beats, eight MIG beats). An aligned 16-row request batch fetches 8 KiB of real weights at the original row stride. Two on-chip buffers span 256 columns by 64 rows each. Prefetch continues into the next row group while the current group finishes. The 234 row-major descriptors per output retain their original addresses and payload. The old image read 9,312,256 rows of 128 bytes, the new image reads 2,328,064 rows of 512 bytes. These request counts follow from the resident program and transfer geometry. Measured bus counters are reported separately.
 
 Prefetch raised the fraction of weight packets received during matrix issue from 20.56% to 74.36%. The scalar DDR response now accounts for 11,504,480 cycles per output, followed by 9,312,256 matrix issue cycles. The core and loader together occupy 1.072 s of the 1.694 s measured per output. The other 0.622 s includes host control, launch/poll and transport time.
 
@@ -519,7 +519,7 @@ core-clock edges required by the fixed-speed memory path.
 
 From the LunaChip root, export the vector core and generate the JTAG image
 inputs in fresh directories. The current digital export selects 40 MHz.
-The optional final argument to the build script selects 25 or 40 MHz;
+The optional final argument to the build script selects 25 or 40 MHz.
 historical exports that omit the JTAG clock field default to 25 MHz.
 
 ```sh
@@ -603,7 +603,7 @@ the sweep recipe. That mode tests physical scheduler dividers from 100 MHz
 down to 75 MHz with the MIG and debug frequencies fixed. It then sweeps
 the MAC divider on the resulting route. The accepted image records both
 clock domains in `diagnostic-routed.txt`. Runtime counters and loader
-cycles use the scheduler clock; MAC edges run in a separate domain.
+cycles use the scheduler clock. MAC edges run in a separate domain.
 
 The `staged-add-group32` option on the fast-scheduler export enables 32 KiB
 matrix reads for the three Qwen row pitches and registers the operands of

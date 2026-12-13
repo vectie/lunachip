@@ -1,19 +1,19 @@
 # Queue assertion partition measurement
 
 The fixed Queue/FIFO partition also times out after 601 seconds. It reaches
-assumption checking at global step 97 rather than the original step 96, but
+assumption checking at global step 97 instead of the original step 96, but
 does not finish the 256-step task. No trace, typed safety result, parent receipt
 or bounded conjunction is produced. This experiment does not establish a
-useful performance improvement; further splitting and the remaining bank/control
+useful performance improvement. Further splitting and the remaining bank/control
 invocations are not pursued at this checkpoint. Phase 6 remains unfinished.
 
 ## Scope and source binding
 
-The documentation scope is committed at `d33241a`; the fixed experimental
+The documentation scope is committed at `d33241a`. The fixed experimental
 adapter and its narrowly scoped execution corrections are committed at
 `0c60da1`, `cb26e9c`, `bca2760` and `a9b7c8f`. The actual solver invocation uses
 `a9b7c8fd32ea5034764fe023dd2bdbc4617e480b`, with identical before/after HEAD
-and complete status snapshots. Tracked files are clean; existing untracked
+and complete status snapshots. Tracked files are clean. Existing untracked
 evidence and `ir/codec/decode_wbtest.mbt` are preserved, not described as a
 clean immutable checkout.
 
@@ -29,7 +29,7 @@ SBY v0.68, Bitwuzla 0.9.1, Linux AMD64, image
 The original bundle passes its existing canonical regeneration/binding check.
 The actual SBY DUT and harness are byte-identical to the retained original
 queue-conservation sources. The complete original task, bundle, runner and
-[timeout evidence](phase6-queue-formal-20261006.md) remain unchanged; all 321
+[timeout evidence](phase6-queue-formal-20261006.md) remain unchanged. All 321
 original evidence digests verify again.
 
 ## Actual selection and preservation
@@ -61,7 +61,7 @@ conversion is introduced.
 
 Preparation reaches solver start in 22 seconds, versus 18 originally. These are
 single paired runs, not an isolated or statistically repeated optimization
-study; snapshot IO and ordering differ. Solver-relative timestamps are:
+study. Snapshot IO and ordering differ. Solver-relative timestamps are:
 
 | Global step | Original assumptions / assertions | Queue/FIFO assumptions / assertions |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ study; snapshot IO and ordering differ. Solver-relative timestamps are:
 
 The last query is assumption checking at 97, at solver-relative 9:33. The
 600-second limit terminates the job with actual SBY exit 8 and
-`TIMEOUT 8 23`; elapsed wall time is 601 seconds. Late assumption checks still
+`TIMEOUT 8 23`. Elapsed wall time is 601 seconds. Late assumption checks still
 consume roughly 7–9 seconds. The outer adapter and logger record child exit 1
 because the experiment refuses to treat timeout as success. The logger itself
 returns 0 after recording that actual child failure and matching source context.
@@ -89,17 +89,17 @@ counterexample remains its separate, unchanged evidence.
 
 Strict standalone compilation/help and targeted formatter checks pass after
 correction. Three earlier attempts stop before SBY: an emulated `/bin/chmod`
-hang terminated in its exact owned container (exit 137); a preflight snapshot
-pathname mismatch; and a nonformal comparison rejection caused by dictionary
+hang terminated in its exact owned container (exit 137). A preflight snapshot
+pathname mismatch. And a nonformal comparison rejection caused by dictionary
 order. Their actual exits/logs are retained. The corrections reuse the ordinary
 runner's pinned-image permission initializer, name both snapshot paths
 explicitly, and sort both boundaries. None changes chip RTL, ABI, product API,
 assumptions or proof bound. The initial strict compiler diagnostics are also
-retained rather than relabeled as a successful check.
+retained instead of relabeled as a successful check.
 
 No product MoonBit package changes in this experiment. The earlier 845/845
 native milestone is not represented as a newly rerun gate. Source authoring,
-inventory/preservation review and performance review use parallel agents;
+inventory/preservation review and performance review use parallel agents.
 the root serializes compilers and actual engines. Independent final reviews
 agree on the exact model inventory, unchanged sources/config/boundaries,
 terminal timeout and absence of a proof claim.

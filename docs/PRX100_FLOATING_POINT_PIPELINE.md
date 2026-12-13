@@ -7,7 +7,7 @@ MoonBit construction produces canonical LunaWire IR and emitted SystemVerilog.
 Each lane has a three-stage BF16 multiplier and a five-stage FP32 accumulator.
 All operations retain round-to-nearest-even, gradual underflow, signed zeros,
 infinities and canonical quiet NaN `0x7fc00000`. Multiplication and addition are
-separate operations. Each output accumulates addresses in increasing order;
+separate operations. Each output accumulates addresses in increasing order.
 there is no reassociated partial-sum reduction. One input is issued every five
 cycles, so a length-K eight-output job takes `5*K+4` active clock cycles.
 
@@ -17,7 +17,7 @@ operand banks. Each 32-bit word contains BF16 activation in bits15:0 and BF16
 weight in bits31:16. A write selects a bank with `write_lane[2:0]`. Start captures
 length1..1024. Writes and starts while busy are ignored by the core and rejected
 by the AXI controller. Reset cancels the job, clears every pipeline register and
-invalidates resident operands; reload all used words after reset.
+invalidates resident operands. Reload all used words after reset.
 
 The FP1.1 target retains magic `0x46504231` at0 and reports version `0x00010001`
 at4. Status8, length12, START16 and cycles24 retain their meanings. Eight FP32

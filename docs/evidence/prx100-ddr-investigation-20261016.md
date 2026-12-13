@@ -44,7 +44,7 @@ The final Tcl contains no hardware-manager/programming commands.
 
 All four exact inputs/logs/results are retained. Neither unsuccessful probe
 reached hardware. The installed catalog emits repeated unknown-architecture
-warnings during IP scanning; they remain in the raw logs. Those warnings did
+warnings during IP scanning. They remain in the raw logs. Those warnings did
 not prevent a3/a4 from exiting0 with `PRX100_DDR_IP_DISCOVERY_COMPLETE`.
 
 The independent audit confirms all47 connected DDR package pins in bank13,
@@ -71,7 +71,7 @@ Clocking Wizard accepts50MHz input and200MHz/125MHz outputs, using multiply20,
 input divide1 and output divides5/8. This is a reference/Ethernet-clock
 candidate, not permission to use a generated clock as MIG's system clock.
 The board-specific DDR system-clock candidate remains the external50MHz
-oscillator with a legal MIG PLL/backbone topology; it has not been generated
+oscillator with a legal MIG PLL/backbone topology. It has not been generated
 or routed. See the proposal's primary AMD references for clock/VREF/rate and
 IP-license limits.
 
@@ -94,7 +94,7 @@ The current real Qwen block uses6272 steady exchanges/301056 framed bytes
 per vector, with a26.133s UART wire floor. A proposed autonomous target could
 exchange9248 code/result bytes for its first vector and1056 for later vectors
 with weights resident, excluding metadata/framing/internal traffic. That
-requires a new sequencer/accumulator; these are not measured bulk transfers.
+requires a new sequencer/accumulator. These are not measured bulk transfers.
 The candidate DDR raw1.6GB/s and Ethernet raw125MB/s are theoretical ceilings.
 The50MB/s Ethernet goal and resulting5.37s DDR upload are unmeasured targets.
 
@@ -110,7 +110,7 @@ next model milestone. No full-model performance or quality claim is made.
 ## Core protection and validation
 
 The existing core IR digest remains
-`37c1a39acc22bcf7730c377f97009e7798fe2bdc1418476a3f00825c1c08ffc8`;
+`37c1a39acc22bcf7730c377f97009e7798fe2bdc1418476a3f00825c1c08ffc8`.
 the previously qualified Array8 bitstream remains
 `3e575862fa4520ddbd23fab02e516d46560584715db1b6667152b4bbbc66f55b`.
 No portable generator, IR, emitter, simulator, core ABI or target production
@@ -119,7 +119,7 @@ production source/interface files. Existing unrelated Phase6 work is preserved.
 
 Standalone new scripts pass warning-strict checks. `moon info`, `moon fmt`
 and `moon check --target native --deny-warn` pass. Full native regression
-passes1094/1094 tests with `--deny-warn`; the complete log is retained in
+passes1094/1094 tests with `--deny-warn`. The complete log is retained in
 compressed form with a byte-for-byte decompression comparison.
 
 This investigation introduces no new RTL behavior, so its discovery result
@@ -133,6 +133,6 @@ files plus SHA256SUMS/SEAL, including failed attempts. Local evidence:
 `artifacts/prx100-ddr-investigation-20261016`. Each retained copy is checked
 against its checksum inventory before sealing read-only. `.Xil`, compiler
 caches and regenerable project outputs are excluded. No old regression
-archive or bitstream is copied into this investigation archive; identities
+archive or bitstream is copied into this investigation archive. Identities
 and original recovery locations are referenced instead. Originals and all
 earlier sealed archives remain intact.

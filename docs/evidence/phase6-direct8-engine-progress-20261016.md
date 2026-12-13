@@ -12,7 +12,7 @@ Source: `ded0a8ff0e82a31b334aa306097e41c72195390c`.
 Task: `phase6-flux-tile-direct8-q3-engine-progress-r2-h2-owner-prefix-support-prove`.
 Result: `PASS 0 854`, runner 0, 598 host wall seconds. SBY reports 587 elapsed
 seconds within the original 600-second cap. Base global steps 0–31 pass at
-199 solver seconds; temporal induction succeeds at 460 seconds and reports
+199 solver seconds. Temporal induction succeeds at 460 seconds and reports
 passed at 464. The typed result records unbounded k-induction32, seven
 assumptions, 44 selected properties and `RESULT proved`. No trace is required
 or produced for this unbounded proof.
@@ -28,11 +28,11 @@ premise is added.
 
 - Actual loader and Store producers hold valid and all 104 request-payload
   bits until local acceptance. Local request/ACK transitions hold and neither
-  client watch cancels; the arbiter's 12-DUT-edge ACK allowance now applies
+  client watch cancels. The arbiter's 12-DUT-edge ACK allowance now applies
   without a request-withdrawal exception.
 - Full UInt13 cursors follow their original acceptance/advancement recurrence,
   remain inside admitted shapes while active and retain their configuration.
-  Loader Commit advances; Store Read reaches Request at the next PRE.
+  Loader Commit advances. Store Read reaches Request at the next PRE.
 - Core Clear/Run advances the original step count toward a positive held total
   at most 30, with legal active shape. Capture stays inside the real active
   rectangle, advances its full coordinates and leaves capture on the final write.
@@ -67,7 +67,7 @@ The runner removes only its two owned transport volumes and verifies equal
 before/after inventories. Eight protected volumes remain and final ps-a is
 empty. QEMU, the pinned tools, VM configuration, reset semantics and original
 completion horizon are unchanged. The shared VM is released before host-only
-review/archive work; no further local tool job is queued.
+review/archive work. No further local tool job is queued.
 
 ### Accepted identities
 
@@ -95,9 +95,9 @@ below remain immutable and retain their actual timeout statuses.
 
 Source: `0e761ee8cce4931615400ea6a99754ea2a2f2aea`.
 Task: `phase6-flux-tile-direct8-q3-engine-progress-r2-h2-prove`.
-Result: `TIMEOUT 8 334`, runner child 8, 611 host wall seconds; SBY reports
+Result: `TIMEOUT 8 334`, runner child 8, 611 host wall seconds. SBY reports
 601 elapsed seconds under the original 600-second cap. Base global steps
-0–31 pass at 183 solver seconds; induction's last reported attempt is step 12.
+0–31 pass at 183 solver seconds. Induction's last reported attempt is step 12.
 No trace, typed result or receipt is produced.
 
 The task jointly checks 36 selected conclusions and 120 actual assertion
@@ -120,7 +120,7 @@ tests, strict checking/info/formatting, nine typed-task checks and seven exact
 19-helper audits. The competing two-slot trajectory checks 512 loader commits,
 128 Store ACKs, 60 core advances, 128 capture writes and two actual lease
 transitions to free. Native negative controls reject withdrawal, high-bit
-cursor corruption and stuck capture/lease transitions; finite trajectories
+cursor corruption and stuck capture/lease transitions. Finite trajectories
 are not formal reachability witnesses.
 
 Independent review confirms assertion/premise/memory counts, unknown read INIT,
@@ -154,7 +154,7 @@ seven assertions covering pending phase ownership, lease phases, held inner
 selectors, active loader/Store lease exclusion, physical prefix bounds and
 selected loader-prefix readiness. Original memory ports and response equations
 provide 43 additional aliases, for 257 total. Its target conjunction is 43
-selected conclusions and 127 actual assertion cells; the premise count remains
+selected conclusions and 127 actual assertion cells. The premise count remains
 seven. The first engine task and older accepted bundles remain byte-identical.
 
 See the [implementation plan](../PHASE6_DIRECT8_ENGINE_PROGRESS.md) for the
@@ -166,7 +166,7 @@ and the same-snapshot Phase 6 aggregate remain open.
 
 Source: `adb9831c5fd43aab981fc824fad0ba8f5fba7b36`.
 Task: `phase6-flux-tile-direct8-q3-engine-progress-r2-h2-owner-support-prove`.
-Result: `TIMEOUT 8 398`, runner child 8, 613 host wall seconds; SBY records
+Result: `TIMEOUT 8 398`, runner child 8, 613 host wall seconds. SBY records
 601 elapsed seconds. Base global steps 0–31 pass at 208 solver seconds.
 Induction's last reported attempt is step 14. There is no trace, typed result
 or receipt, and no selected conclusion is promoted to an unbounded result.
@@ -177,7 +177,7 @@ confirms 127 assertion cells, seven premises, 38 memories/8,960 unknown storage
 bits, unknown read INIT, exact compiled sources and clean unchanged head/status.
 The two owned volumes are removed, inventories match, eight protected volumes
 remain and final ps-a is empty. The VM is released to the target controller
-task before further host validation; another tool attempt needs a fresh window.
+task before further host validation. Another tool attempt needs a fresh window.
 
 Owner-supported formal DUT SHA256:
 `c83c43cff4e6d508bdc7f26eae17710e9eeda75fb2de1730a4c798645381b735`.
@@ -193,7 +193,7 @@ verified before relocation and again at its destination.
 
 The selected-bank-only condition does not carry prefixes of B columns already
 committed earlier in the current row. A small abstract state demonstrates why
-the condition is not closed under row wrap; it is not an engine-produced or
+the condition is not closed under row wrap. It is not an engine-produced or
 reachable production counterexample. The next conclusion retains lower bounds
 for completed A rows and, for every active B bank, row+1 bytes for earlier
 columns and row bytes for remaining columns. Prefixes may exceed these bounds

@@ -5,7 +5,7 @@ reachability witnesses. They are not a production safety proof or completed gate
 
 Code snapshot: `a338a65dedc81099da9c5db43b7453082966b932`.
 The predefined production graph is unchanged 1x1/K2, host1024, ring4, q2.
-Canonical production IR and RTL are identical across all three pilot bundles;
+Canonical production IR and RTL are identical across all three pilot bundles.
 the negative fixture changes only the wrapper's observed address bit 32.
 
 ## Completed bounds sensitivity task
@@ -18,12 +18,12 @@ counterexample at global step 13, on the exact selected assertion:
 This is `transport_request_address_in_aperture`. The monitored 33-bit address
 has bit 32 deliberately set, while the genuine production request is unchanged.
 The nonwrapping 34-bit end-exclusive bound check detects that observation.
-The five named host/reset assumptions remain active; malformed response
+The five named host/reset assumptions remain active. Malformed response
 tag/status/data remain symbolic, and no fairness assumption is added.
 
 The task bound is 256 global steps, corresponding to 128 DUT clocks. The
 unchanged runner exited zero after the expected SBY failure and exact-label
-check. Its typed result is `counterexample` and binds one retained VCD trace;
+check. Its typed result is `counterexample` and binds one retained VCD trace.
 SBY elapsed time was 292 seconds, including preparation. The full output
 manifest verifies. This result does not prove the production property.
 
@@ -82,7 +82,7 @@ was 372 seconds, including preparation and witness emission.
 This establishes reachability of an owned response handshake, not successful
 tag/status validation, command completion or safety. Host response tag and
 status remain symbolic, including malformed responses. The same five named
-host/reset assumptions apply; no fairness assumption or monitor mutation is
+host/reset assumptions apply. No fairness assumption or monitor mutation is
 present. The bound remains 256 global steps / 128 DUT clocks. Complete output
 and the outer log are retained in the same evidence directory.
 
@@ -96,7 +96,7 @@ and the outer log are retained in the same evidence directory.
 ## Outstanding claims
 
 The unchanged first-terminal task timed out after its declared 600-second
-limit (SBY elapsed 601 seconds). The last logged search was global step 48;
+limit (SBY elapsed 601 seconds). The last logged search was global step 48.
 SBY produced no trace and the runner exited 8. This is incomplete execution,
 not an unreachable-cover result, counterexample or safety pass. Complete
 output and the outer log are retained as `first-terminal-output` and

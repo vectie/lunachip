@@ -12,8 +12,8 @@ It contains two version-locked components:
 
 The first reference design is **FluxTile-0**, a host-attached tensor
 accelerator used to prove the complete path from construction through
-simulation, standard RTL, synthesis, FPGA execution, and—only if independently
-validated—physical implementation.
+simulation, standard RTL, synthesis, FPGA execution, and (only if independently
+validated) physical implementation.
 
 LunaChip is not initially a general SystemVerilog implementation, CPU, SoC,
 GPU, foundry service, or production inference accelerator.
@@ -25,37 +25,37 @@ language change is incomplete until its reference simulation, validation,
 serialization, and standard-RTL behavior change together. They therefore use
 one repository, one version, one compatibility policy, and one phase gate.
 
-User-facing names remain distinct because they describe different jobs; they
+User-facing names remain distinct because they describe different jobs. They
 are not independently releasable products.
 
 ## Ownership boundary
 
 LunaChip owns:
 
-- hardware generator APIs and elaboration;
-- canonical hardware IR and deterministic serialization;
-- width, driver, cycle, hierarchy, clock, reset, and memory validation;
-- reference simulation semantics and waveform/debug evidence;
-- SystemVerilog emission and optional CIRCT interchange;
-- assertions, assumptions, cover points, and formal-flow export;
-- reference accelerator designs and their software-visible device contract;
+- hardware generator APIs and elaboration.
+- canonical hardware IR and deterministic serialization.
+- width, driver, cycle, hierarchy, clock, reset, and memory validation.
+- reference simulation semantics and waveform/debug evidence.
+- SystemVerilog emission and optional CIRCT interchange.
+- assertions, assumptions, cover points, and formal-flow export.
+- reference accelerator designs and their software-visible device contract.
 - conformance fixtures for third-party simulation and synthesis tools.
 
 LunaChip does not own:
 
 - model loading, tokenization, batching, KV-cache management, or inference
-  scheduling;
-- node placement, deployment, fleet reconciliation, or model-as-a-service;
+  scheduling.
+- node placement, deployment, fleet reconciliation, or model-as-a-service.
 - logic synthesis, FPGA place-and-route, ASIC place-and-route, PDKs, SRAM/IO
-  macros, packaging, fabrication, or production qualification;
-- arbitrary SystemVerilog parsing or simulation;
+  macros, packaging, fabrication, or production qualification.
+- arbitrary SystemVerilog parsing or simulation.
 - a MoonSuite-wide shared hardware IR.
 
 ## Product integration boundary
 
 LunaFlux may implement an external adapter for a published LunaChip device ABI.
 LunaChip must not import LunaFlux. LunaNexa sees only the generic hardware
-capability reported by a LunaFlux runtime; it does not consume LunaWire IR,
+capability reported by a LunaFlux runtime. It does not consume LunaWire IR,
 LunaWave traces, device commands, registers, or RTL.
 
 ```text
@@ -72,13 +72,13 @@ elaboration or simulator type may enter their public contracts.
 
 Each released design may publish:
 
-- canonical IR plus schema version and content digest;
-- deterministic, human-readable SystemVerilog;
-- source map from emitted RTL back to generator and IR locations;
-- properties and formal harness inputs;
-- device ABI manifest, register map, command layout, and capability manifest;
-- LunaWave stimulus, expected results, trace schema, and replay bundle;
-- tool lockfile recording versions and hashes used for independent checks;
+- canonical IR plus schema version and content digest.
+- deterministic, human-readable SystemVerilog.
+- source map from emitted RTL back to generator and IR locations.
+- properties and formal harness inputs.
+- device ABI manifest, register map, command layout, and capability manifest.
+- LunaWave stimulus, expected results, trace schema, and replay bundle.
+- tool lockfile recording versions and hashes used for independent checks.
 - evidence manifest listing exactly which gates passed.
 
 An artifact is reproducible only when identical inputs, LunaChip version,
@@ -112,15 +112,15 @@ foundry signoff unless the foundry explicitly says so.
 
 The first stable subset is intentionally narrow:
 
-- finite-width two-state and known-mask digital values;
-- explicit combinational operations;
-- single-driver wires;
-- edge-triggered registers;
-- synchronous memories with explicit port and collision policies;
-- explicit clock and reset domains;
-- static module hierarchy and elaboration-time parameters;
-- ready/valid interfaces;
-- immediate clocked properties;
+- finite-width two-state and known-mask digital values.
+- explicit combinational operations.
+- single-driver wires.
+- edge-triggered registers.
+- synchronous memories with explicit port and collision policies.
+- explicit clock and reset domains.
+- static module hierarchy and elaboration-time parameters.
+- ready/valid interfaces.
+- immediate clocked properties.
 - single-clock reference simulation first, deterministic multi-clock later.
 
 Analog behavior, transistor simulation, delays, tri-state internal fabrics,
@@ -133,7 +133,7 @@ foreign modules are not part of the first stable semantics.
 - Device ABI carries independent major/minor versions.
 - Serialized artifacts are accepted only when their schema and required
   capabilities are supported.
-- Unknown required fields fail closed; unknown declared optional metadata may
+- Unknown required fields fail closed. Unknown declared optional metadata may
   be preserved.
 - Compatibility migrations are explicit, pure transformations tested with
   golden fixtures.
@@ -143,14 +143,14 @@ foreign modules are not part of the first stable semantics.
 
 ## Safety and determinism
 
-LunaChip rejects rather than guesses:
+LunaChip rejects invalid inputs instead of guessing:
 
-- zero, negative, unresolved, or unsupported widths;
-- multiple or missing required drivers;
-- implicit truncation, extension, or signedness conversion;
-- combinational cycles;
-- ambiguous reset or memory behavior;
-- cross-domain state transfer without an explicit CDC primitive;
+- zero, negative, unresolved, or unsupported widths.
+- multiple or missing required drivers.
+- implicit truncation, extension, or signedness conversion.
+- combinational cycles.
+- ambiguous reset or memory behavior.
+- cross-domain state transfer without an explicit CDC primitive.
 - nondeterministic iteration affecting names, IDs, serialization, or behavior.
 
 Host-language conditionals choose which hardware is elaborated. Hardware
@@ -162,13 +162,13 @@ must not be silently interchangeable.
 The first product proof is complete when a MoonBit-defined 8×8 INT8 systolic
 accelerator:
 
-1. elaborates to stable canonical IR;
-2. runs deterministic matrix workloads in LunaWave;
-3. agrees cycle-for-cycle with emitted SystemVerilog under pinned Verilator;
-4. synthesizes under pinned Yosys;
-5. passes named FIFO, bounds, protocol, and control properties;
+1. elaborates to stable canonical IR.
+2. runs deterministic matrix workloads in LunaWave.
+3. agrees cycle-for-cycle with emitted SystemVerilog under pinned Verilator.
+4. synthesizes under pinned Yosys.
+5. passes named FIFO, bounds, protocol, and control properties.
 6. publishes a versioned command/device ABI that an external LunaFlux adapter
-   can target;
+   can target.
 7. makes no FPGA, GDS, fabrication, or silicon-performance claim unless the
    corresponding evidence level has separately passed.
 

@@ -15,7 +15,7 @@ this board, beyond the earlier UART/BRAM transport test.
 Each reference is computed with ordinary host integer multiplication and
 addition, independently of the hardware generator/simulator, and checked
 against the literal result above before issuing hardware commands. Inputs
-are signed INT8; output is signed INT32. Both reduction terms are exercised.
+are signed INT8. Output is signed INT32. Both reduction terms are exercised.
 
 ## Actual board path and configuration
 
@@ -38,7 +38,7 @@ programming and cable/driver setup.
 
 For each case, the host resets the session, initializes every descriptor,
 both operand words, the result sentinel and adjacent guard words, then
-uploads one four-entry ABI0.2 ring. Ring base/origin are0; descriptors occupy
+uploads one four-entry ABI0.2 ring. Ring base/origin are0. Descriptors occupy
 bytes0..127, A starts at256, B at260, and C at512. All slot selectors are0.
 
 | Command | Shape / K | Base / stride | Completion bytes |
@@ -65,10 +65,10 @@ For every case:
 - Compute counters are `[3,0,2,0,65538]`:3 elapsed cycles,2 active cycles,
   2 accepted reduction steps and1 result capture. These counters describe
   the latest MatMul, not end-to-end UART/DMA latency or physical throughput.
-- All five diagnostics words are zero; a final Completion returns empty
+- All five diagnostics words are zero. A final Completion returns empty
   (status5), confirming no extra retirement.
 
-All commands succeed on their first attempt; no automatic mutation retry is
+All commands succeed on their first attempt. No automatic mutation retry is
 performed. The board is left quiescent after the final case. Completion of the
 run was confirmed at2026-10-16 01:34:02UTC /09:34:02 China time.
 
@@ -90,7 +90,7 @@ The new `validation/prx100_board/matrix_wbtest.mbt` runs the same three K2
 cases through the MoonBit shell and unchanged canonical core. All10 board
 validation tests pass. Interface generation, formatting and warning-strict
 native checking pass. The full strict native suite passes1,089/1,089, with
-zero failures; its complete log is retained. The206 captured production
+zero failures. Its complete log is retained. The206 captured production
 source/interface identities remain unchanged.
 Only host automation, validation and documentation were added or updated.
 
@@ -103,5 +103,5 @@ operand/reference fixtures, descriptor bytes,12 completions, counters,
 diagnostics, guard checks, native logs and source identities are sealed in
 `artifacts/prx100-signed-matrix-20261016`, with a verified SHA256 inventory.
 The full native log uses deterministic gzip with expanded byte comparison.
-Compiler caches stay outside the archive; working originals and all previous
+Compiler caches stay outside the archive. Working originals and all previous
 sealed archives are preserved. No task file or recovery volume was removed.

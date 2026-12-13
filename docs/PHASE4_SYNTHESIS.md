@@ -37,7 +37,7 @@ under `toolchain/yosys/inference-report.schema.json`. The report contains the
 expected shape list, observed `$mem_v2` count and shape list, legacy-memory
 count, maximum `stat` count, classification, and explicit booleans for
 inferred-memory and physical-RAM claims. Eligible fixtures require exact list
-equality, including port counts; a blanket “at least one memory” result cannot
+equality, including port counts. A blanket “at least one memory” result cannot
 pass.
 
 `scripts/phase4-yosys-inference-selftest.sh` covers a passing exact-shape case,
@@ -54,10 +54,10 @@ LUNACHIP_YOSYS_MOUNT_MODE=volume \
 scripts/phase4-yosys-synthesis-gate.sh [EMPTY_RUN_ROOT]
 ```
 
-The evidence hashes the lock and exact image inspection; typed IR, emitted RTL,
-name manifest, and job for every fixture; runner, checker, and gate; generated
-Yosys program and command; transport receipt and tool versions; runner and
-Yosys logs; pre-map RTLIL and JSON; final JSON and Verilog netlists; status;
+The evidence hashes the lock and exact image inspection. Typed IR, emitted RTL,
+name manifest, and job for every fixture. Runner, checker, and gate. Generated
+Yosys program and command. Transport receipt and tool versions. Runner and
+Yosys logs. Pre-map RTLIL and JSON. Final JSON and Verilog netlists. Status.
 and the inference report. It also binds git HEAD/status and a canonical bundle-tree digest, then
 recomputes all source/tool/bundle identities immediately before atomically
 publishing the sole `STATE pass` line. Any mid-gate edit fails closed.

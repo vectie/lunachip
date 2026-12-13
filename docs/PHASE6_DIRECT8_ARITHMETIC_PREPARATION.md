@@ -5,7 +5,7 @@ invariants. Starting from joint55, the qualified follow-up now proves all four
 original age/potential groups jointly. The earlier full60 and age/potential59
 timeouts remain immutable and do not identify a false predicate. The subsequent
 [explicit latency follow-up](PHASE6_DIRECT8_EXPLICIT_LATENCY.md) now qualifies
-inclusive L1666/S898/M99 as well; the positive 11,718-edge theorem remains open.
+inclusive L1666/S898/M99 as well. The positive 11,718-edge theorem remains open.
 
 ## Pointwise arithmetic substitution
 
@@ -27,7 +27,7 @@ unknown initial storage. Keep every such assignment free: no memory cell or
 read INIT is initialized, constrained, cut or replaced. Keep all 38 memories,
 8,960 storage bits, address-knownness helpers, full UInt13 cursors, UInt64 DMA
 arithmetic, payloads, clock/reset and original seven public premises unchanged.
-Fixed-width modular overflow/underflow is preserved rather than narrowed.
+Fixed-width modular overflow/underflow is preserved instead of narrowed.
 
 ## Separate measurements
 
@@ -60,7 +60,7 @@ freeze. Implement and add exact-body, selection, regeneration and width/address
 regressions without touching shared production work. After explicit release,
 run targeted checks and fresh preflight in one cache, qualify helpers, measure
 the preparation pair, and run at most two device jobs in a coordinated window.
-Keep failed qualifications and actual outcomes; do not extend caps or run an
+Keep failed qualifications and actual outcomes. Do not extend caps or run an
 unchanged repeat. Commit implementation and input checks separately from final
 reviewed results and sealed inventory pins. Release resources promptly after
 the final model/receipt and protected-volume checks.
@@ -82,7 +82,7 @@ panicked. Retain that attempt, including its verified-empty output cleanup.
 Use the ordinary runner's pinned permission initializer, single-purpose
 pinned-image byte-hash/directory queries, and MoonBit host process timeouts
 instead. All loops, parsing and process orchestration remain in `.mbtx`.
-These are diagnostic transport changes only; ordinary device runner caps,
+These are diagnostic transport changes only. Ordinary device runner caps,
 the DUT and the original assumptions remain unchanged.
 
 ## Qualified preparation observation
@@ -103,14 +103,14 @@ One sequential preparation pair used the same age/potential59 selection:
 
 This is an observed approximately 11.5x preparation difference, not a stable
 benchmark or a causal explanation of earlier timing variability. Unrelated
-host builds were observed earlier in the window; only the coordinated VM
+host builds were observed earlier in the window. Only the coordinated VM
 workload and this task's own heavy builds were serialized.
 
 Both prepared models retain exactly 38 memories and 8,960 unknown storage
 initialization bits, with every read INIT unknown. The complete sorted memory
 parameter inventories are byte-identical, SHA-256
 `a04b7c2c72c8be717c3c9d5bf7069906ecc3339f407e41ebd7a208a68a1a522b`.
-The DUT substitution reverses to the original source exactly; no address,
+The DUT substitution reverses to the original source exactly. No address,
 cursor, memory connection, observer or premise was narrowed or replaced.
 Device induction outcomes remain separate from this qualification.
 
@@ -118,7 +118,7 @@ Device induction outcomes remain separate from this qualification.
 
 The first adapted task passed unbounded k-induction32 with its original
 600-second cap: `PASS 0 458`, runner exit 0, SBY wall time 345 seconds.
-Base steps 0–31 passed at 95 solver seconds; temporal induction succeeded
+Base steps 0–31 passed at 95 solver seconds. Temporal induction succeeded
 at 324 seconds and returned pass at 326. Independent review verified exact
 compiled sources, clean unchanged private HEAD, seven original public premises,
 141 actual assertions and original unknown-memory parameters.
@@ -127,24 +127,24 @@ This proves the accepted55 conjunction plus `d8l_potential_bounds` and
 `d8l_age_history`: 57 selected groups. It is not the older 57-group full-latency
 selection. It does not select potential-step, age-plus-potential, explicit
 command latency or the 11,718-edge deadline. Result SHA-256:
-`6b20d763756bad54aceaf4b0b44c32ae474c791d47d044e4dd5e32c6d750f8b3`;
+`6b20d763756bad54aceaf4b0b44c32ae474c791d47d044e4dd5e32c6d750f8b3`.
 receipt SHA-256:
 `90d48f629cead41930c5e92ff6f27862faa8874cd2b26f80357dbe7844d0e59f`.
-The distinct second job adds the remaining two original age/potential groups;
+The distinct second job adds the remaining two original age/potential groups.
 no repeat or cap extension is authorized by this experiment.
 
 ## Full age and potential induction
 
 The second and final task passes unbounded k-induction32: `PASS 0 568`,
 runner 0, 392 SBY wall seconds within the original cap. Base 0–31 passes at
-144 solver seconds; induction succeeds at 353 and returns pass at 355.
+144 solver seconds. Induction succeeds at 353 and returns pass at 355.
 Independent review and typed result/receipt verification pass for all 143
 actual assertions, seven original premises, exact compiled sources, original
 unknown memories/read INIT and clean unchanged private source.
 
 All four original age/potential groups now pass jointly with accepted55.
 Post-run qualification rechecks for both profiles exit 0. These two profiles
-do not select explicit command latency; the subsequent
+do not select explicit command latency. The subsequent
 [full60 proof](evidence/phase6-direct8-explicit-latency-20261017.md) does.
 Live-entry/dependency/queue progress composition, useful formal Store
 reachability, the positive 11,718-edge theorem and aggregate Phase 6 remain

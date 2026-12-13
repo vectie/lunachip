@@ -2,7 +2,7 @@
 
 The accepted October 26 smoke and accelerator images contain no ILA. The
 October 28 diagnostic work adds explicit profiles for first-board diagnosis.
-These profiles are separate builds; they do not replace the accepted production
+These profiles are separate builds. They do not replace the accepted production
 images or establish that the physical card works. All four diagnostic images
 have passed their actual tool, independent review and pairing gates. Actual
 linked synthesis rejected multiple ILA instances under the installed BASIC
@@ -11,7 +11,7 @@ suite passes 1,358 tests. On 2026-10-29, the status-only image passed physical
 volatile programming and two actual ILA acquisitions on `xc7k325t`, IDCODE
 `43651093`. All 1024 samples in each capture were `0x197`: source/MIG clocks
 locked, DDR UI reset released and calibration complete. The card had power
-and JTAG only; PCIe link and XDMA reset release were low. The
+and JTAG only. PCIe link and XDMA reset release were low. The
 [physical verification record](../artifacts/pblaze3-board-verification-20261029-a1/README.md)
 retains raw captures and limits: this is not a DDR capacity/integrity test.
 Physical capture of the MIG, XDMA and core profiles remains untested.
@@ -40,7 +40,7 @@ warnings and the reviewed CDC findings remain in the evidence.
 The final single-domain recipes and 23 targeted test results are retained in
 [the ready-input inventory](../artifacts/pblaze3-ila-ready-inputs-20261028-a2/manifest.json),
 which references the unchanged earlier status and combined-profile inputs.
-The accepted status image keeps its original exported layout as provenance;
+The accepted status image keeps its original exported layout as provenance.
 later additive layout annotations are not substituted into its pairing record.
 
 The MIG, XDMA and accelerator-core images also pass checked timing coverage,
@@ -63,7 +63,7 @@ and [physical-optimization attempt](../artifacts/pblaze3-ila-mig-physopt-rejecte
 The accepted [recovery driver](../artifacts/pblaze3-ila-finalized-mig-20261028-a1/build/runner.mbtx)
 and [build record](../artifacts/pblaze3-ila-finalized-mig-20261028-a1/manifest.json)
 retain the original checkpoint identities and restoration locations. This is
-an accepted checkpoint recovery; it does not establish that a fresh default
+an accepted checkpoint recovery. It does not establish that a fresh default
 route from the current recipe will close timing. Its pairing uses the original
 a7 layout. The current a8 MIG export changes only explanatory limitations text,
 and must not be substituted into that pairing record. XDMA and accelerator-core
@@ -77,17 +77,17 @@ match each image's final report. MIG's final report is not byte-for-byte or
 endpoint-name identical to its rejected route: one vendor-hidden CDC-3 source
 hierarchy changes while the reported clock pair, destination, severity and
 synchronizer depth remain the same. Each accepted image has zero final tool
-errors or critical warnings; ordinary warnings and CDC findings are retained
+errors or critical warnings. Ordinary warnings and CDC findings are retained
 separately in its independent review.
 
 The accelerator-core review accounts for all 88 production-accelerator CDC
-rows: 83 match exactly; five refer to the original XDMA reset register where
+rows: 83 match exactly. Five refer to the original XDMA reset register where
 the production report names its fanout replica. The retained reset proof
 establishes that specific replica's origin, register type, initial value and
 identical control/data nets. Only those five exact substitutions are applied.
 Its 70 additional rows lie within the vendor ILA/debug hub, including two
 hidden CDC-10 control crossings. The review retains these findings and the
-unchanged accelerator DSP pipelining warnings; it does not claim CDC cleanliness.
+unchanged accelerator DSP pipelining warnings. It does not claim CDC cleanliness.
 
 ## Profiles and clocks
 
@@ -99,12 +99,12 @@ unchanged accelerator DSP pipelining warnings; it does not claim CDC cleanliness
 | `accelerator-core-ila` | Accelerator memory/control traffic | Core 33.333 MHz; hub at raw 50 MHz |
 
 The status, MIG and XDMA profiles retain the DDR smoke image's GPIO/control
-map; they do not expose the accelerator ABI. Use `accelerator-core-ila` for an
+map. They do not expose the accelerator ABI. Use `accelerator-core-ila` for an
 accelerator host campaign and the smoke workflow for the other profiles.
-AXI-only images contain no raw-50-MHz status ILA or unused status synchronizer;
+AXI-only images contain no raw-50-MHz status ILA or unused status synchronizer.
 their probe layouts include the existing local-domain status fields.
-MIG `probe0` includes calibration complete, UI reset and AXI reset release;
-XDMA `probe0` includes AXI reset release and link up; core `probe0` includes
+MIG `probe0` includes calibration complete, UI reset and AXI reset release.
+XDMA `probe0` includes AXI reset release and link up. Core `probe0` includes
 core reset and memory healthy. The XDMA/core images also capture their local
 AXI-Lite control channels. Exact offsets are in each image's paired layout.
 The core's `memory_healthy` field is the existing three-stage synchronized
@@ -134,7 +134,7 @@ AXI signals are captured synchronously in their own domains. A stopped domain
 cannot provide an AXI waveform, and a free-running hub alone does not establish
 communication with an ILA whose sampling clock is stopped. This is the reason
 for a separate status-only image. AMD requires stable debug clocks and advises
-meeting timing after instrumentation; see
+meeting timing after instrumentation. See
 [UG908 timing considerations](https://docs.amd.com/r/en-US/ug908-vivado-programming-debugging/ILA-Core-and-Timing-Considerations)
 and [debug clock requirements](https://docs.amd.com/r/en-US/ug908-vivado-programming-debugging/Debug-Core-Clocks).
 
@@ -144,14 +144,14 @@ generation showed that they could replace implicit interface wiring. The
 [passive-monitor proof](evidence/pblaze3-ila-passive-monitor-20261028-a1/README.md)
 checks all 37 AXI4 and 19 AXI-Lite signals across their master, slave and monitor
 endpoints, with five disconnected-signal negative controls. That fixture proves
-the connection method; each full diagnostic profile still needs its own
+the connection method. Each full diagnostic profile still needs its own
 generated-net and implementation checks.
 
 The profiles directly instantiate ordinary ILA 6.2 in Native mode with AXI
 monitoring disabled. They do not use System ILA or automatic debug insertion.
 Each supported image has one ILA, at most five probe buses, depth 1,024 and one
 input pipeline stage. The published BASIC feature table specifies a five-probe,
-1,024-bit-width limit; the additional instance-count restriction was established
+1,024-bit-width limit. The additional instance-count restriction was established
 by actual linked synthesis. The
 [catalog probe](evidence/pblaze3-ila-architecture-probe-20261028-a1/README.md)
 also found that leaving AXI monitoring enabled can silently expand the probe
@@ -187,7 +187,7 @@ The [independent routed review](evidence/pblaze3-ila-routed-probe-20261028-a1/RE
 retains all nine original-source-to-first-stage mappings, ILA-only fanout,
 the exact routed LTX and bus-skew gate sensitivity.
 The final transport-reset net is deliberately not tapped: its existing exact
-endpoint check remains intact. Bits 7 and 8 expose the gate's operands;
+endpoint check remains intact. Bits 7 and 8 expose the gate's operands.
 their delayed samples cannot reconstruct the exact asynchronous reset edge.
 
 At 50 MHz, 1,024 samples cover approximately 20.48 microseconds. This is not a
@@ -221,7 +221,7 @@ cross-domain timeline.
 
 The exported `diagnostic.json` is the authoritative probe layout: it binds each
 core clock, probe width and field bit offset to the wiring generator. Read its
-field definitions when selecting AXI triggers; do not guess bit positions.
+field definitions when selecting AXI triggers. Do not guess bit positions.
 No physical capture has been performed before card arrival.
 
 The following low-bit positions are common to the three AXI-domain ILAs:
@@ -234,9 +234,9 @@ The following low-bit positions are common to the three AXI-domain ILAs:
 | `probe3` | ARVALID | ARREADY | Address/ID/burst follow |
 | `probe4` | RVALID | RREADY | RLAST at bit 2; RRESP at bits 4:3 |
 
-For example, `probe1[1:0] == 2'b11` marks an accepted write-data beat;
+For example, `probe1[1:0] == 2'b11` marks an accepted write-data beat.
 `2'b01` marks VALID with backpressure. A single stalled sample is normal AXI
-behavior; correlate sustained stalls with calibration, reset and the other
+behavior. Correlate sustained stalls with calibration, reset and the other
 channel captures. Address, payload and AXI-Lite field offsets vary by domain
 and are specified in the paired layout file.
 
@@ -257,13 +257,13 @@ completion markers, and records hashes for the exact `.bit`, `.ltx`, layout and
 guard evidence. Supply the expected layout SHA256 from the independently
 reviewed build-input inventory, not a newly calculated value from an unknown
 layout. Field meanings depend on that trusted exporter and its generated
-connectivity checks; an LTX bus alone cannot prove semantic field labels.
+connectivity checks. An LTX bus alone cannot prove semantic field labels.
 
 ```sh
 moon run scripts/pblaze3-ila-check.mbtx -- bind /absolute/diagnostic.json EXPECTED_DIAGNOSTIC_SHA256 /absolute/build-outputs /tmp/pblaze3-ila-pair-new
 ```
 
-The output directory must be new. This pairs recorded artifacts; it does not
+The output directory must be new. This pairs recorded artifacts. It does not
 parse bitstream configuration semantics or test JTAG hardware communication.
 The [checker regression](../artifacts/pblaze3-ila-check-tests-20261028-a4/receipt.json)
 passes 89 cases, including the actual status LTX preview, all three exported
@@ -292,7 +292,7 @@ arrival gates.
 The [final native phase](../artifacts/pblaze3-ila-native-20261028-a3/README.md)
 passes `moon info`, `moon fmt`, native check with `--deny-warn`, and all
 1,358 default native tests with `--deny-warn`. Source/interface snapshots remain
-unchanged through the phase. This result covers the final a8 board/CLI sources;
+unchanged through the phase. This result covers the final a8 board/CLI sources.
 it does not rerun the older release suite or establish physical capture.
 
 To export a diagnostic board profile, use the explicit 2026.1 release:

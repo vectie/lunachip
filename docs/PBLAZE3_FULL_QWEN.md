@@ -6,7 +6,7 @@ Two independent LunaFlux invocations on the powered XC7K325T generated **4.450 a
 
 The two runs averaged **14,266,602 FPGA cycles**, **190.22 ms** from START to DONE and **34.42 ms** outside FPGA execution per output. Useful DDR payload across wall time reached **5.313 GB/s**, or **41.50%** of the 12.8 GB/s MIG pin peak. The matrix still issued 9,312,256 ordered groups of 64 BF16-weight products per output. Exposed matrix weight waits fell from 3,971,034 cycles on the 60 MHz resident-input design to about 937,198 cycles. The wider read gathers sixteen 1,024-column stripes at a time. LunaFlux also combines adjacent Q/K/V projections and batches independent RoPE, head normalization and attention operations. [FPGA counters](../artifacts/pblaze3-bf16-clock-target-20261115-a1/attention75/cycles.json) · [Routed clocks](../artifacts/pblaze3-bf16-clock-target-20261115-a1/route-strided75/diagnostic-routed.txt) · [Tested 75 MHz bitstream](../artifacts/pblaze3-bf16-clock-target-20261115-a1/route-strided75/pblaze3.bit)
 
-The same 75 MHz image also completed three eight-output trials from `Hello`. Across 24 outputs it generated **4.306 tokens/s** overall and **4.255 tokens/s** on the 21 subsequent decode positions. Each output averaged **15,094,528 FPGA cycles**. All 24 full logit vectors matched the eight-position reference produced by the earlier ISA simulator and program. [Eight-token measurement](../artifacts/pblaze3-bf16-clock-target-20261115-a1/eight-token-comparison.json) · [Independent reference hashes](../artifacts/pblaze3-bf16-clock-target-20261115-a1/control8-offline/emulator.sha256)
+That same 75 MHz image also completed three eight-output trials from `Hello`. Across 24 outputs it generated **4.306 tokens/s** overall and **4.255 tokens/s** on the 21 subsequent decode positions. Each output averaged **15,094,528 FPGA cycles**. All 24 full logit vectors matched the eight-position reference produced by the earlier ISA simulator and program. [Eight-token measurement](../artifacts/pblaze3-bf16-clock-target-20261115-a1/eight-token-comparison.json) · [Independent reference hashes](../artifacts/pblaze3-bf16-clock-target-20261115-a1/control8-offline/emulator.sha256)
 
 ## November 16, BF16 clock and memory experiments
 
@@ -51,9 +51,9 @@ External weight GEMV takes 309.83 ms per output. Of this, 59.16 ms (2,366,518 cy
 
 ## November 15, burst instruction reads at 40 MHz
 
-On the same routed board image, changing only the resident program loader from scalar to burst reads increased end-to-end generation from **1.17269 to 1.43371 tokens/s (+22.26%)**. Program loading fell from **6,094,121 to 302,161 cycles/token (−95.04%)**. Total FPGA cycles from one START to DONE fell from 29,749,849 to 23,957,952. Useful DDR payload divided by wall time and MIG peak rose from **10.94% to 13.38%**; subsequent decode alone reached **1.39468 tokens/s**. All twelve full 151,936-entry FP32 vectors matched the same-image scalar mode, the previous chained run and the ISA reference; independent equation checks passed. Weights and programs were resident, JTAG ran at 30 MHz, and every timed output required one START.
+On the same routed board image, changing only the resident program loader from scalar to burst reads increased end-to-end generation from **1.17269 to 1.43371 tokens/s (+22.26%)**. Program loading fell from **6,094,121 to 302,161 cycles/token (−95.04%)**. Total FPGA cycles from one START to DONE fell from 29,749,849 to 23,957,952. Useful DDR payload divided by wall time and MIG peak rose from **10.94% to 13.38%**. Subsequent decode alone reached **1.39468 tokens/s**. All twelve full 151,936-entry FP32 vectors matched the same-image scalar mode, the previous chained run and the ISA reference. Independent equation checks passed. Weights and programs were resident, JTAG ran at 30 MHz, and every timed output required one START.
 
-A post-timing diagnostic measured 34,033 cycles in the first segment and 268,138 across all subsequent loads per token. Perfect next-segment overlap could recover only about **6.70 ms/token, or 0.97%**; no second program bank was added. [Physical report, exact timing conditions and prefetch decision](../artifacts/pblaze3-program-burst64-20261115-a1/README.md) · [Per-token measurements](../artifacts/pblaze3-program-burst64-20261115-a1/results/per-token.csv) · [Loader counters and overlap analysis](../artifacts/pblaze3-program-burst64-20261115-a1/program-burst-report.json)
+A post-timing diagnostic measured 34,033 cycles in the first segment and 268,138 across all subsequent loads per token. Perfect next-segment overlap could recover only about **6.70 ms/token, or 0.97%**. No second program bank was added. [Physical report, exact timing conditions and prefetch decision](../artifacts/pblaze3-program-burst64-20261115-a1/README.md) · [Per-token measurements](../artifacts/pblaze3-program-burst64-20261115-a1/results/per-token.csv) · [Loader counters and overlap analysis](../artifacts/pblaze3-program-burst64-20261115-a1/program-burst-report.json)
 
 ## November 14, one host START per token at 40 MHz
 
@@ -355,12 +355,12 @@ and temporary USB ownership restored. The board retains its previous image.
 
 The retained bitstream and probes are in
 `artifacts/pblaze3-qwen-resident-20261030-a1/remote-evidence/build-a3/`.
-Final WNS/WHS/WPWS are +0.177/+0.037/+0.062 ns; all 22 bus-skew checks pass
+Final WNS/WHS/WPWS are +0.177/+0.037/+0.062 ns. All 22 bus-skew checks pass
 (minimum +4.467 ns), with no unconstrained internal timing endpoints. The
 new controller passes six targeted tests, canonical simulation/Verilator
 replay, pinned synthesis and positive/negative bounded formal gates.
 LunaFlux passes 19 adapter tests and seven diagnostic tests, including seven
-tests on the Linux measurement client. Full LunaChip native checking passed;
+tests on the Linux measurement client. Full LunaChip native checking passed.
 the longer full native test suite was interrupted at the requested stopping
 point and is not claimed as a completed regression for this image.
 
@@ -369,14 +369,14 @@ all prepared descriptor programs in DDR. A checked controller loader stages
 one DDR program into the existing instruction RAM before starting the unchanged
 arithmetic core. ABI 1.1 gains optional capability `0x90 = 1`, a 64-byte-aligned
 program DDR base at `0x3c` (zero selects the legacy host-loaded program), and
-loader cycles at `0x40`. Accepted START covers loading and execution; BUSY masks
+loader cycles at `0x40`. Accepted START covers loading and execution. BUSY masks
 stale DONE during loading, and any loader DDR/health fault poisons the launch.
 Program bounds are checked against the complete 2 GiB aperture before START.
 No model or descriptor upload belongs in the measured token loop.
 
 Measure monotonic host generation time separately from the sum of FPGA
 64-bit execution cycles (`0x24/0x28`, 25 MHz) and loader cycles. Host timing
-includes embedding/RoPE transfer, dispatch, output transfer and greedy sampling;
+includes embedding/RoPE transfer, dispatch, output transfer and greedy sampling.
 it excludes warm-up, one-time preparation/upload and all reference checking.
 Retain every measured logit vector, then run the ISA interpreter and independent
 equation reference after timing. Report actual generated tokens/time, prefill
@@ -386,21 +386,21 @@ two-token run is correctness evidence, not a clean performance baseline.
 
 The new clock recipe preserves the 25 MHz core and 200 MHz MIG UI and adds a
 100 MHz MMCM output for the debug hub. AMD requires a debug-hub/JTAG ratio of
-at least 2.5 for this architecture; 100/30 satisfies that constraint, whereas
+at least 2.5 for this architecture. 100/30 satisfies that constraint, whereas
 the previous 50 MHz hub did not. See [UG908, Programming the Hardware Device](https://docs.amd.com/r/en-US/ug908-vivado-programming-debugging/Programming-the-Hardware-Device).
 Discovery/programming remain at 10 MHz until the new image is loaded, then
 the bridge requests and reads back the actual 30 MHz target setting. Physical
 readback and numerical execution still decide acceptance in a future on-board
-run, with a fresh evidence directory rather than appending to this build record.
+run, with a fresh evidence directory instead of appending to this build record.
 
 The `benchmark` CLI runs on the Linux VM next to the vendor bridge, using a
-loopback socket; SSH is only orchestration, outside inference scheduling.
+loopback socket. SSH is only orchestration, outside inference scheduling.
 It performs legacy and DDR-resident operator qualification, a repeated
 cross-page 64 KiB transport test, one verified model/program upload, one warm-up,
 then three measured trials. Every launch returns a stable sequence-bracketed
 64-bit core-cycle snapshot and a separate loader-cycle count. The trace audit
 requires exactly the embedding and RoPE input writes and a full-logit read per
-position; weight or program uploads inside any timed interval fail acceptance.
+position. Weight or program uploads inside any timed interval fail acceptance.
 Raw timings and all three trials' full logits are saved before reference replay.
 
 For a qualified 30 MHz bridge and the resident-loader image, run the release
@@ -418,7 +418,7 @@ equivalent, not the achieved generation rate. This short-context batch-one
 test does not establish long-context or concurrent-request throughput.
 
 2026-10-30. Full-model physical diagnostic passed, single agent. The board has
-only power and JTAG; PCIe is unavailable. LunaFlux ran all 28 Qwen3-0.6B layers,
+only power and JTAG. PCIe is unavailable. LunaFlux ran all 28 Qwen3-0.6B layers,
 the output head and a second decode step on the PBlaze3. Existing DDR BIST and
 single-operator evidence remain separate and immutable.
 
@@ -433,13 +433,13 @@ The target remains batch one, at most 2048 total tokens, BF16 row-major weights
 and FP32 activations/KV. All 28 layers and the tied embedding/output matrix
 remain resident in the tested 2 GiB DDR aperture. Small norm vectors have FP32
 copies. Host-generated RoPE constants are immutable model inputs. Embedding
-lookup and sampling are host operations; transformer arithmetic runs on FPGA.
+lookup and sampling are host operations. Transformer arithmetic runs on FPGA.
 
 The standalone image uses the physical 50 MHz oscillator for the debug hub,
 an explicit conservative 25 MHz compute/JTAG AXI domain, and the existing
 200 MHz MIG UI. It has no PCIe clock, reset or link dependency. JTAG maps DDR
 at 0..0x7fffffff, status GPIO at 0x80000000 and the unchanged relative control
-ABI at 0x80100000. Source lock and MIG UI reset coordinate transaction reset;
+ABI at 0x80100000. Source lock and MIG UI reset coordinate transaction reset.
 calibration is synchronized as readiness, not used to gate clocks.
 
 Implementation and acceptance order:
@@ -447,10 +447,10 @@ Implementation and acceptance order:
 1. Build the independent JTAG accelerator image and check actual clocks,
    reset/CDC, ID routing, setup/hold/pulse coverage and DRC before programming.
 2. Extend checked descriptors for all existing layer operators. Compile
-   head-at-a-time attention with DDR-backed KV rather than enlarging the old
+   head-at-a-time attention with DDR-backed KV instead of enlarging the old
    four-token scratch fixture. Preserve ordered reductions across tiles.
 3. Reuse the Qwen source binder and complete memory layout. Stream only the
-   selected tensor ranges; ignore a redundant tied-head payload. No full
+   selected tensor ranges. Ignore a redundant tied-head payload. No full
    checkpoint hashing or FP32 expansion of all weights is introduced.
 4. Execute the complete plan in an independent numerical simulator, compare
    full logits and greedy tokens with a separately written Qwen reference,
@@ -469,11 +469,11 @@ Physical acceptance completed at 2026-10-30 00:11 Asia/Shanghai. All
 1,192,099,840 selected BF16 weight bytes were uploaded and independently read
 back from DDR. The raw prompt `Hello` (9707) generated ` Answer!` (21806, 0).
 Both positions' complete 151936-word logits match the ISA interpreter bit for
-bit (303872 words total); greedy tokens match the independent equation
+bit (303872 words total). Greedy tokens match the independent equation
 reference. Maximum absolute reference errors are 0.000013828277587890625
 and 0.00009071826934814453 respectively. This verifies a complete prefill
 position and a subsequent KV-backed decode, not a measured 2048-token run.
-Evidence lives under `artifacts/pblaze3-full-qwen-20261029-a1`; actual outputs
+Evidence lives under `artifacts/pblaze3-full-qwen-20261029-a1`. Actual outputs
 and the physical result are in `physical-a1/`.
 
 - LunaFlux now prepares all 28 layers, final RMSNorm and all 151936 tied-head
@@ -482,24 +482,24 @@ and the physical result are in `physical-a1/`.
 - Two real-checkpoint software runs cover eight positions and 1,215,488 full
   logits: `Hello` generates ` Answer!`, and `The capital of France is`
   generates ` Paris.`. Greedy choices agree with the separate equation
-  reference; maximum absolute logit error is 0.00009071826934814453.
+  reference. Maximum absolute logit error is 0.00009071826934814453.
   This is evidence for the ordered FP32 FPGA profile, not CUDA BF16 equality.
 - The transformer fixture passes LunaWave and pinned Verilator 5.050 at all
   5706 edges. The combined BF16/transformer fixture passes all 12291 edges:
   34 descriptors, 484 AXI read beats, 42 output words and 18 guards.
   Its replay reuses the pinned compiled model after checking identical RTL
-  and harness logic. Only the embedded trace-header stimulus label differs;
+  and harness logic. Only the embedded trace-header stimulus label differs.
   the raw historical label is retained and current stimulus bound separately.
   Every output sample is compared exactly. Failed attempts remain retained.
 - Routed clocks are 25 MHz compute, 200 MHz MIG UI and 50 MHz debug hub.
-  WNS/WHS/WPWS are +0.177/+0.052/+0.062 ns; all 22 bus-skew checks pass
+  WNS/WHS/WPWS are +0.177/+0.052/+0.062 ns. All 22 bus-skew checks pass
   (minimum +4.211 ns). There are no unconstrained internal endpoints or
   critical synthesis/route/DRC diagnostics. Vendor CDC/PHY advisories and
   their scope are recorded in `physical-review.txt`.
 - Physical qualification passed GPIO health, ABI 1.1, the 2 GiB aperture,
   all 42 exact FP32 results and 18 guards, followed by the 8192-byte
   asymmetric transport test crossing a 4 KiB boundary. TCK is 10 MHz.
-  Observed full write/readback transport costs approximately 5 seconds/MiB;
+  Observed full write/readback transport costs approximately 5 seconds/MiB.
   this is a startup transfer measurement, not model inference throughput.
 - Full strict LunaChip native tests pass 1361/1361. LunaFlux passes 19
   adapter/plan tests and five diagnostic tests, including a fragmented
@@ -509,7 +509,7 @@ and the physical result are in `physical-a1/`.
 
 The image was programmed only into Digilent cable 261020153153, FPGA
 xc7k325t_0 / IDCODE 43651093. No SPI flash was written and the original PRX100
-was not programmed. The test's JTAG services and SSH forwards are stopped;
+was not programmed. The test's JTAG services and SSH forwards are stopped.
 the temporary USB ownership is restored. FPGA configuration and DDR contents
 are volatile: power loss requires image/weight loading again. The diagnostic
 CLI performs a fresh checked upload per invocation. No persistent serving
@@ -518,9 +518,9 @@ is claimed by this first full-model result.
 
 The source is official Qwen/Qwen3-0.6B revision
 `c1899de289a04d12100db370d81485cdf75e47ca`. The local and remote source headers
-and byte counts are compared; selected tensor ranges are uploaded from the
+and byte counts are compared. Selected tensor ranges are uploaded from the
 remote checkpoint and checked by full DDR readback. The full checkpoint is
-neither hashed nor archived; retained model inputs include small expanded
+neither hashed nor archived. Retained model inputs include small expanded
 normalization vectors. The association label does not authenticate the full
 checkpoint.
 

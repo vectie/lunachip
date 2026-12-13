@@ -13,7 +13,7 @@ Implementation commit is `aad4b602222c8b0d30105d2f5e94690303be94fd`.
 The clean frozen checkout is
 `/private/tmp/lunachip-shape-reload-native-20261006.u6CAEu`.
 The only public API addition is the existing validation package's fixture
-generator; host and CLI selection are additive. Production hardware generators,
+generator. Host and CLI selection are additive. Production hardware generators,
 IR semantics, simulator, device ABI, tool locks and runners are unchanged.
 The five focused fixture files remain below 500 lines each.
 
@@ -32,7 +32,7 @@ HEAD and empty full Git status before and after:
 | clean-bootstrap | existing native counter example |
 
 Tests run serially with `--no-parallelize -j 1`. The earlier working-tree check
-and 15 tests also pass at their recorded dirty `0b1ef76` context; they are not
+and 15 tests also pass at their recorded dirty `0b1ef76` context. They are not
 relabeled as clean implementation-commit validation. Initial interface
 generation identified a deprecated int-to-uint conversion, corrected before
 the deny-warn checks. IDs remain 501 through 510. No hardware defect or failed
@@ -44,7 +44,7 @@ rerun for this supporting workload.
 The [workload design](../PHASE6_DYNAMIC_SHAPE_RELOAD.md) fixes the 8x8/capacity17
 device, host4096/ring4/queue3, mixed A1/B0 source slots, padded host rectangles,
 ten commands and two ring refills. A first Fence retires before exact source
-reloads. The second compute writes C1; C0 is stored only afterwards, so its
+reloads. The second compute writes C1. C0 is stored only afterwards, so its
 earlier 3x5 result must survive the intervening computation.
 
 The pure signed row-major oracle checks all 79 little-endian int32 words and
@@ -71,8 +71,8 @@ subsequent independently executed RTL comparison.
 Strict lint, build, execute and existing typed audit each return child exit 0
 on the same clean source. Verilator 5.050 uses the unchanged pinned ARM64 image
 and volume transport without networking, with `--Wall`, `-Wpedantic`, `--assert`
-and `--no-timing`; no HDL warning waiver is introduced. The build has one job
-and disables ccache. Its defined-binary replay uses the existing zero X modes;
+and `--no-timing`. No HDL warning waiver is introduced. The build has one job
+and disables ccache. Its defined-binary replay uses the existing zero X modes.
 this supplies no four-state equivalence claim.
 
 All three original operation receipts retain their exact command hashes,
@@ -101,18 +101,18 @@ all operation receipts, actual TSV and typed audit. Manifest SHA-256:
 `4027e40e57a8bf6e8cd8a8e512bfb9f628519f0e55767af5c2792a9ddda6c60f`.
 Root and independent review verify recursive byte equality and all 530 original
 and retained digests with actual exit 0. Temporary automation build cache is
-outside the sealed roots; neither root accepts new output.
+outside the sealed roots. Neither root accepts new output.
 
 The first ordinary evidence-copy attempt encountered host disk exhaustion.
 Its incomplete duplicate is preserved separately at
 `/private/tmp/lunachip-evidence-seal-20261006.moOwcl/incomplete-shape-reload-copy`
 and is not accepted evidence. A fresh copy-on-write clone then passes the full
-byte/digest checks above. The sealed original is untouched throughout; no
+byte/digest checks above. The sealed original is untouched throughout. No
 unrelated files or earlier evidence are removed.
 
 This establishes finite production RTL agreement for the declared dynamic
 shape and exact reload workload. General ownership, leases, cursors,
 arbitration, fetched write-path safety, controller-derived fairness deadlines
 and all remaining Phase 6 formal gates stay mandatory. The all-seven packet
-provenance safety timeout remains unchanged; this replay cannot replace it.
+provenance safety timeout remains unchanged. This replay cannot replace it.
 No synthesis, physical timing, FPGA, PDK or fabrication claim is added.

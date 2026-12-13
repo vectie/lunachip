@@ -13,7 +13,7 @@ The actual fixed direct 1x1/K2/host1024/q3 queued device executes unchanged.
 Fifteen original boundary LogicValues drive the projection, preserving width,
 value bits and known mask. Every sample compares all eleven retained registers
 and seventeen derived events. The source and projection each commit once from
-PRE state; only afterwards are POST boundaries mirrored and outputs compared.
+PRE state. Only afterwards are POST boundaries mirrored and outputs compared.
 Retained register values are never injected as inputs. Startup unknown state is
 sampled explicitly, and actual joint reset clears all eleven registers.
 
@@ -21,7 +21,7 @@ The scenarios use finite named public response transcripts and existing packet/
 observation helpers, not a second host-memory model or replacement controller.
 All accepted request fields, addresses, owner identities and local/global tags
 are checked. Production hardware, IR, simulator, exporter and public interfaces
-are unchanged; no premises or proof-input exports are added.
+are unchanged. No premises or proof-input exports are added.
 
 ## Required actual paths
 
@@ -29,23 +29,23 @@ The matching transcript first loads A0=[2,3], B0=[5,7] and computes C0=31. A
 younger LoadA1 waits for its first bus response while StoreC0 is admitted. The
 response is consumed on the same settled PRE edge as actual Store engine
 acceptance, exactly once. Subsequent original transitions produce simultaneous
-raw reader/storer requests; an actual tied grant must favor Store. Its real Offer
+raw reader/storer requests. An actual tied grant must favor Store. Its real Offer
 is held for three edges with both contenders valid, checking complete saved
 payload through the acceptance edge.
 
 The seven accepted request addresses are 32, 33, 64, 65, 128, 256 and 129,
-with global tags 0 through 6. Store data is 31, size four and mask fifteen;
+with global tags 0 through 6. Store data is 31, size four and mask fifteen.
 reader requests use size one and mask one. Local tag capture and owner identity
 are checked separately from global tags. Required request/response counters
 are six reader transactions and one storer transaction. The younger load and
 Store complete successfully with two and four bytes respectively. Counters
-require the contested grant and stalls; test names alone are not witnesses.
+require the contested grant and stalls. Test names alone are not witnesses.
 
 The malformed-tag transcript consumes a response tagged one when the accepted
 request expects zero, routes protocol fault two only to the reader and enters
 poison. Four subsequent actual poison edges suppress requests and response
 readiness while unsolicited host tag/data change. A later joint reset clears
-state; a fresh LoadB at addresses 64/65 consumes matching tags 0/1 and completes
+state. A fresh LoadB at addresses 64/65 consumes matching tags 0/1 and completes
 successfully. Total reader requests/responses are three each, malformed
 consumption exactly one and sampled reset count two.
 
@@ -71,7 +71,7 @@ exporter and tool sources remain identical. Accordingly, the previously accepted
 479-file sealed support inventory is reverified read-only with SHA-256
 `3c53a4373101a8a6bce784483a512369f68dc4073a97d910176118995d8df7ca`.
 The source allowlist, prior verification command/exit and reused comparison are
-retained; no fresh exporter build or fresh artifact comparison is claimed.
+retained. No fresh exporter build or fresh artifact comparison is claimed.
 
 The initial strict check exits 255 with effect error 4122 inside a pure iterator
 lambda. A typed array loop preserves the same eight payload fields, order and

@@ -2,7 +2,7 @@
 
 This slice begins independent RTL validation of the
 [Device ABI 1.0 profile](PHASE6_DEVICE_ABI.md). It reuses the pinned Phase 3
-Verilator runner and existing differential observation protocol, rather than
+Verilator runner and existing differential observation protocol, instead of
 introducing another simulator, runner or evidence framework.
 
 ## First fixture
@@ -12,7 +12,7 @@ one row, one column, reduction capacity two, 1024 host bytes, four ring slots,
 and queue/retirement depth two. Real encoding-0.2 descriptors execute LoadA,
 LoadB, MatMul, StoreC and Fence. The fifth descriptor reuses a slot only after
 observed consumer advancement. Signed edge operands exercise actual SRAM,
-compute and little-endian host writes; a separate matrix oracle checks the
+compute and little-endian host writes. A separate matrix oracle checks the
 stored result. The host introduces deterministic request backpressure,
 response delay and held completion before releasing it.
 
@@ -21,12 +21,12 @@ and every public output, at the existing harness's post-edge observation phase.
 The generated input sequence is then fixed: independent RTL replay must not
 adapt its inputs to RTL outputs. Comparing every public output checks requests,
 tags, handshakes, publication, progress, retirement, faults and counters. It
-also checks invalid-qualified payloads as emitted implementation observations;
+also checks invalid-qualified payloads as emitted implementation observations.
 that stronger fixture comparison does not make those payloads ABI events.
 
 The bundle uses existing canonical IR, SystemVerilog, name-map, harness manifest,
 C++ harness, stimulus/expected TSV and identity-bound audit formats. Generation
-is deterministic and bounded; failure to finish is an error, not a shortened
+is deterministic and bounded. Failure to finish is an error, not a shortened
 successful trace. The pure fixture package does not write files or execute
 tools. A focused native `cmd/phase6-fixtures` command exports only to a new
 directory and audits actual TSV using the existing typed comparison.
@@ -37,7 +37,7 @@ First check fixture generation, trace identity, deterministic bytes, complete
 public-port coverage, expected host memory and deliberately mismatching replay
 with targeted native tests. Then run pinned Verilator lint, build, execute and
 typed audit on the same exported bundle. Keep actual results and existing
-runner receipts outside source control; record their identities and outcomes.
+runner receipts outside source control. Record their identities and outcomes.
 
 A pass covers only this named successful pipeline and its recorded stalls. It
 does not complete Phase 6, establish synthesis equivalence or prove all legal
@@ -65,7 +65,7 @@ predicates and limits. Original fixture artifacts remain byte-identical.
 
 The [reader-poison/reset result](evidence/phase6-fault-reset-20261005.md)
 adds 1,261 cycles with all 30 outputs agreeing. Its owned wrong-tag response
-arrives during advancing compute; committed loader progress, held cancellation,
+arrives during advancing compute. Committed loader progress, held cancellation,
 compute drainage, an actual pending-response reset and invalidated old slots
 are checked. Both earlier fixtures remain byte-identical.
 
@@ -96,7 +96,7 @@ The [ring-control rejection/recovery design](PHASE6_DIFFERENTIAL_RING_CONTROL.md
 now has an [independent RTL result](evidence/phase6-ring-control-20261006.md):
 all 30 outputs agree over 7,107 cycles, with 11 ordered completions and six later
 joint resets. Invalid publication during actual packet admission stops reader
-fetch without cancelling admitted work; stale operands fail after reset before
+fetch without cancelling admitted work. Stale operands fail after reset before
 fresh recovery. All 110 previous replay artifacts remain byte-identical.
 
 For a new run, create an empty parent directory and empty `lint`/`build`
@@ -111,11 +111,11 @@ moon run --target native --deny-warn cmd/phase6-fixtures -- audit /absolute/new-
 ~~~
 
 For the concurrent fixture, use `export-concurrent` and `audit-concurrent`
-instead of `export` and `audit`; the pinned runner commands are identical.
+instead of `export` and `audit`. The pinned runner commands are identical.
 For reader poison and joint reset, use `export-fault-reset` and
 `audit-fault-reset` in another new run directory.
 For the signed 8x8 fixture, use `export-array8` and `audit-array8` in another
-new run directory; the same three pinned runner commands apply.
+new run directory. The same three pinned runner commands apply.
 For the fixed-seed 8x8 fixture, use `export-seeded` and `audit-seeded` in
 another new run directory with those same runner commands.
 For writer rejection and recovery, use `export-writer-fault` and

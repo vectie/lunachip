@@ -19,10 +19,10 @@ misrepresenting it as a generic synchronous memory.
 This split keeps one source of behavioral truth:
 
 - ordinary operations and registers continue to use the shared IR, LunaWave,
-  and SystemVerilog semantics;
+  and SystemVerilog semantics.
 - the FIFO primitive owns only its storage array, its source-edge write, and
-  the authorization for the two Gray-pointer crossings;
-- the canonical CDC pass remains the only authority that changes provenance;
+  the authorization for the two Gray-pointer crossings.
+- the canonical CDC pass remains the only authority that changes provenance.
 - the simulator and emitter consume the already-validated primitive record and
   do not rediscover or regenerate pointer logic.
 
@@ -30,17 +30,17 @@ This split keeps one source of behavioral truth:
 
 The first profile is intentionally narrow and versionable:
 
-- distinct rising-edge source and destination domains;
-- power-of-two depth from 4 through 1,048,576;
-- two through four pointer-synchronizer stages in each direction;
+- distinct rising-edge source and destination domains.
+- power-of-two depth from 4 through 1,048,576.
+- two through four pointer-synchronizer stages in each direction.
 - aggregate ready/valid payload with a total flattened width from 1 through 64
-  bits; every leaf remains an existing ground data type;
+  bits. Every leaf remains an existing ground data type.
 - active-high synchronous source and destination resets, both with reset value
-  zero and the explicit `coordinated_idle` reset policy;
+  zero and the explicit `coordinated_idle` reset policy.
 - first-word-fall-through destination data, masked to the exact zero value of
-  every payload leaf whenever destination valid is known zero;
-- uninitialized private storage; storage is architecturally observable only
-  while destination valid is known one;
+  every payload leaf whenever destination valid is known zero.
+- uninitialized private storage. Storage is architecturally observable only
+  while destination valid is known one.
 - no externally supplied initial pointer, flag, synchronizer, or storage
   state.
 
@@ -85,7 +85,7 @@ non-power-of-two or out-of-range depth, stage counts outside two through four,
 empty/non-data/over-wide payloads, nonzero reset values, non-synchronous or
 non-active-high resets, and reset timing that does not match the side using it.
 It records `depth`, `synchronizer_stages`, and total payload width as canonical
-parameters only if that is already the generator's chosen public metadata;
+parameters only if that is already the generator's chosen public metadata.
 the primitive record itself remains authoritative.
 
 Supporting aggregate lanes directly avoids a temporary one-leaf API and avoids
@@ -103,12 +103,12 @@ the existing APIs.
 
 For depth `2^A`, pointer width is `P = A + 1`. Each side contains:
 
-- a `P`-bit binary pointer register;
-- its `P`-bit binary next value;
-- a `P`-bit Gray pointer register;
-- its exact Gray next value, `binary_next xor (binary_next >> 1)`;
+- a `P`-bit binary pointer register.
+- its `P`-bit binary next value.
+- a `P`-bit Gray pointer register.
+- its exact Gray next value, `binary_next xor (binary_next >> 1)`.
 - a two-through-four-stage `P`-bit destination-domain register pipeline that
-  samples only the remote Gray pointer;
+  samples only the remote Gray pointer.
 - one local registered status flag.
 
 The source transfer control is the ordinary bitwise conjunction of source
@@ -122,7 +122,7 @@ The destination transfer control is destination valid and destination ready.
 Destination valid is a registered `nonempty` flag. The binary read pointer
 increments on a possible transfer and otherwise holds. Nonempty-next is the
 inverse equality of read-Gray-next and the synchronized write Gray pointer.
-Using `nonempty` rather than an `empty` bit lets every internal register use
+Using `nonempty` instead of an `empty` bit lets every internal register use
 the same zero-valued reset contract.
 
 An unknown ready or valid never counts as a known transfer observation. The
@@ -141,7 +141,7 @@ Verilator comparison never depends on an arbitrary uninitialized cell.
 At a coincident source/destination timestamp, every register candidate and the
 source storage write are computed from the shared pre-commit state. Registers
 and storage commit once, then the raw and visible reads settle. A consumed item
-is the pre-edge valid/payload pair; post-event outputs may already present the
+is the pre-edge valid/payload pair. Post-event outputs may already present the
 next item.
 
 ## Canonical primitive record
@@ -149,17 +149,17 @@ next item.
 Add `AsyncFifoPrimitive` as a variant of the existing schema-4
 `CdcPrimitive` table. Its checked value names at least:
 
-- primitive ID and name;
-- source and destination domains;
-- depth, pointer width, pointer synchronizer stage count, and reset policy;
-- exact source and destination reset specs;
-- source valid, source ready, source transfer, and source payload leaves;
+- primitive ID and name.
+- source and destination domains.
+- depth, pointer width, pointer synchronizer stage count, and reset policy.
+- exact source and destination reset specs.
+- source valid, source ready, source transfer, and source payload leaves.
 - destination ready, destination valid, destination transfer, raw storage-read
-  leaves, and visible destination payload leaves;
-- write/read binary current and next nodes;
-- write/read Gray current and next nodes;
-- ordered read-Gray-in-source and write-Gray-in-destination synchronizer stages;
-- current and next full/nonempty flags;
+  leaves, and visible destination payload leaves.
+- write/read binary current and next nodes.
+- write/read Gray current and next nodes.
+- ordered read-Gray-in-source and write-Gray-in-destination synchronizer stages.
+- current and next full/nonempty flags.
 - exact write and read address nodes.
 
 Use the primitive ID as the private-storage identity. A second storage-ID table
@@ -179,7 +179,7 @@ policies, reordered ordinals, extra tokens, and truncated records fail closed.
 
 The IR validator proves all of the following before CDC admission:
 
-1. Primitive IDs and names are canonical and unique; every exclusive state or
+1. Primitive IDs and names are canonical and unique. Every exclusive state or
    storage-read node belongs to exactly one primitive role.
 2. Both domains exist and differ. Every ordinary register has the exact side's
    domain, type, reset, and no unrecorded enable.
@@ -190,26 +190,26 @@ The IR validator proves all of the following before CDC admission:
    topology described above. No implicit cast, truncation, alternative compare,
    or inferred arithmetic is accepted.
 5. Both pointer pipelines have the declared count. Stage zero samples only the
-   remote Gray pointer; later stages sample only their predecessor; every stage
+   remote Gray pointer. Later stages sample only their predecessor. Every stage
    has exact local-domain reset and no enable.
 6. Intermediate synchronizer stages feed only the next stage. The final stage
    feeds only the owning flag computation. Raw storage-read nodes feed only
    their visible valid-masking mux. Internal pointers, flags, addresses, and
    transfer nodes have only their enumerated owning consumers.
-7. Payload shape is nonempty and homogeneous where `Vec` requires it; flattened
+7. Payload shape is nonempty and homogeneous where `Vec` requires it. Flattened
    source, raw-read, and visible lists have equal cardinality, exact leaf types,
    exact ordinals, and total width within the declared limit.
 8. Each raw-read node is `AsyncFifoRead(this primitive, this leaf)`. Each visible
    leaf is the exact destination-valid/zero mask. The source payload has no
    storage bypass into the destination graph.
-9. Source payload and controls have only neutral/source provenance; destination
+9. Source payload and controls have only neutral/source provenance. Destination
    ready has only neutral/destination provenance. Resets have exact side-local
    provenance. Outputs declare the matching produced domain.
 10. No generic memory port, ordinary register, property, output, or other CDC
     primitive consumes a private crossing role. No free-form subgraph can claim
     the FIFO exemption.
 
-Source payload may still fan out to source-domain logic; destination visible
+Source payload may still fan out to source-domain logic. Destination visible
 payload may fan out to destination-domain logic. The forbidden fanout is the
 private cross-domain path, not legitimate local reuse.
 
@@ -222,8 +222,8 @@ normally.
 
 The CDC pass receives exactly three primitive-specific exemptions:
 
-- the first read-Gray synchronizer stage may sample the write Gray register;
-- the first write-Gray synchronizer stage may sample the read Gray register;
+- the first read-Gray synchronizer stage may sample the write Gray register.
+- the first write-Gray synchronizer stage may sample the read Gray register.
 - the private storage write may consume the source payload and source transfer.
 
 Every exemption first checks the primitive's declared role and the exact actual
@@ -238,19 +238,19 @@ and formal integration continue to call the same public CDC validator.
 ## LunaWave execution and snapshots
 
 Preparation builds an indexed descriptor for each FIFO and an indexed binding
-for each raw-read node; settlement must not scan every primitive per node. It
+for each raw-read node. Settlement must not scan every primitive per node. It
 allocates one unknown-initialized cell array per payload lane and enforces the
 combined generic-memory/FIFO resource budget before allocation.
 
 On an active source edge, LunaWave stages at most one whole-item write from the
 pre-state address and source leaves. It stages a write only for known-one
 transfer and a fully known in-range address. Canonical pointer structure makes
-out-of-range known addresses impossible; a violation is an internal invariant
+out-of-range known addresses impossible. A violation is an internal invariant
 error with replay data, not silent modulo repair. The destination side has no
 storage mutation.
 
 FIFO writes join register and generic-memory changes in the existing atomic
-timestamp transaction. Rollback retains one undo entry per written FIFO lane;
+timestamp transaction. Rollback retains one undo entry per written FIFO lane.
 it never copies an entire FIFO. `SimulatorSnapshot` includes every private
 lane, and restore checks the exact canonical module as it does today.
 
@@ -260,16 +260,16 @@ path.
 
 Targeted simulator tests cover:
 
-- reset, empty, first enqueue visibility, last dequeue, and invalid-data zero;
-- every wrap boundary for depth 4 and depth 8;
+- reset, empty, first enqueue visibility, last dequeue, and invalid-data zero.
+- every wrap boundary for depth 4 and depth 8.
 - full assertion and conservative deassertion after the synchronized read
-  pointer arrives;
+  pointer arrives.
 - empty assertion and conservative deassertion after the synchronized write
-  pointer arrives;
-- simultaneous source/destination edges and edge-list permutation;
-- long one-sided clock gaps, sustained backpressure, and continuous traffic;
-- unknown source valid, destination ready, and reset controls;
-- storage/address corruption through package-private negative fixtures;
+  pointer arrives.
+- simultaneous source/destination edges and edge-list permutation.
+- long one-sided clock gaps, sustained backpressure, and continuous traffic.
+- unknown source valid, destination ready, and reset controls.
+- storage/address corruption through package-private negative fixtures.
 - snapshot/restore and replay digest identity across wrapped pointers.
 
 ## SystemVerilog emission
@@ -287,7 +287,7 @@ even when no generic memory exists. The emitter still rejects explicit register
 initials and runs canonical CDC admission first.
 
 SystemVerilog tests assert exact declaration, address, write guard, read, and
-visible-mask text; sparse domain IDs; deterministic names; and rejection of a
+visible-mask text. Sparse domain IDs. Deterministic names. And rejection of a
 tampered primitive. The format version changes only for modules containing an
 asynchronous FIFO. There is no block-RAM or technology-mapping claim.
 
@@ -299,15 +299,15 @@ Verilator-v2 event table and locked runner boundary unchanged.
 
 Minimum positive fixtures are:
 
-1. depth 4, 8-bit scalar payload, two-stage pointers, coprime clocks;
+1. depth 4, 8-bit scalar payload, two-stage pointers, coprime clocks.
 2. depth 8, aggregate payload totaling 64 bits, three-stage pointers,
-   non-coprime clocks and deliberate coincidences;
+   non-coprime clocks and deliberate coincidences.
 3. depth 4, four-stage pointers, zero/offset phases, long asymmetric gaps,
    full backpressure, wraparound, and simultaneous enqueue/dequeue.
 
 The generator derives both LunaWave expected output rows and a watched-token
 ledger directly from one normalized event table. The ledger samples transfer
-valid/ready/payload before active edges; ordinary output comparison samples
+valid/ready/payload before active edges. Ordinary output comparison samples
 after the atomic event. Require every fixture to hit reset release, empty and
 full transitions, at least two wraps on each pointer, enqueue-only,
 dequeue-only, simultaneous transfer, coincidence, and backpressure coverage.
@@ -328,15 +328,15 @@ result, never a host-tool substitution.
 Extend the phase-neutral synthesis bundle registry with FIFO-specific expected
 shape JSON and a separate checker/gate. The pre-map RTLIL checker proves:
 
-- exact binary/Gray/flag register counts, widths, domains, and resets;
-- exact two-through-four-stage pointer pipelines with no bypass or extra state;
-- one source-clock write path per lane and no destination write path;
-- exact write/read address widths and payload lane widths;
-- no direct source payload path to a destination output;
+- exact binary/Gray/flag register counts, widths, domains, and resets.
+- exact two-through-four-stage pointer pipelines with no bypass or extra state.
+- one source-clock write path per lane and no destination write path.
+- exact write/read address widths and payload lane widths.
+- no direct source payload path to a destination output.
 - no missing, duplicate, or extra primitive-owned state.
 
 Provide negative RTLIL fixtures for wrong clock, missing stage, synchronizer
-bypass, binary rather than Gray crossing, wrong pointer width, reversed full
+bypass, binary instead of Gray crossing, wrong pointer width, reversed full
 compare bit, payload bypass, second writer, and extra private state. Run the
 same digest-pinned Yosys image and network-disabled boundary. Passing proves
 the named structural pre-map shape only, not CDC analog safety, RAM inference,
@@ -346,7 +346,7 @@ technology mapping, placement, routing, or timing.
 
 Register FIFO bundles through the phase-neutral formal artifact registry. The
 locked runner may recognize the one public valid FIFO safety task only to run
-its digest-bound internal proof plan; that hook must not generate FIFO source,
+its digest-bound internal proof plan. That hook must not generate FIFO source,
 change public task identities, or bypass canonical bundle verification. Use a
 small depth-4, 8-bit, two-stage instance and the existing explicit global
 formal timestep, legal clock-transition, bounded-gap fairness, and atomic-
@@ -354,14 +354,14 @@ coincidence model.
 
 Named assertions cover:
 
-- source and destination transfer guards;
-- binary pointer hold/increment rules;
-- Gray pointer hold/one-bit-transition rules;
-- both synchronized-pointer pipelines;
-- exact full and nonempty equations;
-- write and read addresses within bounds;
-- no write while full and no consume while empty;
-- destination payload stability under valid/backpressure;
+- source and destination transfer guards.
+- binary pointer hold/increment rules.
+- Gray pointer hold/one-bit-transition rules.
+- both synchronized-pointer pipelines.
+- exact full and nonempty equations.
+- write and read addresses within bounds.
+- no write while full and no consume while empty.
+- destination payload stability under valid/backpressure.
 - watched-token ordering and data integrity.
 
 Delivery or convergence claims are conditional on the source protocol,
@@ -411,14 +411,14 @@ Use these reviewable commits:
    Primary files: `emit/systemverilog/{emit,capabilities,names,types}.mbt`, a
    cohesive `async_fifo.mbt`, tests, and interfaces.
 7. **Differential fixtures and gate.** Own only new
-   `validation/phase5_fifo`, `cmd/phase5-fifo-fixtures`, and FIFO gate scripts;
+   `validation/phase5_fifo`, `cmd/phase5-fifo-fixtures`, and FIFO gate scripts.
    reuse Verilator lock/runner files unchanged.
 8. **Synthesis fixtures and gate.** Extend the phase-neutral synthesis registry
    and add FIFO shape schema/checker/negative fixtures/gate. Keep the locked
    Yosys runner generic.
 9. **Formal fixtures and gate.** Extend the phase-neutral formal registry and
    add FIFO bundles, properties, negatives, and gate. Keep generation and the
-   public task surface phase-neutral; isolate any solver-tractability
+   public task surface phase-neutral. Isolate any solver-tractability
    decomposition behind a regenerated, digest-bound internal plan for the one
    valid FIFO safety task.
 10. **Documentation/status.** Update the Phase 5 contract ledger only with
@@ -439,12 +439,12 @@ After commits 1 through 6 run the full warning-strict native phase gate.
 
 Before any schema or operational-sink commit is accepted, additionally prove:
 
-- all older codec golden bytes are unchanged;
-- decoding does not authorize execution;
+- all older codec golden bytes are unchanged.
+- decoding does not authorize execution.
 - every public operational sink rejects a tampered FIFO through the same CDC
-  error identity;
+  error identity.
 - event-order permutation, snapshot/restore, replay, emission, and formal
-  integration agree on the same canonical primitive;
+  integration agree on the same canonical primitive.
 - no repository boundary imports LunaFlux, LunaNexa, or another MoonSuite
   product.
 

@@ -4,7 +4,7 @@ The isolated 48-conclusion phase task now passes base and unbounded induction.
 It distinguishes successful inner Done with an already cleared core from
 faulted inner Done awaiting ACK, and ties a pending SRAM response to its held
 Store selector. Issue/core phase closure is qualified under the original seven
-premises. L1666/S898/M99 and the 11,718-edge retirement theorem remain open;
+premises. L1666/S898/M99 and the 11,718-edge retirement theorem remain open.
 neither earlier latency timeout is promoted.
 
 ## Original transition relationship
@@ -12,7 +12,7 @@ neither earlier latency timeout is promoted.
 At inner Done, require core Idle when the held core fault is zero and core Done
 when it is nonzero. Successful final capture writes the last C cell and clears
 core Done on the same edge that enters inner Done. A rejected inner command
-enters inner Done and core Done together; its fault ACK clears the core only
+enters inner Done and core Done together. Its fault ACK clears the core only
 when outer Run collects that completion. Preserve both paths and acceptance
 priority. Add a conclusion, not an assumption or an internal readiness input.
 
@@ -38,7 +38,7 @@ Validate both profiles with typed binding and original-helper audits. Exercise
 successful original direct8 pipelines and the actual underlying slotted core's
 invalid-dimension and unloaded-operand fault paths, including held completion
 and ACK. Distinguish these natural fault-path tests from the earlier abstract
-observer example; do not force an internal fault into the direct8 device.
+observer example. Do not force an internal fault into the direct8 device.
 
 Freeze a clean source snapshot and coordinate a finite sequential VM window.
 Retain every actual outcome with independent original-model review. Accept
@@ -59,14 +59,14 @@ Both older latency profiles and the accepted engine profile retain pinned
 artifact hashes. Removing the new body and restoring the parent's property
 export recovers the parent DUT exactly. Canonical IR, production RTL, public
 harness and original bindings do not change. Strict native checking, interface
-generation and the automation unit tests pass. These are validated inputs;
+generation and the automation unit tests pass. These are validated inputs.
 neither new conjunction has a formal result yet.
 
 ## First result and pending slot support
 
 The separate47-conclusion task on clean a9ab630 times out at the original cap:
 TIMEOUT8 328, runner8,609 host wall seconds and601 SBY elapsed seconds. Base
-0–31 passes at183 solver seconds; induction last reports step14. Independent
+0–31 passes at183 solver seconds. Induction last reports step14. Independent
 review confirms131 assertions, seven premises,38 memories/8960 unknown bits,
 unknown read INIT and exact unchanged sources. No trace or receipt is produced.
 The56-conclusion latency profile remains an unexecuted input, not a theorem.
@@ -81,9 +81,9 @@ Recover the original UInt1 response-slot register whose actual read-accept
 event latches the Store slot. Assert pending implies equality with the held
 Store slot. Add one original alias and one conclusion, without initializing
 memory, fixing data, masking addresses or introducing a premise. Preserve the
-47/56 input identities; the new profiles select48/57 conclusions and expect
+47/56 input identities. The new profiles select48/57 conclusions and expect
 132/141 actual assertions. Use the second reserved attempt for the full57
-conjunction, with the pending-slot relation jointly asserted rather than assumed.
+conjunction, with the pending-slot relation jointly asserted instead of assumed.
 
 The first archive is sealed at
 `artifacts/phase6-direct8-done-core-20261017-r1`, inventory
@@ -102,7 +102,7 @@ source-set and property hashes. Both48/57 profiles regenerate losslessly and
 retain the original canonical IR, manifest and public harness.
 
 Strict native checking and interface generation pass with no public interface
-diff. The isolated second run will use a clean committed snapshot; this input
+diff. The isolated second run will use a clean committed snapshot. This input
 checkpoint is not a proof result or an accepted latency bound.
 
 ## Second frozen outcome and next gate
@@ -110,7 +110,7 @@ checkpoint is not a proof result or an accepted latency bound.
 Clean `9915fce` passes 56 native, six verifier and seven automation tests,
 17 typed task checks and 15 exact helper audits. Its full 57-conclusion task
 returns `TIMEOUT 8 435`, runner exit 8, 614 host wall seconds and 601 SBY clock
-seconds. Base 0–31 passes at 239 solver seconds; induction last reports step
+seconds. Base 0–31 passes at 239 solver seconds. Induction last reports step
 16. No trace or receipt is produced. Independent review confirms 141 actual
 assertions, seven premises, original unknown memory/read INIT, exact sources
 and a clean unchanged snapshot. The shared window is released after cleanup.
@@ -122,7 +122,7 @@ proof. The new successful/faulted Done relationship and pending-slot support
 are tested inputs, not accepted unbounded theorems. The next qualification is
 the already exported 48-conclusion phase component, after reviewing its
 one-edge original-equation closure. Keep the full latency and 11,718-edge
-gates open; no third attempt or longer cap is used in this reserved window.
+gates open. No third attempt or longer cap is used in this reserved window.
 
 ## Isolated 48 conclusion qualification
 
@@ -134,11 +134,11 @@ Retain all seven premises, 132 actual assertions, k-induction32 and the original
 600-second cap. No command-latency conclusion is selected or implied.
 
 Review the original transitions before freezing inputs. Final successful
-capture enters inner Done and clears core Done on the same edge; rejected
+capture enters inner Done and clears core Done on the same edge. Rejected
 inner acceptance enters both Done states with a nonzero held fault. Collection
 leaves inner Done and clears a faulted core together. Pending read acceptance
 latches the held Store selector. While pending persists, the existing pending
-phase ownership prevents a new Store acceptance from changing that selector;
+phase ownership prevents a new Store acceptance from changing that selector.
 reset clears pending without erasing SRAM or registered read data. Issue
 readiness additionally uses the actual lease conflict checks and the original
 pending-clear/Store-Done history, not an assumed internal ready signal.
@@ -151,7 +151,7 @@ phase task in a newly coordinated finite window. Preserve the original
 UInt64 addresses, payloads and separate 11,718-edge completion obligation.
 Retain the actual outcome and independent review before a result/evidence
 commit. A second capped attempt is allowed only after a concrete narrow
-closure repair; do not repeat an unchanged timed-out search automatically.
+closure repair. Do not repeat an unchanged timed-out search automatically.
 
 The focused five-test native batch passes with exact parent-44 inclusion,
 exactly four additional phase labels, identical premise labels and pinned
@@ -164,7 +164,7 @@ formal input changes are required for this isolated attempt.
 Clean `94cb36d` returns `PASS 0 835`, runner exit 0. Base 0–31 and temporal
 induction pass, with a verified typed unbounded k-induction32 result and
 receipt for all 48 selected conclusions. SBY clock time is 596 seconds within
-the original 600-second cap; host runner wall time is 608 seconds. The status's
+the original 600-second cap. Host runner wall time is 608 seconds. The status's
 835 is process time, not elapsed wall time.
 
 Independent review confirms all 132 actual assertions, seven original premises,
@@ -172,7 +172,7 @@ Independent review confirms all 132 actual assertions, seven original premises,
 source copies and a clean unchanged snapshot. The archive is
 `artifacts/phase6-direct8-done-core-20261017-r3`, inventory
 `069b7c17ce3e775863fd1fd8be11eba35818b033f629acf849d502221ac14b36`.
-The shared window is released after cleanup; no second solver task is needed.
+The shared window is released after cleanup. No second solver task is needed.
 
 This accepts the phase/Issue/Done/pending-slot conjunction with the previous
 engine/prefix facts. It does not select command-age, potential or latency

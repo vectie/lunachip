@@ -38,7 +38,7 @@ All 115 observation bindings match actual original-node DUT assignments.
 Clock, observer state and properties use the existing rising-PRE convention.
 The watch saves the actual public packet and counts ordinal admission and
 retirement, including same-edge older ACK. Caller IDs may repeat. ACK wins
-at age 252; reaching the search horizon does not disable an outstanding check.
+at age 252. Reaching the search horizon does not disable an outstanding check.
 
 Seven eventual premises constrain one initial joint reset and public producer,
 host response and R2/H2/C2 availability. Response availability is an **offer**,
@@ -61,7 +61,7 @@ and no ordinal ACK must still be witnessed and qualified.
 
 Draft type/effect fixes and unsuccessful label-order assertions remain in the
 support tree. Canonical formal labels are not insertion order or MoonBit's
-default String shortlex ordering; repaired tests check exact membership/count.
+default String shortlex ordering. Repaired tests check exact membership/count.
 
 The accepted FIFO prefix is a separate supporting theorem. Full packet and
 retirement composition, Store preservation, DMA/nested-memory bounds, fetched

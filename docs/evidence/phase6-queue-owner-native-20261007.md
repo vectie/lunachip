@@ -23,7 +23,7 @@ including each foreign register's next, clock, reset, enable and initial value.
 Root and an independent reviewer inspected the complete actual inventory
 before the snapshot update. Report compaction removes only formatting newlines.
 
-The 82 candidates are seven public inputs and 75 foreign registers; there are
+The 82 candidates are seven public inputs and 75 foreign registers. There are
 no memory-read or asynchronous-storage candidates. Canonical node ordinals
 below document actual discovery, not hand-selected replacement roots.
 
@@ -52,7 +52,7 @@ Source review finds the proposed narrow abstraction plausible only while shared
 opcode decode, reset, Idle, response, failure, terminal, local-termination and
 collector equations remain exact. An arbitrary shared packet value within an
 edge is not several independently free engine-accept bits. Foreign payload/core/
-transport state may alter delay or failure; this does not establish dependency
+transport state may alter delay or failure. This does not establish dependency
 generation, packet identity, leases or DMA correctness. No internal relation,
 readiness, fairness, payload stability or response-pairing premise is added.
 
@@ -64,7 +64,7 @@ pending-head-or-engine bijection for every live nonterminal entry, distinct
 owner tickets, the contiguous ring and modulo-UInt32 live ticket order, and
 exact acceptance, collection, allocation and acknowledgment equations.
 PRE snapshots additionally check POST capture, ticket stability, terminalization,
-Done-to-Idle and acknowledgment effects; no second transport model is introduced.
+Done-to-Idle and acknowledgment effects. No second transport model is introduced.
 
 The existing six-command duplicate-ID scenario retains every preceding assertion
 and gains PRE/POST ownership checks plus an unconditional witness requirement
@@ -89,7 +89,7 @@ unbounded relation, triple-engine overlap or the complete 8x8 product gate.
 The clean frozen checkout is
 `/private/tmp/lunachip-queue-control-composition-native-20261007.pnlu45`, at exact
 commit `4573cb1de5d56128c2f61737c7d4f8ceaaab0fe7`. Its existing build cache is
-reused; preceding sealed roots are untouched. Interface generation, formatting,
+reused. Preceding sealed roots are untouched. Interface generation, formatting,
 strict native deny-warning checking with warning 73, all 140 targeted formal/CLI
 tests and three targeted native ownership/queue tests exit zero. Every frozen
 command retains unchanged committed HEAD and empty source status. The full
@@ -100,7 +100,7 @@ complete multiline output, an incomplete first-newline-only formatting attempt,
 and the corrected complete one-line-per-signature output. Each runs three tests,
 passing the two structural tests and failing only the deliberately empty
 snapshot. The final clean committed rerun passes all three. The formatting
-repair changes reporting only; no ownership predicate or production logic is
+repair changes reporting only. No ownership predicate or production logic is
 weakened.
 
 Fresh exports of all 184 preceding artifacts across nineteen inventories match
@@ -114,7 +114,7 @@ No formal engine is invoked at this checkpoint.
 - Sorted six-monitor manifest: `4fff9be6f74b7808cb3f8dcbfae3b0e2f22cdce6c3cf1b8e1f20869eb5757182`.
 
 The monitor manifest uses sorted names, unlike the preceding separately ordered
-manifest. Only manifest row order differs; every monitor file remains byte-identical.
+manifest. Only manifest row order differs. Every monitor file remains byte-identical.
 
 Sealed support root:
 `/private/tmp/lunachip-queue-owner-native-support-20261007.Vd38lL`.
@@ -123,7 +123,7 @@ Repository-local immutable copy:
 The 466-file support manifest SHA-256 is
 `b5484fde90a5f575be8daec7d8b3902ca0d1d4b7cf2b21a500a967ef6764b26f`.
 Both complete digest checks and the original/copy recursive comparison exit
-zero. Script build caches are excluded from sealing and retention; no sealed
+zero. Script build caches are excluded from sealing and retention. No sealed
 evidence is modified or used as a writable build directory.
 
 ## Remaining work

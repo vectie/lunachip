@@ -6,7 +6,7 @@ and ninety checked support assertions over the unchanged binary2x2/K2/host1024/q
 projection. This is 128 DUT clocks, not 256 DUT rising edges.
 
 The new task uses exactly the accepted full109 source bytes. Only the task name
-and solver policy change from prove/depth20 to bmc/depth256; timeout600,
+and solver policy change from prove/depth20 to bmc/depth256. Timeout600,
 Bitwuzla, strict preparation warnings and multiclock lowering remain pinned.
 The sole premise is the original startup reset. Later reset, host inputs,
 unknown SRAM/read initialization and four arbitrary32-bit producers remain free.
@@ -37,7 +37,7 @@ No hardware or public interface changes accompany this task.
 The earlier guided archive also contains accepted original overlap and selected
 payload-sensitivity results. Its complete1,076-file checksum inventory verifies
 with digest
-`1859684cffad802526d2f2f4f0c63ad64da45a16dcfeae7a36143ddcd10bc22b`;
+`1859684cffad802526d2f2f4f0c63ad64da45a16dcfeae7a36143ddcd10bc22b`.
 its qualification record verifies at
 `1441f3949851524fcc2cc6511ca2bfbdfe2f411d9b0e363286e7ad642a3569ff`.
 Review source identity and causal traces before reconciling the latest ledger.
@@ -46,7 +46,7 @@ These are input-guided existential/sensitivity evidence, not universal safety.
 ## Actual bounded outcome
 
 At clean `b48ae30`, the pinned QEMU run returns SBY TIMEOUT, child exit8,
-after601 wall seconds. Assertions0–45 finish; the assumptions check at46
+after601 wall seconds. Assertions0–45 finish. The assumptions check at46
 starts but does not finish. The engine produces no counterexample or trace
 and no full256 result. The status record's39 is process time, not wall time.
 This unsuccessful bounded run does not invalidate or reclassify the accepted
@@ -57,7 +57,7 @@ RTLIL, lowered RTLIL and final SMT match the accepted full-conjunction models
 after normalizing **all** task-filename occurrences. They are not raw-byte
 identical filenames. The final solver roster remains109 assertions, the sole
 original startup premise and zero covers. Earlier model-review output used
-single-occurrence replacement and falsely reported mismatch; the retained
+single-occurrence replacement and falsely reported mismatch. The retained
 `model-review-all.txt` records the corrected complete comparison. This was an
 audit normalization error, not a hardware or solver-source change.
 
@@ -68,7 +68,7 @@ original coherent overlap and selected payload sensitivity. Its complete
 checksum inventory and qualification record verify. Exact original positive
 bridge identity is `9925e74a3d60045fd21f5fd86733827e2267baeadbbe31f6cf8ab5f5ac494121`,
 the same original body used in the full109 proof. Reversing the negative's
-checked bit0 XOR restores its selected positive byte-for-byte; removal of
+checked bit0 XOR restores its selected positive byte-for-byte. Removal of
 unselected properties preserves other source lines modulo indentation.
 
 The scenario has1,721 guidance rows targeting only the fifteen original raw
@@ -80,13 +80,13 @@ The complete230-frame cover trace binds Store ID4/C0/read address0/word10 to
 genuine Loader-owned pregrant contention and one opposite C1 generation's
 intermediate/final captures. Store grant at191 precedes four public writes:
 512/10,516/14,528/15 and532/21, with matching successful ACKtags5/6/7/8.
-PRE228 has Done, progress16, fault0 and the original cover predicate; its
+PRE228 has Done, progress16, fault0 and the original cover predicate. Its
 sampled property is reached at229. Current combinational state at229 is not
 that earlier sampled PRE. The historical actual cover PASS remains338s.
 
 The complete152-frame negative has the genuine held guard true at149–151.
 Actual and independent ghost words remain10, while only the checked word
-becomes11. The selected p4 fails at151; historical expected FAIL is194s.
+becomes11. The selected p4 fails at151. Historical expected FAIL is194s.
 This is monitor sensitivity, not a DUT defect. All four trace formats remain
 retained in the original archive. No expensive guided task is rerun or copied.
 
@@ -105,7 +105,7 @@ On2026-10-13 the user explicitly accepts the stronger sealed unbounded proof
 as the safety gate for this exact Store projection. All nineteen original
 safety properties hold jointly with ninety checked support assertions under
 the original sole startup-reset premise. The accepted basecase and k-induction
-establish those properties beyond the256-global-step horizon; induction depth20
+establish those properties beyond the256-global-step horizon. Induction depth20
 alone would not do so. Earlier component-only results are not promoted.
 
 The binary2x2/K2/host1024/q3 Store projection's safety, original overlap and
@@ -125,7 +125,7 @@ inventory digest
 The archive occupies approximately23 MiB and contains no compiler cache or
 duplicate guided archive. One shared `_build` cache remains outside evidence.
 Owned tool containers/volumes are removed and the dedicated validation VM is
-stopped; Rosetta remains disabled. Historical sealed files and the user codec
+stopped. Rosetta remains disabled. Historical sealed files and the user codec
 are unchanged. MoonBit agent/refactoring guidance keeps code private and all
-new automation in `.mbtx`; repository-documentation guidance keeps this ledger
+new automation in `.mbtx`. Repository-documentation guidance keeps this ledger
 beside the existing Phase6 evidence.

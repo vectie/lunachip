@@ -48,7 +48,7 @@ delay_ms = clamp(truncate((work_us - previous_poll_us/2) / 1000), 0, 10)
 ```
 
 The first batch, without a prior round trip, uses zero delay. Short batches
-normally use zero; the full 48-job batch normally requests about two milliseconds.
+normally use zero. The full 48-job batch normally requests about two milliseconds.
 `polling.tsv` records the prior/final poll durations, START duration, requested
 and actual delay, and number of polls. The wall timer starts before configuration
 and includes the entire delay. Pacing is a scheduling heuristic, not a completion
@@ -79,11 +79,11 @@ source and bitstream hashes, part/IDCODE, CPU_TAG cable, runtime queue depths,
 JTAG frequency and configuration DONE/CRC. The separate `fps-audit`, `fps-groups`,
 `fps-metrics`, `fps-policy` and `fps-close` `.mbtx` scripts perform independent
 checks and close only the hardware server owned by that run. Programming is
-volatile; flash is unchanged.
+volatile. Flash is unchanged.
 
 Measured results and limitations are in
 `docs/evidence/prx100-fps-20261018.md`. This remains a selected projection
-experiment rather than full-model inference.
+experiment instead of full-model inference.
 
 The subsequent [result-readback profile](PRX100_JTAG_RESULT_READBACK.md) retains
 this cache/polling path and combines full DDR result and counter reads in one

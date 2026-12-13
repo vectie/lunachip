@@ -8,7 +8,7 @@ operators, descriptor bytes, bitstream and 25/100 MHz clocks are unchanged.
 An optional explicit qualification argument between the build and new-root
 arguments selects the separately qualified eight-lane throughput profile at
 a 30 ns core period. The same pinned template, workload, IO and timing policy
-are retained; only its bitstream-path value is substituted. Before any
+are retained. Only its bitstream-path value is substituted. Before any
 hardware action, the runner checks the selected bit, source hashes, nominal
 clock, queues and JTAG rate. Its `33333333` Hz label denotes the exact 30 ns
 period. Invalid bit/clock/source qualifications must fail before creating a
@@ -19,7 +19,7 @@ new-output argument and checks every selected source hash against them.
 Without those inputs it requires the original 25 MHz qualification. The
 paired throughput auditor compares fresh profiles with identical host policy
 and also requires the eight-lane/unchanged-integer qualification. Hardware
-changes are qualified under the throughput contract rather than inherited
+changes are qualified under the throughput contract instead of inherited
 from this original host-only profile.
 
 `scripts/prx100-layer-resident-board.mbtx` takes a qualified previous board
@@ -36,11 +36,11 @@ includes program-count write/read, START, polling, fresh status/error and eight
 counters, final hidden-state readback and CPU comparison. Only the final
 1024 FP32 hidden-state words per token leave the board as tensor results.
 There are no intermediate/KV tensor writes or reads inside these samples.
-The same fixed token IDs and weights are repeated; this is not a stream of
+The same fixed token IDs and weights are repeated. This is not a stream of
 different generated tokens or a demonstration of full-model inference.
 
 Programs are uploaded and physically checked before their respective series.
-Prefill/decode program switching is separately timed; it is excluded from the
+Prefill/decode program switching is separately timed. It is excluded from the
 program-resident launch measurement. The two setup times must be reported
 alongside resident latency. Weight upload, complete input-integrity reads,
 poisoning and full diagnostic snapshots are validation/setup work outside
@@ -55,7 +55,7 @@ starts, the host may publish the decode program and access controls, but must
 not write intermediate/KV memory. The final diagnostic snapshot checks all
 four tokens' intermediate tensors and K/V entries against the CPU and the
 separate ordered FP32 operation model. Repeated decode overwrites position 3
-and retains prefill positions 0 through 2; context remains four, capacity eight.
+and retains prefill positions 0 through 2. Context remains four, capacity eight.
 
 `prx100-layer-resident-test.mbtx` executes the actual emitted campaign with an
 independent Tcl mock. It checks eleven launches, all 28 final tensors, three
@@ -66,16 +66,16 @@ the CPU and operation model, reconciles counters and Tcl comparison logs,
 accounts for every physical transaction and rejects tensor/program transfers
 inside resident sample windows. It additionally rejects any KV/intermediate
 host write between prefill and the last decode. CPU tolerance remains
-`1e-4 + 1e-4*abs(reference)`; all result bits must match the operation model.
+`1e-4 + 1e-4*abs(reference)`. All result bits must match the operation model.
 
 Reproduce using the pinned Ubuntu/Vivado/MoonBit environment and qualified
 build `/work/builds/prx100-layer-vivado-20261019-batch-phys-a2`. The source Tcl
-comes from `/work/builds/prx100-layer-board-20261019-readbatch-candidate-a1`;
+comes from `/work/builds/prx100-layer-board-20261019-readbatch-candidate-a1`.
 recover its exact files through the preceding sealed readbatch archive if
 needed. Run the resident board driver with a fresh `/work/builds/prx100-layer-board-`
 root, close only its identified server with `prx100-layer-close.mbtx`, and run
 the independent auditor with the qualified CPU fixture, inherited operation
 model and previous readbatch candidate directory. New host scripts require
 native deny-warning and format checks. Native module, RTL, formal and CAD gates
-are inherited only through unchanged complete source/DUT/bit identities;
+are inherited only through unchanged complete source/DUT/bit identities.
 compiler and CAD caches stay outside evidence archives.

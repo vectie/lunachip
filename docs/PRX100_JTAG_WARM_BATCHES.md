@@ -14,7 +14,7 @@ limit. The other campaign cases and all 106 projections remain unchanged.
 Every actual DDR output is checked against the CPU reference and split back
 into the six logical request results. Every physical batch retains observed
 DONE/error-zero qualification and all 34 counters. Coalescing reduces physical
-batch boundaries and their diagnostic snapshots; it does not claim per-request
+batch boundaries and their diagnostic snapshots. It does not claim per-request
 hardware counters. Cache evidence must remain valid at each physical launch.
 
 Measure the entire warm sequence, including launches, polling, every result,
@@ -22,7 +22,7 @@ counter checking, logical-result reconstruction and evidence logging. Record
 the first and last logical result-ready times after physical CPU/counter checks
 and before final logical-table reconstruction. These are not serving/network
 delivery times. Coalescing is an aggregate-throughput
-optimization; it can delay the first response and does not establish faster
+optimization. It can delay the first response and does not establish faster
 isolated three-job execution. Preserve all samples and compare fresh interleaved
 runs on the same bitstream. Application timing includes actual model upload,
 both full operand readbacks, all 106 projections and final guards, excluding
@@ -31,7 +31,7 @@ Vivado startup and programming.
 Independent audits must validate the exact physical campaign, every logical
 slice, request order, vector alignment, unchanged operand generation, observed
 completion, all results and counters, timing inclusion and command accounting.
-The fixed experiment admits only the six identical adjacent warm requests;
+The fixed experiment admits only the six identical adjacent warm requests.
 it is not a general inference scheduler or serving adapter.
 
 Measurements: [board report](evidence/prx100-fpv-20261018.md).

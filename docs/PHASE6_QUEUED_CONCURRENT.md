@@ -9,13 +9,13 @@ a frozen ABI or fetched-ring integration. Existing constructors and descriptor
 ## Public construction and packet format
 
 `queued_concurrent_tile(rows~, columns~, max_reduction~, host_bytes~,
-queue_depth~)` builds `FluxTileQueuedConcurrent`. `queue_depth` is 2 through 16;
+queue_depth~)` builds `FluxTileQueuedConcurrent`. `queue_depth` is 2 through 16.
 it bounds both the four-lane packet FIFO and the separate retirement table.
 One additional synchronous dispatch head may hold a popped packet. The public
 ports match the existing atomic-packet queued interface: `descriptor_valid`,
 four Bits64 `descriptor_lane_0` through `_3`, `descriptor_ready`,
 `queue_occupancy`, `completion_ready`, and the held completion ID/fault/byte
-progress/address. The memory port and compute counters remain unchanged;
+progress/address. The memory port and compute counters remain unchanged.
 `halted` and the transport fault address expose sticky transport poison.
 Queue occupancy counts FIFO entries only, not dispatch or retirement entries.
 
@@ -24,7 +24,7 @@ The new `device/slotted_descriptor` syntax codec accepts only draft 0.2. Its
 bytes 24, 25 and 26 contain A, B and C slot selectors respectively in bit 0.
 Their upper seven bits, bytes 27 through 31, byte 3 and bytes 14/15 remain
 reserved zero. Opcode encoding and UInt13 dimension representation are
-unchanged. Codec errors have the same priority as the old syntax codec;
+unchanged. Codec errors have the same priority as the old syntax codec.
 out-of-range host selectors are checked, never truncated.
 
 Hardware syntax fault priority is version 12, reserved 13, opcode 1,
@@ -43,7 +43,7 @@ All unused fields must be zero. Preliminary dimension checks precede dependency
 waiting or availability rejection, so an invalid shape faults with 3 even when
 its producer is Pending, Empty or Failed. Engine exact-shape, stride, alignment
 and aperture checks follow. Local rejection has zero byte progress
-and zero fault address. All faults remain UInt4; dependency unavailability
+and zero fault address. All faults remain UInt4. Dependency unavailability
 uses existing compute fault 4 or store fault 5. No new fault code is invented.
 
 ## Dispatch and retirement
@@ -52,7 +52,7 @@ Four identical synchronous SRAM FIFOs accept each packet atomically. Acquire
 one complete head response, then reserve a free retirement entry at decode.
 Reservation records the raw caller ID and a wrapping UInt32 internal ticket.
 Ticket values, not caller IDs, identify engine commands and collector results.
-Caller IDs may duplicate arbitrarily; they are echoed only on retirement.
+Caller IDs may duplicate arbitrarily. They are echoed only on retirement.
 
 Dispatch is strictly in packet order, with no head bypass. It advances after
 an engine command handshake or local terminal rejection, not after engine
@@ -64,7 +64,7 @@ one-edge completion-ACK-to-new-accept boundary.
 Only the oldest valid retirement entry, when terminal, is externally visible.
 Its ID/fault/progress/address remain immutable until ACK. Held retirement
 does not prevent engine reuse while table capacity remains. Retirement uses
-ring positions and entry validity, not numerical ticket ordering; this works
+ring positions and entry validity, not numerical ticket ordering. This works
 across ticket wrap. No same-edge free-slot credit is required. Bounded table
 capacity prevents a live ticket from aliasing after a full UInt32 wrap.
 
@@ -78,7 +78,7 @@ becomes terminal only after its final host response or a terminal failure.
 Maintain one persistent latest-writer summary for each A0/A1/B0/B1/C0/C1:
 ticket plus Empty, Pending, Success or Failed. At decode/reservation, snapshot
 selected source outcomes before publishing this command's writer intent.
-LoadA/B creates an intended generation for its selected operand slot;
+LoadA/B creates an intended generation for its selected operand slot.
 MatMul creates an intended C generation. Store and Fence do not write slots.
 
 A syntactically valid writer creates intent even when unused-field or engine
@@ -88,14 +88,14 @@ fall back to older valid physical data. Syntax-invalid commands leave all
 prior writer summaries unchanged. Successful recovery replaces Failed with
 a new generation.
 
-Pending dependencies wait; Empty or Failed dependencies reject compute with
+Pending dependencies wait. Empty or Failed dependencies reject compute with
 4 or store with 5. Successful dependencies permit engine issue, which still
 checks exact physical shapes. Strict dispatch prevents any later head from
 publishing a replacement source intent while this head waits. Once engine
 acceptance establishes physical leases, dependency references can be dropped.
 Producer terminal updates change a summary only if its ticket still matches
 that slot's latest writer. New writer publication wins a simultaneous older
-producer update. Summaries persist beyond producer retirement; no retained
+producer update. Summaries persist beyond producer retirement. No retained
 producer graph or consumer-fanout framework is necessary for strict dispatch.
 
 ## Poison and reset
@@ -110,7 +110,7 @@ Failed. Unreserved canceled packets need no new writer intent. Collectors
 continue draining already accepted engine completions during poison.
 
 Joint reset clears FIFO, dispatch, retirement, dependency summaries, engines
-and transport; flush old external requests/responses before deassertion. It
+and transport. Flush old external requests/responses before deassertion. It
 does not erase SRAM, undo committed host writes, or manufacture completions.
 
 ## Implementation ownership and evidence
@@ -118,7 +118,7 @@ does not erase SRAM, undo committed host writes, or manufacture completions.
 Separate the pure 0.2 codec, node-order-preserving private engine extraction,
 queued frontend, and independent black-box tests. Reuse transfer controllers,
 one array, two storage sets, and the existing two-client bus. Fetched-ring
-integration later needs explicit reader/loader/storer three-client arbitration;
+integration later needs explicit reader/loader/storer three-client arbitration.
 it is not included in this packet slice.
 
 Require ordered retirement despite out-of-order engine finishes, duplicate IDs,
@@ -136,12 +136,12 @@ Nine independent public-port behavioral tests exercise this boundary. They
 observe all eight accepted read/write request/response classes during Run or
 capture, and an acknowledged younger store before the oldest command becomes
 terminal. Tests hold all retirement ACKs while engines reuse and work passes
-Fence; align two engine completions; fill a general-depth retirement/FIFO/head
-window and wrap its positions; reject stale physical fallback, preserve prior
+Fence. Align two engine completions. Fill a general-depth retirement/FIFO/head
+window and wrap its positions. Reject stale physical fallback, preserve prior
 intent on syntax failure, recover generations, and prevent a delayed older
 Success from replacing a newer Failed intent. Both DMA poison owners, committed
 sibling progress, accepted compute draining, ordered cancellation and joint
-reset/actual transport flush pass. Ticket arithmetic wraps structurally; no
+reset/actual transport flush pass. Ticket arithmetic wraps structurally. No
 test claims to simulate four billion commands. Two artifact tests verify
 checked queue limits and deterministic IR/SV with one array, two storage sets
 and four descriptor SRAMs. A checked public example covers construction.

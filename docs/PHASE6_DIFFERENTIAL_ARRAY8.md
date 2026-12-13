@@ -1,11 +1,11 @@
 # Signed 8x8 two-slot independent replay
 
-This slice extends the existing fetched-device replay machinery; it adds no
+This slice extends the existing fetched-device replay machinery. It adds no
 new runner, oracle or evidence protocol. Its predefined profile is
 `fetched-concurrent-8x8-k16-two-slots`: 8x8, reduction capacity 16,
 host4096, ring4 and q3. Reference generation is not independent RTL evidence.
 The implemented slice now passes strict pinned lint/build/execute and typed
-audit across 6,935 cycles and all 30 public outputs; the
+audit across 6,935 cycles and all 30 public outputs. The
 [retained result](evidence/phase6-array8-20261005.md) records exact scope and hashes.
 
 ## Workload and host ownership
@@ -27,7 +27,7 @@ Drain LoadA0, LoadB0, MatMul into C0 and Fence before publishing LoadA1,
 LoadB1, MatMul into C1 and StoreC0. Publish StoreC1 and Fence only after the
 pre-edge consumer has released their reused ring slots. Caller IDs 101–110
 must retire in order with success and exact progress. C0 persists while the
-second compute uses C1; both stores are checked against the independent
+second compute uses C1. Both stores are checked against the independent
 row-major oracle and every one of the 4096 host bytes, including padding and
 the final host-authored descriptor replacements.
 
@@ -43,7 +43,7 @@ measure Run/capture overlap.
 The exact expected totals are 320 descriptor reads, 512 operand reads and 128
 word writes: 960 transactions and matching acknowledgements, 832 read bytes
 and 512 write bytes. Each delay class is exercised 192 times. Both MatMul
-records require accepted=active=30, elapsed=31, capture=64 and stall=0; these
+records require accepted=active=30, elapsed=31, capture=64 and stall=0. These
 are latest-inner-compute counters, not physical throughput measurements.
 
 Run the focused deterministic bundle, exact typed-comparison and deliberate
@@ -53,4 +53,4 @@ the existing native CLI and run strict pinned Verilator lint/build/execute,
 then audit all 30 public outputs against the complete reference trace.
 Record actual cycle count, identities and retained artifact hashes only after
 execution. Larger randomized, fault-owner and formal obligations remain
-separate gates; no physical hardware or performance claim follows.
+separate gates. No physical hardware or performance claim follows.

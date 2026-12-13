@@ -2,7 +2,7 @@
 
 This is the frozen implementation design. The separate
 [RTL checkpoint](evidence/phase6-descriptor-rejection-20261006.md) records its
-executed result; the design's predicted obligations are not proof receipts.
+executed result. The design's predicted obligations are not proof receipts.
 It closes named descriptor-rejection gaps in the current independent replay
 matrix without modifying the hardware, Device ABI 1.0, descriptor encoding 0.2,
 host engine, harness schema or tool runners. The normative requirements remain
@@ -22,9 +22,9 @@ adds one finite fixture, not a general malformed-input or proof framework.
 Use checked capabilities: rows 2, columns 2, maximum reduction 2, host_bytes 4096,
 ring_depth 4, queue_depth 3. Construct the ordinary fetched concurrent device
 through `ring_concurrent_from_capabilities`. Ring base 3072 and origin 0 remain
-fixed throughout; there is one initial joint reset and no reset during work.
+fixed throughout. There is one initial joint reset and no reset during work.
 The array is elaborated as 2x2 so otherwise legal larger-shape probes can reach
-exact-shape rejection. Every successful MatMul below is only 1x1/K1; no claim
+exact-shape rejection. Every successful MatMul below is only 1x1/K1. No claim
 of successful 2x2 arithmetic follows from this fixture.
 
 Host memory starts at byte 165 everywhere except:
@@ -44,7 +44,7 @@ Host memory starts at byte 165 everywhere except:
 Only five operand byte addresses and three aligned output word addresses may
 be used by actual data requests. Reuse the existing private `HostKind.WriterFault`
 policy with this fixture's initial memory: request-ready is zero when
-`cycle % 5 < 2`, otherwise one; accepted request ordinal t installs delay
+`cycle % 5 < 2`, otherwise one. Accepted request ordinal t installs delay
 `1 + t % 3`. All responses have the saved accepted global tag and fault 0.
 The existing host owns stalled-payload checks, one outstanding obligation,
 captured response identity and actual byte memory. Do not duplicate it or
@@ -55,7 +55,7 @@ fails generation, including an address produced by premature UInt32 wrapping.
 
 There are exactly **86 descriptors**, positions 0..85. Caller ID is
 `201 + position` (201..286), UInt32 little-endian. Canonical packets begin
-`[0,2]`; reserved bytes/bits are zero unless the raw-mutation column says
+`[0,2]`. Reserved bytes/bits are zero unless the raw-mutation column says
 otherwise. Canonical templates specify every field except ID:
 
 | Template | Opcode | rows,columns,reduction | base,stride | A,B,C selectors |
@@ -73,7 +73,7 @@ otherwise. Canonical templates specify every field except ID:
 | F | Fence=4 | 0,0,0 | 0,0 | 0,0,0 |
 
 Overrides below change canonical fields before encoding. `raw[i]=v` then
-replaces byte i of the encoded packet; preserve those exact bytes in host
+replaces byte i of the encoded packet. Preserve those exact bytes in host
 memory and never re-encode a decoded malformed packet. Raw high-dimension
 replacement `rows=8192`, for example, means bytes 8/9 become `00 20`, not a
 checked encoder call with that value. `f/p/a` is completion fault, committed
@@ -81,7 +81,7 @@ byte progress, and fault address. `R/W` counts operand-byte reads and result
 word-write transactions only: **every row also requires 32 descriptor reads**.
 All listed successful writes require a matching success ACK before terminal.
 Generation notation `slot:S` / `slot:F` means latest writer becomes Success /
-Failed; `-` means no writer intent, including all syntax faults.
+Failed. `-` means no writer intent, including all syntax faults.
 
 | Pos | Template and canonical overrides | Raw mutation | f/p/a | Generation | R/W |
 | --- | --- | --- | --- | --- | --- |
@@ -175,7 +175,7 @@ Failed; `-` means no writer intent, including all syntax faults.
 ## Fault priority and generation obligations
 
 Positions 6,7,18 demonstrate the competing syntax order 12 before 13 before 1
-before 14; positions 23..25 isolate all three raw dimension words. Aliases 8..12
+before 14. Positions 23..25 isolate all three raw dimension words. Aliases 8..12
 must be checked as full eight-bit opcodes, not their low three bits. All eight
 ordinary reserved bytes and all three selector fields have isolated probes.
 Selector upper bits are fault 13, whereas a legal low selector 1 in an unused
@@ -187,7 +187,7 @@ stores 30/31 prove both A/B source generations survived the would-be writers.
 Syntax-valid unused-field writers 32..34,37..39,44/45 must become Failed even
 though actual SRAM contents remain from an older successful command. Their
 consumers 35/40 and 36/41/46 must not fall back to those contents. Recovery 42/43
-and 47/48 must perform real load, compute and capture; no reset clears the
+and 47/48 must perform real load, compute and capture. No reset clears the
 generation history. Store 62 then proves unused Store/Fence rejections 49..59
 preserved the recovered valid C1 intent. Each of the nineteen unused-field
 positions is represented.
@@ -196,18 +196,18 @@ Positions 44 and 50 prove fault 2 precedes dimension and availability rejection.
 Positions 63..66 distinguish representable but illegal M/N/K from syntax 14.
 Position 78 checks fault 3 before a Failed A0 dependency. Position 67 uses legal
 K2 with successful physical operands of K1, so fault 4 must arise from exact
-shape rather than Empty/Failed summaries. Position 69 similarly uses legal
+shape instead of Empty/Failed summaries. Position 69 similarly uses legal
 2x1 output dimensions with successful stored C1 shape 1x1: fault 5 precedes its
 bad stride/address. Position 68 uses Failed C0 instead. Neither Store writes
 an intended generation, and C1 remains usable at 81.
 
 Position 71 has too-small stride, misalignment and an out-of-aperture word:
-fault 6 wins. Position 72 isolates misaligned stride; 73 chooses fault 7 over 8.
+fault 6 wins. Position 72 isolates misaligned stride. 73 chooses fault 7 over 8.
 Position 74 isolates aperture rejection. For 75 the wide exclusive word end is
-`0xfffffffc + 4 = 0x100000000`; narrowing first would produce zero. For 77 the
-two-row byte end is `0xffffffff + (2-1)*1 + 1 = 0x100000001`; narrowing first
+`0xfffffffc + 4 = 0x100000000`. Narrowing first would produce zero. For 77 the
+two-row byte end is `0xffffffff + (2-1)*1 + 1 = 0x100000001`. Narrowing first
 would produce one. Both must fault 8 before any request. Load 77 publishes
-Failed A0; 78..80 prove dimension priority and stale-operand/result exclusion.
+Failed A0. 78..80 prove dimension priority and stale-operand/result exclusion.
 The original unrelated C1 is stored successfully at 81. Fresh A0=9 at 82,
 MatMul 83 and Store 84 establish recovery result 27 with B0=3.
 
@@ -229,21 +229,21 @@ consumer credit proves the slot free. Offer the group's exclusive end as
 publish_producer and hold it until acceptance. Every advance is at most four
 and uses only pre-edge free capacity. Never claim same-edge freed-slot credit.
 There are 30 refills after the initial group and no publication faults.
-This intentionally drained schedule isolates rejection effects; it does not
+This intentionally drained schedule isolates rejection effects. It does not
 claim new engine-overlap, capacity saturation or internal-ticket-wrap coverage.
 
 Hold position 32's externally visible fault 2 completion for exactly 32 active
 edges before acknowledging it. Check valid and ID/fault/progress/address both
 before and after each edge, while continuing normal memory ticks. Descriptor
-fetches are permitted during the hold; no payload transfer or compute is.
+fetches are permitted during the hold. No payload transfer or compute is.
 Do not require or claim a particular younger-fetch amount.
 
 Require all 86 ordered completions and final producer=consumer=86, with no ring
 fault or transport poison. After final retirement observe eight quiet active
 edges with no completion, request or pending response. Bound generation at
-65,536 post-reset edges and fail on incomplete obligations rather than shorten
+65,536 post-reset edges and fail on incomplete obligations instead of shortening
 the table. Actual total cycles, stall counts and hold discovery cycle must be
-measured from the run and recorded; none is assigned by this design.
+measured from the run and recorded. None is assigned by this design.
 
 ## Independent arithmetic, per-store and rejection checks
 
@@ -270,7 +270,7 @@ At each window start, earlier successful work must be terminal/drained. For
 every edge until its last retirement, require no accepted operand read or word
 write and unchanged complete compute-counter tuple, including resets-to-zero
 that a mere positive-increment check would miss. Descriptor reads are allowed.
-Record accepted and acknowledged classes separately; do not call the whole
+Record accepted and acknowledged classes separately. Do not call the whole
 bus idle. All local rejection completions have zero progress and zero address.
 
 Observe nine real successful scalar Run advances and nine capture commits,
@@ -278,7 +278,7 @@ corresponding to MatMul positions 2,5,28,29,43,48,60,70,83. Capture counters res
 at each legal inner issue, so record the actual per-edge transitions rather
 than treating the final value as a lifetime count. Per successful MatMul require
 accepted_steps=active_cycles=1, elapsed_cycles=2, capture_cycles=1, stall_cycles=0.
-Recovery must visibly clear/reissue and advance; old SRAM values alone cannot
+Recovery must visibly clear/reissue and advance. Old SRAM values alone cannot
 satisfy it. Larger-shape and invalid MatMuls perform no inner issue.
 
 ## Independently derived totals and audit
@@ -293,8 +293,8 @@ fault 8:3, fault 12:1, fault 13:11, fault 14:3. No 9/10/11/15 completion is expe
 - Result writes: the three store-address classes above = **9** transactions,
   **36** bytes, each fully acknowledged before its Store becomes terminal.
 - Accepted requests and ACKs:2,752+7+9 = **2,768** each.
-- Read bytes:2,752+7 = **2,759**; write bytes 36; completion progress sums 43.
-- Tags start 0, increase on actual request acceptance and end with next tag 2768;
+- Read bytes:2,752+7 = **2,759**. Write bytes 36. Completion progress sums 43.
+- Tags start 0, increase on actual request acceptance and end with next tag 2768.
   the last accepted tag is 2767. There is no epoch reset or tag wrap here.
 
 Record measured cycle/ready-stall/response-delay counts, actual per-class
@@ -311,11 +311,11 @@ Proposed single public fixture constructor:
 `fetched-concurrent-2x2-k2-descriptor-rejection`. Add only explicit
 `export-descriptor-rejection` / `audit-descriptor-rejection` choices to the
 existing fixture CLI. Keep fixture-local packet/check/stimulus files cohesive,
-below 500 lines; reuse shared trace, host, completion snapshot, bundle assembly,
+below 500 lines. Reuse shared trace, host, completion snapshot, bundle assembly,
 typed comparator and pinned runner. No private observation bridge is required.
 
 First commit the reviewed design. Then implement the fixture and independent
-tests as one reviewable slice; commit CLI wiring separately. Run strict targeted
+tests as one reviewable slice. Commit CLI wiring separately. Run strict targeted
 native checks first, two-run deterministic comparison of all eleven artifacts,
 typed Equal on expected output and a genuine valid public-output mutation that
 must return Mismatch. No expected-failure snapshot updates may repair a fault
@@ -335,5 +335,5 @@ A pass establishes this exact descriptor-location/branch/priority workload,
 not every malformed encoding, a pending-producer priority proof, arbitrary
 fairness/liveness, full-device formal safety, complete synthesis coverage,
 physical performance or the complete Phase 6 gate. Codec length/selector
-construction errors are not atomic device packets; partial descriptor fetch
+construction errors are not atomic device packets. Partial descriptor fetch
 faults belong to the separately tested reader path, not fabricated command IDs.

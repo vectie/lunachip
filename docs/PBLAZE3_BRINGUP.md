@@ -2,7 +2,7 @@
 
 Prepared 2026-10-26 for **eight 256 MiB DDR3 parts**. Start with the
 [port contract](PBLAZE3_PORT.md) and the [physical profile](../boards/pblaze3/README.md).
-Run repository commands from the LunaChip root. Output paths must be new;
+Run repository commands from the LunaChip root. Output paths must be new.
 replace example run IDs for each attempt. No command below writes SPI flash.
 
 Before the equipment arrives, use the [software preparation guide](PBLAZE3_SOFTWARE_PREPARATION.md)
@@ -13,7 +13,7 @@ AXI observation profiles. The two accepted images below contain no ILA.
 The [first physical status verification on 2026-10-29](../artifacts/pblaze3-board-verification-20261029-a1/README.md)
 passes JTAG configuration and status-ILA capture, with DDR calibration complete
 in two snapshots. The card currently has power and JTAG only. PCIe and full
-2 GiB memory integrity remain arrival gates; the status result does not replace
+2 GiB memory integrity remain arrival gates. The status result does not replace
 the tests below.
 
 Both images pass final physical-build acceptance and independent routed
@@ -26,12 +26,12 @@ Confirm the FPGA, DDR and electrical assumptions below before loading either.
 | ABI 1.1 accelerator | [pblaze3.bit](../artifacts/pblaze3-finalized-accelerator-20261026-a1/probes/accelerator-finalization/outputs/pblaze3.bit) | +0.004 / +0.015 ns |
 
 The [smoke receipt](../artifacts/pblaze3-finalized-smoke-20261026-a1/attempts.json)
-pins SHA256 `8e710d9cb577c68a7ebdf73e243a47d60197dbe98d0b6973b7622d6254eafbb5`;
+pins SHA256 `8e710d9cb577c68a7ebdf73e243a47d60197dbe98d0b6973b7622d6254eafbb5`.
 the [accelerator receipt](../artifacts/pblaze3-finalized-accelerator-20261026-a1/attempts.json)
 pins SHA256 `36d03e54018b30836079e5bb7e6b7a04c382e3ed04e7d7edbd13850f621819ae`.
 These are small positive timing margins, not measurements of board operation.
 The [reviewed CDC findings](evidence/pblaze3-supervisor-review-20261026-2026-1-a3/review.md)
-include intentional reset boundaries and vendor structures; CDC is not reported
+include intentional reset boundaries and vendor structures. CDC is not reported
 as clean, and encrypted vendor FIFO internals remain outside independent proof.
 
 The [latest reproduction inputs, a6](../artifacts/pblaze3-ready-inputs-20261026-2026-1-a6/README.txt)
@@ -39,7 +39,7 @@ contain `smoke/` and `accelerator/`. Their [final recipe validation](../artifact
 covers the proven reset replicas, post-bitstream checks and isolated MIG working
 copy with exact source/effective XML validation. Both fresh Vivado prepare runs
 pass and preserve the original bundle inventories. The accepted images were
-finalized from the unchanged a5 routed checkpoints; a6 changes verification and
+finalized from the unchanged a5 routed checkpoints. A6 changes verification and
 input handling, with identical hardware RTL and source XDC. It does not claim
 another full routed build. Earlier rejected attempts remain in the port ledger.
 
@@ -65,7 +65,7 @@ On the Linux Vivado host, pin the actual launcher and version, generate IP,
 then build with the checked timing/DRC recipe. Work caches stay outside evidence.
 Base 2026.1 is installed separately with a free BASIC certificate, valid
 through 2027-10-26. Actual XC7K325T synthesis and both pulse-width gate probes
-pass. The exporter retains 2025.2 as its default; select `--vivado-release
+pass. The exporter retains 2025.2 as its default. Select `--vivado-release
 2026.1` explicitly, as above, to use the new tool. The generated bundle's
 required release must match its pin. [License and installation records](PBLAZE3_VIVADO_LICENSE.md)
 include the completed installation and certificate checks.
@@ -76,12 +76,12 @@ moon run scripts/pblaze3-build.mbtx -- build /tmp/pblaze3-combined-new /tmp/pbla
 moon run scripts/pblaze3-build.mbtx -- build /tmp/pblaze3-combined-new /tmp/pblaze3-vivado-pin-new.json /tmp/pblaze3-route-work-new /tmp/pblaze3-route-new implement
 ```
 
-The existing remote relay is automated by `scripts/pblaze3-remote.mbtx`;
+The existing remote relay is automated by `scripts/pblaze3-remote.mbtx`.
 the [board guide](../boards/pblaze3/README.md) records its environment and the
 private AMD authentication procedure. A successful build must retain its source
 and tool identities, timing/coverage/DRC/CDC reports and bitstream hash.
 Review the CDC report before using a newly built image.
-The corrected recipe checks completed child-run logs before advancing;
+The corrected recipe checks completed child-run logs before advancing.
 Vivado's `100%` run progress alone is insufficient. It also verifies both
 primary-clock periods and rejects timing coverage, setup/hold, pulse-width
 or DRC failures before writing a bitstream.
@@ -94,10 +94,10 @@ moon run scripts/pblaze3-remote.mbtx implement /tmp/pblaze3-ddr-new arrival-smok
 moon run scripts/pblaze3-remote.mbtx implement /tmp/pblaze3-combined-new arrival-accelerator-a1 /tmp/pblaze3-accelerator-evidence-new --pin /work/builds/vivado-2026.1-pin.json
 ```
 
-Run IDs accept only lowercase letters, digits and hyphens; choose fresh IDs
+Run IDs accept only lowercase letters, digits and hyphens. Choose fresh IDs
 for subsequent attempts. The remote helper rejects an existing run/evidence
 directory and verifies the transferred input inventory before invoking Vivado. The two examples build
-images only; actual programming is a separate arrival step below.
+images only. Actual programming is a separate arrival step below.
 
 ## Repeat the offline gates
 
@@ -132,7 +132,7 @@ Keep a known JTAG recovery path and start with a volatile image.
 The [JTAG runbook and runner](PBLAZE3_JTAG.md) provide read-only discovery,
 concrete programming plans and explicit volatile configuration. They require
 the exact discovered cable/device, matching FPGA identity and a pinned bitstream
-SHA256, then check DONE and CRC status. Their offline stubs pass; actual JTAG
+SHA256, then check DONE and CRC status. Their offline stubs pass. Actual JTAG
 discovery and status-image configuration also passed on 2026-10-29.
 
 Use a Linux PCIe host with the upstream XDMA driver and tools. The tested
@@ -147,7 +147,7 @@ regressions on the Ubuntu 22.04 build VM. The
 [executable receipt](../artifacts/pblaze3-linux-host-preparation-20261026-a3/linux/executable-receipt.json)
 records the ready release CLI path and SHA256. Set `PBLAZE3_HOST_EXE` to that
 absolute VM path when using it with the scripts below. Its tested runtime is
-glibc 2.35; build the CLI on another Linux host if its environment differs.
+glibc 2.35. Build the CLI on another Linux host if its environment differs.
 The [Linux preparation evidence](../artifacts/pblaze3-linux-host-preparation-20261026-a3/README.md)
 also records actual official-tool read/write, high-address transfer and
 short-read tests against ordinary files. Use the current host script: it fixes
@@ -165,7 +165,7 @@ this VM. The kernel driver still needs installation on the actual card host.
 For power-base plus JTAG operation without PCIe, use the separate
 [JTAG memory diagnostic](PBLAZE3_MEMTEST.md). On 2026-10-29 it verified the
 entire configured 2 GiB window with two full write-all/read-all rounds on
-cable 261020153153. That result validates DDR under the tested profile;
+cable 261020153153. That result validates DDR under the tested profile.
 PCIe/XDMA integration remains a separate check.
 
 Build the native host CLI once. The examples assume `/dev/xdma0` is this card
@@ -183,7 +183,7 @@ These memory tests overwrite their selected DDR regions. Run before loading
 weights, with one host process owning the card. Smoke writes ten 4 KiB regions
 around the former 256 MiB, 512 MiB, 1 GiB and 2 GiB boundaries. Full mode
 writes every byte of 2 GiB before reading any chunk back, detecting address
-aliases rather than allowing each write to mask a previous one. Retain the
+aliases instead of allowing each write to mask a previous one. Retain the
 seed and first mismatching address/expected/actual bytes on failure.
 
 The generated DDR smoke image exposes read-only GPIO channel 2 at BAR offset
@@ -191,7 +191,7 @@ The generated DDR smoke image exposes read-only GPIO channel 2 at BAR offset
 released. These independent status bits cross through three synchronizer stages
 into the XDMA clock domain. The smoke memory test requires all three bits before
 writing. This register identifies health, not the accelerator ABI or the loaded
-image hash; record the actual programmed image separately. `ddr-raw-memtest`
+image hash. Record the actual programmed image separately. `ddr-raw-memtest`
 exists for an explicitly selected older vendor image without that register and
 does not establish calibration status.
 
@@ -205,7 +205,7 @@ memory readiness, then repeat the same smoke and full diagnostics through the
 strict accelerator path:
 
 The host requires control ABI 1.1. It verifies instruction-count readback and
-the accepted-launch sequence at `0x38` before accepting DONE; an earlier job's
+the accepted-launch sequence at `0x38` before accepting DONE. An earlier job's
 DONE cannot satisfy a new run. A fast job may complete between polls without
 the host observing BUSY.
 
@@ -218,7 +218,7 @@ moon run scripts/pblaze3-host.mbtx -- memtest /opt/dma_ip_drivers/XDMA/linux-ker
 Run the prepared `scalar-high-memory` and `packed-matrix-upper-bound` fixtures
 first. Their [jobs.json](../artifacts/pblaze3-host-preparation-20261026/arrival-fixtures/jobs.json)
 supplies each directory and exact manifest SHA256.
-The scalar case performs high-address load/add/store; the matrix case checks
+The scalar case performs high-address load/add/store. The matrix case checks
 sixteen outputs and weight reads ending at the top of the 2 GiB aperture.
 
 ```sh
@@ -235,12 +235,12 @@ executes the instruction count, compares every declared tensor using the
 original `1e-4 + 1e-4 * abs(reference)` tolerance and rechecks input assets.
 It reports nonfinite values, mismatches, hardware faults and timeouts.
 The default compute completion deadline is 30 seconds. For an initial full-layer
-run, set `PBLAZE3_RUN_TIMEOUT_MS=120000`; the checked range is 1000..600000 ms.
+run, set `PBLAZE3_RUN_TIMEOUT_MS=120000`. The checked range is 1000..600000 ms.
 This changes only the bounded wait, not the expected result or error handling.
 
 Program/scratch loading currently uses word MMIO and may take substantial time.
 Keep upload, program loading, compute cycles, result transfer and CPU comparison
-times separate. This is an executable single-layer reference; it does not run
+times separate. This is an executable single-layer reference. It does not run
 the complete Qwen3-0.6B model. Compare speed with PRX100 only after both images
 pass the same workloads and actual routed clocks are known.
 

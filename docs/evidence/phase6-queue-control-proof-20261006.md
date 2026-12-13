@@ -18,7 +18,7 @@ allocation and acknowledgment remain derived from the copied production cone.
 There is no memory or additional hidden controller state in this projection.
 
 One independent four-bit history counter measures actual public admission
-minus retirement. It resets to zero and changes only on those public events;
+minus retirement. It resets to zero and changes only on those public events.
 it is never repaired from internal population. Illegal arithmetic holds rather
 than wraps and is an asserted failure, not an assumed restriction. The only
 source premise is the original first sampled joint reset. Later reset and all
@@ -28,16 +28,16 @@ event, relation or progress assumption.
 The six assertions establish:
 
 - lane occupancy/response equality, response iff head state one, head-entry
-  range, and the exact contiguous live retirement interval and pointers;
-- a widened six-bit physical population equal to independent public history;
-- bounded public history and valid current admission/retirement arithmetic;
-- zero state following a sampled reset;
-- the raw invariant globally after initial reset, including later reset PRE;
+  range, and the exact contiguous live retirement interval and pointers.
+- a widened six-bit physical population equal to independent public history.
+- bounded public history and valid current admission/retirement arithmetic.
+- zero state following a sampled reset.
+- the raw invariant globally after initial reset, including later reset PRE.
 - nonrising hold of exactly 37 DUT plus four history bits, excluding free inputs.
 
 The twelve modulo-three ring cases specify both live entries and write pointer.
 Population equality alone is not substituted for this structural relation.
-Arbitrary terminal cuts can retire a reserved entry while dispatch still stalls;
+Arbitrary terminal cuts can retire a reserved entry while dispatch still stalls.
 there is deliberately no head-state-three-implies-live-entry claim.
 
 ## Clean native and compatibility checks
@@ -52,7 +52,7 @@ status before and after. The complete native module matrix was not rerun.
 Fresh exports compare 172 prior artifacts byte-for-byte and by SHA-256:
 153 ordinary artifacts across fifteen directories, thirteen generation inputs
 and six compute inputs. This includes exact comparisons for both earlier
-packet-provenance bundles, not just their inventories. New queue-control
+packet-provenance bundles, not only their inventories. New queue-control
 inputs have a separate exact six-file inventory and source hashes. The
 compatibility inventory hash is
 `9dcd2534bcacf1606417753f7a6ad3c2283b41c188a94ce4aeb8ff92ebcf3104`.
@@ -73,15 +73,15 @@ full-device horizons and timeouts are unchanged.
 
 The positive `prove` job passes base-case assertions at steps 0 through 11 and
 temporal induction after attempts 12 through 9. Its actual SBY elapsed clock
-time is two seconds. Both engine statuses are explicitly `pass`; no positive
-trace is produced. This is an unbounded local k-induction result, not merely a
+time is two seconds. Both engine statuses are explicitly `pass`. No positive
+trace is produced. This is an unbounded local k-induction result, not only a
 depth-12 BMC pass and not a measured speedup over the larger full-device model.
 
 The negative `bmc` job keeps all six assertions and all raw state, ghost updates
 and assumptions. Exactly one checked-population expression changes to XOR bit
 zero on a genuine current-PRE nonreset reservation with the raw invariant
 already satisfied. The sole assertion failure is `lc_queue_population` at
-global step 9; SBY elapsed clock time is four seconds. Its expected-failure
+global step 9. SBY elapsed clock time is four seconds. Its expected-failure
 exit is zero, and the VCD, Verilog testbench, SMT constraints and Yosys witness
 are all retained. This demonstrates reserve-decision sensitivity, not a
 post-reservation committed transfer.
@@ -90,15 +90,15 @@ Independent trace review identifies causal PRE step 8: reset zero, established
 history one, head state two, empty FIFO/ring, public outstanding one, raw
 population one, actual reservation and entry-zero allocation asserted, no
 admission/retirement/acknowledgment. Every raw structural/population check
-holds; only checked population becomes zero. The prepared edge assertion
+holds. Only checked population becomes zero. The prepared edge assertion
 reports its failure at global step 9. Initial arbitrary invalid state is visible
-before first reset; the counterexample does not begin from assumed valid state.
+before first reset. The counterexample does not begin from assumed valid state.
 
 The trace collector uses the preceding low-clock PRE sample, not the changed
 post-edge values. Synthetic diagnostics accept a valid PRE witness and reject
 POST-only reserve, missing required roles and an unknown causal comparison bit.
 The initially incorrect unknown-bit diagnostic targeted startup because
-`String::replace` changes only the first occurrence; its fixture was corrected
+`String::replace` changes only the first occurrence. Its fixture was corrected
 to inject the unknown directly at reservation PRE before accepted execution.
 The production collector and solver settings did not change for that repair.
 
@@ -108,15 +108,15 @@ Negative VCD SHA-256:
 Independent prepared-model review confirms six exact named assertions and
 only `lc_initial_joint_reset` in both jobs. Each hierarchy has 18 `$anyinit`,
 30 `$ff`, eight `$anyseq`, no memories and no remaining processes. The positive
-has 441 cells and negative 447; only comparison logic differs. Sixteen DUT
-arbitrary-Q samplers correspond exactly to the sixteen retained registers;
+has 441 cells and negative 447. Only comparison logic differs. Sixteen DUT
+arbitrary-Q samplers correspond exactly to the sixteen retained registers.
 zero-initialized NEXT-data samplers do not initialize those Q values. The two
 wrapper arbitrary cells are public history (four bits) and previous pair
 (41 bits). Common rising-edge and PRE predicate samplers, original reset and
 enable equations, and flag-guarded establishment/hold match the exported source.
 No prepared relation, event or readiness premise was added. Input copies,
 concatenations, mutation normalization, pins and all 133 proof-output digests
-were independently verified; trace and compatibility reviews are separate.
+were independently verified. Trace and compatibility reviews are separate.
 
 ## Remaining obligations
 
@@ -157,5 +157,5 @@ moon run --target native cmd/phase6-formal-fixtures -- queue-control NEW_DIRECTO
 ~~~
 
 The CLI only exports inputs and refuses an existing output directory. Retained
-external scripts and command JSON record the actual support execution; do not
+external scripts and command JSON record the actual support execution. Do not
 execute a driver inside a sealed evidence root or overwrite its outputs.

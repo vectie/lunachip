@@ -6,7 +6,7 @@ four-byte descriptor fetches and a word-buffered operand loader. The existing
 canonical IR, ordinary SystemVerilog and name-manifest identities.
 
 The new constructor adds the canonical parameter `memory_read_bytes=4`.
-Adapters must select this transport explicitly and support its read shapes;
+Adapters must select this transport explicitly and support its read shapes.
 the existing byte-only capability manifest does not negotiate this extension.
 Descriptor encoding0.2, logical commands, dimensions, two-slot ownership,
 completion ordering, signed arithmetic and result stores retain their rules.
@@ -26,7 +26,7 @@ each accepted memory transaction, including one increment for a word read.
 
 The descriptor reader consumes addresses0,4,…,28 within each32-byte slot,
 assembling low and high halves of its four64-bit packet lanes. Publication
-and slot-release rules are unchanged; partial fetches never admit a packet.
+and slot-release rules are unchanged. Partial fetches never admit a packet.
 
 The operand loader chooses a word when the current address is aligned and
 at least four columns remain in that row. Its full-width column comparison
@@ -37,15 +37,15 @@ rectangle preflight still checks dimensions, stride and address bounds.
 On a successful response, the loader commits the low byte as signed INT8
 through the original bank-ready interface. Every accepted bank write advances
 the cursor and completed-byte count by one. While buffered bytes remain, it
-shifts by eight bits and stays in Commit; otherwise it requests the next
+shifts by eight bits and stays in Commit. Otherwise it requests the next
 transfer. A stalled bank holds the buffer, count and coordinates. This adds
 two bits of buffered-byte state without adding a memory or changing a bank.
 
 A failed word response commits none of that word. Earlier bank commits remain
 the completed-byte prefix. Malformed replies retain protocol fault/poison
-behavior; unrelated poison cancels remaining commits. Reset clears buffered
+behavior. Unrelated poison cancels remaining commits. Reset clears buffered
 ownership and requires the same joint external-transaction flush as before.
-These are transport error boundaries; a failed generation never becomes a
+These are transport error boundaries. A failed generation never becomes a
 successful operand merely because some bytes reached its bank.
 
 Native tests cover all four alignments, short rows/tails, an8x8 signed-edge
@@ -53,7 +53,7 @@ matrix, held individual lanes, word failures, descriptor faults and reset.
 The component verification fixture calls the actual loader construction and
 control functions with free memory/poison/bank-ready cuts and Idle admission.
 Its local properties and cover witnesses have that explicit scope. Independent
-full-core RTL replay and physical CPU comparisons are separate gates; no
+full-core RTL replay and physical CPU comparisons are separate gates. No
 full-device unbounded proof is implied.
 
 The first physical consumer is the [PRX100 projection target](PRX100_WORD_MEMORY.md).

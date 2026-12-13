@@ -9,21 +9,21 @@ the independent mathematical oracle only to check the device's observed data.
 This is a provisional standalone hardware contract. The complete portable
 load/execute/store path, descriptor/ring frontend, scoreboard, device ABI, and
 Phase 6 independent tool gate remain later slices. The corresponding transport
-design is in `PHASE6_TRANSPORT_DRAFT.md`; `PLAN.md` retains the phase exit gate.
+design is in `PHASE6_TRANSPORT_DRAFT.md`. `PLAN.md` retains the phase exit gate.
 
 ## Storage and compute composition
 
 The wrapper uses the same rows/columns limits of 1..8 and reduction capacity of
-1..4096 as `execute_tile`. It shares the private execute graph rather than
+1..4096 as `execute_tile`. It shares the private execute graph instead of
 duplicating operand banks or matrix arithmetic. `execute_tile` keeps its
 standalone public ports and canonical artifact unchanged by the composition
-refactor; a pre-refactor 2×3, capacity-5 canonical digest regression checks this.
+refactor. A pre-refactor 2×3, capacity-5 canonical digest regression checks this.
 
 The result SRAM has depth `elaboratedRows × elaboratedColumns`, type SInt32,
 one-edge read latency, `ReadOld` collision semantics, disabled-read hold,
 single-write rejection, and enabled out-of-bounds faults. Cell (i,j) lives at
 physical address `i × elaboratedColumns + j`. The active command's N does not
-change this physical stride. Only its active M×N cells are written; inactive
+change this physical stride. Only its active M×N cells are written. Inactive
 cells retain old bytes but cannot be read as part of the latest valid result.
 
 Legal command acceptance invalidates the previous result's architectural
@@ -37,7 +37,7 @@ become visible after that edge.
 
 With total accepted Run steps `T=K+M+N-2`, no compute stalls, and M×N result
 cells, successful completion appears `1+T+M×N` edges after command acceptance.
-Compute pauses add their stalled Run edges. `step_ready` cannot pause capture;
+Compute pauses add their stalled Run edges. `step_ready` cannot pause capture.
 it controls the array's logical wavefront only. Result capture does not begin
 on the final Run edge, where accumulators still have old pre-edge values.
 
@@ -78,11 +78,11 @@ response is pending. Compute and Capture accept neither result reads nor
 commands. Result validity and shape survive completion acknowledgement.
 A read request takes priority over a command in Idle. While a response is
 pending, neither a new read nor a new command can be accepted, including its
-response-drain edge; readiness uses the old pending state.
+response-drain edge. Readiness uses the old pending state.
 
 An accepted legal read launches the synchronous SRAM read and latches pending,
 identity, and fault metadata on the same edge. The memory read-result register
-and response metadata commit together; response valid and data are visible
+and response metadata commit together. Response valid and data are visible
 after that one edge. There is no second hidden response-latency state. Read
 enable is then zero until the pending response is consumed, so data and
 metadata stay stable under response backpressure or changing request inputs.
@@ -98,7 +98,7 @@ A Done completion and a read request may handshake together. The completion
 returns the wrapper to Idle, while the read response remains pending and
 stable. Pending response does not suppress the separate completion-valid
 channel. Completion can also be acknowledged while an earlier response is
-stalled; command-ready remains zero until that response retires.
+stalled. Command-ready remains zero until that response retires.
 
 ## Reset and verification scope
 
@@ -116,6 +116,6 @@ latency and counters, compute stalls, read/completion backpressure, read
 priority, simultaneous completion/read acceptance, full-width bounds faults,
 missing results, invalid-command preservation, resets in compute/capture/Done
 and with a pending response, and deterministic IR/SystemVerilog with exactly
-one additional memory. These are local construction/simulation checks;
+one additional memory. These are local construction/simulation checks.
 Phase 6 differential, formal, synthesis, FPGA, physical-memory, and timing
 claims require their later named gates.

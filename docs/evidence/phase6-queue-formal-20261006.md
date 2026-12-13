@@ -1,7 +1,7 @@
 # Direct queue formal pilot outcomes
 
 The actual full/refill capture cover and population sensitivity control pass
-their exact acceptance checks. The three-assertion safety task times out;
+their exact acceptance checks. The three-assertion safety task times out.
 there is no queue safety proof result. Phase 6 remains in progress.
 
 ## Frozen inputs and retained results
@@ -22,7 +22,7 @@ The complete original directory, including failed safety output, is retained at
 `/Users/kq/Workspace/lunachip/.phase6-queue-formal-evidence-20261006`.
 Its 321 inventoried regular files plus `outputs.sha256` match
 `/private/tmp/lunachip-phase6-formal-compat-20261006.ISG3ZQ` by recursive byte
-comparison; all 321 digests verify. Retention inventory SHA-256:
+comparison. All 321 digests verify. Retention inventory SHA-256:
 `9cdea2d10d2bc0ef44be3801b93882dbfa5b5c1b0851f72203fb0ece0ac2756e`.
 
 | Selected task | Actual outcome | Recorded time |
@@ -35,13 +35,13 @@ The safety task selects p4 lane atomicity/response, p5 population conservation
 and p6 retirement event ownership. It reaches assumption checking at global
 step96 before timing out. That diagnostic progress is not a partial proof
 receipt, a bound reduction or a completed safety task. Its timeout and missing
-trace/result remain unchanged; the cover and negative cannot substitute for it.
+trace/result remain unchanged. The cover and negative cannot substitute for it.
 
 ## Complete full/refill capture witness
 
 The cover selects only p7. Actual rising PRE step12 has reset0, public
 valid/ready/admit1 and head-pop1. All four FIFO lanes have occupancy3, full1,
-push-valid/ready1 and pop-request/ready1; response-valid is0. After that rising
+push-valid/ready1 and pop-request/ready1. Response-valid is0. After that rising
 edge, every lane remains full and its response becomes valid, while the sampled
 full/refill history becomes1. Adjacent rising PRE step14 has reset0, head
 state1/capture1/pop0, all four response-valid1 and the corresponding cover
@@ -49,7 +49,7 @@ predicate1. The prepared sampler reports p7 reached at global step15.
 
 Clock sampling matters: these even global samples have clock0 and feed the
 following rising transition. Odd-step reset values are not an independent
-rising PRE reset; they must not be mistaken for vacuous reset-gated history.
+rising PRE reset. They must not be mistaken for vacuous reset-gated history.
 The final synthetic time marker is not another DUT observation. All four legal
 predicate wires remain true throughout the complete witness. No additional
 internal-progress assumption is present.
@@ -61,18 +61,18 @@ SHA-256 matches typed result, receipt and output inventory:
 
 ## Exact population sensitivity counterexample
 
-The negative selects only p5. Rising PRE step2 admits a public packet; step4
+The negative selects only p5. Rising PRE step2 admits a public packet. Step4
 pops all four lanes, step6 captures all four responses and admits another
 packet, and step8 reserves the actual retirement entry. At rising PRE step10,
 reset0 and both saved event flags are1. Retirement occupancy1 agrees with live
 entries[1,0,0], all four FIFO occupancies are1, no unreserved head remains,
 and outstanding2 equals physical population2. The raw population relation is
-true. The comparison-only mutation changes checked retirement occupancy1 to2;
+true. The comparison-only mutation changes checked retirement occupancy1 to2.
 p5 becomes false and is reported at global step11. No retirement ACK occurs.
 
 Positive and negative canonical IR, ordinary production RTL and formal DUT
 are byte-identical. Their harnesses differ only in that selected comparison
-expression; history and assumptions are unchanged. This is monitor sensitivity,
+expression. History and assumptions are unchanged. This is monitor sensitivity,
 not a production hardware counterexample. Other properties are unselected, so
 their apparent agreement in this trace does not constitute their formal pass.
 

@@ -4,7 +4,7 @@ The PRX100-D runs the qualified8x8/K16 bitstream and passes a signed
 8x16 by16x8 INT8 matrix multiplication through UART. All64 INT32 results
 match an independent host integer calculation. All241 request/reply exchanges
 pass CRC, framing, sequence, status and expected payload checks. Four ordered
-completions report zero faults; both adjacent result guard words are unchanged.
+completions report zero faults. Both adjacent result guard words are unchanged.
 The portable core was not edited for this campaign.
 
 ## Programming and source identity
@@ -19,7 +19,7 @@ reconfigured or powered off.
 Bitstream: `/work/builds/prx100-array8-vivado-20261015-a1/output/prx100.bit`.
 SHA256: `3e575862fa4520ddbd23fab02e516d46560584715db1b6667152b4bbbc66f55b`.
 Vivado2025.2 executable/version pins and bitstream hashes are checked before
-programming; the bitstream hash is checked again after programming and after
+programming. The bitstream hash is checked again after programming and after
 the workload. The codec binary is also checked before/after the workload:
 `7ff8436577763d258681e21960e098aa0f71ce98580ade2a23a7ae9008844f5c`.
 
@@ -41,7 +41,7 @@ are deterministic mixed signed INT8, with explicit−128 and127 entries. The
 reference uses ordinary signed multiplication/addition in a three-loop host
 calculation, independently of the hardware generator and simulator. Every
 output uses all16 reduction terms. The first result row is
-`[2025,-16908,16126,20232,-11246,15132,3110,-12240]`; all eight rows and their
+`[2025,-16908,16126,20232,-11246,15132,3110,-12240]`. All eight rows and their
 matching reference values are retained in `receipt.json`.
 
 After logical Reset, the host initializes all32 descriptor words, both128-byte
@@ -77,14 +77,14 @@ moon run /work/prx100-array8-matrix.mbtx -- run /work/builds/prx100-array8-matri
 ```
 
 The workload currently pins the actual programming receipt
-`/work/builds/prx100-board-array8-20261016-a1`; change that receipt path in the
+`/work/builds/prx100-board-array8-20261016-a1`. Change that receipt path in the
 driver for a new programming campaign. Both commands require fresh output
 roots. Repository sources are `scripts/prx100-array8-program.mbtx` and
 `scripts/prx100-array8-matrix.mbtx`. Actual workload root:
 `/work/builds/prx100-array8-matrix-20261016-a1`.
 
 All10 PRX100 native board tests pass. Warning-strict native checking passes
-for `targets/prx100`, `cmd/prx100` and `validation/prx100_board`; formatting
+for `targets/prx100`, `cmd/prx100` and `validation/prx100_board`. Formatting
 passes for the repository and both new scripts. The207 captured production
 source/interface identities are unchanged during this campaign.
 
@@ -93,7 +93,7 @@ attempted but stopped on preexisting work in progress in
 `validation/formal/fetched_sram_bindings.mbt`: unbound
 `fetched_sram_generation_support` / `fetched_sram_read_support` and an unused
 observer. These files were left untouched. This campaign does not claim a new
-full-suite pass; the earlier1,089/1,089 checkpoint is in the
+full-suite pass. The earlier1,089/1,089 checkpoint is in the
 [signed smoke ledger](prx100-signed-matrix-20261016.md).
 
 `artifacts/prx100-array8-matrix-20261016` retains the exact as-run drivers,
@@ -102,7 +102,7 @@ programming Tcl/logs/device status, operands/reference, descriptor bytes, all
 source/tool identities and validation logs, with a verified SHA256 inventory.
 The existing build archive retains the bitstream and RTL. Compiler/Vivado
 caches remain outside the archive. All originals and older sealed archives
-are preserved; no task file or recovery volume was removed.
+are preserved. No task file or recovery volume was removed.
 
 This establishes one full signed Array8/K16 workload on the physical board.
 Broader workload, fault/soak, throughput, external-adapter and full Phase6/7

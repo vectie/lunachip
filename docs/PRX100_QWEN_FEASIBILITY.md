@@ -10,7 +10,7 @@ is median2.36871ms versus177us for the scalar integer CPU reference. A faster
 bulk host path and better core/DDR movement remain necessary. The subsequent
 [target cache/staging optimization](evidence/prx100-ddr-optimization-20261016.md)
 passes the same20 jobs in median1.76730ms,25.39% lower, with the portable core
-unchanged; its scalar reference takes183us and that image is9.66 times slower.
+unchanged. Its scalar reference takes183us and that image is9.66 times slower.
 The [loading pipeline](evidence/prx100-core-loading-20261016.md) passes
 20 jobs at1.37524ms,another22.18% lower, with the same core/clocks. Its refreshed
 scalar CPU reference is182us, so the full FPGA interval is still7.56 times
@@ -28,7 +28,7 @@ The [portable word-read extension](evidence/prx100-word-20261017.md) passes
 fresh20-job campaigns on both images against the CPU reference. Target1.3→1.4
 median FPGA latency falls1.12710→0.53526ms,52.51% lower (2.11× faster), with
 280→76 core requests per tile. Scalar CPU183µs remains2.93 times faster.
-DDR staging and bulk host transfers remain performance work; this result
+DDR staging and bulk host transfers remain performance work. This result
 does not establish full-model execution or token generation.
 
 The subsequent [DDR line-staging revision](evidence/prx100-staging-20261017.md)
@@ -79,9 +79,9 @@ These are ideal packed tensor sizes, excluding scales, zero points, alignment,
 unquantized tensors, activations, workspace and KV cache. They are not GGUF
 file-size predictions. At FP16, KV storage is
 `2 * 28 * 8 * 128 * 2 = 114688 bytes/token` (112KiB/token):
-512 tokens need56MiB; 2048 need224MiB. INT8 KV halves these ideal sizes,
+512 tokens need56MiB. 2048 need224MiB. INT8 KV halves these ideal sizes,
 before scale/metadata costs. Aggressive weight/KV quantization needs its own
-accuracy and implementation validation; fitting packed weights is insufficient.
+accuracy and implementation validation. Fitting packed weights is insufficient.
 
 The board guide specifies 128Meg x16 DDR3 (256MiB), and the schematic names
 MT41J128M16HA-125 and XC7A100T-2FGG676I. These local source documents are
@@ -99,7 +99,7 @@ FluxTile currently implements INT8 x INT8 -> INT32 matrix tiles. Full inference
 also needs quantization/scaling, RMSNorm and Q/K normalization, RoPE, attention
 and softmax, SiLU/gating, residuals, KV management and model scheduling.
 The K16 portable core requires accumulation outside its result operation for
-long reductions; the ABI does not accumulate into an existing result. The new
+long reductions. The ABI does not accumulate into an existing result. The new
 target sequencer performs bounded K1024 INT32 accumulation in FPGA registers.
 Model/runtime work belongs outside LunaChip core, with an eventual LunaFlux
 adapter. No model-serving dependency is introduced by the board target.
@@ -108,17 +108,17 @@ At50MHz,64 hypothetically fully utilized MAC sites give3.2GMAC/s. Dividing
 roughly 596M projection MACs/token by this rate gives about 0.186s/token
 (5.37token/s), **an ideal arithmetic upper bound, not a throughput prediction**, excluding
 attention, loads, captures and all other work. Batch-one decode has one matrix
-row; without a changed schedule, an8-row array cannot use all64 sites.
+row. Without a changed schedule, an8-row array cannot use all64 sites.
 At most8 columns active would reduce that arithmetic-only bound to about
 0.67token/s. These ideal limits omit the actual K16 tiling and transport cost.
 The [actual Vivado build](evidence/prx100-vivado-build-20261015.md) now passes
 routed50MHz timing, and the [broader physical tests](evidence/prx100-broad-matrix-20261016.md)
 measure31 compute-counter cycles for a full8x8/K16 tile (620ns at nominal50MHz),
-plus64 active capture cycles. The counter window excludes capture/DMA/UART;
+plus64 active capture cycles. The counter window excludes capture/DMA/UART.
 it is not full command latency or model performance.
 
 115200baud8N1 transports at most11520 payload bytes/s before framing.
-Streaming a complete raw4-bit weight set once takes about7.19hours; INT8
+Streaming a complete raw4-bit weight set once takes about7.19hours. INT8
 about14.37hours. Autoregressive layer streaming repeats weight traffic per
 token unless weights remain resident. UART is unsuitable for this path.
 DDR3 integration alone would not remove the current one-outstanding,
@@ -146,7 +146,7 @@ That model-facing milestone now passes: the
 layer0 query weights, channels0..7 with full K1024, and three real token
 embeddings normalized with the checkpoint's input RMSNorm weights. Symmetric
 W8A8 uses per-channel weight and per-vector activation scales. All1536 FPGA
-partials and24 final integer outputs match exactly; dequantized outputs match
+partials and24 final integer outputs match exactly. Dequantized outputs match
 the CPU quantized reference within1e-9. Relative L2 errors against the original
 FP64 projection are2.63487%,0.92330% and1.69166% over those eight channels.
 These are three-input block characterizations, not full-model quality results.
@@ -155,34 +155,34 @@ The board harness takes74.914–77.739s per projection, including31.670–31.764
 of UART round trips. The same Linux guest's scalar MoonBit/Wasm references
 take median182us (integer) and179us (FP64), measured over1000-iteration batches.
 No end-to-end acceleration is demonstrated by that UART run. Its long-reduction
-accumulation, normalization and scaling run on the host; the portable core is unchanged.
+accumulation, normalization and scaling run on the host. The portable core is unchanged.
 Model loading and execution still belong in an external adapter, outside
 LunaChip. The later DDR target moves sequencing and INT32 accumulation into
 the FPGA. Its18 full jobs take2.36706–2.36940ms, with all original partials and
 repeated final sums checked. DDR wait is median1.06819ms and core loading/control
-1.22880ms; compute counters sum to30.72us. The complete path remains13.4 times
+1.22880ms. Compute counters sum to30.72us. The complete path remains13.4 times
 slower than the177us scalar integer reference. JTAG uploads11264 bytes in17.327s
 and verifies them in20.171s, so it remains a diagnostic loader.
 
 The optimized target reduces DDR wait to0.49702ms and descriptor staging by
 30.24us, while core service stays1.22880ms. Its median complete FPGA time is
-1.76730ms; all1560 partial checks and160 final sums pass across20 jobs. JTAG
+1.76730ms. All1560 partial checks and160 final sums pass across20 jobs. JTAG
 resident launch through observed DONE is15ms and the full diagnostic campaign
 98.235s. The transfer/control measurements still preclude a host acceleration
 claim, and full-model execution remains unimplemented.
 
 The next target revision overlaps BRAM staging with core service and removes
 partial-write control bubbles. Its20 jobs and the same1560 partial/160 final
-checks pass at median1.37524ms. Inferred DDR/core overlap is0.38674ms; the
+checks pass at median1.37524ms. Inferred DDR/core overlap is0.38674ms. The
 core counter remains1.22880ms. Fresh scalar CPU time is182us and host JTAG
 launch/observation15ms. The target1.1 phase counters overlap and must not be
 added. The remaining core byte-memory service and bulk host path still limit
-larger blocks; no full-model acceleration is demonstrated.
+larger blocks. No full-model acceleration is demonstrated.
 
 After that, run a short-context host inference loop with selected linear
 operations offloaded to the FPGA and normalization, attention, activations,
 residuals, KV and sampling on the host. First establish numerical agreement
-and actual generated tokens; then measure whether offloading helps. UART can
+and actual generated tokens. Then measure whether offloading helps. UART can
 support a slow correctness experiment, but these measurements give no reason
 to expect acceleration through the present transport.
 
@@ -191,14 +191,14 @@ bulk transfers, choose a weight/KV representation that fits the actual256MiB
 budget with workspace, and add a suitable quantized data path and runtime.
 Ideal4-bit weights alone still exceed DDR capacity. A smaller language model
 could reduce that memory burden, but it would still need the missing operators,
-runtime and data path; matrix correctness alone does not make a language model.
+runtime and data path. Matrix correctness alone does not make a language model.
 
 ## Decision
 
 The [2026-10-16 DDR3 and data-path investigation](PRX100_DDR_DATA_PATH.md)
 now identifies the existing RTL8211E Gigabit Ethernet PHY as the bulk host
 path and CPU_TAG JTAG-to-AXI as an interim diagnostic path. Vivado confirms
-package pins and available MIG/clock/debug IP; TEMAC reports Design_Linking.
+package pins and available MIG/clock/debug IP. TEMAC reports Design_Linking.
 DDR3 clock/pin qualification, calibration and a target-only sequencer/BRAM path
 now pass the linked physical gates. MAC licensing/implementation and actual
 bulk throughput remain open. The new measurements show both serialized DDR
@@ -217,14 +217,14 @@ before expecting useful host-assisted inference performance.
 
 ## DDR result-write continuation — target1.6
 
-The [batched DDR result writes](evidence/prx100-results-20261017.md) pass a fresh20-job campaign per image: **0.48054→0.45618ms median**, **5.07% lower** (1.053×). All40 jobs match the signed CPU reference; writes fall520→130 per full block, with the same portable core and clocks. The scalar CPU is183µs; the new FPGA remains2.49 times slower. Host/JTAG transfers remain dominant; full-model inference remains separate work.
+The [batched DDR result writes](evidence/prx100-results-20261017.md) pass a fresh20-job campaign per image: **0.48054→0.45618ms median**, **5.07% lower** (1.053×). All40 jobs match the signed CPU reference. Writes fall520→130 per full block, with the same portable core and clocks. The scalar CPU is183µs. The new FPGA remains2.49 times slower. Host/JTAG transfers remain dominant. Full-model inference remains separate work.
 
 ## DDR streaming continuation — target1.7
 
-The [DDR streaming and descriptor staging continuation](evidence/prx100-stream-20261017.md) passes40 fresh A/B jobs: **0.45630→0.41775ms median**, **8.45% lower** (1.092×), with the exact portable core and clocks. Front-end reads fall576→128/full block; native traffic is unchanged. Scalar CPU183µs remains faster; host/JTAG and full-model integration remain open.
+The [DDR streaming and descriptor staging continuation](evidence/prx100-stream-20261017.md) passes40 fresh A/B jobs: **0.45630→0.41775ms median**, **8.45% lower** (1.092×), with the exact portable core and clocks. Front-end reads fall576→128/full block. Native traffic is unchanged. Scalar CPU183µs remains faster. Host/JTAG and full-model integration remain open.
 
 ## Floating-point board continuation — 2026-10-17
 
-A separate [MoonBit BF16 / FP32 scalar engine](evidence/prx100-fp-20261017.md) now passes55 physical board jobs, including all24 selected Qwen outputs and their repeats, CPU-exact at25MHz. It uses1 DSP and2006 LUTs for the complete target. Maximum absolute error over the24 outputs is0.0004582244441 versus the pinned original FP64 block, compared with0.004989698 for the prior INT8 fixture. This establishes floating-point compute feasibility and improved precision for that block; it does not run the full model. The eight-channel engine-activity sum is1.31072ms versus68µs scalar CPU FP32. Full BF16 weights still exceed256MiB DDR, so weight streaming and model integration remain necessary.
+A separate [MoonBit BF16 / FP32 scalar engine](evidence/prx100-fp-20261017.md) now passes55 physical board jobs, including all24 selected Qwen outputs and their repeats, CPU-exact at25MHz. It uses1 DSP and2006 LUTs for the complete target. Maximum absolute error over the24 outputs is0.0004582244441 versus the pinned original FP64 block, compared with0.004989698 for the prior INT8 fixture. This establishes floating-point compute feasibility and improved precision for that block. It does not run the full model. The eight-channel engine-activity sum is1.31072ms versus68µs scalar CPU FP32. Full BF16 weights still exceed256MiB DDR, so weight streaming and model integration remain necessary.
 
-The [FP1.1 pipeline](evidence/prx100-fpp-20261017.md) adds eight lanes at 50 MHz. A fresh physical comparison reduces the same eight-output block's engine time from 1310.72 to 102.48 µs, a 12.79× improvement, while preserving every FP32 reference bit. All 320 outputs from 40 jobs pass, including 18 full projections and numerical edge cases. The complete target uses 8589 LUTs and 8 DSPs; the integer core is unchanged. Scalar CPU FP32 remains faster at 68 µs. JTAG needs about 46 seconds to upload each 32 KiB operand image, so bulk transfers, DDR staging and weight reuse remain essential before larger model work. The BF16 model memory requirement and remaining Qwen operators are unchanged.
+The [FP1.1 pipeline](evidence/prx100-fpp-20261017.md) adds eight lanes at 50 MHz. A fresh physical comparison reduces the same eight-output block's engine time from 1310.72 to 102.48 µs, a 12.79× improvement, while preserving every FP32 reference bit. All 320 outputs from 40 jobs pass, including 18 full projections and numerical edge cases. The complete target uses 8589 LUTs and 8 DSPs. The integer core is unchanged. Scalar CPU FP32 remains faster at 68 µs. JTAG needs about 46 seconds to upload each 32 KiB operand image, so bulk transfers, DDR staging and weight reuse remain essential before larger model work. The BF16 model memory requirement and remaining Qwen operators are unchanged.

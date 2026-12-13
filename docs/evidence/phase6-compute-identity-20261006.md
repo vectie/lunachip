@@ -2,7 +2,7 @@
 
 Implementation commit: `5d53a55`, parent `ee99121`. The native commands ran
 against the parent with the exact checkpoint changes recorded in their
-before/after Git status; source-context guards passed. The changes were then
+before/after Git status. Source-context guards passed. The changes were then
 committed without intervening edits. This is extraction and native behavior
 evidence, not an authorization or full-device formal proof.
 
@@ -13,7 +13,7 @@ bits, one original clock domain, no memories and 15 observation outputs.
 There are 31 nonstate cuts totaling 606 bits, plus the clock input. Register
 next expressions, synchronous resets, enables and arbitrary initial values
 are copied exactly. Actual admission, Issue/Done and saved terminal ticket
-remain derived; no free ComputeAccept or completion-ready input is introduced.
+remain derived. No free ComputeAccept or completion-ready input is introduced.
 
 The source and tests follow [the compute identity design](../PHASE6_COMPUTE_IDENTITY.md).
 The isolated tests intentionally vary generation, preflight and core boundary
@@ -37,7 +37,7 @@ Fresh exports compare byte-for-byte and by SHA256 with the retained
 generation artifacts plus 46 artifacts across the four ordinary dependency
 bundles. The shared register-copy refactor therefore leaves the earlier proof
 inputs and ordinary emitted bundles unchanged. No solver or formal engine ran
-at this checkpoint; unchanged inputs are not a new proof result.
+at this checkpoint. Unchanged inputs are not a new proof result.
 
 Comparison inventory SHA256:
 `ad5bcd83ad8a88c4cdb3c25ab47d7c63d955424ca899864f423c3b881671da73`.

@@ -16,9 +16,9 @@ fixes the descriptors, host timing and required checks.
 
 Seventeen commands retire in admission order with IDs 101–117. A malformed
 minor-version LoadA receives fault 12 without replacing the earlier valid
-writer intent; its dependent MatMul and StoreC still produce 6. A subsequent
+writer intent. Its dependent MatMul and StoreC still produce 6. A subsequent
 syntax-valid stride-zero LoadA receives fault 6. Its dependent MatMul and
-StoreC receive faults 4 and 5, respectively, rather than using old physical
+StoreC receive faults 4 and 5, respectively, instead of using old physical
 operands or results. An unrelated result remains usable and stores 35.
 Recovery loads a fresh operand, actually executes and captures, and stores 27.
 The final Fence succeeds and producer and consumer both reach 17.
@@ -30,11 +30,11 @@ observed consumer credit. The rejected group's oldest completion remains
 valid with every payload field unchanged for 32 edges. That group performs
 128 descriptor reads, zero operand reads, zero C0 writes and one unrelated
 C1 write. All five compute counters remain unchanged during the rejection
-group; recovery adds one actual active edge and one capture edge.
+group. Recovery adds one actual active edge and one capture edge.
 
 The independent matrix oracle gives 6, 35 and 27. LunaWave's final host memory
 matches all 4096 expected bytes, including ring replacements and untouched
-sentinels. Independent RTL receives the frozen host inputs; exact agreement
+sentinels. Independent RTL receives the frozen host inputs. Exact agreement
 on all public requests, responses, completions and counters validates the
 recorded replay without adapting its inputs to RTL outputs.
 
@@ -66,7 +66,7 @@ The original run is `/private/tmp/lunachip-writer-fault-20261006.A662eT`.
 The verified aggregate inventory contains 348 files and has SHA-256
 `ef9f8df44505700205eb1d2ddcad776f76f768b1c261088e3921be0e7e66fd08`.
 Dirty pre-commit validation contexts and clean implementation-commit tool
-contexts are retained individually; they are not claimed to share a HEAD.
+contexts are retained individually. They are not claimed to share a HEAD.
 Frozen implementation bytes match the committed checkpoint.
 
 | Artifact | SHA-256 |

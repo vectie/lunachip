@@ -4,7 +4,7 @@ Status: **passed locally on 2026-08-30**. The authoritative ARM64 run used the
 locked OCI provider and the `volume` workspace transport. All six fixtures
 passed strict lint, compiled, executed, and agreed with LunaWave for exactly
 102,000 post-reset cycles. The complete evidence record is checked in at
-[`evidence/phase3-evidence.txt`](evidence/phase3-evidence.txt); its SHA-256 is
+[`evidence/phase3-evidence.txt`](evidence/phase3-evidence.txt). Its SHA-256 is
 `abeabec77108423a2388491eae754f8afcc25d16367173b5f89553ad582f8e9e` and
 its terminal state is `pass`.
 
@@ -30,7 +30,7 @@ locked 102,000 post-reset cycles stops the gate. There is no archive or host
 tool fallback.
 
 The runner defaults to read-only bind mounts. A remote Docker context such as
-Colima may not share the host's `/private/tmp`; for that case, set
+Colima may not share the host's `/private/tmp`. For that case, set
 `LUNACHIP_VERILATOR_MOUNT_MODE=volume`. The runner stages checked inputs with
 `docker cp` into an isolated Docker volume, runs the same locked image with the
 same network and capability restrictions, and copies declared outputs back.
@@ -49,7 +49,7 @@ through cycle 17,000.
 `actual.tsv` is self-identifying. Its first row carries the bridge semantic
 version, canonical-IR SHA-256, and exact stimulus SHA-256 written into the
 compiled harness. Generated SystemVerilog identifiers are also the exact C++
-model-member identifiers recorded in `manifest.json`; the bridge performs no
+model-member identifiers recorded in `manifest.json`. The bridge performs no
 second sanitizer or name-mangling reconstruction. The MoonBit
 `verify-standard` mode parses the identity fields from the independently
 produced file and rejects identity disagreement before
@@ -65,14 +65,14 @@ fixture/cycle totals, and SHA-256 for the lock, canonical IR, each RTL source,
 both manifests, C++ harness,
 stimulus, LunaWave expected result, Verilator actual result, and normalized
 comparison report. `$RUN_ROOT` in
-the recorded wrapper commands is the stable token for the run root; Verilator
+the recorded wrapper commands is the stable token for the run root. Verilator
 commands use the stable container paths `/work` and `/out`. A failed run keeps
 `phase3-evidence.incomplete` and never creates pass evidence.
 
 The checked evidence intentionally records the pre-Phase-3 Git HEAD plus a
 digest of the complete dirty status used by the gate. The Phase 3 commit is
-created only after that evidence and its implementation are reviewed together;
-the artifact hashes and tool identity, rather than a circular commit hash,
+created only after that evidence and its implementation are reviewed together.
+the artifact hashes and tool identity, instead of a circular commit hash,
 bind the independently executed run.
 
 ## Archive lint versus OCI execution
@@ -90,7 +90,7 @@ content-addressed OCI import: the selected platform manifest and blobs were
 transferred by digest, imported into the local Docker content store, and then
 checked through `docker image inspect` and the runner's strict version check.
 This changes only transport. The runnable image remains
-`docker.io/verilator/verilator@<locked-platform-digest>`; mutable tags, rebuilt
+`docker.io/verilator/verilator@<locked-platform-digest>`. Mutable tags, rebuilt
 images, alternate providers, and network access during execution remain
 forbidden.
 
@@ -101,4 +101,4 @@ forbidden.
 - All six harnesses execute with networking disabled and reset at cycle 0.
 - MoonBit `verify-standard` reports equality for 102,000 post-reset cycles.
 - Every required artifact digest is present in `phase3-evidence.txt`.
-- The evidence terminates with `STATE pass`; incomplete evidence is not a pass.
+- The evidence terminates with `STATE pass`. Incomplete evidence is not a pass.

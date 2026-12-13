@@ -25,7 +25,7 @@ The launch helper accepts only a driver-generated valid descriptor, START=1
 and an optional two-word status/error read at address 8. It never reads across
 write-only or invalid MMIO gaps. Descriptor publication precedes START, and
 START precedes the included poll. The final write response and, when present,
-final read response must both be OKAY. Those are direction-level responses;
+final read response must both be OKAY. Those are direction-level responses.
 individual descriptor response visibility is not claimed. Every write object's
 DATA, read DATA shape, actual output and completion counter is checked.
 
@@ -40,14 +40,14 @@ which is explicitly different from an isolated poll RTT.
 `launches.tsv` records exact command membership, whether a poll was included,
 preparation/run/finish/total wall times and both direction responses.
 `transactions.tsv` uses `LAUNCH_OKAY` for member transactions, with zero
-per-transaction timing placeholders. `stages.tsv` likewise has placeholders;
+per-transaction timing placeholders. `stages.tsv` likewise has placeholders.
 the real command duration is retained separately. Existing `GROUP_OKAY` rows
 and `queues.tsv` continue to describe homogeneous DDR/completion groups.
 
 Independent CPU, homogeneous-group, complete-timing, cache/pacing and launch
 audits are all mandatory. The launch audit checks exact coverage, descriptor →
 START → optional status ordering, allowed shapes, responses, busy retries and
-timing inclusion. Mutated traces exercise rejection; they are not hardware
+timing inclusion. Mutated traces exercise rejection. They are not hardware
 fault-injection tests. Cache certificates still revoke on DDR/base/START or
 explicit invalidation writes, with two direct reads and fourteen valid reuses.
 

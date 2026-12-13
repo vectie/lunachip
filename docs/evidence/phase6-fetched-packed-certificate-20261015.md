@@ -7,7 +7,7 @@ Replace only the post-`check-sat` observation of the
 lossless bit-vector expression. Concatenate the original states `s0..s839`,
 each9716bits, most-significant first, followed by the original cover encoded
 as `(ite (|lc_formal_fetched_useful_top_c 0| s839) #b1 #b0)`. Use balanced
-binary `concat`; total width is8161441bits. No helper definition, declaration,
+binary `concat`. Total width is8161441bits. No helper definition, declaration,
 assertion or constraint is introduced before the unchanged check.
 
 The search prefix remains SHA256
@@ -24,11 +24,11 @@ unchanged. This is an observation experiment, not a new formal search.
    `49d625c9e43e8dc09ea9e3c9fb4624c11c3870d47e92c73ed11c5f3300155c3d`.
    Validate its exact old observation suffix and preserve every search byte.
 2. Generate a checked bit map and one balanced expression. For state index i,
-   high=`8161440-i*9716`, low=`8161441-(i+1)*9716`; cover is bit0.
+   high=`8161440-i*9716`, low=`8161441-(i+1)*9716`. Cover is bit0.
    Test distinguishable values, ordering, boundaries, Bool encoding, complete
    full-size decoding, malformed/truncated and extra response rejection.
 3. Independently audit expression leaves, bit map, untouched prefix and original
-   model/layout/guidance. Run a tiny actual pinned Bitwuzla format probe; its
+   model/layout/guidance. Run a tiny actual pinned Bitwuzla format probe. Its
    literals must never enter the fetched search. Commit qualification first.
 4. Freeze tracked source and full Git status for one pinned600-second run in
    the existing QEMU-only4CPU/8GiB/20GiB validation VM. Retain actual process,
@@ -39,7 +39,7 @@ unchanged. This is an observation experiment, not a new formal search.
    original model and native known-mask/causal read, ACK, Store−29 and ordinal
    retirement history. SAT or successful decoding alone is not an accepted cover.
 6. Seal unique evidence without caches, stop the VM and commit the actual
-   outcome. Preserve unsuccessful evidence honestly; do not repeat an unchanged
+   outcome. Preserve unsuccessful evidence honestly. Do not repeat an unchanged
    full query, increase resources, fill missing states or initialize unknowns.
 
 MoonBit automation and repository-documentation skills keep implementation
@@ -75,10 +75,10 @@ Rosettafalse and no host mounts.
 
 `moon info` completes without tracked interface changes but reports warnings
 from separate, concurrently appearing untracked `targets/prx100` work. Module
-`moon fmt --check` similarly reports formatting differences in that work; it is
+`moon fmt --check` similarly reports formatting differences in that work. It is
 not a module-wide formatting pass. Those unrelated sources and documents are
 left untouched. The new script's own checks pass. Source/checkout freeze will
-be checked around the pinned run; Phase6 is still open.
+be checked around the pinned run. Phase6 is still open.
 
 ## Actual fetched run: timeout and rejected checkout freeze
 
@@ -86,7 +86,7 @@ The run starts on HEAD `a92efb835205db12ba8e911d2e52c602b1d3c100`.
 Runtime `d48f85bc5bed5d1a53e235fe275efa71383adec65efd243da9d10dfff8ac0e43`
 starts at04:58:31.731651893Z and reaches the query marker at04:58:42.178599265Z,
 10.447seconds later. It reaches the unchanged600-second host deadline without
-SAT/UNSAT or any certificate value. Raw stdout is only the15-byte query marker;
+SAT/UNSAT or any certificate value. Raw stdout is only the15-byte query marker.
 stderr is empty. Its SHA256 is
 `f5f8ea3964a30b2ee186ea650cd2674ae04e5d5a9691a8b419cebee5df6af399`.
 
@@ -103,7 +103,7 @@ The unchanged runner additionally exits1 at its checkout-freeze guard. HEAD is
 identical, but ten unrelated untracked PRX100 files appear between the two full
 status snapshots. Exact paths are retained in `source-drift.txt`. The independent
 outcome audit rechecks every actual solver input and review hash unchanged and
-classifies the status drift; it does **not** waive the freeze failure or accept
+classifies the status drift. It does **not** waive the freeze failure or accept
 an unchanged-checkout gate. Neither the new files nor the user codec is edited.
 The certificate extractor refuses the timeout. No normalized fetched certificate,
 original-model ground query, causal/native audit, useful-cover pass or original
@@ -115,7 +115,7 @@ After the fetched job finishes, a separate pinned synthetic probe uses all840
 distinct9716-bit literal states with the identical observation expression. It
 returns the complete8161441-bit vector and exits0 under its30-second deadline.
 The complete echoed expression and value are compared byte-for-byte. The actual
-response also passes the production strict decoder; every recovered bit is
+response also passes the production strict decoder. Every recovered bit is
 independently checked against its per-state synthetic pattern. All three focused
 native tests, targeted native checking, script formatting and `git diff --check`
 pass again with raw command/output/exit records retained. The final script is
@@ -135,7 +135,7 @@ The direct VM stop completes exit0 at13:09:44Shanghai, as recorded in this chat'
 tool history. Another job subsequently restarts the same profile and starts a
 different container at05:10:44Z. Read-only closure checks confirm our resources
 absent and retain the other runtime's state metadata without inspecting its
-inputs. The VM is left running for that job; no foreign resource is stopped or
+inputs. The VM is left running for that job. No foreign resource is stopped or
 removed. The archive explicitly records this handover instead of claiming the
 VM remains stopped.
 
@@ -156,5 +156,5 @@ with no compiled or formatting caches. Its221-entry inventory SHA256 is
 `1dfb489073e67166791a8f37a8e5dc52da93b697ed7307ace64420688845a55c`.
 An independent full directory walk rehashes every entry, rejects extra files,
 and verifies the exact inventory. The sealed batched predecessor also rechecks
-unchanged. Four stepwise commits record this continuation; no accepted cover,
+unchanged. Four stepwise commits record this continuation. No accepted cover,
 safety/fairness gate or aggregate result is manufactured from qualification.

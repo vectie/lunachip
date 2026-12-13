@@ -6,7 +6,7 @@ compares `baseline` regex DATA decoding with `fast` fixed-width decoding and
 batched completed-result DATA properties. Integer and floating-point hardware,
 all physical payloads, launch ordering and completion checks are unchanged.
 
-The fast decoder first accepts an underscore-separated list only when its
+The fast decoder first accepts an `_`-separated list only when its
 length matches the requested burst and every field contains exactly eight
 ASCII hexadecimal digits. Otherwise it removes underscores and ASCII
 whitespace, checks the exact requested width and hexadecimal character set,
@@ -21,7 +21,7 @@ the existing sequential result/counter transaction list completes. The number
 of returned values must equal the transaction count before decoding any value.
 Every result word and all 34 counters per physical batch remain present and
 checked. No result read occurs before observed DONE/error0. This changes
-host property handling; the result transactions remain sequential within one
+host property handling. The result transactions remain sequential within one
 command, and group response visibility is unchanged.
 
 Each coalesced 106-projection campaign still contains 11 physical batches,
@@ -30,11 +30,11 @@ operand readbacks, guard checks and the preceding invalid-access tests.
 The six logical warm requests share one18-job physical batch. Bulk groups
 remain homogeneous and bounded by 16 transactions, 256 words per burst and
 4 KiB boundaries. Existing explicit submitted-write and no-input-data read
-markers retain their FPW meanings; no actual read word is omitted.
+markers retain their FPW meanings. No actual read word is omitted.
 
 The first `prx100-fpx` experiment uses string-map/xdigit validation followed by
 regex chunking. It and its full comparison series remain available separately.
-The selected `prx100-fpy` series uses fresh baseline and candidate runs; results
+The selected `prx100-fpy` series uses fresh baseline and candidate runs. Results
 from the two series must not be combined to manufacture a baseline.
 
 Run in the pinned guest with a fresh root:
@@ -57,4 +57,4 @@ driver, generated Tcl, raw actual values, phase timings and tool/bit identity.
 The [measurement report](evidence/prx100-fpx-20261018.md) records end-to-end
 timings, decoder tests, counter coverage, independent audits and retained
 evidence. Existing RTL/formal/physical qualification is inherited by exact
-hardware identity; this host-only change requires no new FPGA build.
+hardware identity. This host-only change requires no new FPGA build.

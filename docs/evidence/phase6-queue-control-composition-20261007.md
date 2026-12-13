@@ -20,7 +20,7 @@ or separately free internal inputs.
 
 The existing public outstanding counter supplies the history alias. Its
 initialization and admission/retirement-only wrapping updates are unchanged.
-The added current-event conclusion rejects public underflow and overflow;
+The added current-event conclusion rejects public underflow and overflow.
 history is never repaired from internal population. This permits use of the
 local relation without pretending its saturating supporting counter and the
 original wrapping counter are unconditionally identical.
@@ -30,7 +30,7 @@ check remains intact. The established raw structural/population relation is
 conjoined under the existing first-sample flag, outside the old reset bypass:
 later reset PRE cannot hide invalid state. Current event validity remains
 reset-gated. The relation specifies the twelve exact contiguous modulo-three
-retirement intervals, including the write pointer and live-entry mask; plain
+retirement intervals, including the write pointer and live-entry mask. Plain
 population equality is insufficient.
 
 All old monitor state, expected histories, mutations and host assumptions
@@ -54,7 +54,7 @@ aliases, recover both original full harness SHA-256 values after removing only
 the exact addition, preserve six queue profile contracts and memory labels,
 and check count arithmetic and rejection of noncontiguous population-only
 state. Native test development exposed reserved-name/type/deprecation issues
-and an expected-label-order error; these were repaired in tests, not by
+and an expected-label-order error. These were repaired in tests, not by
 changing the monitor or original task ordering.
 
 Fresh exports compare all 178 preceding artifacts across eighteen inventories:
@@ -70,7 +70,7 @@ Compatibility inventory SHA-256:
 `e87dced38059bf4320763d1ad69b6072685ec01905a75ffddacb208be0db6bd5`.
 
 The external comparison helper's first compilation failed for two missing
-checked-error annotations. The failed command logs are retained; adding
+checked-error annotations. The failed command logs are retained. Adding
 `raise` to its two synchronous functions repairs only automation typing.
 The repaired comparison exits zero. This helper creates no engine result.
 
@@ -86,7 +86,7 @@ The ordinary existing runner validates the exact job and typed bundle before
 executing `phase6-queue-conservation-bmc`. Configuration remains BMC 256 global
 steps, 128 DUT clocks, timeout 600, `multiclock on`, smtbmc/Bitwuzla, all three
 queue conclusions and all twenty nested memory assertions. The original four
-public host premises remain the only assumptions; later reset, malformed input
+public host premises remain the only assumptions. Later reset, malformed input
 and terminal timing are symbolic. No cover is selected in this safety task.
 
 Tools remain pinned to Yosys 0.68, SBY v0.68 and Bitwuzla 0.9.1 in the unchanged
@@ -96,16 +96,16 @@ dropped capabilities and numeric host UID/GID. Engines run serially. The
 global Docker context and VM resource configuration are unchanged.
 
 The actual child exit is 8, SBY status `TIMEOUT`, elapsed clock time 601 seconds.
-The last logged query checks assumptions at global step 82; assertion checking
+The last logged query checks assumptions at global step 82. Assertion checking
 at step 81 completed sufficiently to start that next query. The engine returns
 no pass/fail status and produces no traces. The retained original task reached
-assumption checking at 96 in the same 601-second timeout; this added conclusion
+assumption checking at 96 in the same 601-second timeout. This added conclusion
 does not establish useful solver improvement. This single comparison is not a
 controlled performance benchmark or a quantified production slowdown.
 
 The prepared model contains exactly 23 assertions: original top-level `p4`,
 `p5`, `p6` and twenty nested read/write bounds checks for memories zero through
-nine. Its only four assumptions are original `p0`–`p3`; no cover remains
+nine. Its only four assumptions are original `p0`–`p3`. No cover remains
 selected. The ordinary configuration removes only the original unselected
 `p7` cover. The new relation remains inside an assertion, not an assumption.
 Complete source copies, prepared RTLIL/SMT2, configuration, engine logs, status
@@ -116,7 +116,7 @@ Independent prepared-model review verifies the exact assumption conjunction,
 with no internal premise, ten retained memories and 172 arbitrary-init cells
 in the full DUT. All 115 observation bindings and original rising-edge PRE
 samplers remain intact. Source/native mapping, compatibility/hash-chain and
-prepared-model reviews find no scope mismatch; they do not replace execution
+prepared-model reviews find no scope mismatch. They do not replace execution
 or establish a partial proof bound.
 
 Prepared RTLIL SHA-256:
@@ -138,7 +138,7 @@ implementation-driven investigation is to check the exact original monitor
 on the accepted 37-bit controller projection, with its original 35 monitor
 bits and public history updates. Needed terminal and public-output names are
 aliases of already extracted signals, not new state/cuts. The earlier six
-local conclusions do not already prove these original monitor histories;
+local conclusions do not already prove these original monitor histories.
 such a supporting result cannot discharge the twenty memory assertions or
 replace the full-device/product gate.
 
@@ -152,7 +152,7 @@ lock snapshots, and the actual safety output. Sealed inventory: 486 files,
 SHA-256 `57622b4a46f33f2b0e483bbea9ad45acf9f9f48b2a35923f8b47efa63a2e9320`.
 Retained copy: `.phase6-queue-control-composition-evidence-20261007` in this
 repository. Every listed digest verifies in both roots and their complete
-contents compare equal. Build caches remain outside both evidence roots;
+contents compare equal. Build caches remain outside both evidence roots.
 neither root may be modified by future experiments.
 
 Regenerate the ordinary safety bundle from the clean implementation commit:

@@ -3,7 +3,7 @@
 Phase 5 passes locally on unchanged commit
 `58ed2d80ef890d86489386617e5b9929f4a107f8`. The full native gate passes
 832/832 tests, and all nine independent child gates exit zero in the same
-aggregate run. This closes the named Phase 5 digital gates; Phase 6 remains
+aggregate run. This closes the named Phase 5 digital gates. Phase 6 remains
 in progress.
 
 ## Completed gates

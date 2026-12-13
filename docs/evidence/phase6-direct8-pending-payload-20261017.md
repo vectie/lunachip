@@ -20,7 +20,7 @@ The design and qualification order are in
 Both use the `phase6-flux-tile-direct8-q3-` prefix and retain k-induction32,
 the original 600-second cap and seven public R2/H2/C2 premises. Every
 support fact is jointly asserted, never assumed. The joint task can qualify
-its included facts independently of the smaller task's outcome; no smaller
+its included facts independently of the smaller task's outcome. No smaller
 component becomes a permanent extra gate.
 
 Ten typed aliases follow original Store-valid comparisons, indexed read
@@ -49,7 +49,7 @@ Fresh clean-snapshot preflight passes 63 native tests (20 baseline, 10 arbiter,
 and 20 exact helper audits. Strict checking, formatting and interface generation
 pass with no API or frozen-source diff. Accepted 51 and earlier 48/49/52/57
 input pins remain exact. Removing only added aliases/support and replacing
-the assertion export restores the prior DUT byte-for-byte; regeneration is
+the assertion export restores the prior DUT byte-for-byte. Regeneration is
 lossless and canonical IR, names and the public harness remain unchanged.
 
 Implementation is committed in the existing private snapshot during the
@@ -57,7 +57,7 @@ peer's shared-source freeze, then published after its explicit checkpoint
 release. The peer's separate 1,180-test production/PRX pass is not this proof's
 source identity. Heavy validation and solver measurements use a coordinated
 window after both native and Docker release. The pinned QEMU startup check
-passes with Yosys0.68, SBY0.68 and Bitwuzla0.9.1; no Rosetta or VM change is
+passes with Yosys0.68, SBY0.68 and Bitwuzla0.9.1. No Rosetta or VM change is
 made. At most two distinct sequential 600-second jobs are reserved, preserving
 actual outcomes and original-model/typed-binding review before acceptance.
 
@@ -65,7 +65,7 @@ actual outcomes and original-model/typed-binding review before acceptance.
 
 The payload component returns `TIMEOUT 8 343`, runner exit 8, 609 host wall
 seconds and 601 SBY clock seconds under the original cap. Base 0–31 passes
-at 201 solver seconds; induction last reports step 19. The status's 343 is
+at 201 solver seconds. Induction last reports step 19. The status's 343 is
 process time, not wall duration. No trace, typed result or receipt is produced.
 The timeout does not diagnose a false predicate or a reachable failure.
 
@@ -80,7 +80,7 @@ or changing memory/address semantics, induction depth or the search cap.
 
 The joint 55-conclusion task returns `PASS 0 917`, runner exit 0, 602 host wall
 seconds and 589 SBY clock seconds within the original cap. Base 0–31 passes
-at 252 solver seconds; temporal induction succeeds at 440 solver seconds,
+at 252 solver seconds. Temporal induction succeeds at 440 solver seconds,
 with the last reported attempt at step 21 and induction status pass at 444
 seconds. The status's 917 is process time, not wall duration.
 
@@ -96,9 +96,9 @@ head/status and all original unknown memory/read INIT and address semantics.
 
 The accepted proof includes every original 52 service/phase conclusion,
 closing `d8l_client_phase`, plus the three new active-C metadata, pending-ID
-and accepted/pending status groups. The pending ID is the full UInt32 identity;
+and accepted/pending status groups. The pending ID is the full UInt32 identity.
 this support does not newly establish SRAM word-value provenance. The smaller
-payload timeout and older ownership/joint timeouts remain actual timeouts;
+payload timeout and older ownership/joint timeouts remain actual timeouts.
 their included facts are qualified by this joint receipt, not fabricated
 component receipts.
 
@@ -108,7 +108,7 @@ different payload-support groups. Those five groups, L1666/S898/M99,
 live-entry/dependency/queue rank, useful formal Store reachability, the
 11,718-edge deadline and aggregate Phase 6 gate remain open.
 
-Both run inventories preserve the eight protected volumes; owned transports
+Both run inventories preserve the eight protected volumes. Owned transports
 are cleaned and Docker is empty. The native-heavy/Docker window is explicitly
 released after the second independent review, without a third measurement.
 
@@ -125,5 +125,5 @@ The existing collector verifies the complete inventory, atomically renames
 the sealed tree from `_build/phase6-search-snapshot-20261015/artifacts/` into
 the main repository's `artifacts/`, and verifies it again at the destination.
 This is an atomic move, not a copied-tree deletion. The retained main-repo
-path is the recovery location; no build cache, protected volume, old archive
+path is the recovery location. No build cache, protected volume, old archive
 or worktree is removed. The frozen checkout remains clean on `1b369ad`.

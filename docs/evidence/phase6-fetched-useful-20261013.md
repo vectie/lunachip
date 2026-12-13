@@ -3,7 +3,7 @@
 The next Phase 6 checkpoint exercises the unchanged full fetched 1×1/K2,
 host1024, ring4, queue2 device under the existing directed R1/H1/C1 host.
 The Store and packet projection proofs remain accepted at their recorded
-scopes; neither proves this reader-to-Store path.
+scopes. Neither proves this reader-to-Store path.
 
 ## Validation sequence
 
@@ -15,7 +15,7 @@ scopes; neither proves this reader-to-Store path.
    ACK and four successful repeated-ID retirements. Measure the first complete
    witness against the existing 512-DUT-edge search budget.
 3. Export the existing typed full-device fixture and run its unchanged pinned
-   1024-global-step cover task. Retain the actual outcome and prepared model;
+   1024-global-step cover task. Retain the actual outcome and prepared model.
    a timeout remains a timeout. Input-only trajectory guidance may be a later
    separately identified cover experiment, never a safety premise.
 
@@ -28,13 +28,13 @@ completion remain separate obligations.
 ## Native trajectory result
 
 The focused native trajectory test passes. Strict native checking with warning73,
-formatting and native interface generation also pass; public interfaces are
+formatting and native interface generation also pass. Public interfaces are
 unchanged. The exact ordinary canonical IR remains
 `d47c7cccaa7dc7d8021b0fabc6a4eb7d4977bb53c1c5fa06416bbbb5e531cf79`.
 
 The complete useful witness first holds at PRE edge418, inside the existing
 512-edge search budget. The actual public write is at edge414, address768,
-bytes4, mask15, tag132 and signed value−29. Its owned ACK occurs at edge415;
+bytes4, mask15, tag132 and signed value−29. Its owned ACK occurs at edge415.
 the fourth successful retirement occurs at edge417. All four caller IDs are73,
 so identity is checked by retirement ordinal and progress2,2,0,4. The host
 records132 accepted reads and132 matching ACKs, covering128 distinct descriptor
@@ -43,19 +43,19 @@ bus owner.
 
 `validation/formal/fetched_useful_trajectory_wbtest.mbt` drives only the twelve
 public inputs from the existing host rules and actual public requests. All
-thirty public outputs retain known masks in the recorded PRE trajectory;
+thirty public outputs retain known masks in the recorded PRE trajectory.
 uninitialized memories are not forced to zero. No private state, internal
 readiness, engine progress or dependency result feeds the host.
 
 Raw test command, stdout, stderr, exit0, extracted input/output trajectories
 and public transaction history are retained under
 `artifacts/phase6-fetched-useful-20261013`. This is native trajectory evidence
-only; the full-device formal cover is not yet qualified.
+only. The full-device formal cover is not yet qualified.
 
 ## Task name transport repair
 
 The first ordinary runner launch exits1 before creating any engine output.
-The generated cover task name has73 characters; the Phase4 job schema and
+The generated cover task name has73 characters. The Phase4 job schema and
 shell validator both limited names to64 despite accepting the same typed
 task through native generation. Its command, exit and exact diagnostic remain
 in the first archive. This is a preflight rejection, not a proof failure or
@@ -92,7 +92,7 @@ typed runner on `colima-lunachip-validation`, pinned Yosys0.68/SBY0.68/
 Bitwuzla0.9.1 under QEMU, without Rosetta, network or host bind mounts.
 The actual result is `TIMEOUT 8 31`: child exit8, elapsed wall601s. The31 is
 reported process time, not wall time. Reachability checks finish through global
-step319; checking320 begins before timeout. The engine produces no trace,
+step319. Checking320 begins before timeout. The engine produces no trace,
 witness or counterexample. No typed PASS receipt is created, and this is not
 evidence that useful work is unreachable.
 
@@ -109,9 +109,9 @@ twenty-pair pointwise equivalence and negated-miter control. All961 files in
 the historical fetched-support seal verify. This permits exact body reuse,
 not a four-state or sequential equivalence claim. Current pins are:
 
-- Boolean DUT: `0484aaea5c480837b59290b364e541022cd6a06a29492dc53b1fb3e787cb7352`;
-- harness: `ec156bbc21c75dd04534d7f79345b8c8543ad4775427e14cb5c30cf0d1e8a62a`;
-- corrected source set: `5d237d41736e0a1b3932d763da45caed392f0f9effc05024efbd8e72ef3ef056`;
+- Boolean DUT: `0484aaea5c480837b59290b364e541022cd6a06a29492dc53b1fb3e787cb7352`.
+- harness: `ec156bbc21c75dd04534d7f79345b8c8543ad4775427e14cb5c30cf0d1e8a62a`.
+- corrected source set: `5d237d41736e0a1b3932d763da45caed392f0f9effc05024efbd8e72ef3ef056`.
 - cover task: `151556e4878e8708166b313c431b6342f711d15d8ff6e2c94bbfa3a4aa447f7e`.
 
 ## Sealed evidence and next search
@@ -132,7 +132,7 @@ rerun at this unfinished checkpoint.
 Do not repeat the unchanged cover search. The next experiment should use the
 recorded419 PRE frames as input-only trajectory guidance:5028 exact public
 input values, with known masks, and12570 public-output observations for trace
-qualification. Retain the full DUT and all eight existing host premises; do
+qualification. Retain the full DUT and all eight existing host premises. Do
 not assume requests, internal readiness, lease release, numeric results or
 retirement. Preserve the complete initialized prefix if narrowing the search
 window. A qualified guided witness may establish the original existential
@@ -142,4 +142,4 @@ fairness. No guided engine run is recorded at this checkpoint.
 The full-device safety horizon reaching Store, symbolic dependency/address
 composition, explicit-fairness8×8 completion and remaining Phase6 matrix and
 aggregate remain open. The accepted exact Store and packet proofs are
-unchanged; Phase6 is still in progress.
+unchanged. Phase6 is still in progress.

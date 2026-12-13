@@ -11,14 +11,14 @@ authorization, ownership or full-device formal proof.
 The [joint design](../PHASE6_COMPUTE_GENERATION.md) retains 27 original
 registers / 416 bits: eighteen generation registers and nine compute
 registers. It has one original clock domain, no memories, nineteen input
-ports / 341 bits and 42 outputs. Eighteen nonstate cuts total 340 bits; clock
+ports / 341 bits and 42 outputs. Eighteen nonstate cuts total 340 bits. Clock
 is the remaining input. Next expressions, reset/enable controls and arbitrary
 initial values are copied without changing the production graph.
 
 Discovery removes cut shadows derived by either retained cone and recomputes
 closure from all register specifications and observations. The seventeen
 formerly free generation fields used by compute admission are actual state.
-Compute acceptance, Issue and Done remain derived; terminal ticket/fault are
+Compute acceptance, Issue and Done remain derived. Terminal ticket/fault are
 the actual saved registers. Raw queue, load/core completion, conflicts and
 preflight remain explicit local environment boundaries.
 

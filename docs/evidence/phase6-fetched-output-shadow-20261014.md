@@ -22,7 +22,7 @@ Each calls its unchanged original child output function on the completed child
 value. Keep all original hierarchy equations/assertions and full parent-state
 constructors. No native output, numeric Store value or private readiness is a
 search assumption. Expected replacement is25200 fresh declarations, leaving
-15342; variable counts alone do not establish solver performance.
+15342. Variable counts alone do not establish solver performance.
 
 ## Semantic boundaries
 
@@ -30,7 +30,7 @@ Retain the original model byte for byte,264 initialization clauses,840 complete
 states,839 transitions,13417 assertions, eight host premises, original sampled
 cover839 and841 value requests. Keep prior equation-derived input/init and
 recurrence substitutions unchanged. Twelve public inputs are guided only at
-0..837; tail838/839 stays free. This checks the first late query, not the full
+0..837. Tail838/839 stays free. This checks the first late query, not the full
 1024-state cover window.
 
 All18 physical memory words640bits remain unknown at0, as do ten old held-read
@@ -50,7 +50,7 @@ change or clock/reset priority change is permitted.
 2. Implement a focused MoonBit `.mbtx` compiler deriving exact child layout and
    original output mappings/types. Test layout gaps/overlaps, Bool conversion,
    unique typed mappings and same-step dependency rejection. Emit only a fresh
-   artifact root; keep all build/format caches under `_build/automation`.
+   artifact root. Keep all build/format caches under `_build/automation`.
 3. Independently verify every child bit once in original order, declaration
    precedence, all25200 substitutions and every unchanged query command. A
    separate reviewer verifies unknown-state, initialized-prefix and certificate
@@ -58,7 +58,7 @@ change or clock/reset priority change is permitted.
 4. Commit implementation and qualification separately, then freeze HEAD and
    full Git status during the actual pinned direct-solver job. Reuse the
    dedicated4CPU/8GiB/20GiB QEMU-only VM, exact pinned AMD64 Bitwuzla0.9.1 and
-   600-second deadline; no Rosetta, resource increase or unchanged retry.
+   600-second deadline. No Rosetta, resource increase or unchanged retry.
 5. Retain actual process outcome, raw stdout/stderr, runtime inspection, kernel
    logs, selected profile and exact owned cleanup. SAT requires exit0 and all
    840 complete known9716-bit values, then an independent ground check against
@@ -70,7 +70,7 @@ change or clock/reset priority change is permitted.
 
 The MoonBit automation and repository-documentation skills keep this change
 private and documented in LunaChip. Three agents own compiler implementation,
-equation audit and semantic/certificate review; the main agent owns execution
+equation audit and semantic/certificate review. The main agent owns execution
 and stepwise commits. Useful cover, full fetched symbolic safety,
 explicit-fairness8×8 and remaining matrix/aggregate stay open until their own
 gates pass. Accepted Store/packet proofs are unchanged.
@@ -81,7 +81,7 @@ gates pass. Accepted Store/packet proofs are unchanged.
 the exact child projection and parent hierarchy equalities. Each child helper
 contains all458 original leaves in a balanced, ordered concatenation and is
 defined immediately after leaf470. Output definitions call the original typed
-accessors on that helper; full parent constructors remain unchanged. The
+accessors on that helper. Full parent constructors remain unchanged. The
 compiler preserves existing terminal blank lines exactly.
 
 Generation emits six bound inputs: original model/layout/guidance, new query,
@@ -98,7 +98,7 @@ actual original mappings and retained unknown child state, duplicate/wrong-sort/
 non-direct output rejection, and child-layout gap/overlap/marker-width rejection.
 Native checking, formatting and interface generation pass with no public API
 change. A missing argument label in the new test was corrected before the
-successful test/generation run; it changed no production expression.
+successful test/generation run. It changed no production expression.
 
 ## Independent equation qualification
 
@@ -122,7 +122,7 @@ output sort/current-state cycles and reordered/lost unknown child state. The
 630-line audit and643-line compiler stay below the800-line ADR threshold.
 The qualification report digest is
 `72e2adad4288076cb07fdbfc966951f5e2e2331e303de0001a4cd5978e4a54e9`.
-This accepts the private encoding only; actual solver and certificate results
+This accepts the private encoding only. Actual solver and certificate results
 remain separate gates.
 
 ## SAT with incomplete certificate
@@ -136,11 +136,11 @@ not an isolated benchmark of output elimination.
 
 Certificate serialization then reaches only79 complete known9716-bit state
 responses, `s0..s78`, before the600-second host deadline. The original cover
-response and states79..839 are absent; the cover value was not observed false.
+response and states79..839 are absent. The cover value was not observed false.
 The runner records `host_timeout=true`, `child_exit=null` and `TimeoutError`,
 explicitly stops the runtime and captures Docker exit137 with `OOMKilled=false`.
 It finishes at06:33:45.620832947Z after601.212 seconds. Both kernel snapshots
-contain no OOM event. Stderr is empty; the raw SAT and partial values remain
+contain no OOM event. Stderr is empty. The raw SAT and partial values remain
 intact with stdout digest
 `f3038b0eb8380eddb20d3ffc7b7b72c3c1b178f073a149c6ad5eadaa55ea7cfe`.
 
@@ -153,7 +153,7 @@ SAT with this partial output is not an accepted useful-cover or typed receipt.
 
 An artifact-local408-line certificate parser/ground-query preparer passes two
 focused tests and executes only its refusal path against this actual timeout.
-It creates no ground query. Its complete-certificate branch remains unexecuted;
+It creates no ground query. Its complete-certificate branch remains unexecuted.
 it is not a completed original-model checker. Causal-validator implementation
 was paused before creating source when the partial extraction became clear.
 Together with the four compiler, two equation-audit and one outcome rejection
@@ -167,7 +167,7 @@ failure to reach a verdict. A separately qualified next query can combine the
 same841 original terms, `s0..s839` and original cover839, into one `get-value`
 list while preserving all search bytes through `check-sat`. This changes output
 packaging only, not premises or unknown-state semantics. Batched-response parsing
-needs independent type/completeness/identity qualification; any runtime benefit
+needs independent type/completeness/identity qualification. Any runtime benefit
 is unverified. Do not repeat the unchanged query, raise RAM, lengthen the prefix
 budget or substitute native/private values for missing states.
 
@@ -181,18 +181,18 @@ safety, explicit-fairness8×8 and remaining matrix/aggregate gates stay open.
 The157-file archive `artifacts/phase6-fetched-output-shadow-20261014` is sealed,
 about79MiB. Its156-entry inventory digest is
 `2e09276fd13dc8a28c6533dc6b08a31842e3a0d57fd2d5ab302102a2eb801599`.
-The inventory excludes only itself; all entries and the sealed predecessor
+The inventory excludes only itself. All entries and the sealed predecessor
 reverify successfully. No compiled or formatting cache remains inside it.
 
 The first seal attempt rejected nine formatting-cache files, about60KiB,
 before producing an inventory. Their three source copies compared byte-for-byte
 equal to retained audit/preparer sources. The whole unsealed cache directory
 was moved, not deleted, from this archive's `_build` to
-`_build/automation/output-shadow-format-cache-20261014`; `cache-recovery.txt`
+`_build/automation/output-shadow-format-cache-20261014`. `cache-recovery.txt`
 retains exact absolute paths and recovery details. Already-written stopped-profile
 and outcome files were retained identically, not overwritten. No solver retry,
 proof input movement or old sealed-archive change occurred.
 
-Owned runtime/staging containers and input volume are removed; the original
+Owned runtime/staging containers and input volume are removed. The original
 QEMU-only4CPU/8GiB/20GiB VM is stopped. Four stepwise commits record plan,
 implementation, equation qualification and actual partial-SAT outcome.

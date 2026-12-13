@@ -12,7 +12,7 @@ conditionals to choose hardware structure. It terminates by producing a finite
 design graph.
 
 Elaboration values are not hardware values. Host `if condition` selects which
-graph is constructed; `mux(condition_signal, a, b)` constructs logic evaluated
+graph is constructed. `mux(condition_signal, a, b)` constructs logic evaluated
 during hardware execution. APIs must use distinct types so a host `Bool` cannot
 silently stand in for a one-bit hardware value.
 
@@ -45,7 +45,7 @@ truncation, slice, or reinterpretation.
 ### Known and unknown bits
 
 The semantic value is `(bits, known_mask)` at fixed width. A known-mask bit of
-one means the corresponding value bit is known; zero means `X`. Value bits in
+one means the corresponding value bit is known. Zero means `X`. Value bits in
 unknown positions are canonicalized to zero and have no observable meaning.
 
 The stable subset has no internal high-impedance `Z`. Bidirectional physical IO
@@ -57,22 +57,22 @@ the assumption and the tested design cannot observe unknown-state behavior.
 
 Combinational nodes are pure functions of operands. They have no hidden state
 and exactly one definition. Signals that require connection are valid only
-after exactly one driver is established; multiple drivers and undriven required
+after exactly one driver is established. Multiple drivers and undriven required
 outputs are errors.
 
 Arithmetic uses fixed-width modular bit results unless the operation explicitly
 returns a wider result. The initial rules are:
 
-- bitwise operations return the operand width;
-- add and subtract require equal type and width and return that width;
-- multiply has separate explicit low-width and full-width forms;
-- equality returns one-bit `Bits` and compares all semantic bits;
-- ordered comparison requires matching numeric types;
-- shifts retain input width; shift amount is unsigned;
+- bitwise operations return the operand width.
+- add and subtract require equal type and width and return that width.
+- multiply has separate explicit low-width and full-width forms.
+- equality returns one-bit `Bits` and compares all semantic bits.
+- ordered comparison requires matching numeric types.
+- shifts retain input width. Shift amount is unsigned.
 - overshift returns zero for logical shifts and sign fill for arithmetic right
-  shift;
-- slice bounds are elaboration-time constants and must be in range;
-- concatenation orders the first operand as the most-significant segment;
+  shift.
+- slice bounds are elaboration-time constants and must be in range.
+- concatenation orders the first operand as the most-significant segment.
 - multiplex branches must have identical types.
 
 Unknown propagation is conservative. An operation returns a known output bit
@@ -91,7 +91,7 @@ must resolve to one expression per driven sink.
 
 Guarded assignment constructs an explicit priority or non-priority mux tree as
 declared by the API. There is no implicit “last connect wins.” Incomplete
-combinational assignment is rejected rather than inferring a latch. Latches may
+combinational assignment is rejected instead of inferring a latch. Latches may
 be added later as an explicit state primitive with separate semantics.
 
 ## Combinational cycles
@@ -116,7 +116,7 @@ not ordinary data operands except through explicit clock-control primitives.
 Generated or gated clocks are rejected initially.
 
 Reset mode and polarity are explicit. A synchronous reset is sampled on the
-active edge; an asynchronous reset acts at an atomic timestamp independently of
+active edge. An asynchronous reset acts at an atomic timestamp independently of
 an edge. Both have priority over enable and next state, and reset values must
 exactly match the state type. The exhaustive timestamp ordering and four-state
 polarity normalization are fixed in `docs/PHASE5_ASYNC_RESET.md`.
@@ -128,13 +128,13 @@ explicit test assumption and cannot change the design artifact.
 
 A register exposes its old committed value throughout pre-edge evaluation. On
 an active edge, LunaWave computes its candidate update from that old global
-state. All registers in the event commit simultaneously; no register observes
+state. All registers in the event commit simultaneously. No register observes
 another register's new value during the same edge.
 
 Priority is:
 
-1. active reset value;
-2. enabled next-state value;
+1. active reset value.
+2. enabled next-state value.
 3. retained old value.
 
 After commit, combinational outputs settle before post-edge observations.
@@ -147,16 +147,16 @@ enable behavior, and mask granularity.
 
 Initial stable memories are synchronous-read with one-cycle latency and
 synchronous writes. Out-of-range access is a simulation fault and property
-failure; emitted hardware also receives an explicit bounds policy. Disabled
+failure. Emitted hardware also receives an explicit bounds policy. Disabled
 reads hold their registered output unless the port declares another supported
 behavior.
 
 Same-address read/write and multi-write behavior must be one of:
 
-- `ReadOld`;
-- `ReadNew` when target capability supports it;
-- `NoChange`;
-- `Undefined`, which produces unknown data in LunaWave;
+- `ReadOld`.
+- `ReadNew` when target capability supports it.
+- `NoChange`.
+- `Undefined`, which produces unknown data in LunaWave.
 - `Reject`, which makes the construction invalid.
 
 Two writes to the same address on one edge are rejected unless the memory
@@ -192,11 +192,11 @@ under strict checking.
 Simulated time is an unsigned integer number of design ticks. Event ordering at
 one timestamp is deterministic:
 
-1. externally scheduled input/reset changes;
-2. combinational settlement;
-3. clock-edge sampling ordered by stable domain ID when multiple edges coincide;
-4. simultaneous state commit for all edges in that timestamp;
-5. combinational settlement;
+1. externally scheduled input/reset changes.
+2. combinational settlement.
+3. clock-edge sampling ordered by stable domain ID when multiple edges coincide.
+4. simultaneous state commit for all edges in that timestamp.
+5. combinational settlement.
 6. property observation and trace commit.
 
 Cross-clock interactions at coincident edges observe pre-commit state. This is
@@ -213,7 +213,7 @@ separately reported inconclusive result only in an explicitly selected
 exploratory mode.
 
 Assumptions constrain formal environments. In ordinary simulation, a violated
-assumption reports an invalid test stimulus rather than proving the design
+assumption reports an invalid test stimulus instead of proving the design
 incorrect. Cover records reachability and never makes a passing proof claim.
 
 Formal reports name each property, tool, engine, mode, depth or induction
@@ -223,7 +223,7 @@ as an unbounded proof.
 ## Trace and replay
 
 Traces observe committed semantic values at defined event boundaries. VCD is an
-export format; the native trace schema also records unknown masks, canonical
+export format. The native trace schema also records unknown masks, canonical
 paths, source-map IDs, domains, and artifact digest.
 
 A replay bundle contains canonical IR digest, simulator version, semantic

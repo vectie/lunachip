@@ -37,10 +37,10 @@ and the original 600-second cap. The separate full 56-conclusion latency profile
 prepared, but not run in this attempt.
 
 Result: `TIMEOUT 8 328`, runner exit 8, 609 host wall seconds, 601 SBY elapsed
-seconds. Base 0–31 passes at 183 solver seconds; induction last reports step 14.
+seconds. Base 0–31 passes at 183 solver seconds. Induction last reports step 14.
 No trace, typed result or receipt is produced. The independent review confirms
 the exact compiled inputs, original memories/read INIT and unchanged clean
-snapshot. Owned transport volumes are removed; protected inventories match
+snapshot. Owned transport volumes are removed. Protected inventories match
 and the final Docker inventory is empty.
 
 Preflight passes 55 native, six verifier and seven automation tests, fifteen
@@ -71,7 +71,7 @@ faults in the direct8 outer controller or formal reachability witnesses.
 All three core paths hold completion through backpressure, acknowledge it
 correctly, and preserve every SRAM cell and registered-read value on reset,
 including unknowns. The native pending-slot observer uses the assertion's
-reset guard rather than converting pre-reset unknown state to an integer.
+reset guard instead of converting pre-reset unknown state to an integer.
 
 Strict native checking, interface generation and all six targeted automation
 unit tests pass. No public interface changes. Both new profiles regenerate
@@ -80,7 +80,7 @@ losslessly and retain the canonical IR, original manifest and public harness.
 The clean frozen preflight on
 `9915fceafec915cb07b6942b25386d8487525e53` passes 56 native tests (20 baseline,
 10 arbiter and 26 engine), six verifier and seven automation tests, 17 typed task
-checks and 15 exact nineteen-helper audits. All older profiles remain available;
+checks and 15 exact nineteen-helper audits. All older profiles remain available.
 neither the 48-conclusion phase profile nor the earlier 56-conclusion latency
 profile is executed by the final reserved attempt.
 
@@ -100,12 +100,12 @@ k-induction32 and 600-second cap. This is not a reduced positive-deadline task.
 Both attempts use the pinned AMD64/QEMU toolchain image
 `ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775`
 with Yosys 0.68, SBY 0.68 and Bitwuzla 0.9.1. The reserved window permits only
-these two sequential attempts; no full native gate or other Docker job
+these two sequential attempts. No full native gate or other Docker job
 overlaps them. VM configuration and protected volumes are not changed.
 
 Result: `TIMEOUT 8 435`, runner exit 8, 614 host wall seconds and 601 SBY
 elapsed clock seconds. The status's 435 is process time, not wall duration.
-Base 0–31 passes at 239 solver seconds; induction last reports step 16. No
+Base 0–31 passes at 239 solver seconds. Induction last reports step 16. No
 trace, typed result or receipt is produced. A change in the last logged step
 between different profiles is not evidence of a speedup or a proof diagnosis.
 
@@ -135,7 +135,7 @@ The strengthened native regression checks exact parent-44 inclusion, exactly
 those four additional phase labels, unchanged premise labels and all three
 existing input hashes. No formal input or production equation is changed.
 The transition review retains success/fault ACK priority and the original
-pending-clear/Store-Done history rather than assuming internal readiness.
+pending-clear/Store-Done history instead of assuming internal readiness.
 
 Five focused tests and strict native checking pass before freezing inputs,
 with no public interface diff. Frozen preflight passes 56 native, six verifier
@@ -152,9 +152,9 @@ in this new isolated window.
 ## Accepted isolated phase result
 
 The 48-conclusion task on clean `94cb36d` returns `PASS 0 835`, runner exit 0.
-Base 0–31 passes at 184 solver seconds; temporal induction succeeds after the
+Base 0–31 passes at 184 solver seconds. Temporal induction succeeds after the
 last attempted step 19, and the induction engine reports pass at 480 solver
-seconds. SBY clock time is 596 seconds within the unchanged 600-second cap;
+seconds. SBY clock time is 596 seconds within the unchanged 600-second cap.
 host runner wall time is 608 seconds. The status's 835 is process time, not
 wall duration.
 

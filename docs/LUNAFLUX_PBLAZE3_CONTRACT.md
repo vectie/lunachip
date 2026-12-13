@@ -24,11 +24,11 @@ and little-endian words. Simulator evidence does not promote a device backend
 to production or establish full-model numerical agreement.
 
 The first deployment target is Qwen3-0.6B, 28 layers, batch one, at most 2048
-total prompt plus generated tokens. Matrix weights remain row-major BF16;
+total prompt plus generated tokens. Matrix weights remain row-major BF16.
 activations and KV are FP32. Small normalization weights may have FP32 copies.
 The tied embedding/output matrix has one BF16 allocation. This is a separate
 numerical profile from LunaFlux's BF16-activation/BF16-KV CUDA plan. Matrix
-products and ordered sums round separately; reciprocal, rsqrt and exp use the
+products and ordered sums round separately. Reciprocal, rsqrt and exp use the
 reference core's explicitly approximate algorithms. No FMA or BF16 round-back
 equivalence is implied.
 
@@ -40,9 +40,9 @@ contains 16 little-endian UInt32 words:
 
 Existing opcode meanings and decoder limits remain authoritative in
 `designs/qwen_layer/decode.mbt` and `cmd/prx100_layer/program.mbt`. Opcode 0 is
-HALT; 1 copy; 2 add; 3 multiply; 4 external BF16 GEMV; 5 scratch GEMV;
-6 sum; 7 sum of squares; 8 maximum; 9 reciprocal; 10 rsqrt; 11 exp;
-12 negative absolute value; 13 stable SiLU selection/product; 14 FP32 DDR load;
+HALT. 1 copy. 2 add. 3 multiply. 4 external BF16 GEMV. 5 scratch GEMV.
+6 sum. 7 sum of squares. 8 maximum. 9 reciprocal. 10 rsqrt. 11 exp.
+12 negative absolute value. 13 stable SiLU selection/product. 14 FP32 DDR load.
 15 FP32 DDR store. Reserved words are zero. Maximum vector and reduction
 dimensions are 4096. External GEMV K is a multiple of 64 and base alignment
 is 128 bytes. Byte range arithmetic must not wrap at 2 GiB.
@@ -72,12 +72,12 @@ Each submitted program ends in HALT, leaving at most 2047 non-HALT operations.
 Scratch survives consecutive launches. Host ownership excludes concurrent
 scratch/program writes and DDR writes to live operands. A launch is complete
 only for the expected accepted-START sequence, matching program length, healthy
-DONE and no error; stale DONE cannot satisfy a new launch. Timeout or uncertain
-submission poisons the owner until coordinated reset, rather than retrying START.
+DONE and no error. Stale DONE cannot satisfy a new launch. Timeout or uncertain
+submission poisons the owner until coordinated reset, instead of retrying START.
 
 Implementation milestones:
 
-1. Publish and strictly consume the contract; reject incompatible numerical
+1. Publish and strictly consume the contract. Reject incompatible numerical
    profiles. Place all 310 source tensors and per-layer FP32 KV without aliasing.
 2. Lower a deliberately bounded LunaTile FP32 subset to actual descriptors,
    preserving copy and operation order. Run its exported fixture through the
@@ -97,21 +97,21 @@ limitations must remain visible in the LunaFlux adapter documentation.
 
 The LunaFlux-owned packages are `device/lunachip`, `compiler/lunachip_tile`,
 `model/qwen3_lunachip` and `integration/lunachip_qwen`. `cmd/pblaze3 contract`
-publishes the device contract. UInt64 quantities in JSON use decimal strings;
+publishes the device contract. UInt64 quantities in JSON use decimal strings.
 UInt32 instruction words use JSON numbers. This distinction is exercised by
-the cross-repository fixture rather than assumed by two independent unit tests.
+the cross-repository fixture instead of assumed by two independent unit tests.
 
 The actual LunaFlux compiler output passed the existing LunaWave digital
-composition on 2026-10-29: six descriptors; 1050 edges; eight AXI read beats;
-four AXI write beats; four bit-exact FP32 values and two intact neighboring
+composition on 2026-10-29: six descriptors. 1050 edges. Eight AXI read beats.
+four AXI write beats. Four bit-exact FP32 values and two intact neighboring
 words. DDR operands include the last 16 bytes of the 2 GiB aperture and an
 output offset within an AXI beat. This is copy/add/multiply integration, not
 Qwen inference. Full-model operation lowering and physical accelerator execution
-remain open. The board currently contains the completed DDR BIST image; this
+remain open. The board currently contains the completed DDR BIST image. This
 software work does not reprogram it.
 
 The exact exported RTL/stimulus also passes strict lint and replay under
-pinned Verilator 5.050; all 1050 clock-edge output rows match LunaWave byte for
+pinned Verilator 5.050. All 1050 clock-edge output rows match LunaWave byte for
 byte. Canonical IR, emitted RTL, input/output traces and tool receipts are
 retained. There is no RTL semantic change or new formal-property claim.
 
@@ -133,7 +133,7 @@ The external adapter fixture now admits opcode 4 and a bounded longer wait for
 matrix completion. Its two cases exercise the parallel 16×128 and scalar 3×64
 paths with BF16 subnormals, infinities/NaNs, ordered cancellation and values
 that distinguish FMA or BF16 activation rounding from the declared arithmetic.
-Inputs reach the end of the 2 GiB DDR aperture; output begins within an AXI beat.
+Inputs reach the end of the 2 GiB DDR aperture. Output begins within an AXI beat.
 This software campaign does not reprogram the board or qualify PCIe inference.
 Follow-up evidence: `artifacts/lunaflux-pblaze3-bf16-20261029-a1`.
 
@@ -178,7 +178,7 @@ START value 1 and the 14-word segment snapshot retain their existing semantics.
 
 On the opt-in `export-inference-64-program-bursts` image, controller offset
 0x240 reads 0x50425231. At idle, write 0 (default) to 0x244 for burst staging,
-or 1 for the earlier scalar loader; other values or busy writes fail. CHN1
+or 1 for the earlier scalar loader. Other values or busy writes fail. CHN1
 token launches and the program layout are unchanged. Check both capabilities
 before benchmarking. Read/write these device registers with non-modifiable
 AXI attributes. The loader does not accept a new segment before the active core
@@ -188,7 +188,7 @@ Offsets 0x248, 0x24c and 0x250 count accepted scalar, 128-byte single-beat and
 8-KiB grouped requests. Each group is sixteen 512-byte AXI INCRs of four beats
 on the 1024-bit compute side. Offsets 0x254 and 0x258 count committed 32-bit
 program words and accepted response packets, respectively. All five are
-cumulative modulo 2^32; sample deltas outside the timer. Read the group and
+cumulative modulo 2^32. Sample deltas outside the timer. Read the group and
 beat counts separately: a held 128-byte beat writes 32 program words before
 it is released. The response-state cycle counter includes this serialization.
 Scalar edge reads can fetch a whole aligned bus beat but only stage the

@@ -25,7 +25,7 @@ read state: 256 cell bits plus 64 registered read-result bits in total.
 
 The candidates comprise five public inputs, 49 foreign control/identity
 registers and four SInt32 accumulators. Only the four accumulator words are
-justified arithmetic-production abstraction candidates; they occur solely
+justified arithmetic-production abstraction candidates. They occur solely
 in the two C-write-data seeds. The other foreign registers must be retained
 with their control/identity closure or explicitly scoped behind a sound
 upstream boundary. In particular, public Store-to-DMA routing needs the
@@ -36,7 +36,7 @@ The source digest is
 `69b9a4a97b7ee2b050ad46d93ffe1786a54e09a932c431db30afc9255aa09f4a`.
 The extracted exact report digest is
 `719035593a20e9edace3b6190a5a3ad84b330b27f45a2d6997d9daa42a20dfb7`.
-Tests independently enumerate original roots, ports, closures and provenance;
+Tests independently enumerate original roots, ports, closures and provenance.
 duplicate, omitted, corrupted and unsupported storage inputs fail closed.
 
 ## FIFO discovery and exact sequential projection
@@ -62,12 +62,12 @@ or progress. Full packet provenance still needs retained entry/ticket/owner
 state or checked composition with its supporting theorems.
 
 The original source digest is
-`35d7ef4b198dfe5ef8227f328eb4479080105ad14c2a593e1a9561449a4f28bc`;
+`35d7ef4b198dfe5ef8227f328eb4479080105ad14c2a593e1a9561449a4f28bc`.
 the exact report digest is
 `9a4613301556bfd0229a8696e219e9853047f645813e4f5b27032fdc5476f29d`.
 Acceptance requires a freshly rederived complete Probe equality in addition
 to both pins. A test changes a convenience field without changing report
-bytes and confirms rejection; a hash alone is not trusted.
+bytes and confirms rejection. A hash alone is not trusted.
 
 Independent tests reconstruct each operation and full memory/register
 specification without the production remapper. Original source order,
@@ -85,11 +85,11 @@ results and all twelve cells.
 
 The witness records 100 PRE and 100 POST comparisons, 23 head captures and
 17 full simultaneous pop/refill collisions with changed data. Read pointers
-wrap seven times per lane; write pointers wrap eight times. Two reset edges
+wrap seven times per lane. Write pointers wrap eight times. Two reset edges
 include reset with a full FIFO, held head and populated retirement table:
 all twelve known cells and four read results persist while control resets.
 Fresh admission and head capture then recover. The original device receives
-distinct malformed public packets; the scenario does not fabricate internal
+distinct malformed public packets. The scenario does not fabricate internal
 cut histories. This is a finite native witness, not an independent RTL replay
 or universal storage theorem.
 
@@ -97,9 +97,9 @@ or universal storage theorem.
 
 The clean detached checkout is
 `/private/tmp/lunachip-queue-control-composition-native-20261007.pnlu45`.
-The earlier discovery-only source `3bfc442` passes 935/935 full native tests;
+The earlier discovery-only source `3bfc442` passes 935/935 full native tests.
 the final source above passes 940/940. Native tests and compiler jobs are
-serialized with `-j1`; full tests additionally use `--no-parallelize`.
+serialized with `-j1`. Full tests additionally use `--no-parallelize`.
 The toolchain is Moon 0.1.20260920 (`914d7da`).
 
 The read-only collector verifies 24 clean HEAD/status pairs across the two

@@ -6,7 +6,7 @@ The original integer bridge and all earlier export commands remain available.
 
 An accepted aligned 128-byte request reserves storage for eight ordered native
 128-bit read returns. Separate four-bit issue and return counters bound native
-ownership to eight lines. Commands advance only on MIG command acceptance;
+ownership to eight lines. Commands advance only on MIG command acceptance.
 returns advance only on an owned, valid, correctly terminated response. Thirty-two
 word registers hold the complete request independently of downstream readiness.
 There is no speculative native command beyond the eighth line.
@@ -19,18 +19,18 @@ cached reads, four-word line reads, masked writes and four-word line writes reta
 their original protocol and cache invalidation rules.
 
 Malformed native returns and calibration loss poison the bridge until coordinated
-physical reset. Remaining owned words drain with faults; already queued words
+physical reset. Remaining owned words drain with faults. Already queued words
 retain their recorded payload. No new native command issues after registered
 poison. Reset invalidates both FIFO endpoints and all counters/output ownership.
 Job reset does not reset this transport. The full return reservation prevents
 overflow even when all eight responses arrive before any source word is consumed.
 
 The production bridge keeps its source and fast-domain ownership in one generator
-to make priority and fault drainage reviewable; supporting helpers, native outputs
+to make priority and fault drainage reviewable. Supporting helpers, native outputs
 and evidence observations live in focused files. It remains below the 800-line
 ADR threshold. Qualification requires directed native stalls/fault/reset cases,
 exact physical RTL differential replay, pinned synthesis and bounded control
 checks, integrated zero-SCC checks, routed timing, and complete-layer physical
 CPU comparisons. Performance is claimed only by the measured evidence report.
 
-Physical qualification and the fresh CPU-verified complete-layer A/B campaign pass; see [the measured evidence](evidence/prx100-layer-transfer-20261019.md).
+Physical qualification and the fresh CPU-verified complete-layer A/B campaign pass. See [the measured evidence](evidence/prx100-layer-transfer-20261019.md).

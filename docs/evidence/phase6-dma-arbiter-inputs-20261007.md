@@ -29,7 +29,7 @@ emitter's reachability rule are unchanged.
 
 The bridge samples an independent 104-bit selected raw grant tuple and owner.
 Public request/response history records accepted owner, global/local identity
-and a modular request counter. Saved PRE values check simultaneous updates;
+and a modular request counter. Saved PRE values check simultaneous updates.
 the next tag is compared with request count, while Wait's expected tag is
 compared with the accepted transaction's tag, not the incremented next tag.
 No observer feeds the original component or reconstructs missing history from
@@ -37,10 +37,10 @@ current controller state.
 
 Eight assertion groups cover payload, history, routes, arbitration, edge
 updates, reset-zero, raw establishment and nonrising hold. Six sample on the
-original rising edge; establishment and the full 172-bit hold relation sample
+original rising edge. Establishment and the full 172-bit hold relation sample
 on the explicit global clock. The sole premise is first-sampled joint reset.
 Later reset, readiness, raw contender payloads and host responses remain
-symbolic; no client stability, matching-response, fairness or progress premise
+symbolic. No client stability, matching-response, fairness or progress premise
 is added.
 
 Saved local-tag identity is checked against the independently captured raw
@@ -62,7 +62,7 @@ The preceding test commit `aa2421d3b2d138a5b5a985d4b7ff73c300b715f7` adds three
 finite actual-device correspondence scenarios. A matching remote fault routes
 status one without poison, produces the documented completion fault nine,
 and permits a fresh matching load without reset. Reserved statuses two and
-three do not poison during unconsumed Offer/Wait observations; actual valid
+three do not poison during unconsumed Offer/Wait observations. Actual valid
 response consumption routes protocol fault two, enters poison and requires
 reset before matching recovery. Real Offer and Wait states each retain all
 eleven full LogicValues through two changed drive-only events, including
@@ -82,7 +82,7 @@ The full module test matrix is not rerun.
 
 The public interface adds only
 `generate_two_client_arbiter_proof_artifacts()`. The CLI operation is
-`dma-arbiter DIRECTORY`; it exports exactly six files into a fresh directory
+`dma-arbiter DIRECTORY`. It exports exactly six files into a fresh directory
 and refuses overwrite without changing existing bytes. No runner family,
 task receipt or proof result is produced.
 

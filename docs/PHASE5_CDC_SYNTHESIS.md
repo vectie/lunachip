@@ -20,10 +20,10 @@ particular metastability probability or MTBF, or closed timing.
 Each generated bundle contains expected-cdc-shape.json, validated against
 toolchain/yosys/cdc-synthesis-shape.schema.json. It binds:
 
-- the emitted top module;
-- the destination clock and asynchronous source signals;
-- every ordered stage signal;
-- the final output;
+- the emitted top module.
+- the destination clock and asynchronous source signals.
+- every ordered stage signal.
+- the final output.
 - the exact stage count, positive edge, one-bit width, and absence of reset.
 
 scripts/yosys-cdc-synthesis-check.sh parses pre-map.rtlil, not the mapped
@@ -39,14 +39,14 @@ toolchain/yosys/cdc-synthesis-report.schema.json. The strict report names its
 artifact kind and exact Yosys creator, then binds the expected-shape JSON,
 pre-map JSON, pre-map RTLIL, and Yosys lock by SHA-256, byte count, and a
 nonempty assertion. The pre-map JSON must itself contain exactly the expected
-top module and the fixture's exact number of `$dff` cells; a creator-only,
+top module and the fixture's exact number of `$dff` cells. A creator-only,
 unrelated, or multi-module document is ineligible. It contains exactly nine
 named Boolean checks. A
 deterministic issue list contains precisely the failed check names, and the
 total, passing, failing, and issue counts must agree.
 
 `pass` and `result` agree with the conjunction of all nine checks. The
-`pre_map_structural_shape` claim is true only in a passing report; a diagnostic
+`pre_map_structural_shape` claim is true only in a passing report. A diagnostic
 failure report records it as false. Physical placement, metastability, MTBF,
 and timing closure remain false in every report.
 
@@ -85,28 +85,28 @@ Safe manifests independently bind every bundle, synthesis output, report, log,
 and metadata artifact. Symbolic links, special files, unsafe paths, missing
 files, and extra files fail closed. The repository and every pinned dependency
 are rechecked after the matrix. The incomplete receipt is then sealed with its
-exact record grammar and END marker; STATE pass is published atomically only
+exact record grammar and END marker. STATE pass is published atomically only
 after a complete artifact manifest exists. The public matrix is exactly three
 reports and 27 passing checks, with stage counts 2, 3, and 4.
 
 scripts/yosys-cdc-synthesis-selftest.sh independently covers:
 
-- strict receipt and safe manifest adversarial cases;
+- strict receipt and safe manifest adversarial cases.
 - byte-deterministic generation of the exact two-, three-, and four-stage
-  native fixture matrix;
-- the exact passing two-stage shape;
-- a missing stage;
-- a stage on the wrong clock;
-- a widened stage;
-- a direct source-to-output bypass;
-- additional sequential state;
+  native fixture matrix.
+- the exact passing two-stage shape.
+- a missing stage.
+- a stage on the wrong clock.
+- a widened stage.
+- a direct source-to-output bypass.
+- additional sequential state.
 - altered report fields, input digests, issue/count consistency, result/pass
-  implication, and overclaimed boundaries;
+  implication, and overclaimed boundaries.
 - tampered expected-shape, pre-map JSON, pre-map RTLIL, and lock inputs, plus a
-  symbolic report;
+  symbolic report.
 - fixture/stage mismatch, creator-only or wrong-module pre-map JSON, symbolic
-  and special inputs, and existing, symbolic, or special report outputs;
-- dependency pin/recheck and complete-manifest requirements; and
+  and special inputs, and existing, symbolic, or special report outputs.
+- dependency pin/recheck and complete-manifest requirements. And
 - a no-Docker bind-transport rejection that retains the exact failed command
   in incomplete evidence and never publishes STATE pass.
 

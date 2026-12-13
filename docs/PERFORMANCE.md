@@ -7,7 +7,7 @@ not claim that prepared settlement is allocation-free. Direct measurement
 proves the opposite: the current reference interpreter allocates **629 blocks
 and 20,116 requested bytes per prepared `settle()` call** for the representative
 workload below. The allocation sources are identified and corrective work is
-scheduled here rather than hidden behind an aggregate timing result.
+scheduled here instead of hidden behind an aggregate timing result.
 
 The benchmark and probe live under `benchmarks/` and `cmd/sim-bench/`. They are
 engineering evidence, not stable LunaWire or LunaWave APIs.
@@ -22,12 +22,12 @@ long dependency chain prevents a stage from becoming dead output logic.
 
 Before measurement, the harness:
 
-1. prepares a `Simulator` exactly once;
-2. drives two fixed known inputs;
-3. performs 2,000 warmup settlements;
-4. compares the settled result with an independent `UInt64` oracle;
+1. prepares a `Simulator` exactly once.
+2. drives two fixed known inputs.
+3. performs 2,000 warmup settlements.
+4. compares the settled result with an independent `UInt64` oracle.
 5. measures 20,000 further settlements without input mutation, output
-   formatting, trace collection, or simulator preparation inside the loop;
+   formatting, trace collection, or simulator preparation inside the loop.
 6. checks the oracle again after the loop.
 
 The reviewed result is `18424`. Black-box tests also check a smaller workload
@@ -89,7 +89,7 @@ The allocation script first asks Moon to emit the ordinary optimized native C
 and runtime archive. It then relinks that same generated release C without
 MoonBit's statically embedded mimalloc object, so an injected macOS allocator
 interposer can observe every `malloc`, `calloc`, and `realloc` call. This link
-substitution is used only for allocation counting; timing results below come
+substitution is used only for allocation counting. Timing results below come
 from the ordinary shipping executable. The harness refuses to trust the probe
 until a deliberately allocated 1,024-element MoonBit array is observed. That
 self-check recorded its expected two blocks (4,104 and 24 requested bytes).
@@ -161,7 +161,7 @@ Individual elapsed times were:
 
 The mean is approximately 73,119 settlements per second, or 52.79 million
 evaluated non-input nodes per second for this fixture. These are local baseline
-numbers, not a product performance promise; CPU placement, thermal state, and
+numbers, not a product performance promise. CPU placement, thermal state, and
 other host load were not controlled.
 
 ## Scheduled removal of steady-state allocations
@@ -175,7 +175,7 @@ The evidence points to two bounded changes, not a general optimization rewrite:
    `(width, value_bits, known_mask)` and store prepared values in parallel
    preallocated arrays. Public `LogicValue` methods and the simulator must both
    delegate to those kernels so there is still one semantic implementation.
-   Observation APIs may box a `LogicValue` after settlement; the prepared loop
+   Observation APIs may box a `LogicValue` after settlement. The prepared loop
    must not.
 3. Add this benchmark as a permanent release-mode gate. Its allocator probe
    self-check must pass, followed by exactly zero allocation calls for at least

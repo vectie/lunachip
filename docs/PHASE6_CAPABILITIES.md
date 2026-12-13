@@ -7,13 +7,13 @@ encoding 0.2 to the fetched concurrent signal, fault, ownership and reset
 contract. Device ABI version and descriptor encoding version are distinct.
 The normative behavior is [Device ABI 1.0](PHASE6_DEVICE_ABI.md).
 Publishing the contract does not claim that independent Phase 6 gates passed.
-Those gates verify the implementation against this contract; a later semantic
+Those gates verify the implementation against this contract. A later semantic
 change requires a declared version change, not a silent reinterpretation.
 
 ## Package and construction
 
 `device/capabilities` owns a checked immutable `Capabilities` value, its error
-type and deterministic manifest serialization. It imports only core packages;
+type and deterministic manifest serialization. It imports only core packages.
 it must not import hardware construction, simulation, model-serving or fleet
 code. `Capabilities::new` takes explicit labeled rows, columns, maximum
 reduction, host aperture, ring depth and queue depth. Public callers can inspect
@@ -28,20 +28,20 @@ second graph, transport or command decoder.
 ## Manifest identity and scope
 
 The manifest is a newline-terminated JSON object with a fixed field order.
-Schema identity is `lunachip.flux-tile-capabilities/v1`; this version belongs to
+Schema identity is `lunachip.flux-tile-capabilities/v1`. This version belongs to
 the manifest schema, not the descriptor ABI. Device profile is
 `flux-tile-0/fetched-concurrent`, module is `FluxTileHostConcurrent`, and Device
 ABI major/minor are 1/0. Descriptor major/minor remain explicitly 0/2. Consumers
 must select the profile and both versions deliberately. They must not rewrite
 descriptor version bytes to 1/0 or infer them from the Device ABI version.
-Existing encoding 0.1 is not accepted by this profile; its codec and legacy
+Existing encoding 0.1 is not accepted by this profile. Its codec and legacy
 constructors remain available unchanged.
 
 The manifest describes functional configuration and semantics, not evidence
 status. It contains no timestamp, workspace path, tool version, artifact digest,
 frequency, bandwidth, area, power or physical RAM claim. Independent gate
 artifacts bind their own canonical-design digest using the existing evidence
-machinery. There is no manifest parser in this publisher-only slice; consumers
+machinery. There is no manifest parser in this publisher-only slice. Consumers
 own parsing and must reject unsupported required profiles and versions.
 
 ## Configuration and fixed capabilities
@@ -67,13 +67,13 @@ The manifest also states little-endian encoding, opcodes
 `LoadA`, `LoadB`, `MatMul`, `StoreC`, `Fence`, strict dispatch, ordered held
 retirement, latest-writer dependency tracking, whole-slot leases and joint
 device/transport reset. FIFO capacity is not the total accepted-command count:
-the retirement table and head are additional owners; the reader's unadmitted
+the retirement table and head are additional owners. The reader's unadmitted
 packet still owns its host ring slot. Consumer advancement means atomic queue
 admission, not command dispatch or completion.
 
 Counters are modeled compute/capture counters: accepted steps are UInt13,
 elapsed/active/stall cycles are UInt64, and capture cycles are UInt7. They reset
-on successful inner-core issue, not outer descriptor acceptance; invalid
+on successful inner-core issue, not outer descriptor acceptance. Invalid
 preflight retains the preceding values. They describe the latest inner-issued
 MatMul, not the command currently retiring: a younger compute can update them
 while an older completion is held. Arithmetic overflow follows fixed-width
@@ -85,7 +85,7 @@ Consumer advancement permits descriptor-slot reuse only. It does not permit
 reuse of operand or output buffers still needed by accepted commands. Host
 aliasing and coherency are not managed by the device. There is no physical MMIO
 register map in this portable signal profile. Ready/valid signals are suppressed
-immediately while reset is asserted; registered payloads clear on the reset
+immediately while reset is asserted. Registered payloads clear on the reset
 clock edge. Completion payloads are meaningful only when completion-valid is
 one. The host must flush actual old transactions before reset release.
 
@@ -101,4 +101,4 @@ goldens must remain unchanged. One completed-slice native gate is required.
 Commit the pure contract and targeted tests first, then the hardware bridge and
 its cross-checks, then the generated interfaces and evidence record. The
 capability manifest makes the remaining external-gate work target an explicit
-device profile; it does not replace that work or narrow the Phase 6 exit gate.
+device profile. It does not replace that work or narrow the Phase 6 exit gate.

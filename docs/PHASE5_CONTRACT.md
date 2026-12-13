@@ -18,25 +18,25 @@ writable schema that can represent the design:
 
 - schema 1 remains a strict read-only compatibility format whose source is
   checked with the schema-1 canonical writer before the parsed design upgrades
-  through the existing schema-2 public writer;
+  through the existing schema-2 public writer.
 - a newly built design needing at most single-domain synchronous registers
-  emits the same schema-2 bytes as before;
+  emits the same schema-2 bytes as before.
 - a newly built schema-3 memory artifact, or reset-to-data conversion, remains
-  byte-identical schema 3;
+  byte-identical schema 3.
 - schema 4 is required by multiple distinct domains, asynchronous reset,
   explicit port timing, parameters, aggregate bindings, or CDC primitives.
 
 Every older parser path first proves that the source is canonical under its
 declared older schema. Schema-2 and schema-3 could already encode multiple
 clocks by repeating clock node references, so those previously canonical
-artifacts remain accepted; the in-memory migration derives their domain table
+artifacts remain accepted. The in-memory migration derives their domain table
 and ordinary public serialization upgrades them to schema 4. A feature that
-the declared older schema could not encode is rejected rather than silently
+the declared older schema could not encode is rejected instead of silently
 normalized. Schema-4 arrays use canonical order, reject unknown fields, and
 participate in the canonical design digest. Node, memory, port, binding, and
 primitive IDs use their declared sequential namespaces. During the rising-
 edge-only foundation, a domain ID is its clock node ordinal and may therefore
-be sparse; this makes independently constructed and migrated domain keys
+be sparse. This makes independently constructed and migrated domain keys
 converge without declaration-order dependence.
 
 ## Aggregates and parameterized generators
@@ -58,12 +58,12 @@ exact leaf count and preserves every field name, index, and leaf value.
 Aggregates are LunaWire/API structure, not new ground RTL types. Each aggregate
 leaf lowers to an existing `Clock`, `Reset`, `Bits`, `UInt`, or `SInt` value.
 Lowered names use one injective, versioned UTF-8 encoding of the root and every
-field/index segment; they never rely on an ambiguous separator convention or
+field/index segment. They never rely on an ambiguous separator convention or
 hash-map iteration. Aggregate bindings in canonical IR retain:
 
-- a stable binding kind and root;
-- the recursive shape and leaf signal types;
-- exact ground node/output endpoints in flatten order;
+- a stable binding kind and root.
+- the recursive shape and leaf signal types.
+- exact ground node/output endpoints in flatten order.
 - typed field/index paths used for source maps and reconstruction.
 
 Validation proves a one-to-one leaf/endpoint mapping, exact endpoint type,
@@ -81,7 +81,7 @@ occurs, valid and the complete payload must remain stable.
 
 Ready/valid combinators elaborate ordinary LunaWire nodes. A one-entry elastic
 buffer is the first reusable aggregate component. Protocol checkers are named
-properties; they are not hidden simulator behavior. Reset, backpressure,
+properties. They are not hidden simulator behavior. Reset, backpressure,
 empty-to-full, full-to-empty, simultaneous refill, payload stability, and
 unknown controls receive direct reference and differential tests.
 
@@ -91,7 +91,7 @@ A module owns an ordered table of distinct rising-edge clock domains. A stable
 domain ID is assigned by canonical semantic key `(clock node ordinal, edge
 tag)`, not by the order in which a generator happened to request a domain.
 Repeated requests for the same key intern one domain. Phase 5 supports rising
-edges only; representing a domain table does not imply falling-edge, gated-
+edges only. Representing a domain table does not imply falling-edge, gated-
 clock, or generated-clock support.
 
 Registers, synchronous memories, properties, timed ports, and CDC primitives
@@ -111,33 +111,33 @@ dual-domain storage contract.
 Simulation time is an unsigned integer number of normalized design ticks. The
 semantic action is one atomic timestamp event containing:
 
-- one strictly monotonic timestamp;
-- a canonical set of unique named input drives;
+- one strictly monotonic timestamp.
+- a canonical set of unique named input drives.
 - a canonical set of unique active domain IDs.
 
 There is at most one state-changing event at a timestamp. Schedulers merge
-same-time drives and edges before execution. Empty state events are rejected;
+same-time drives and edges before execution. Empty state events are rejected.
 trace-only markers remain separate metadata. Duplicate drives, duplicate
 domains, unknown domains, time regression, and arithmetic overflow are typed
 failures.
 
 The exact micro-order at a timestamp is:
 
-1. apply all external drives atomically in canonical input-name order;
-2. settle combinational logic over old committed state;
+1. apply all external drives atomically in canonical input-name order.
+2. settle combinational logic over old committed state.
 3. evaluate every asynchronous reset and commit all selected reset effects
-   simultaneously;
-4. settle again if asynchronous state changed;
+   simultaneously.
+4. settle again if asynchronous state changed.
 5. visit active domains in increasing domain ID for deterministic candidate
    and diagnostic order, while computing every candidate from the same
-   post-asynchronous-reset, pre-clock state;
-6. commit all selected-domain register, memory, and CDC updates once globally;
+   post-asynchronous-reset, pre-clock state.
+6. commit all selected-domain register, memory, and CDC updates once globally.
 7. settle once, observe properties, and record one trace frame.
 
 Cross-coupled state in coincident domains therefore observes only pre-commit
 state. Reversing the caller's edge-list order cannot change the result. The
 legacy `rising_edge(clock)` API is a one-domain convenience over one atomic
-event; it is not used to model coincident edges. Runtime state records current
+event. It is not used to model coincident edges. Runtime state records current
 time, global event ordinal, and a separate edge count per domain. A single
 global cycle count is not used as multi-clock time.
 
@@ -163,7 +163,7 @@ specified in [`PHASE5_ASYNC_RESET.md`](PHASE5_ASYNC_RESET.md).
 
 An asynchronous reset is level-sensitive in the digital reference model.
 Polarity is normalized before evaluation. Known asserted selects the reset
-value; known deasserted retains state until an edge; unknown merges reset and
+value. Known deasserted retains state until an edge. Unknown merges reset and
 retained values bit by bit. At a coincident timestamp, asynchronous reset
 assertion or deassertion is processed before clock sampling. At an active edge,
 reset still has priority over enable and next state. All asynchronous reset
@@ -193,7 +193,7 @@ The Phase 5 primitives are:
    bits that later reconverge.
 2. **Toggle handshake.** One item in flight with source ready/valid/payload and
    destination ready/valid/payload. Request and acknowledge cross through
-   checked bit synchronizers. The source holds payload while outstanding; the
+   checked bit synchronizers. The source holds payload while outstanding. The
    destination captures only after synchronized request and holds under
    backpressure. Initial support requires coordinated idle reset. A unilateral
    mid-flight reset is a documented flush/loss event, never called lossless.
@@ -225,7 +225,7 @@ domains are checked separately.
 The same canonical pass runs at public construction completion and every
 operational admission point: LunaWave preparation, replay execution,
 SystemVerilog emission, and formal integration. The canonical IR decoder is a
-lossless structural and migration boundary, not an authorization to execute;
+lossless structural and migration boundary, not an authorization to execute.
 it preserves older canonical artifacts so they can be inspected and upgraded.
 No public operation may simulate, emit, or prove a decoded design before the
 canonical CDC pass accepts it. These sinks do not carry divergent copies of
@@ -240,7 +240,7 @@ hidden payload fanout.
 ## Replay, trace, and VCD
 
 Replay schema 2 stores a timebase and atomic timestamp events with sorted input
-drives and domain IDs. Schema 1 remains strict and byte stable; migration maps
+drives and domain IDs. Schema 1 remains strict and byte stable. Migration maps
 each old edge to a distinct timestamp and does not pretend the old artifact
 represented coincidence. Stop conditions include time, boundary, per-domain
 edge count, and output equality.
@@ -248,7 +248,7 @@ edge count, and output equality.
 Trace schema 2 binds semantic version, canonical IR digest, timebase, and a
 domain table. A frame stores actual time, boundary, event drive names, active
 domain IDs, and changed values. Empty-change event frames remain meaningful.
-VCD timestamps use normalized design time rather than frame index; comments
+VCD timestamps use normalized design time instead of frame index. Comments
 retain event boundary, drives, domains, and per-domain counts. Ground signal
 IDs and source mappings remain stable when their semantic inputs are stable.
 
@@ -267,10 +267,10 @@ selected properties in the task manifest.
 Named formal claims are limited to:
 
 - synchronizer pipeline/reset structure, destination-edge-only output change,
-  and stable-input convergence in destination edges;
+  and stable-input convergence in destination edges.
 - handshake one-item capacity, stable outstanding payload, stable destination
   response under backpressure, no duplicate acknowledge/consume, and watched-
-  transaction data integrity;
+  transaction data integrity.
 - asynchronous-FIFO local transfer guards, pointer-update rules, Gray
   transitions, synchronized-pointer pipelines, conservative full/empty logic,
   bounded addresses, and watched-token ordering/data integrity.
@@ -289,42 +289,42 @@ unsupported, tool-error, wrong-label, or missing-witness results are non-pass.
 
 Phase 5 is committed and validated in these reviewable steps:
 
-1. freeze this domain/aggregate/CDC contract;
+1. freeze this domain/aggregate/CDC contract.
 2. add the independent aggregate package and exhaustive flatten/reconstruct
-   tests;
+   tests.
 3. add schema-4 domains, resets, port timing, parameters, and aggregate
-   metadata while preserving all older bytes;
+   metadata while preserving all older bytes.
 4. add LunaWire aggregate/parameter/ready-valid APIs and reusable elastic
-   buffering;
+   buffering.
 5. add atomic timestamp execution, exact rational schedules, replay schema 2,
-   trace schema 2, and actual-time VCD;
-6. enable asynchronous reset only after exhaustive event-order tests;
-7. add the one-bit synchronizer and fail-closed provenance lint;
-8. add the toggle handshake with differential and formal evidence;
+   trace schema 2, and actual-time VCD.
+6. enable asynchronous reset only after exhaustive event-order tests.
+7. add the one-bit synchronizer and fail-closed provenance lint.
+8. add the toggle handshake with differential and formal evidence.
 9. add the asynchronous FIFO with wrap/full/empty, differential, synthesis,
-   and formal evidence;
+   and formal evidence.
 10. run one aggregate Phase 5 gate on one unchanged repository snapshot, then
     record the evidence and bounded claim language.
 
 The aggregate Phase 5 gate passes only when:
 
 - nested Unicode aggregate flatten/reconstruct round trips preserve exact
-  names, types, values, and endpoint mappings;
+  names, types, values, and endpoint mappings.
 - all schema-1/2/3 goldens remain byte identical and schema 4 rejects malformed
-  domain, timing, reset, aggregate, parameter, and CDC records;
+  domain, timing, reset, aggregate, parameter, and CDC records.
 - exhaustive coincident-edge tests prove global pre-state sampling and caller-
-  order independence;
-- seeded randomized rational schedules replay with identical trace digests;
-- no implicit crossing passes the canonical lint at any public sink;
+  order independence.
+- seeded randomized rational schedules replay with identical trace digests.
+- no implicit crossing passes the canonical lint at any public sink.
 - synchronizer, handshake, and asynchronous-FIFO LunaWave observations agree
-  with the pinned emitted-RTL harness for their declared defined outputs;
+  with the pinned emitted-RTL harness for their declared defined outputs.
 - named synthesis and formal tasks produce only their exact required result
-  classes, properties, counterexamples, and witnesses;
-- the full warning-strict native gate and dependency boundaries pass; and
+  classes, properties, counterexamples, and witnesses.
+- the full warning-strict native gate and dependency boundaries pass. And
 - start/end HEAD plus complete repository-input manifests are identical, with
   every child input, output, comparison, report, witness, and log content-
   digested.
 
 The [unchanged-snapshot aggregate](evidence/phase5-aggregate-20261006.md) passed
 on 2026-10-06. Its claim remains limited to the named digital tasks and their
-recorded assumptions and bounds; physical CDC claims remain unpromoted.
+recorded assumptions and bounds. Physical CDC claims remain unpromoted.

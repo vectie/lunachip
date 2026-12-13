@@ -12,7 +12,7 @@ dispatch. It must not claim load/compute/store engine overlap.
 Retain all [portable engine](PHASE6_PORTABLE.md) command, completion, memory,
 and counter ports, widths, fault priorities, clock/reset and progress rules.
 Add UInt1 command inputs `command_a_slot`, `command_b_slot`, and
-`command_c_slot`. All three latch on command acceptance; live changes cannot
+`command_c_slot`. All three latch on command acceptance. Live changes cannot
 redirect a transfer or computation. Exactly two physical slots exist for each
 operand and result. The module parameter `slot_count` is 2.
 
@@ -21,7 +21,7 @@ and requires A/C zero. MatMul uses all three. StoreC uses C selection and
 requires A/B zero. Fence requires all selections zero. A nonzero unused
 selection produces existing fault 2 before dimensions/availability/address
 checks and before any request or storage effect. Completion identity remains
-the accepted caller ID; no new completion selectors are needed by a serial
+the accepted caller ID. No new completion selectors are needed by a serial
 one-command interface.
 
 This is a direct command-port prototype, not a descriptor ABI change. Keep
@@ -39,14 +39,14 @@ before issuing the core. Old prefixes cannot make an incomplete reload legal.
 Successful validation of LoadA or LoadB invalidates only its selected slot.
 The final committed byte publishes the exact shape and validity. A matching
 remote failure leaves that selected slot invalid and preserves every other
-slot and both C results; already committed bytes are not rolled back.
+slot and both C results. Already committed bytes are not rolled back.
 Preflight rejection invalidates nothing and emits no memory request.
 
 Selected C metadata is invalidated only after successful MatMul validation
 and published after successful complete capture. StoreC requires that selected
 valid exact shape. Store success/failure preserves both C results, permitting
 whole-rectangle retry. Loading sources never invalidates an older C.
-The wrapper owns successful host-operation metadata; the stored core owns
+The wrapper owns successful host-operation metadata. The stored core owns
 physical result-read visibility. These are distinct responsibilities, not two
 independently writable copies of one scoreboard.
 

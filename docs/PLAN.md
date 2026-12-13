@@ -11,25 +11,25 @@ The phase matrix uses four statuses: `not-started`, `in-progress`, `passed`, and
 `blocked`. Only reproducible gate evidence permits `passed`.
 
 The current evidence ledger is maintained in [`STATUS.md`](STATUS.md). The
-plan remains normative; implementation progress does not silently weaken a
+plan remains normative. Implementation progress does not silently weaken a
 gate.
 
 ## Phase 0 — Repository and semantic skeleton
 
 Deliver:
 
-- focused MoonBit packages for public `ir`, `wire`, `semantics`, and `wave`;
-- checked diagnostic model with stable codes and source spans;
-- exact-width types and stable IDs;
-- immutable canonical design/module/value skeleton;
-- deterministic textual or JSON serialization with schema version;
+- focused MoonBit packages for public `ir`, `wire`, `semantics`, and `wave`.
+- checked diagnostic model with stable codes and source spans.
+- exact-width types and stable IDs.
+- immutable canonical design/module/value skeleton.
+- deterministic textual or JSON serialization with schema version.
 - CI and pinned external-tool manifest format.
 
 Gate:
 
-- `moon info`, `moon fmt`, native deny-warning check, and native tests pass;
-- serialize/parse/serialize is byte stable;
-- construction order fixtures have stable IDs and digests;
+- `moon info`, `moon fmt`, native deny-warning check, and native tests pass.
+- serialize/parse/serialize is byte stable.
+- construction order fixtures have stable IDs and digests.
 - invalid width and invalid reference fixtures return checked diagnostics.
 
 Claim after passing: LunaChip has a canonical IR skeleton. No simulator or RTL
@@ -40,19 +40,19 @@ claim is allowed.
 Deliver:
 
 - module, input, output, literal, bitwise, arithmetic, comparison, slice,
-  concatenation, cast, and mux builders;
-- exact-width and signedness rules from `SEMANTICS.md`;
-- single-driver and missing-driver checks;
-- combinational dependency graph and cycle diagnostics;
-- topological Simulation IR;
-- two-state execution plus known-mask representation;
+  concatenation, cast, and mux builders.
+- exact-width and signedness rules from `SEMANTICS.md`.
+- single-driver and missing-driver checks.
+- combinational dependency graph and cycle diagnostics.
+- topological Simulation IR.
+- two-state execution plus known-mask representation.
 - adder, ALU, mux, and combinational-loop fixtures.
 
 Gate:
 
-- exhaustive tests for small widths where feasible;
-- randomized operation tests against a simple mathematical oracle;
-- cycle diagnostics include a stable minimal cycle path;
+- exhaustive tests for small widths where feasible.
+- randomized operation tests against a simple mathematical oracle.
+- cycle diagnostics include a stable minimal cycle path.
 - no allocations in a prepared steady-state evaluation loop, or a recorded
   profile identifies and schedules the remaining work.
 
@@ -62,18 +62,18 @@ Claim: combinational designs run under LunaWave reference semantics.
 
 Deliver:
 
-- one explicit rising-edge domain;
-- registers, enable, synchronous reset, and unreset unknown state;
-- deterministic event/step API;
-- assertions and cover points;
-- native trace schema, VCD export, snapshots, and replay bundles;
+- one explicit rising-edge domain.
+- registers, enable, synchronous reset, and unreset unknown state.
+- deterministic event/step API.
+- assertions and cover points.
+- native trace schema, VCD export, snapshots, and replay bundles.
 - counter, LFSR, pipeline, and ready/valid fixtures.
 
 Gate:
 
-- simultaneous register-commit tests catch ordered-update bugs;
-- reset/enable priority exhaustively tested;
-- replay of each failure produces the same event and trace digest;
+- simultaneous register-commit tests catch ordered-update bugs.
+- reset/enable priority exhaustively tested.
+- replay of each failure produces the same event and trace digest.
 - VCD renders in a common viewer and signal names map back to source metadata.
 
 Claim: single-clock sequential designs are deterministically simulated.
@@ -82,18 +82,18 @@ Claim: single-clock sequential designs are deterministically simulated.
 
 Deliver:
 
-- conservative synthesizable SystemVerilog emitter;
-- emitted-name and source-map manifest;
-- pinned Verilator environment and harness generator;
-- deterministic stimulus bridge and normalized result comparison;
+- conservative synthesizable SystemVerilog emitter.
+- emitted-name and source-map manifest.
+- pinned Verilator environment and harness generator.
+- deterministic stimulus bridge and normalized result comparison.
 - lint and unsupported-feature diagnostics.
 
 Gate:
 
 - at least 100,000 randomized cycles across representative designs agree
-  between LunaWave and a pinned Verilator build;
-- mismatch reducer emits a minimal replay fixture;
-- all emitted RTL passes the selected Verilator lint policy;
+  between LunaWave and a pinned Verilator build.
+- mismatch reducer emits a minimal replay fixture.
+- all emitted RTL passes the selected Verilator lint policy.
 - backend output is stable for identical semantic input.
 
 Claim: the named subset is differentially validated against generated
@@ -103,18 +103,18 @@ SystemVerilog. This is still a simulation claim.
 
 Deliver:
 
-- synchronous memory with explicit ports, latency, masks, and collision rules;
-- FIFO and banked-memory library components;
-- assertion/assumption/cover export;
-- pinned Yosys and SymbiYosys tasks;
+- synchronous memory with explicit ports, latency, masks, and collision rules.
+- FIFO and banked-memory library components.
+- assertion/assumption/cover export.
+- pinned Yosys and SymbiYosys tasks.
 - proof manifests recording bounds, engines, assumptions, and artifact digest.
 
 Gate:
 
-- LunaWave/Verilator agreement for each memory policy;
-- Yosys synthesis succeeds for supported memory forms;
-- FIFO safety properties pass both bounded and selected unbounded tasks;
-- intentionally broken fixtures fail with expected counterexamples;
+- LunaWave/Verilator agreement for each memory policy.
+- Yosys synthesis succeeds for supported memory forms.
+- FIFO safety properties pass both bounded and selected unbounded tasks.
+- intentionally broken fixtures fail with expected counterexamples.
 - no report uses “proved” for a bounded-only result.
 
 Claim: named properties passed named formal tasks and supported RTL synthesizes
@@ -124,18 +124,18 @@ through the pinned flow.
 
 Deliver:
 
-- parameterized module generators, `Vec`, `Bundle`, and ready/valid library;
-- deterministic aggregate lowering and debug reconstruction metadata;
-- asynchronous reset only after its ordering is completely tested;
-- multiple explicit clocks and deterministic coincident-edge semantics;
-- explicit synchronizer, handshake, and asynchronous FIFO primitives;
+- parameterized module generators, `Vec`, `Bundle`, and ready/valid library.
+- deterministic aggregate lowering and debug reconstruction metadata.
+- asynchronous reset only after its ordering is completely tested.
+- multiple explicit clocks and deterministic coincident-edge semantics.
+- explicit synchronizer, handshake, and asynchronous FIFO primitives.
 - CDC lint and formal fixtures.
 
 Gate:
 
-- aggregate flatten/reconstruct round trips preserve names and values;
-- randomized rational clock schedules replay identically;
-- synchronizer/async-FIFO properties pass their declared formal tasks;
+- aggregate flatten/reconstruct round trips preserve names and values.
+- randomized rational clock schedules replay identically.
+- synchronizer/async-FIFO properties pass their declared formal tasks.
 - no implicit domain crossings pass validation.
 
 Claim: the documented multi-clock digital model is supported. No analog
@@ -145,22 +145,22 @@ metastability claim is allowed.
 
 Deliver:
 
-- versioned device ABI and capability manifest;
-- bounded command ring, descriptor frontend, scoreboard, completion/fault path;
-- decoupled load, execute, and store controllers;
-- banked scratchpad, accumulator storage, and simple memory model;
-- 8×8 signed INT8 systolic array with INT32 accumulation;
-- `LoadTile`, `MatMul`, `StoreTile`, and `Fence` commands;
+- versioned device ABI and capability manifest.
+- bounded command ring, descriptor frontend, scoreboard, completion/fault path.
+- decoupled load, execute, and store controllers.
+- banked scratchpad, accumulator storage, and simple memory model.
+- 8×8 signed INT8 systolic array with INT32 accumulation.
+- `LoadTile`, `MatMul`, `StoreTile`, and `Fence` commands.
 - MoonBit functional matrix oracle and performance counters.
 
 Gate:
 
-- random legal matrices and edge values match the functional oracle;
-- LunaWave and Verilator agree cycle-for-cycle at the device boundary;
+- random legal matrices and edge values match the functional oracle.
+- LunaWave and Verilator agree cycle-for-cycle at the device boundary.
 - formal checks cover command bounds, no illegal issue, FIFO safety, dependency
-  ordering, and eventual completion under explicit fairness assumptions;
-- injected invalid descriptors produce exact documented faults;
-- backpressure and memory latency are randomized;
+  ordering, and eventual completion under explicit fairness assumptions.
+- injected invalid descriptors produce exact documented faults.
+- backpressure and memory latency are randomized.
 - Yosys reports and generated RTL are archived by digest.
 
 Claim: FluxTile-0 is a simulated, differentially validated, synthesizable
@@ -170,21 +170,21 @@ reference accelerator. Do not call it a chip or FPGA accelerator yet.
 
 Deliver:
 
-- one named development-board target;
+- one named development-board target.
 - target-specific clock/reset, memory, and host transport shells kept outside
-  the portable core;
-- bitstream build recipe and version lock;
-- host diagnostic tool and external LunaFlux adapter experiment;
+  the portable core.
+- bitstream build recipe and version lock.
+- host diagnostic tool and external LunaFlux adapter experiment.
 - on-board self-test, workload capture, and measured counters.
 
 Gate:
 
-- place-and-route timing closes for the declared clock constraint;
-- bitstream runs on the named physical board;
-- transfer, matmul, reset, cancellation/fault, and soak tests pass;
-- on-board outputs match the software oracle;
+- place-and-route timing closes for the declared clock constraint.
+- bitstream runs on the named physical board.
+- transfer, matmul, reset, cancellation/fault, and soak tests pass.
+- on-board outputs match the software oracle.
 - logs identify board, FPGA part, tool versions, bitstream digest, clock, and
-  workload;
+  workload.
 - power numbers, if reported, name the instrument and measurement conditions.
 
 Claim: demonstrated on the named FPGA board. This is not ASIC evidence.
@@ -194,25 +194,25 @@ Claim: demonstrated on the named FPGA board. This is not ASIC evidence.
 The [recorded LunaTile hardware direction](LUNATILE_HETEROGENEOUS_TILES.md)
 describes a proposed external backend and heterogeneous matrix/vector tile
 experiment, with numerical, storage and event contracts preceding replication.
-It records future work; existing phase prerequisites and evidence gates remain
+It records future work. Existing phase prerequisites and evidence gates remain
 unchanged.
 
 Deliver only after Phase 7:
 
-- design-space parameters for array shape, banks, and capacities;
-- vector lane for normalization/RoPE candidates;
+- design-space parameters for array shape, banks, and capacities.
+- vector lane for normalization/RoPE candidates.
 - BF16 functional semantics followed by separately verified synthesizable
-  arithmetic;
-- compiler/runtime scheduling experiment in an external LunaFlux adapter;
+  arithmetic.
+- compiler/runtime scheduling experiment in an external LunaFlux adapter.
 - performance model separating compute, scratchpad, host-link, and memory
   bottlenecks.
 
 Gate:
 
-- every configuration carries capability and evidence manifests;
-- numerical error bounds are specified and tested;
-- performance comparisons use identical end-to-end conditions;
-- added hardware improves a declared workload rather than a microbenchmark
+- every configuration carries capability and evidence manifests.
+- numerical error bounds are specified and tested.
+- performance comparisons use identical end-to-end conditions.
+- added hardware improves a declared workload instead of a microbenchmark
   alone.
 
 Claim: only the exact measured configuration and workload.
@@ -221,19 +221,19 @@ Claim: only the exact measured configuration and workload.
 
 Deliver:
 
-- a small, frozen core or test vehicle, not the full performance target;
-- target PDK/library selection and license/provenance record;
+- a small, frozen core or test vehicle, not the full performance target.
+- target PDK/library selection and license/provenance record.
 - synthesis constraints, floorplan, power grid, placement, routing, extraction,
-  timing, DRC, and LVS artifacts using a pinned flow;
-- post-synthesis and post-layout simulation where supported;
+  timing, DRC, and LVS artifacts using a pinned flow.
+- post-synthesis and post-layout simulation where supported.
 - explicit list of checks that are tool-level versus foundry-qualified.
 
 Gate:
 
-- OpenROAD Flow or another named flow completes reproducibly;
-- timing results name clocks, corners, extraction, and derates;
-- DRC/LVS results name decks and waivers;
-- generated GDS, netlist, constraints, and reports are content-addressed;
+- OpenROAD Flow or another named flow completes reproducibly.
+- timing results name clocks, corners, extraction, and derates.
+- DRC/LVS results name decks and waivers.
+- generated GDS, netlist, constraints, and reports are content-addressed.
 - reviewers agree the language is “GDS produced,” not “taped out” or
   “fabricated.”
 
@@ -246,14 +246,14 @@ board, test plan, and risk review. It is not implied by Phase 9.
 
 Gate for “fabricated”:
 
-- foundry accepted the submission and manufactured dies;
+- foundry accepted the submission and manufactured dies.
 - received-die evidence and lot/shuttle identity are recorded.
 
 Additional gate for “silicon validated”:
 
-- packaged device and board are identified;
+- packaged device and board are identified.
 - bring-up, scan/test where applicable, command, memory, compute, frequency,
-  voltage, temperature, and power procedures are recorded;
+  voltage, temperature, and power procedures are recorded.
 - measured results and failures are published without substituting simulated
   values.
 
@@ -270,14 +270,14 @@ moon test --target native --deny-warn
 
 Additional permanent gates:
 
-- black-box public API tests and checked documentation examples;
-- stable IR golden fixtures with reviewed migrations;
-- property-based and metamorphic tests for width/value operations;
-- differential simulation on every supported construct;
-- seeded randomized tests with replay artifacts;
-- fuzz limits and denial-of-service resource bounds;
-- source files preferably below 500 lines, ADR required above 800;
-- public interface diff review through generated `.mbti` files;
+- black-box public API tests and checked documentation examples.
+- stable IR golden fixtures with reviewed migrations.
+- property-based and metamorphic tests for width/value operations.
+- differential simulation on every supported construct.
+- seeded randomized tests with replay artifacts.
+- fuzz limits and denial-of-service resource bounds.
+- source files preferably below 500 lines, ADR required above 800.
+- public interface diff review through generated `.mbti` files.
 - benchmarks report hardware, OS, compiler, warmup, repetitions, variance, and
   artifact digest.
 
@@ -296,5 +296,5 @@ Additional permanent gates:
 11. Emit conservative SystemVerilog for the completed subset.
 12. Run randomized differential validation under a pinned Verilator container.
 
-The first external toolchain should be a pinned Linux container; host-global
+The first external toolchain should be a pinned Linux container. Host-global
 tool installations are not a reproducible project contract.

@@ -20,7 +20,7 @@ There is no fairness assumption.
 Add `PacketProvenance` (`phase6-queue-packet-provenance`) and
 `NegativePacketProvenance` (`phase6-queue-negative-packet-provenance`). Append
 `packet_provenance_ok` and `packet_provenance_transfer_cover` after the existing
-12 properties. The positive safety task selects all seven assertions; its
+12 properties. The positive safety task selects all seven assertions. Its
 separate cover selects only the new coherent transfer cover. The negative
 selects only the new assertion. Emitted DUT memory assertions remain intact.
 
@@ -34,7 +34,7 @@ contents. Reset clears selection and transfer history.
 
 Track FIFO position from public admissions and actual pops, not a copy of the
 DUT memory. At watch admission, a simultaneous older pop reduces the number of
-older queued packets; the newly admitted packet cannot be that pop. At its
+older queued packets. The newly admitted packet cannot be that pop. At its
 ordinal pop, check the synchronous four-lane response at the following PRE
 boundary. Require actual capture of that response and check all four head
 lanes at the following PRE boundary. Keep the saved head comparison active
@@ -43,7 +43,7 @@ until its reservation/dispatch transfer is complete.
 At the watched reservation, save the pre-edge write pointer and NextTicket.
 Check the subsequent head entry/ticket and allocated live entry against those
 saved values and the caller ID encoded in the saved packet. Do not assume
-ticket uniqueness; entry/ticket equality is a checked transfer relation.
+ticket uniqueness. Entry/ticket equality is a checked transfer relation.
 
 Independently count older admitted, unretired packets using only the public
 admission/retirement handshakes. On watch admission, subtract a simultaneous
@@ -51,14 +51,14 @@ older retirement from the pre-edge outstanding count. Each later retirement
 decrements that older count. The next retirement when it is zero must match
 the watched reservation, live terminal entry and saved caller ID. Duplicate
 IDs cannot identify this event by themselves. Clear all history on joint reset.
-Counters must fail on underflow, overflow or impossible transfers rather than
+Counters must fail on underflow, overflow or impossible transfers instead of
 wrap into a false identity match. These are safety checks, not progress premises.
 
 ## Coherent cover and sensitivity
 
 The cover requires the same watched packet to traverse response, capture,
 reservation and ordinal retirement within one reset epoch. Recorded milestones
-belong to that one watch; unrelated events cannot satisfy the cover. A full
+belong to that one watch. Unrelated events cannot satisfy the cover. A full
 cover trace must establish every transfer in PRE phase. No cover alone proves
 the positive safety obligation.
 
@@ -78,7 +78,7 @@ registers/37 bits, all eight lane read/write pointer registers/16 bits, and the
 four captured head lanes/256 bits: 28 original registers/309 bits. Resolve all
 four depth-three Bits64 memories through their actual response MemoryRead IDs
 and port addresses. Retain complete ReadOld/HoldLast memory specifications,
-uninitialized cells and synchronous read-result state; neither is a free input.
+uninitialized cells and synchronous read-result state. Neither is a free input.
 Seed every register transition/control and every memory port dependency, plus
 the original public-admission, pop and head-capture equations.
 
@@ -110,7 +110,7 @@ passes 113 affected tests on clean `51f3fb5` and preserves 133 older artifacts.
 The subsequent [formal execution](evidence/phase6-packet-provenance-formal-20261006.md)
 accepts the exact p12 sensitivity counterexample and complete p13 coherent
 transfer witness. All-seven safety times out after 601 seconds with no typed
-result or trace; the successful controls do not close that obligation.
+result or trace. The successful controls do not close that obligation.
 
 ## Accepted original packet composition
 
@@ -125,9 +125,9 @@ original watch, DUT and unknown storage remain unchanged.
 Retirement18 and full20 both pass actual basecase0–19 and unbounded k-induction,
 with complete source/prepared-model qualification and sealed output. The full
 theorem establishes the original safety conclusions beyond256 global steps,
-not merely through induction depth20. Historical BMC and induction timeouts
+not only through induction depth20. Historical BMC and induction timeouts
 remain unchanged. The same-source original p13 cover and p12 sensitivity are
-already accepted and their complete immutable archive verifies; no control job
+already accepted and their complete immutable archive verifies. No control job
 is rerun. The cover is local-error retirement, not useful Store execution.
 
 This closes that exact binary packet projection's safety/cover/sensitivity

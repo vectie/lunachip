@@ -44,7 +44,7 @@ against the expected memory with only host-authored descriptor installations.
 ## Joint reset and pending transaction flush
 
 After poisoned obligations drain, jointly reset hardware and flush the host's
-pending/held transaction state. Preserve host bytes and lifetime request counts;
+pending/held transaction state. Preserve host bytes and lifetime request counts.
 restart only the next global tag epoch at zero. Verify immediate reset
 suppression of handshakes before the reset edge and cleared configuration,
 ownership, faults and counters afterward.
@@ -60,7 +60,7 @@ reset invalidated the earlier operand slots. Require cleared poison and faults.
 ## Implementation and gate
 
 Separate the host's next-tag epoch from lifetime transaction counts privately.
-Keep response gating and the single wrong-tag override local to this fixture;
+Keep response gating and the single wrong-tag override local to this fixture.
 the existing trace row already carries reset and response tag. Keep every
 source file below 500 lines. Reuse completion snapshots and artifact assembly.
 Add explicit `export-fault-reset` and `audit-fault-reset` CLI commands through

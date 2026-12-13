@@ -9,10 +9,10 @@ There is no second host or evidence protocol.
 
 All 14 targeted replay/exporter tests pass, including repeated generation of
 all eleven artifacts, deliberate public-output mutation and wrong-fixture
-identity rejection. This validates reference generation and audit handling;
+identity rejection. This validates reference generation and audit handling.
 all eleven artifacts of each of the four earlier replay fixtures remain
 byte-identical after the host-policy addition. Strict pinned RTL lint/build/
-execute and typed audit now agree across 7,488 cycles and all 30 outputs; the
+execute and typed audit now agree across 7,488 cycles and all 30 outputs. The
 [retained result](evidence/phase6-seeded-20261005.md) records exact scope and
 artifact hashes.
 
@@ -41,7 +41,7 @@ budget: ready is zero when the sampled value modulo four is zero. Check actual
 zero/one driven-cycle counts and require genuine valid-request stalls. For
 each of the 960 accepted requests, sample a delay counter from one through
 seven. Check the installed counter against the saved accepted request, not
-an offered but unaccepted request. Every class must occur; its fixed histogram
+an offered but unaccepted request. Every class must occur. Its fixed histogram
 is `133, 133, 149, 150, 140, 121, 134`.
 
 These are programmed response-delay counters, not measured request-to-ACK
@@ -65,7 +65,7 @@ Require 320 descriptor reads, 512 operand reads and 128 full-word writes:
 bytes. Both MatMul completions must report accepted=active=30, elapsed=31,
 capture=64 and stall=0. These counters describe inner computation, not
 physical throughput. Missing progress, a stream-budget overrun or any
-unexpected reader/transport fault fails generation; do not weaken checks to
+unexpected reader/transport fault fails generation. Do not weaken checks to
 fit the seed.
 
 ## Independent execution

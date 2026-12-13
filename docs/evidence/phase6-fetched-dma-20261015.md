@@ -19,7 +19,7 @@ belongs in this safety task.
 The original UInt64 rectangle admission and per-element address equations,
 UInt13 dimensions/cursors, explicit UInt32 request encoding and UInt34 public
 end-exclusive comparison remain unchanged. Any added alias must reference an
-existing original node; any added invariant is a checked conclusion.
+existing original node. Any added invariant is a checked conclusion.
 
 ## Implementation sequence
 
@@ -30,7 +30,7 @@ existing original node; any added invariant is a checked conclusion.
    original client address encoders and controller latches. Check accepted
    rectangle legality and full cursor bounds only in active phases, not Done.
    Compose legal client payloads through the actual arbiter grant and held
-   snapshot; do not replace the original public assertions.
+   snapshot. Do not replace the original public assertions.
 3. Add targeted native identity, high-address rejection, aperture-edge and
    payload regressions, including negative controls. Preserve prior artifact
    families byte-for-byte and review generated interfaces.
@@ -39,7 +39,7 @@ existing original node; any added invariant is a checked conclusion.
    qualification and source identity, then seal inputs/results/source together.
 
 Commit each completed implementation and evidence step separately. Retain all
-unsuccessful attempts immutably; no Phase6 or broader-profile claim follows
+unsuccessful attempts immutably. No Phase6 or broader-profile claim follows
 from this fixed-profile proof alone.
 
 ## Checked DMA composition
@@ -57,7 +57,7 @@ and checks the real accepted latches and UInt13 cursor reset/increment path.
 Checked active-phase conclusions establish nonempty physical dimensions,
 rectangle aperture/stride/alignment, full cursor bounds, per-element aperture
 and lossless encoding. Done is excluded because final acknowledgement advances
-the original cursor beyond the last element; rejected commands also retain
+the original cursor beyond the last element. Rejected commands also retain
 their original invalid latched fields in Done.
 
 Two further conclusions check legality of the arbiter's entire held104-bit
@@ -76,13 +76,13 @@ one-row high-stride case deliberately preserves legal high bits. Numeric Store
 data remains−29, unknown memory is observed before reset, and malformed address/
 payload negative controls are rejected. Artifact tests preserve the earlier
 seven retirement hashes and twenty complete Boolean helper pairs. These are
-native checks; the separate engine result is recorded below.
+native checks. The separate engine result is recorded below.
 
 ## Original full conjunction baseline
 
 The unchanged76-property source ran once on clean `fe2984d` in an exclusive VM
 window. Its actual result is `TIMEOUT 8 97`, child8,601 wall seconds. Basecase
-0–19 passes at58 engine seconds; induction reports public payload legality at171
+0–19 passes at58 engine seconds. Induction reports public payload legality at171
 engine seconds and trace export remains incomplete at the deadline. The partial
 induction trace is not a validated reset-reachable counterexample, and no
 individual property receives unbounded proof credit.
@@ -100,11 +100,11 @@ candidate window was requested and confirmed. Protected PRX100 volumes remain.
 ## Complete DMA conjunction pass
 
 On clean `9e3a563d8ec48cd6c25599b5664b6e506eae46f7`, actual pinned SBY returns
-`PASS 0 132`, child0,89 wall seconds. Induction succeeds at30 engine seconds;
+`PASS 0 132`, child0,89 wall seconds. Induction succeeds at30 engine seconds.
 basecase0–19 passes at59 seconds. The log explicitly records successful
 k-induction and produces no traces. All91 assertions pass jointly, including
 the original eight public transport assertions and twenty memory-port bounds.
-This is an unbounded theorem for this exact profile, not merely a20-step BMC.
+This is an unbounded theorem for this exact profile, not only a20-step BMC.
 
 Prepared-model review confirms all91 labels, exactly five original public
 assumptions, zero covers, ten arrays retaining640 unknown initial storage bits
@@ -120,7 +120,7 @@ collector and reviewer standalone tests also passed during implementation.
 There is no generated public-interface change. The sealed24MiB archive
 `artifacts/phase6-fetched-dma-20261015-r1` has inventory SHA256
 `343c3ba71c7e7c3e54ed3ea000bcc33bf8b357e06e881630c298d7792609a899`.
-Its inventory is verified before and after relocation from the clean checkout;
+Its inventory is verified before and after relocation from the clean checkout.
 it contains submitted inputs, prepared models, actual logs/results, source
 copies and review, with no build cache or copied older archives.
 
@@ -133,7 +133,7 @@ copies and review, with no build cache or copied older archives.
 
 All owned VM resources are cleaned and the second reserved window is released
 before host-only archival work. The eight protected PRX100 volumes and VM
-configuration are unchanged; execution remains AMD64 QEMU without Rosetta.
+configuration are unchanged. Execution remains AMD64 QEMU without Rosetta.
 
 ## Remaining gates
 

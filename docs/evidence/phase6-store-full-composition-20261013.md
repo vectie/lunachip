@@ -9,21 +9,21 @@ predicates, global nonrising hold and all twelve original enabled memory bounds
 in one checked composition.
 
 Four parallel agents inspect p5, p6, source-bound memory-address support and
-independent audit. Prefer existing exact observers and already checked support;
+independent audit. Prefer existing exact observers and already checked support.
 add a new private relation only for a concrete missing induction link. Root owns
 collector/runner integration, native compilation and serial pinned QEMU runs.
 
 Keep original DUT, production/control/transfer/retention observer equations,
 six complete memories and real read states, four arbitrary32-bit producers,
 startup-only reset and arbitrary later reset. Earlier proofs are not internal
-premises; all selected support is asserted together. Full means all nineteen
+premises. All selected support is asserted together. Full means all nineteen
 original safety conclusions for this exact projection, not full8x8, numerical
 MatMul, liveness/fairness, fetched device, overlap/sensitivity or Phase6 completion.
 
 Reuse one compiler cache outside evidence and the current private runner.
 Preserve sealed historical archives and failed attempts. Commit plan, targeted-
 native-qualified inputs, actual audited engine outcomes and final ledger in
-separate steps. No unchanged failed task is retried; new full tasks must carry
+separate steps. No unchanged failed task is retried. New full tasks must carry
 the previously missing checked composition support.
 
 ## Results
@@ -53,11 +53,11 @@ not premises or shadow pointers. Original memory INIT stays unknown.
 | store-full-conjunction | 19 | 90 | 109 |
 
 Partial selection removes only complete unrelated original assertion statements.
-P5 includes p1/p3/p4; p6 includes p1/p3/p4 and global hold. The bounds task keeps
+P5 includes p1/p3/p4. P6 includes p1/p3/p4 and global hold. The bounds task keeps
 all twelve original bounds plus global hold. Counts repeat support and are not
 distinct-property counts. Configurations retain prove/depth20/timeout600,
 multiclock lowering, fatal preparation warnings and pinned Bitwuzla. Prepared-
-model qualification and actual engine outcomes remain pending; this is not a
+model qualification and actual engine outcomes remain pending. This is not a
 lowered replacement for the original BMC256/overlap/sensitivity obligations.
 
 ## Original p5 and p6 accepted
@@ -82,11 +82,11 @@ Global nonrising hold observes the full3,771-bit physical state pair. Source:
 
 Independent prepared-JNY/final-SMT review confirms the exact86/87 assertion
 rosters, sole original startup premise and no covers. Both retain all six
-unknown-initialized arrays, actual held read states and four raw32-bit producers;
+unknown-initialized arrays, actual held read states and four raw32-bit producers.
 p6 also retains all20 cell taps and six original read-state terms. Tool-created
 undefined-value lowering is not a new source control cut or SRAM initialization.
 Copied source/config and HEAD/status before/after match. Original p5/p6 are now
-accepted for this projection; memory bounds and joint all19 still need their
+accepted for this projection. Memory bounds and joint all19 still need their
 actual engine results.
 
 ## All original memory-port bounds accepted
@@ -98,7 +98,7 @@ and eight checked actual descriptor pointer ranges. Source digest:
 
 Prepared JNY/final SMT retain21 assertions and the sole original startup premise.
 The four C UInt2/depth4 checks legitimately lower to true under already-qualified
-binary helpers; eight descriptor UInt2/depth3 bounds and all eight actual range
+binary helpers. Eight descriptor UInt2/depth3 bounds and all eight actual range
 supports remain nonconstant. Ranges bind actual retained pointer states, not
 new inputs. Six memory INIT values remain unknown, with all20 cells and six
 real held read states observed by the full3,771-bit nonrising hold. All fifteen
@@ -108,7 +108,7 @@ Copied source/config and before/after HEAD/status match.
 This accepts physical original-port safety for this projection, not host1024
 byte-address, logical rectangle, fetched-device or full-device bounds. Next:
 check all nineteen original conclusions with all ninety support assertions in
-one actual full109 task; no earlier proof result becomes a premise.
+one actual full109 task. No earlier proof result becomes a premise.
 
 ## Full original safety conjunction accepted
 
@@ -121,7 +121,7 @@ twelve enabled memory bounds and global nonrising physical-state hold. Source:
 
 Independent prepared RTLIL/JNY and final-SMT audit accepts the exact109
 assertion roster and sole original startup premise. Original p1–p6/global hold
-remain nonconstant, genuinely sampled checks; four C depth4 bounds are legitimate
+remain nonconstant, genuinely sampled checks. Four C depth4 bounds are legitimate
 binary tautologies and eight depth3 bounds remain nonconstant. All162 registers,
 20 actual cells, six held read states, six unknown memory INIT values and four
 arbitrary32-bit producers are retained. The original bridge changes only by
@@ -140,7 +140,7 @@ match for every actual task.
 All338 evidence files are sealed under `artifacts/phase6-store-full-20261013`.
 The `files.sha256` inventory digest is:
 `efdb45ad8481f0d5084974c31be7ecb10d63f6b8c113f65dfdd9db76a3361293`.
-The archive occupies approximately85 MiB and contains no compiler cache; the
+The archive occupies approximately85 MiB and contains no compiler cache. The
 reused repository `_build` remains approximately652 MiB. All owned tool
 containers/volumes are removed after collection and the dedicated QEMU-only
 validation VM is stopped. Historical failures and sealed archives are untouched.
@@ -148,22 +148,22 @@ validation VM is stopped. Historical failures and sealed archives are untouched.
 Four agents split p5, p6, memory bindings and independent audit. Seven focused
 native tests, strict warning checks, interface/format review and the runner test
 pass. MoonBit skill guidance keeps the implementation private and automation in
-`.mbtx`; production hardware, ABI, public interfaces and user codec are unchanged.
+`.mbtx`. Production hardware, ABI, public interfaces and user codec are unchanged.
 
 The original full Store **positive safety conjunction** is now closed for the
 exact binary2x2/K2/host1024/q3 projection. It preserves independently captured
 arbitrary words, not numerical MatMul. This is not a host byte-address theorem,
 full-device/fetched safety, full8x8, liveness or physical hardware result.
 Original BMC256 and overlap/sensitivity tasks still need their own accepted
-evidence; previous timeouts are not reclassified by this stronger new task.
+evidence. Previous timeouts are not reclassified by this stronger new task.
 Packet/fetched and explicit-fairness8x8 composition, remaining Phase6 matrix and
 aggregate validation stay required. Phase6 remains in progress.
 
 The later [bounded check and evidence reconciliation](phase6-store-bounded-20261013.md)
 credits already accepted original overlap/sensitivity evidence after full
-source/checksum/trace review; the earlier pending wording above describes this
+source/checksum/trace review. The earlier pending wording above describes this
 checkpoint's ledger, not the current status. A separate full109 BMC256 run
-times out without a counterexample; it is not reclassified as a pass by this
+times out without a counterexample. It is not reclassified as a pass by this
 unbounded result. The user subsequently accepts this stronger full unbounded
-theorem as the exact Store projection's safety gate; see the current ledger
+theorem as the exact Store projection's safety gate. See the current ledger
 for the explicit decision and unchanged broader obligations.

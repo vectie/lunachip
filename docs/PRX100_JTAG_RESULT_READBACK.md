@@ -14,7 +14,7 @@ status/error polling, and complete output/counter validation.
 The selected profile is `list`: queued/list readback medians are effectively
 tied in the measured 48-job case, while list dispatch has lower measured full
 resident completion. Both implementations and their complete observations
-remain available; no meaningful superiority between their readback medians
+remain available. No meaningful superiority between their readback medians
 is established by this sample.
 
 Every mode reads all actual DDR outputs, including the final job. No result
@@ -31,7 +31,7 @@ DONE=5 and error=0. It builds the full result range at `0x10300000`, splits at
 256 words, and appends exactly a 34-word MMIO read at byte address 48. One or
 two DDR bursts plus the counter burst form a two- or three-transaction command.
 The job bound is 1–48, so the result region remains within one 4 KiB page.
-All entries are reads of stable completed-job state; no write/read dependency
+All entries are reads of stable completed-job state. No write/read dependency
 or START command is included. The generic DDR bulk interface still rejects MMIO.
 
 The independent group audit requires the immediately preceding raw transaction
@@ -42,7 +42,7 @@ The CPU audit independently verifies every returned DDR result and mirrored
 counter result, plus all stage/cache/drain/error invariants. Cache evidence
 references the actual last counter transaction sequence in the combined group.
 
-The hardware queue remains depth16; existing large input groups are unchanged.
+The hardware queue remains depth16. Existing large input groups are unchanged.
 The baseline has 11 command groups, including the two-burst 48-job result read.
 The combined modes have 26 groups: ten existing input groups and sixteen
 completed-read groups. Those sixteen groups cover all 33 result/counter
@@ -56,11 +56,11 @@ hardware-queued completion path. Legacy `queues.tsv` and `queued_*` timing
 fields count command groups, including those sequential-list groups. Each
 receipt records `completed_read_dispatch` to distinguish them.
 
-`GROUP_OKAY` records the observed final response of the command/group; it does
+`GROUP_OKAY` records the observed final response of the command/group. It does
 not prove every constituent request's individual AXI response. For completed
 reads, the last request is the counter burst. Full DDR/CPU/counter checks are
 separate evidence and do not establish per-request error reporting. Ordinary
-command errors remain enabled; `-quiet`, which ignores command errors, is unused.
+command errors remain enabled. `-quiet`, which ignores command errors, is unused.
 
 ## Timing and reproduction
 
@@ -90,7 +90,7 @@ Run the independent `fpr-audit`, `fpr-groups`, `fpr-metrics` and `fpr-policy`
 scripts on the resulting files, then `fpr-close` for the owned server. The
 driver verifies bit/source qualification, FPGA part/IDCODE, CPU_TAG cable
 `ME10E06D1010A`, 30 MHz JTAG, queue depths16 and configuration DONE/CRC. It
-programs volatile configuration; flash is unchanged. Integer and FP cores,
+programs volatile configuration. Flash is unchanged. Integer and FP cores,
 50/100 MHz clocks, controller, bridge, vendor IP and canonical hardware are
 unchanged. Measurements and limits are in
 `docs/evidence/prx100-fpr-20261018.md`.

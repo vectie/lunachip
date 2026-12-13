@@ -19,16 +19,16 @@ Add only one fixture constructor and explicit `export-ring-control` /
 descriptor0.2, ABI, host engine or receipt schema.
 
 Reuse `HostKind.Concurrent` with fixture-specific initial memory. Request-ready
-is zero when cycle modulo32 is zero, otherwise one; each accepted request gets
+is zero when cycle modulo32 is zero, otherwise one. Each accepted request gets
 the existing delay1 response, matching saved global tag and success status.
-Host memory is 165 everywhere except A1 bytes512..1023, all2; B1
-bytes1280..1791, all3; scalar A0 byte32=2 and B0 byte64=3. Ring base3072 has
+Host memory is 165 everywhere except A1 bytes512..1023, all2. B1
+bytes1280..1791, all3. Scalar A0 byte32=2 and B0 byte64=3. Ring base3072 has
 four physical 32-byte slots. Output words are2816 for long C1 and2800 for
-recovered C0; all other bytes are sentinels until explicit descriptor install.
+recovered C0. All other bytes are sentinels until explicit descriptor install.
 
 There are seven epochs, with an initial joint reset and six later joint resets.
 Each reset flushes the host's pending/held obligations and tag epoch, not host
-bytes or lifetime transaction totals. Physical SRAM may persist; logical slot
+bytes or lifetime transaction totals. Physical SRAM may persist. Logical slot
 metadata must be invalidated. Use a total finite bound of32,768 post-initial-reset
 edges. Fail incomplete obligations instead of truncating the workload.
 
@@ -44,7 +44,7 @@ edges. Fail incomplete obligations instead of truncating the workload.
 
 Configuration acceptance and its following validation edge are different
 events. Do not publish before actual configured status. Count the no-op
-publication handshake separately; it must produce no fetch. All five epochs
+publication handshake separately. It must produce no fetch. All five epochs
 have zero memory requests, ACKs, completions and compute activity, and no shared
 transport poison. After each fault, drive configuration and publication offers
 for eight active edges: fault/code/address/counters stay fixed, all those
@@ -67,14 +67,14 @@ unused fields, and the following fixed command table:
 
 Install0/1, publish2 and fully retire both loads. Require producer=consumer=2
 and no pending/held host transaction before installing2..5 and publishing6.
-Every physical slot is free by pre-edge consumer credit; do not overwrite a
+Every physical slot is free by pre-edge consumer credit. Do not overwrite a
 published unresolved packet. Keep completion-ready high until the measured
 hold below.
 
 Track the saved successful ACK for descriptor3's final byte at3199. Before
 the subsequent packet-admission edge, require producer6, consumer3,
 publish-ready1 and actual `0 < active_cycles < 512`. Offer candidate8 on that
-edge. Pre-edge occupancy3 leaves only one slot; advance2 must fault even though
+edge. Pre-edge occupancy3 leaves only one slot. Advance2 must fault even though
 that same edge independently admits the complete Store packet. Afterward
 require producer still6, consumer exactly4, ring fault3/address0, configured1,
 no transport poison and active cycles increased by exactly one.
@@ -84,13 +84,13 @@ generation if it is never reached. There must be exactly128 descriptor read
 requests/ACKs in this epoch, and no further descriptor read after the fault.
 Do not prohibit all bus traffic: the admitted Store must still reach its real
 data write and saved successful ACK. The already admitted MatMul/Store finish
-normally; IDs505/506 never complete. No fault10/15 cancellation is permitted.
+normally. IDs505/506 never complete. No fault10/15 cancellation is permitted.
 
 Require512 accepted Run advances, active512, elapsed513, stall0 and capture1
 for the long MatMul. Derive its INT32 result using the independent oracle on
 512 twos and threes:3072. Check the actual Store request's address2816, bytes4,
 mask15 and data3072 before applying host effects, then its saved success ACK.
-Hold ID503's visible completion for32 active edges before release; its complete
+Hold ID503's visible completion for32 active edges before release. Its complete
 payload remains stable while admitted younger work may progress. Following
 both retirements, observe eight quiet edges with sticky ring fault and no new
 request/completion, then jointly reset.
@@ -110,7 +110,7 @@ Drain all four, require producer=consumer=4 and an empty host obligation, then
 safely refill positions4..6: MatMul A0/B0→C0 K1(ID605), StoreC0→2800/stride4
 (ID606), Fence607. Expected fault/progress/address are0/0/0,0/4/0,0/0/0.
 Unavailable commands perform no data DMA or compute issue. Recovery must have
-one actual Run and capture, with counters1/1/2/0/1; its oracle result is6.
+one actual Run and capture, with counters1/1/2/0/1. Its oracle result is6.
 Compare all4096 final host bytes: long word3072 persists at2816, recovered6 is
 at2800, both source regions and sentinels are untouched, and final ring slots
 contain positions4,5,6,3 in physical order. Descriptor expectations come from
@@ -120,20 +120,20 @@ the host-authored packet table, not observed device data.
 
 Expected finite totals are11 fetched/admitted/retired descriptors,352 descriptor
 reads,1,026 operand reads, two word writes,1,380 request/ACK pairs,1,378 read
-bytes and eight written bytes. Record observed accept/ACK classes separately;
+bytes and eight written bytes. Record observed accept/ACK classes separately.
 all actual requests use sequential saved global tags within their reset epoch.
 No fabricated record, response-edge ownership or live-bus ACK inference is
 allowed. End with eight quiet active edges and no pending host obligation.
 
 First commit this design, then implement focused fixture/check/stimulus files
-and independent native tests; keep each below500 lines. Test deterministic
+and independent native tests. Keep each below500 lines. Test deterministic
 eleven-artifact generation, complete port identity, typed Equal and a real
 valid observation mutation returning Mismatch. Preserve all110 artifacts from
 the ten existing replay bundles byte/SHA-identically. Run the completed native
 phase gate once, review generated public interfaces, and commit implementation
-and CLI changes step by step. Freeze and export afterward; run unchanged pinned
+and CLI changes step by step. Freeze and export afterward. Run unchanged pinned
 lint/build/execute/typed audit, retain all actual failures/results, and commit
-evidence separately. Agents may author separate source concurrently; compile
+evidence separately. Agents may author separate source concurrently. Compile
 and tool engines remain serialized.
 
 A pass covers this finite ring-control fault/recovery workload. It does not
