@@ -1,0 +1,233 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn number(j : Json) -> Double raise {
+  match j {
+    Number(n, ..) => n
+    String(s) => @string.parse_int64(s).to_double()
+    _ => fail("numeric field")
+  }
+}
+
+///|
+fn hash(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+async fn profiles(path : String) -> Map[String, Map[String, Int32]] {
+  let text = @fs.read_file(path).text()
+  assert_true(
+    text.contains(
+      "PASS E142 exact physical bytes and complete ordered matrix replay",
+    ),
+  )
+  assert_true(text.contains("PASS complete ordered system replay"))
+  let result : Map[String, Map[String, Int32]] = Map([])
+  for line in text.split("\n") {
+    if !line.has_prefix("PREFETCH_PROFILE ") {
+      continue
+    }
+    let row : Map[String, Int32] = Map([])
+    for field in line.split(" ").to_array()[1:] {
+      guard field.split_once("=") is Some((key, value)) else {
+        fail("profile field")
+      }
+      row[key.to_owned()] = @string.parse_int(value)
+    }
+    let key = "\{row["N"]}x\{row["K"]}"
+    assert_false(result.contains(key))
+    result[key] = row
+  }
+  assert_eq(result.length(), 13)
+  result
+}
+
+///|
+async fn performance(path : String) -> Map[String, Json] {
+  guard @json.parse(@fs.read_file(path).text()) is Object(o) &&
+    o["status"] == "PASS" &&
+    o["tokens"] == 24 &&
+    o["context16"] == true &&
+    o["lossless_e14"] == true &&
+    o["full_logits_checked"] == 24 &&
+    o["full_logits_entries"] == 151936 else {
+    fail("qualified 24-output E142 report required")
+  }
+  assert_true(
+    [120000000.0, 150000000.0, 200000000.0, 240000000.0].contains(
+      number(o["scheduler_hz"]),
+    ),
+  )
+  o
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [mode, before, after, output] && !@fs.exists(output) else {
+    fail("replay|board BEFORE AFTER FRESH_REPORT")
+  }
+  let result : Map[String, Json] = Map([])
+  if mode == "replay" {
+    let a = profiles(before)
+    let b = profiles(after)
+    let cases : Map[String, Json] = Map([])
+    for key, old in a {
+      let new = b[key]
+      assert_eq(old["N"], new["N"])
+      assert_eq(old["K"], new["K"])
+      cases[key] = {
+        "before": ToJson::to_json(old),
+        "after": ToJson::to_json(new),
+        "wait_edges_saved": old["wait_edges"] - new["wait_edges"],
+      }
+    }
+    assert_eq(a["2048x1024"]["requests_write"], 0)
+    assert_true(b["2048x1024"]["requests_write"] > 0)
+    result["cases"] = Json(cases)
+    result["scope"] = "Synthetic memory/backpressure replay. Counts demonstrate earlier bank reuse and exact arithmetic/byte counts; they are not FPGA measurements or predictions of model tokens/s. Small phase-dependent increases must not be omitted."
+  } else if mode == "board" {
+    let a = performance(before)
+    let b = performance(after)
+    for
+      key in [
+        "logical_BF16_weight_bytes_per_output", "reference",
+        "matrix_contexts", "matrix_stripe_columns", "MIG_hz", "MIG_bits", "host_transport",
+      ] {
+      assert_eq(a[key], b[key], msg=key)
+    }
+    if b.get("adaptive_weights")==Some(Json(true)) {
+      assert_eq(b["weight_layout"],Json("adaptive-12-13-14-context16-k256-subtile64/v1"))
+      assert_eq(b["subtile_weights"],Json(true))
+      assert_eq(b["paired_e13"],Json(false))
+      assert_true(number(b["weight_bytes_per_output"])<=number(a["weight_bytes_per_output"]))
+      // Actual plan/metadata byte equality is independently required by the
+      // adaptive measured report; this generic comparison checks format bounds.
+      assert_true(number(b["weight_bytes_per_output"])*16.0>=number(b["logical_BF16_weight_bytes_per_output"])*12.0)
+    } else if b.get("paired_e13")==Some(Json(true)) {
+      assert_eq(b["weight_layout"],Json("e13-e14-context16-k256-subtile64/v1"))
+      assert_true(number(b["weight_bytes_per_output"])<=number(a["weight_bytes_per_output"]))
+      assert_true(number(b["weight_bytes_per_output"])*16.0>=number(b["logical_BF16_weight_bytes_per_output"])*13.0)
+    } else {assert_eq(a["weight_bytes_per_output"],b["weight_bytes_per_output"])}
+    let metrics : Map[String, Json] = Map([])
+    for
+      key in [
+        "generated_tokens_s", "host_ms_per_output", "mean_start_to_done_cycles",
+        "mean_start_to_done_ms", "weight_wait_ms_per_output", "matrix_weights_GB_s",
+        "matrix_weights_percent_of_MIG_peak", "wall_weights_GB_s", "wall_weights_percent_of_MIG_peak",
+      ] {
+      let old = number(a[key])
+      let new = number(b[key])
+      metrics[key] = {
+        "before": old,
+        "after": new,
+        "after_minus_before": new - old,
+      }
+    }
+    guard a["cycle_totals"] is Object(x) && b["cycle_totals"] is Object(y) else {
+      fail("counter totals")
+    }
+    assert_eq(x["weight_packet"], y["weight_packet"])
+    let parts = [
+      "bank", "issue", "drain", "advance", "row_write", "descriptor", "data_request",
+      "data_response", "unary", "other",
+    ]
+    for counters in [x, y] {
+      assert_eq(
+        parts.fold(init=0.0, (sum, key) => sum + number(counters[key])),
+        number(counters["core"]),
+      )
+    }
+    let partition : Map[String, Json] = Map([])
+    for
+      key in parts +
+      [
+        "bank_first_wait", "bank_gap_wait", "bank_packet", "handoff", "loader_request",
+        "loader_response", "loader_launch",
+      ] {
+      let old = number(x[key]) / (24.0 * number(a["scheduler_hz"]) / 1000.0)
+      let new = number(y[key]) / (24.0 * number(b["scheduler_hz"]) / 1000.0)
+      partition[key] = {
+        "before_ms": old,
+        "after_ms": new,
+        "saved_ms": old - new,
+      }
+    }
+    result["metrics"] = Json(metrics)
+    result["before_scheduler_hz"] = a["scheduler_hz"]
+    result["after_scheduler_hz"] = b["scheduler_hz"]
+    result["cycles_comparison_note"] = "Cycle counts refer to each report's actual scheduler clock; compare elapsed milliseconds when clocks differ."
+    let issue : Map[String, Json] = Map([])
+    for (label, report, counts) in [("before", a, x), ("after", b, y)] {
+      let scale = 24.0 * number(report["scheduler_hz"]) / 1000.0
+      assert_true(number(counts["issue"]) >= number(counts["weight_packet"]))
+      issue[label] = {
+        "accepted_issue_cycles_per_output": number(counts["weight_packet"]) /
+        24.0,
+        "accepted_issue_ms_per_output": number(counts["weight_packet"]) / scale,
+        "command_credit_wait_ms_per_output": (
+          number(counts["issue"]) - number(counts["weight_packet"])
+        ) /
+        scale,
+        "host_minus_fpga_ms_per_output": number(report["host_ms_per_output"]) -
+        number(report["mean_start_to_done_ms"]),
+      }
+    }
+    result["matrix_issue_and_host_gap"] = Json(issue)
+    result["cycle_partition_and_bank_state_diagnostics"] = Json(partition)
+    result["tokens_s_change_percent"] = ToJson::to_json(
+      (number(b["generated_tokens_s"]) / number(a["generated_tokens_s"]) - 1.0) *
+      100.0,
+    )
+    result["weight_wait_saved_ms"] = ToJson::to_json(
+      number(a["weight_wait_ms_per_output"]) -
+      number(b["weight_wait_ms_per_output"]),
+    )
+    result["physical_weight_bytes_per_output"] = b["weight_bytes_per_output"]
+    result["before_physical_weight_bytes_per_output"] = a["weight_bytes_per_output"]
+    result["weight_packets_per_output"] = ToJson::to_json(
+      number(y["weight_packet"]) / 24.0,
+    )
+    result["ten_tokens_s_achieved"] = ToJson::to_json(
+      number(b["generated_tokens_s"]) >= 10.0,
+    )
+    let host_ms = number(b["host_ms_per_output"])
+    let wait_ms = number(b["weight_wait_ms_per_output"])
+    assert_true(host_ms > wait_ms && wait_ms >= 0.0)
+    result["ten_tokens_s_budget"] = {
+      "target_ms": 100.0,
+      "remaining_host_ms_to_remove": host_ms - 100.0,
+      "exclusive_weight_wait_ms": wait_ms,
+      "zero_weight_wait_other_time_unchanged_ms": host_ms - wait_ms,
+      "zero_weight_wait_other_time_unchanged_tokens_s": 1000.0 /
+      (host_ms - wait_ms),
+      "scope": "Counterfactual subtraction at the measured clocks and unchanged remaining work/host overhead. Not an architectural upper limit or a promise that all weight wait is removable.",
+    }
+    result["scope"] = "Recorded context16 before/after on .191, resident model/programs, six trials of four outputs, one start/output. Baseline provenance is the before report; it need not be a same-session rerun. Each complete 151936-entry logits vector checked outside timing against the same accepted reference. Physical weight payload bandwidth divided by 12.8 GB/s; this is useful weight bandwidth, not all bus traffic. bank_first_wait/gap_wait/packet are raw bank-state diagnostics (state18, plus E144 state20 subtile-readiness stalls when enabled), including possible future-bank responses during handoff under early reuse; they must not be added to or interpreted as an exact decomposition of exclusive bank-minus-handoff wait."
+  } else {
+    fail("unknown mode")
+  }
+  result["schema"] = "lunachip.e142-prefetch-comparison/v1"
+  result["status"] = "PASS"
+  result["mode"] = ToJson::to_json(mode)
+  result["before_path"] = ToJson::to_json(before)
+  result["after_path"] = ToJson::to_json(after)
+  result["before_sha256"] = ToJson::to_json(
+    hash(@fs.read_file(before).binary()),
+  )
+  result["after_sha256"] = ToJson::to_json(hash(@fs.read_file(after).binary()))
+  @fs.write_file(
+    output,
+    Json(result).stringify(indent=2) + "\n",
+    create_mode=CreateNew,
+  )
+  println("E142_PREFETCH_\{mode}_COMPARISON_PASS")
+}

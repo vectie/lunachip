@@ -1,0 +1,53 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/x@0.5.9/crypto" }
+----
+fn quote(s : String) -> String { "'"+s.replace_all(old="'",new="'\\''")+"'" }
+async fn main {
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let output=root+"/route-v7.tcl"
+  assert_false(@fs.exists(output) || @fs.exists(root+"/route-v7.console.log"))
+  assert_eq(@fs.read_file(root+"/route-v6.exit").text().trim(),"1")
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let checkpoint=root+"-route-v6/routed-candidate.dcp"
+  let identity=@shell.Cmd("ssh",ssh+[peer,"sha256sum "+quote(checkpoint)]).output();identity.check()
+  guard identity.stdout().trim().split_once("  ") is Some((digest,path)) && path==checkpoint && digest.length()==64 else {fail("completed routed checkpoint identity")}
+  @fs.write_file(root+"/routed-v6.sha256",identity.stdout(),create_mode=CreateNew)
+  // Retain the completed failed run before deriving any new physical work.
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),peer+":"+root+"-route-v6/",root+"/failed-route-v6/"]).run()
+  let original=@fs.read_file(root+"/route-v6.tcl").text()
+  guard original.split_once("open_checkpoint $checkpoint\n") is Some((prefix,_)) else {fail("physical recipe preamble")}
+  guard original.split_once("write_checkpoint routed-candidate.dcp\n") is Some((_,suffix)) else {fail("unchanged final physical acceptance")}
+  let repair=
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {@DIGEST@}} {error {exact previous routed checkpoint required}}
+    #|puts $log {Post-route recovery from completed route-v6. No synthesis or placement rerun, no RTL or clock changes.}
+    #|flush $log
+    #|open_checkpoint $checkpoint
+    #|if {[get_property PART [current_design]] ne {xc7k325tffg900-2}} {error {wrong part}}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input must be fully routed}}
+    #|report_timing_summary -file inherited-timing.rpt
+    #|phys_opt_design -directive AggressiveExplore
+    #|write_checkpoint after-aggressive.dcp
+    #|report_timing_summary -file after-aggressive-timing.rpt
+    #|set setup [get_timing_paths -delay_type max -max_paths 1]
+    #|if {[llength $setup]!=1} {error {missing setup}}
+    #|if {[get_property SLACK $setup]<0} {
+    #| phys_opt_design -directive AlternateReplication
+    #| write_checkpoint after-replication.dcp
+    #| report_timing_summary -file after-replication-timing.rpt
+    #|}
+    #|write_checkpoint routed-candidate.dcp
+  let next=prefix.to_owned()+repair.replace(old="@DIGEST@",new=digest.to_owned())+"\n"+suffix.to_owned()
+  assert_false(next.contains("place_design -directive"))
+  assert_false(next.contains("route_design -directive"))
+  for gate in ["ROUTED_FULLY","get_property SLACK $p]<0","physical_clock_guard $log","pblaze_assert_transport_reset_boundary routed $log","SCHEDULER_HZ=150000000","write_checkpoint accepted.dcp"] {assert_true(next.contains(gate))}
+  @fs.write_file(output,next,create_mode=CreateNew)
+  @fs.write_file(root+"/route-v7.driver.mbtx",@fs.read_file("scripts/pblaze3-twenty-recover-route.mbtx").binary(),create_mode=CreateNew)
+  @fs.write_file(output+".inputs.sha256",@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(root+"/route-v6.tcl").binary()))+"  "+root+"/route-v6.tcl\n"+identity.stdout(),create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),output,peer+":"+root+"-route-v7.tcl"]).run()
+  let command=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-route-v7.tcl","-tclargs",root+"-board-v3",checkpoint,root+"-route-v7"]
+  let code=@shell.Cmd("ssh",ssh+[peer,command.map(quote).join(" ")],stdout=ToFile(root+"/route-v7.console.log"),stderr=ToFile(root+"/route-v7.console.stderr")).status()
+  @fs.write_file(root+"/route-v7.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  println("ADAPTIVE_REUSED_ROUTED_CHECKPOINT_PHYSICAL_PASS")
+}

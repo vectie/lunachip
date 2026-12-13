@@ -1,0 +1,39 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("STORE1_ROUTE_RECIPE FRESH_POST_ROUTE_PHYSICAL_DRIVER")
+  }
+  let original = @fs.read_file(template).text()
+  guard original.split_once("set base {pblaze3_i/weight_width/") is Some((head, _)) &&
+    original.split_once("write_checkpoint routed-candidate.dcp\n") is Some((_, tail)) else {
+    fail("exact qualified physical recipe")
+  }
+  let source_sha = "cbd01fa711649b06de485ba7fa7ea09d66bb5a7ff46add947af987bcdd781a6b"
+  assert_eq(head.split(source_sha).count(), 2)
+  for marker in ["get_property SLACK $p]<0", "ROUTED_FULLY", "physical_clock_guard $log",
+    "pblaze_assert_transport_reset_boundary routed $log", "SCHEDULER_HZ=150000000"] {
+    assert_true(tail.contains(marker), msg=marker)
+  }
+  let prefix = head.to_owned()
+    .replace(old=source_sha, new="e516eaa30860e63bd0cf6b71691bc956f0e2b5dea4ed8621d44d760fd0e7e801")
+    .replace(old="exact E142 optimized checkpoint required", new="exact STORE1 failed routed checkpoint required")
+    .replace(old="Ordinary placement from completed synthesis/optimization; no incremental-license feature.",
+      new="Post-route AggressiveExplore from exact STORE1 route-v1; no RTL, clock or timing-exception changes.")
+  let refine =
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {complete input route required}}
+    #|physical_clock_guard $log
+    #|set worst [get_timing_paths -delay_type max -max_paths 1]
+    #|if {[llength $worst]!=1 || [get_property SLACK $worst]<-0.150 || [get_property SLACK $worst]>=0} {error {unexpected input timing}}
+    #|report_timing -max_paths 32 -file before-setup.rpt
+    #|puts $log "POST_ROUTE_REFINEMENT before=[get_property SLACK $worst] directive=AggressiveExplore"; flush $log
+    #|phys_opt_design -directive AggressiveExplore
+    #|write_checkpoint routed-candidate.dcp
+  @fs.write_file(output, prefix + refine + "\n" + tail.to_owned(), create_mode=CreateNew)
+  println("STORE1_150MHZ_POST_ROUTE_REFINEMENT_DRIVER_CREATED")
+}

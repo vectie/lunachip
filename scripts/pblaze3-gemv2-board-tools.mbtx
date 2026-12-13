@@ -1,0 +1,21 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto"}
+----
+fn once(s : String,a : String,b : String) -> String raise {assert_eq(s.split(a).count(),2,msg=a);s.replace(old=a,new=b)}
+async fn main {
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  let old="/work/builds/pblaze3-scratch-20261211-a1"
+  let original=@fs.read_file(old+"/final-tools/pblaze3-scratch-board.mbtx").text()
+  let text=original.replace_all(old="pblaze3-scratch-20261211-a1",new="pblaze3-gemv2-20261212-a1")
+    .replace_all(old="pblaze3-stream512-20261211-a1",new="pblaze3-scratch-20261211-a1")
+    .replace_all(old="pblaze3-scratch-board.mbtx",new="pblaze3-gemv2-board.mbtx")
+    .replace_all(old="board-v10",new="board-v2")
+    .replace_all(old="export-v1",new="export-v2")
+    .replace_all(old="5713cc7fd7c0151bb274045019e38a2fa0d3d5989179267a922ba912a74a1ce3",new="37e02decec92800ef81ffdeb5227918ecfa8cffde2c5f6da0c69806b22d8b4ed")
+    .replace_all(old="SLD1 split context scratch and broadcast LOAD.",new="G2R1 scratch FP32 two-row issue; existing SLD1 and weight format retained.")
+  let text=once(text,"assert_eq(job[\"shared_load\"],Json(true))","assert_eq(job[\"shared_load\"],Json(true));assert_eq(job[\"gemv_rows2\"],Json(true))")
+  let text=once(text,"fields[\"dual_vector\"]=true;", "fields[\"gemv_rows2\"]=true;fields[\"gemv_rows2_abi\"]=\"G2R1\";fields[\"gemv_rows2_capability_offset\"]=740;fields[\"gemv_rows2_aggregate_issue_interval\"]=1;fields[\"dual_vector\"]=true;")
+  @fs.write_file("scripts/pblaze3-gemv2-board.mbtx",text,create_mode=CreateNew)
+  @fs.write_file(root+"/board-tool-source.sha256",@crypto.bytes_to_hex_string(@crypto.sha256(@utf8.encode(original)))+"  "+old+"/final-tools/pblaze3-scratch-board.mbtx\n",create_mode=CreateNew)
+  println("G2R1_BOARD_DRIVER_PREPARED")
+}

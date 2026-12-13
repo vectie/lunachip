@@ -1,0 +1,4 @@
+pass	WNS	WHS	core_slack	mac_slack	fully_routed
+original	-0.831	0.016	-0.831	-0.207	1
+AggressiveExplore	-0.763	0.016	-0.763	-0.144	1
+AlternateFlowWithRetiming	-0.714	0.016	-0.714	-0.142	1

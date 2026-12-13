@@ -1,0 +1,30 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let run=root+"/candidate-run-v3"
+  let evidence=root+"/measure-recovery-v1"
+  assert_false(@fs.exists(evidence) || @fs.exists(run+"/PASS"))
+  assert_eq(@fs.read_file(root+"/qualify-benchmark-upload-retry-v1.exit").text().trim(),"1")
+  assert_true(@fs.read_file(run+"/comparison.stderr").text().contains("Number(970178560) != Number(900198400)"))
+  guard @json.parse(@fs.read_file(run+"/performance.json").text()) is {"status":"PASS","full_logits_checked":24,"full_logits_entries":151936,"adaptive_weights":true,..} else {fail("all actual measurements and full logits completed")}
+  @fs.mkdir(evidence)
+  @fs.write_file(evidence+"/driver.mbtx",@fs.read_file("scripts/pblaze3-writeback-measure-recover.mbtx").binary(),create_mode=CreateNew)
+  let sums=StringBuilder()
+  for path in [run+"/performance.json",run+"/warm1/cycles.json",run+"/warm2/cycles.json",run+"/comparison.stderr"] {
+    sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))+"  "+path+"\n")
+  }
+  @fs.write_file(evidence+"/existing-measurements.sha256",sums.to_string(),create_mode=CreateNew)
+  for (name,args) in [
+    ("comparison",["run","scripts/pblaze3-prefetch-compare.mbtx","board",root+"/baseline-run-v1/performance.json",run+"/performance.json",run+"/comparison-v2.json"]),
+    ("measured",["run","scripts/pblaze3-twenty-measured.mbtx",root+"/baseline-run-v1/performance.json",run+"/performance.json","/work/builds/pblaze3-twenty-tps-20261206-a1/plan-v1.json",root+"/measured-v3.json"]),
+  ] {
+    let code=@shell.Cmd("moon",args,stdout=ToFile(evidence+"/"+name+".log"),stderr=ToFile(evidence+"/"+name+".stderr")).status()
+    @fs.write_file(evidence+"/"+name+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=name)
+  }
+  @fs.write_file(run+"/PASS","FULL_QWEN_24_COMPLETE_LOGITS_RESIDENT_150MHZ_ADAPTIVE_COMPARISON_PASS\n",create_mode=CreateNew)
+  @fs.write_file(evidence+"/PASS","EXISTING_24_FULL_OUTPUTS_REUSED_ONLY_POSTPROCESSING_REPAIRED\n",create_mode=CreateNew)
+  println("COMPLETE_MEASUREMENTS_REUSED_ADAPTIVE_COMPARISON_PASS")
+}

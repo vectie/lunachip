@@ -1,0 +1,46 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && !tag.contains("/") else { fail("MODE FRESH_TAG") }
+  let root = "/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+  let source = "/work/src/moonbit1-migration-20261128"
+  async fn run(label : String, repo : String, args : Array[String]) -> Unit {
+    let log=root+"/"+label+"-"+tag
+    assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd("moon",args,cwd=source+"/"+repo,
+      stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label); println("PASS "+label)
+  }
+  match mode {
+    "targeted" => {
+      run("chip-targeted","lunachip",["test","--target","native","--release","--deny-warn","designs/qwen_layer/descriptor_prefetch_test.mbt"])
+      run("flux-targeted","lunaflux",["test","--target","native","--release","--deny-warn","tests/lunachip_adapter/descriptor_prefetch_wbtest.mbt","cmd/lunachip_qwen/descriptor_prefetch_wbtest.mbt"])
+    }
+    "export" => {
+      run("fmt","lunachip",["fmt"])
+      run("info","lunachip",["info","--target","native"])
+      let profile="fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-adaptive-writeback-metaprefetch"
+      for (label,suffix) in [("legacy",""),("export","-descriptor")] {
+        run(label,"lunachip",["run","--target","native","--release","cmd/pblaze3","--","export-inference-ordered-array-fast-scheduler",root+"/"+label+"-"+tag,profile+suffix])
+      }
+      let old="/work/builds/pblaze3-metadata-prefetch-20261208-a1/export-v1"
+      let hashes=StringBuilder()
+      for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] {
+        let a=@fs.read_file(old+"/"+name).binary()
+        let b=@fs.read_file(root+"/legacy-"+tag+"/"+name).binary()
+        assert_eq(a,b,msg="disabled graph exact "+name)
+        if name.has_prefix("bridge.") { assert_eq(a,@fs.read_file(root+"/export-"+tag+"/"+name).binary(),msg="unchanged AXI bridge "+name) }
+        hashes.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(a))+"  "+name+"\n")
+      }
+      @fs.write_file(root+"/disabled-exact-"+tag+".sha256",hashes.to_string(),create_mode=CreateNew)
+      println("DPF1_DISABLED_CORE_CONTROLLER_BRIDGE_EXACT_NEW_BRIDGE_EXACT")
+    }
+    "flux" => run("flux-targeted","lunaflux",["test","--target","native","--release","--deny-warn","tests/lunachip_adapter/descriptor_prefetch_wbtest.mbt","cmd/lunachip_qwen/descriptor_prefetch_wbtest.mbt"])
+    "phase" => for repo in ["lunachip","lunaflux"] {
+      run(repo+"-phase","lunachip",["run","scripts/pblaze3-context16-phase.mbtx",source+"/"+repo,root+"/"+repo+"-phase-"+tag,"release","jobs4"])
+    }
+    _ => fail("unknown mode")
+  }
+}

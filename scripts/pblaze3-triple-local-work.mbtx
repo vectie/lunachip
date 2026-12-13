@@ -1,0 +1,52 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/x@0.5.9/crypto"}
+----
+fn once(s : String, a : String, b : String) -> String raise {
+  assert_eq(s.split(a).count(),2,msg=a)
+  s.replace(old=a,new=b)
+}
+async fn main {
+  guard @env.args()[1:] is [name] && ["board","sim","vendor","proof","qualify","cdc-check","bus-skew","pcie","benchmark","report","results","campaign","postroute","paths","timing"].contains(name) else {fail("select driver")}
+  let root="/work/builds/pblaze3-triple-local-20261212-a1"
+  let old="/work/builds/pblaze3-triple-system-20261212-a1"
+  let output=root+"/drivers"
+  if !@fs.exists(output) {@fs.mkdir(output)}
+  let base="scripts/pblaze3-triple-system-"+name+".mbtx"
+  let s=@fs.read_file(base).text()
+    .replace_all(old=old,new=root)
+    .replace_all(old="/work/src/moonbit1-migration-20261128/lunachip/scripts/pblaze3-triple-system-",new=output+"/")
+    .replace_all(old="scripts/pblaze3-triple-system-",new=output+"/")
+  let result=match name {
+    "board"=>{
+      let s=once(s,"let wrapper=once(@utf8.decode(next",(
+        #|let reference=inventory("/work/builds/pblaze3-triple-system-20261212-a1/export-v3")
+        #|      for name in ["core.lcir","controller.lcir","ordered-lane.lcir","triple-issue.lcir","bridge.lcir","core-ordinary.sv","controller.sv","bridge.sv","pblaze3_layer_system.sv"] {assert_eq(reference[name],next[name],msg=name)}
+        #|      for fragment in ["lane_clear[i/8]",".dest_rst(clear_sync)","result_clear <= clear_sync","wire head_open = !head_valid || ready", "FIFO_MEMORY_TYPE(\"distributed\")"] {assert_true(core.contains(fragment),msg=fragment)}
+        #|      let wrapper=once(@utf8.decode(next
+      ))
+      once(s,"for fields in [job,info] {",(
+        #|for fields in [job,info] {
+        #|        for key in ["matrix_fifo_memory","command_head_depth","local_mac_reset_groups"] {fields[key]=job[key]}
+      ))
+    }
+    "proof"=>{
+      let digest=@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(root+"/export-v3/core.sv").binary()))
+      let s=once(s,"88418b43d7bcf5db4a7b12fdb1eaee8cd4da33007083362b312efad090790d68",digest)
+      once(s,"assert_eq(@fs.read_file(old+\"/lane-v2/array.sv\").binary(),@fs.read_file(src+\"/ordered-array.sv\").binary())",(
+        #|let baseline=@fs.read_file(old+"/lane-v2/array.sv").text()
+        #|  let candidate=@fs.read_file(src+"/ordered-array.sv").text()
+        #|  let restored=candidate.replace(old="(* dont_touch = \"yes\" *) reg [7:0] lane_clear = 8'hff;\nalways @(posedge clock) lane_clear <= {8{reset}};\n",new="")
+        #|    .replace(old="valid && !lane_clear[0];",new="valid && !reset;").replace(old="(lane_clear[i/8])",new="(reset)")
+        #|  assert_eq(baseline,restored,msg="array delta limited to reset distribution")
+      ))
+    }
+    "qualify"=>{
+      let s=once(s,"\"source-v3.sha256\",\"source-v4.sha256\"","\"source-v3.sha256\",\"source-v4.sha256\",\"head-proof/PASS\",\"control.sha256\"")
+      let s=once(s,"\"PASS TV31 n=512 shared=0\",","\"PASS LOCAL simultaneous=\", \"PASS TV31 n=512 shared=0\",")
+      let s=once(s,"foreach marker {{PASS TV31 n=512 shared=0}","foreach marker {{PASS LOCAL simultaneous=} {PASS TV31 n=512 shared=0}")
+      s.replace(old="Phase v4 changes only the TV31 test fixture and campaign scripts.",new="Check the local profile source snapshots and unchanged arithmetic.")
+    }
+    _=>s
+  }
+  @fs.write_file(output+"/"+name+".mbtx",result,create_mode=CreateNew)
+}

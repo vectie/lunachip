@@ -1,0 +1,51 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [gold, candidate, client, report] &&
+    !@fs.exists(report) else {
+    fail("ACCEPTED_PHYSICAL_BENCHMARK FUSED_SOFTWARE_RUN CLIENT NEW_REPORT")
+  }
+  fn hash(bytes : Bytes) -> String {
+    @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+  }
+  let positions : Array[Json] = []
+  for p in 0..<4 {
+    let reference = gold + "/trial0-p\{p}-logits.bin"
+    let observed = candidate + "/p\{p}-emulator-logits.bin"
+    let expected = @fs.read_file(reference).binary()
+    let actual = @fs.read_file(observed).binary()
+    assert_eq(expected.length(), 151936 * 4)
+    assert_eq(actual, expected, msg="complete logits at position \{p}")
+    positions.push({
+      "position": p,
+      "reference": reference,
+      "candidate": observed,
+      "words": 151936,
+      "sha256": hash(actual),
+    })
+  }
+  let result : Json = {
+    "schema": "lunachip.pblaze3-fused-software-proof/v1",
+    "status": "PASS",
+    "physical_execution_of_fused_image": false,
+    "reference": "original accepted physical Qwen3-0.6B logits",
+    "candidate": "LunaFlux complete Qwen3-0.6B ISA emulator with SWG1 lowering",
+    "prompt": "Hello",
+    "client_sha256": hash(@fs.read_file(client).binary()),
+    "positions": positions,
+    "scope": "Complete four-position logits are byte-identical; no optimized FPGA performance claim",
+  }
+  @fs.write_file(
+    report,
+    result.stringify(indent=2) + "\n",
+    create_mode=CreateNew,
+  )
+  println("FUSED_SOFTWARE_FULL_LOGITS_PASS words=607744 positions=4")
+}

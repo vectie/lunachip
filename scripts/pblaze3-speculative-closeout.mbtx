@@ -1,0 +1,45 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  assert_eq(@env.args()[1:].to_owned(),["v2"])
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  assert_false(@fs.exists(root+"/closeout.json"))
+  let inputs : Map[String,String]=Map([])
+  for name in ["campaign-v2/PASS","suite-v2/PASS","comparison-v2.json","summary-v2/summary.json",
+    "source-v3/SOURCE_PHASE_PASS","source-v3/client.sha256","lunachip-source-receipt-v3/receipt.json",
+    "lunaflux-source-receipt-v3/receipt.json","lunaflux-phase-v4/PASS","lunaflux-phase-v4/client.sha256",
+    "digital-v4/PASS","digital-v4/receipt.json","audit-v4/monitor-physical.txt",
+    "audit-v4/duv1-cdc-check.json","audit-v4/duv1-bus-skew-check.json",
+    "physical-v4/frequency.txt","physical-v4/pblaze3.bit","PROGRAMMED-v4","PROGRAMMED-v4.transport",
+    "pcie-v4-r1/RESTORED","qualify-program-v4-r1.log","route-v3.exit",
+    "failed-physical-v3/worst-setup.rpt","failed-physical-v3/worst-hold.rpt",
+    "isolation-campaign-v2/NO_ACTIVE_ROUTE","isolation-campaign-v2/exit"] {
+    inputs[name]=hash(@fs.read_file(root+"/"+name).binary())
+  }
+  assert_eq(@fs.read_file(root+"/route-v3.exit").text().trim(),"1")
+  assert_eq(@fs.read_file(root+"/isolation-campaign-v2/exit").text().trim(),"0")
+  guard @json.parse(@fs.read_file(root+"/summary-v2/summary.json").text()) is {"status":"PASS","runs":Array(runs),"cohort_input_sha256":Object(cohort),..} && runs.length()==14 else {fail("complete performance summary")}
+  let client="/work/src/moonbit1-migration-20261128/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe"
+  guard cohort.get(client) is Some(String(client_digest)) else {fail("cohort client")}
+  assert_eq(@fs.read_file(root+"/source-v3/client.sha256").text().trim(),client_digest+"  "+client)
+  assert_eq(@fs.read_file(root+"/PROGRAMMED-v4").text().trim(),inputs["physical-v4/pblaze3.bit"])
+  @fs.write_file(root+"/closeout-driver.mbtx",@fs.read_file("scripts/pblaze3-speculative-closeout.mbtx").binary(),create_mode=CreateNew)
+  for name in ["PBLAZE3_SPECULATIVE_INTEGRATION.md","PBLAZE3_TWENTY_TPS.md"] {
+    let bytes=@fs.read_file("docs/"+name).binary()
+    @fs.write_file(root+"/"+name,bytes,create_mode=CreateNew);inputs[name]=hash(bytes)
+  }
+  let result : Json={"status":"VALIDATED_EXPERIMENT_NOT_A_20_TPS_PROMOTION","inputs":Json(inputs),
+    "active_board":"image-v4: retained board-v2/export-v3/chip-phase-v1 RTL, actual 133333333/290909091/200000000 Hz; PCIe Gen2 x8",
+    "active_client":"LunaFlux phase-v4, 5587 native tests; multiple resident chains for long paired programs; all hardware launches timed",
+    "source_head":"source-v3 also retains board-v3 credit/write-path changes, chip-phase-v2, 1518 tests; that 150/300 MHz candidate failed physical timing and was not programmed",
+    "correctness":"All 151936 FP32 words per physical replay row, both lanes and rejected branches, exact ordered ISA; Hello committed rows additionally byte-equal historical DPF1 physical logits",
+    "timing_scope":"Real wall time includes CPU draft, new-slot reset, cache catchup/repair, every PCIe launch and frontier commit. FPGA prefill separately and inclusively reported. Upload and reference work outside timer.",
+    "cohort":"Same-client Hello/4 and six fixed prompts/12; three repetitions each. Historical 10.825801405299446 only compared directly to Hello/4, not the longer six-prompt workload.",
+    "failed_attempts_preserved":["route-v2","route-v3","postroute-v1","postroute-clock133-v1","postroute-clock133-v2","program-v4 wrong stale USB binding before programming","suite-v1 q4-c1 rejected oversized chain"],
+    "remaining_work":["Native 128-slot logical stream for 512-row banks; current 16-slot fallback repeats metadata","Restore descriptor prefetch with an ABI independent of context word15","Reduce two-context non-matrix serial work and software-program expansion","Broader prompts and production draft backend; no claim diagnostic sample generalizes"],
+    "removed_paths":[],"result":"summary-v2/summary.json"}
+  @fs.write_file(root+"/closeout.json",result.stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("DUV1_EXPERIMENT_CLOSEOUT_RECORDED")
+}

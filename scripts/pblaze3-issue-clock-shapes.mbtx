@@ -1,0 +1,79 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+fn word(b : Bytes, i : Int32) -> Int64 {
+  (b[i].to_uint() |
+  (b[i + 1].to_uint() << 8) |
+  (b[i + 2].to_uint() << 16) |
+  (b[i + 3].to_uint() << 24)).to_int64()
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [dir, output] && !@fs.exists(output) else {
+    fail("DEPLOYED_BENCHMARK_DIRECTORY FRESH_SHAPE_REPORT")
+  }
+  guard @json.parse(@fs.read_file(dir + "/manifest.json").text())
+    is { "steps": Array(steps), .. } else {
+    fail("manifest")
+  }
+  let records : Array[Json] = []
+  for p in 0..<4 {
+    guard steps[p] is { "programs": Array(programs), .. } else {
+      fail("programs")
+    }
+    let counts : Map[String, Int64] = Map([])
+    let contexts : Map[String, Int64] = Map([])
+    let mut total = 0L
+    for program in programs {
+      guard program is { "file": String(file), .. } && !file.contains("/") else {
+        fail("program")
+      }
+      let b = @fs.read_file(dir + "/" + file).binary()
+      assert_eq(b.length() % 64, 0)
+      for i in 0..<(b.length() / 64) {
+        let offset = 64 * i
+        if word(b, offset) != 4L {
+          continue
+        }
+        assert_eq(word(b, offset + 40), 4L)
+        let n = word(b, offset + 16)
+        let k = word(b, offset + 20)
+        let mut rows = 1024L
+        while n % rows != 0L {
+          rows /= 2L
+        }
+        assert_true(rows >= 64L)
+        let key = "\{n}x\{k}"
+        counts[key] = counts.get(key).unwrap_or(0L) + 1L
+        let key = (rows / 64L).to_string()
+        let packets = n * k / 64L
+        contexts[key] = contexts.get(key).unwrap_or(0L) + packets
+        total += packets
+      }
+    }
+    assert_eq(total, 9312256L)
+    records.push({
+      "position": p,
+      "descriptors_by_shape": ToJson::to_json(counts),
+      "accepted_packets_by_actual_row_contexts": ToJson::to_json(contexts),
+      "total_packets": ToJson::to_json(total),
+    })
+  }
+  @fs.write_file(
+    output,
+    (
+      {
+        "status": "PASS",
+        "source": dir,
+        "scope": "Decoded resident instructions; context count follows the exact RTL row-group rule. Not measured per-shape cycle counters.",
+        "positions": ToJson::to_json(records),
+      } : Json).stringify(indent=2),
+  )
+}

@@ -1,0 +1,64 @@
+{
+  "status": "PASS",
+  "physical_execution": false,
+  "forced_branches": true,
+  "positions_checked": 63,
+  "generated_logit_words_checked": 9571968,
+  "prompt_positions_checked": 30,
+  "published": 45,
+  "triple_windows": 18,
+  "matrices": 17478,
+  "non_matrix": {
+    "total": 851604,
+    "neither": 789322,
+    "previous_only": 62282,
+    "following_only": 0,
+    "either_once": 0,
+    "eligible_percent": 7.313493125912983
+  },
+  "load_words": {
+    "total": 11144064,
+    "neither": 11015424,
+    "previous_only": 128640,
+    "following_only": 0,
+    "either_once": 0,
+    "eligible_percent": 1.1543365149374591
+  },
+  "store_words": {
+    "total": 11301120,
+    "neither": 10811648,
+    "previous_only": 489472,
+    "following_only": 0,
+    "either_once": 0,
+    "eligible_percent": 4.331181334239438
+  },
+  "head_store_words": 8204544,
+  "scratch_gemv_macs": {
+    "total": 25804800,
+    "neither": 25804800,
+    "previous_only": 0,
+    "following_only": 0,
+    "either_once": 0,
+    "eligible_percent": 0
+  },
+  "vector_input_lengths": {
+    "total": 98373330,
+    "neither": 89389914,
+    "previous_only": 8983416,
+    "following_only": 0,
+    "either_once": 0,
+    "eligible_percent": 9.131962900920401
+  },
+  "broadcast_words": 7587840,
+  "load_words_saved": 15175680,
+  "verified_rotating_head_store_words": {
+    "total": 11301120,
+    "neither": 2627840,
+    "previous_only": 489472,
+    "following_only": 8183808,
+    "either_once": 0,
+    "eligible_percent": 76.74708347491222
+  },
+  "eligible_additional_store_words": 8183808,
+  "scope": "Adjacency and RAW, WAR, WAW opportunities only. One ordered matrix queue, one ordered auxiliary queue, HALT barriers. Counts ignore duration and port conflicts. No speed prediction or physical concurrency."
+}

@@ -1,0 +1,4 @@
+MHz_target	period_ns	WNS_ns	WHS_ns	from	to
+282.353	3.541	0.239	0.023	launch_reg[1130]/C	core/expander/lc_n158_reg[8]/R
+300	3.333	0.031	0.023	launch_reg[1130]/C	core/expander/lc_n158_reg[8]/R
+320	3.125	-0.177	0.023	launch_reg[1130]/C	core/expander/lc_n158_reg[8]/R

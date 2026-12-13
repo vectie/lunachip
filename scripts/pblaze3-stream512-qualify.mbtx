@@ -1,0 +1,133 @@
+----
+import {"moonbitlang/async@0.22.11", "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn quote(s : String) -> String { "'" + s.replace_all(old="'", new="'\\''") + "'" }
+async fn main {
+  guard @env.args()[1:] is [mode, tag] && !tag.contains("/") else { fail("gates|digital|physical|audit|skew|review|program TAG") }
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  let old = "/work/builds/pblaze3-speculative-20261210-a1"
+  let source_tag = if ["v3", "v4"].contains(tag) { "v2" } else { tag }
+  let board = root + "/board-" + source_tag
+  let ssh = ["-o", "ControlMaster=no", "-o", "ControlPath=none", "-i", "/data/lunachip-prx100/vm/id_ed25519", "-o", "UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts", "-p", "22240"]
+  let peer = "builder@127.0.0.1"
+  async fn copy(from : String, to : String) -> Unit {
+    @shell.Cmd("rsync", ["-a", "--checksum", "--mkpath", "--exclude=.Xil", "-e", "ssh " + ssh.map(quote).join(" "), from, to]).run()
+  }
+  async fn run(label : String, program : String, args : Array[String]) -> Unit {
+    let log = root + "/qualify-" + label + "-" + tag
+    assert_false(@fs.exists(log + ".log"))
+    let code = @shell.Cmd(program, args, stdout=ToFile(log + ".log"), stderr=ToFile(log + ".stderr")).status()
+    @fs.write_file(log + ".exit", code.to_string() + "\n", create_mode=CreateNew)
+    assert_eq(code, 0, msg=label); println("PASS " + label)
+  }
+  async fn vivado(label : String, script : String, args : Array[String]) -> Unit {
+    run(label, "ssh", ssh + [peer, (["/tools/amd-2026.1/2026.1/Vivado/bin/vivado", "-mode", "batch", "-nojournal", "-nolog", "-source", script, "-tclargs"] + args).map(quote).join(" ")])
+  }
+  match mode {
+    "gates" => {
+      let dest = root + "/gates-" + tag
+      assert_false(@fs.exists(dest)); @fs.mkdir(dest)
+      for name in ["audit.tcl", "program.tcl"] {
+        let text = @fs.read_file(old + "/gates-v4/" + name).text()
+        assert_true(text.contains("ACCEPT MAC_HZ=290909091 SCHEDULER_HZ=133333333 MIG_UI_HZ=200000000"))
+        let text = if tag == "v10" { text.replace_all(old="290909091", new="282352941").replace_all(old="3.4375", new="3.541666666666667") } else { text }
+        let text = if name == "program.tcl" {
+          let anchor = "set inventory [lindex"
+          assert_eq(text.split(anchor).count(), 2)
+          text.replace(old=anchor, new="if {[string first {S512_LONG_STREAM_METADATA_WEIGHT_COUNTS_EXACT_PASS} $simlog]<0} {error {S512 vendor replay required}}\n" + anchor)
+        } else { text }
+        @fs.write_file(dest + "/" + name, text, create_mode=CreateNew)
+      }
+      copy(dest + "/", peer + ":" + root + "-gates-" + tag + "/")
+    }
+    "digital" => {
+      let dest = root + "/digital-" + tag
+      assert_false(@fs.exists(dest)); @fs.mkdir(dest)
+      let inputs : Map[String, String] = Map([])
+      assert_true(["v2", "v3", "v4", "v10"].contains(tag), msg="v3/v4 physical repair; v10 same data RTL with actual MAC clock adaptation")
+      for path in [root + "/NATIVE_PHASE_PASS-v1", root + "/source-v1/SOURCE_PHASE_PASS", root + "/BASELINE_RTL_PASS", root + "/chip-targeted-v1.exit", root + "/flux-targeted-v1.exit", root + "/replay-v1/PASS", root + "/yosys-v1/PASS", root + "/xsim-" + source_tag + "/SIMULATION_COMPLETE", old + "/formal-v3/PASS", old + "/formal-v3/retained-positive-evidence.txt"] {
+        inputs[path] = hash(@fs.read_file(path).binary())
+      }
+      for kind in ["replay", "request", "request-negative"] {
+        let path = root + "/bridge-" + kind + "-v1"
+        // This established gate emits receipt.json, not a standalone PASS file.
+        guard @json.parse(@fs.read_file(path + "/receipt.json").text()) is {"status": "PASS", "mode": String(gate_mode), "input": String(input), "inputs_sha256": Object(hashes), ..} else { fail("bridge receipt") }
+        assert_eq(gate_mode, if kind == "replay" { "replay" } else if kind == "request-negative" { "negative" } else { "formal" })
+        assert_eq(input, root + "/bridge-" + kind + (if kind == "replay" { "-actual-v1" } else { "-canonical-v1" }))
+        assert_eq(hashes.length(), @fs.readdir(input).length())
+        for name, digest in hashes { assert_eq(Json(hash(@fs.read_file(input + "/" + name).binary())), digest) }
+        assert_eq(@fs.read_file(root + "/bridge-" + kind + "-gate-v1.exit").text().trim(), "0")
+        if kind == "replay" {
+          for stage in ["version", "lint", "build", "replay"] { assert_eq(@fs.read_file(path + "/" + stage + ".exit").text().trim(), "0") }
+          assert_eq(@fs.read_file(path + "/actual.tsv").binary(), @fs.read_file(input + "/expected.tsv").binary())
+          inputs[path + "/actual.tsv"] = hash(@fs.read_file(path + "/actual.tsv").binary())
+        } else {
+          assert_eq(@fs.read_file(path + "/formal.exit").text().trim(), "0")
+          assert_eq(@fs.read_file(path + "/result/status").text().trim().split(" ").to_array()[0], if kind == "request-negative" { "FAIL" } else { "PASS" })
+          inputs[path + "/result/status"] = hash(@fs.read_file(path + "/result/status").binary())
+          if kind == "request-negative" { inputs[path + "/result/engine_0/trace.vcd"] = hash(@fs.read_file(path + "/result/engine_0/trace.vcd").binary()) }
+        }
+        inputs[path + "/receipt.json"] = hash(@fs.read_file(path + "/receipt.json").binary())
+      }
+      assert_true(@fs.exists(root + "/partition-receipt-v1/PASS"))
+      inputs[root + "/partition-receipt-v1/PASS"] = hash(@fs.read_file(root + "/partition-receipt-v1/PASS").binary())
+      inputs[root + "/partition-receipt-v1/receipt.json"] = hash(@fs.read_file(root + "/partition-receipt-v1/receipt.json").binary())
+      for path in [root + "/replay-v1/replay.log", root + "/xsim-" + source_tag + "/simulate.console"] {
+        let text = @fs.read_file(path).text()
+        for marker in ["S512_LONG_STREAM_METADATA_WEIGHT_COUNTS_EXACT_PASS", "DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS", "DUV1_CREDIT_BACKPRESSURE_PASS"] { assert_true(text.contains(marker), msg=path + marker) }
+        inputs[path] = hash(@fs.read_file(path).binary())
+      }
+      for name in ["core.sv", "controller.sv", "bridge.sv", "paired-issue.lcir"] {
+        assert_eq(@fs.read_file(board + "/" + name).binary(), @fs.read_file(root + "/export-v1/" + name).binary())
+        assert_eq(@fs.read_file(board + "/" + name).binary(), @fs.read_file(root + "/board-v1/" + name).binary(), msg="same replayed and Yosys-checked RTL")
+      }
+      assert_eq(@fs.read_file(board + "/pblaze3_layer_system.sv").binary(), @fs.read_file(root + "/board-v1/pblaze3_layer_system.sv").binary())
+      assert_eq(@fs.read_file(root + "/export-v1/ordered-array.sv").binary(), @fs.read_file(old + "/export-v3/ordered-array.sv").binary())
+      let issue = @fs.read_file(old + "/formal-v2/design.sv").text().trim().to_owned()
+      assert_true(@fs.read_file(board + "/core.sv").text().contains(issue), msg="unchanged formally checked paired issue RTL")
+      inputs[old + "/formal-v2/design.sv"] = hash(@fs.read_file(old + "/formal-v2/design.sv").binary())
+      guard @json.parse(@fs.read_file(board + "/job.json").text()) is {"adaptive_stream512": true, "jtag_inference_core_hz": 133333333, "ordered_array_hz": hz, ..} else { fail("profile clocks") }
+      assert_eq(hz, Json(if tag == "v10" { 282352941 } else { 290909091 }))
+      if tag == "v10" {
+        guard @json.parse(@fs.read_file(root + "/clock-v10/clock.json").text()) is {"mac_after_hz": 282352941, "xsim_core_half_ps": 3750, "xsim_mac_half_ps": 1771, ..} else { fail("clock-specific vendor replay") }
+        inputs[root + "/clock-v10/clock.json"] = hash(@fs.read_file(root + "/clock-v10/clock.json").binary())
+      }
+      @fs.write_file(dest + "/receipt.json", ({"status": "PASS", "profile": "DUV1 S512", "inputs": Json(inputs), "bridge": "New exact synthesis bridge replay and depth40 bounded safety with negative control; unrestricted combinational request equivalence.", "inherited": "Ordered MAC and paired issue unchanged, retained bit-exact formal evidence. No inherited bridge claim.", "not_claimed": "Physical timing, analog CDC or full model performance."} : Json).stringify(indent=2) + "\n", create_mode=CreateNew)
+      @fs.write_file(dest + "/board.sha256", hash(@fs.read_file(board + "/SHA256SUMS").binary()) + "  " + root + "-board-" + source_tag + "/SHA256SUMS\n", create_mode=CreateNew)
+      @fs.write_file(dest + "/PASS", "DUV1_CURRENT_NATIVE_CANONICAL_PINNED_RTL_FORMAL_MODEL_PASS\n" + hash(@fs.read_file(dest + "/receipt.json").binary()) + "  " + dest + "/receipt.json\n", create_mode=CreateNew)
+      copy(dest + "/", peer + ":" + dest + "/")
+    }
+    "physical" => {
+      assert_eq(@fs.read_file(root + "/route-" + tag + ".exit").text().trim(), "0")
+      assert_false(@fs.exists(root + "/physical-" + tag))
+      copy(peer + ":" + root + "-route-" + tag + "/", root + "/physical-" + tag + "/")
+      assert_true(@fs.exists(root + "/physical-" + tag + "/BUILD_COMPLETE"))
+    }
+    "audit" => {
+      vivado("audit", root + "-gates-" + tag + "/audit.tcl", [root + "-route-" + tag, root + "-board-" + source_tag, root + "-audit-" + tag])
+      copy(peer + ":" + root + "-audit-" + tag + "/", root + "/audit-" + tag + "/")
+    }
+    "skew" => run("skew", "moon", ["run", "scripts/pblaze3-stream512-bus-skew.mbtx", tag, "accepted.dcp", tag])
+    "review" => {
+      run("cdc-review", "moon", ["run", "scripts/pblaze3-stream512-cdc-check.mbtx", root + "/audit-" + tag + "/cdc.rpt", root + "/audit-" + tag + "/duv1-cdc-check.json"])
+      run("skew-review", "moon", ["run", "scripts/pblaze3-speculative-bus-skew-check.mbtx", root + "/bus-skew-" + tag + "/reports/bus-skew.rpt", root + "/bus-skew-" + tag + "/reports/inputs.sha256", root + "/audit-" + tag + "/duv1-bus-skew-check.json"])
+    }
+    "program" => {
+      assert_true(@fs.exists(root + "/digital-" + tag + "/PASS"))
+      guard @json.parse(@fs.read_file(root + "/audit-" + tag + "/duv1-cdc-check.json").text()) is {"status": "PASS", "report_sha256": String(cdc), ..} else { fail("CDC") }
+      assert_eq(cdc, hash(@fs.read_file(root + "/audit-" + tag + "/cdc.rpt").binary()))
+      guard @json.parse(@fs.read_file(root + "/audit-" + tag + "/duv1-bus-skew-check.json").text()) is {"status": "PASS", "checkpoint_sha256": String(skew), ..} else { fail("skew") }
+      assert_eq(skew, hash(@fs.read_file(root + "/physical-" + tag + "/accepted.dcp").binary()))
+      assert_false(@fs.exists(root + "/PROGRAMMED-" + tag))
+      run("quiesce", "moon", ["run", "scripts/pblaze3-stream512-pcie.mbtx", "quiesce", root + "/pcie-" + tag])
+      {
+        errdefer @async.protect_from_cancel(()=>run("restore", "moon", ["run", "scripts/pblaze3-stream512-pcie.mbtx", "restore", root + "/pcie-" + tag]))
+        vivado("program", root + "-gates-" + tag + "/program.tcl", [root + "-route-" + tag, root + "-audit-" + tag, root + "-xsim-" + source_tag, root + "/digital-" + tag])
+      }
+      run("restore", "moon", ["run", "scripts/pblaze3-stream512-pcie.mbtx", "restore", root + "/pcie-" + tag])
+      @fs.write_file(root + "/PROGRAMMED-" + tag, hash(@fs.read_file(root + "/physical-" + tag + "/pblaze3.bit").binary()) + "\n", create_mode=CreateNew)
+    }
+    _ => fail("mode")
+  }
+}

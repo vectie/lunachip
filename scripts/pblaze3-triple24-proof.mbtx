@@ -1,0 +1,172 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+// Internal observations only for inductive strengthening. The equations,
+// reset, enables, and user-visible pins of the exported issuer stay intact.
+fn observations() -> Array[(Int,Int)] {
+  [(7,5),(8,1),(9,1),(10,2),(11,2),(12,5),(64,32),(67,32),(70,32)]
+}
+
+fn observed(rtl : String) -> String raise {
+  let pins=StringBuilder()
+  let taps=StringBuilder()
+  for (node,w) in observations() {
+    assert_true(rtl.contains("lc_n\{node} <="))
+    pins.write_string("  output wire [\{w-1}:0] tap\{node},\n")
+    taps.write_string("  assign tap\{node}=lc_n\{node};\n")
+  }
+  assert_eq(rtl.split("endmodule").count(),2)
+  rtl.replace(old=" (\n  input wire",new=" (\n"+pins.to_string()+"  input wire")
+    .replace(old="endmodule",new=taps.to_string()+"endmodule")
+}
+
+fn checker(manifest : Json, mode : String) -> String raise {
+  guard manifest is {"kind":"triple","top":String(top),"ports":Object(ports),
+    "inputs":Object(inputs),"outputs":Object(outputs),..} else {fail("issuer identity")}
+  let declarations : Array[String]=[]
+  let links : Array[String]=[]
+  let wires=StringBuilder()
+  for name,width in inputs {
+    guard width is Number(w,..) && ports[name] is String(pin) else {fail("input")}
+    declarations.push("input wire [\{w.to_int()-1}:0] "+name)
+    links.push("."+pin+"("+name+")")
+  }
+  for name,width in outputs {
+    guard width is Number(w,..) && ports[name] is String(pin) else {fail("output")}
+    wires.write_string("wire [\{w.to_int()-1}:0] "+name+";\n")
+    links.push("."+pin+"("+name+")")
+  }
+  let text=StringBuilder()
+  if mode=="induction" {
+    for (node,w) in observations() {
+      wires.write_string("wire [\{w-1}:0] tap\{node};\n")
+      links.push(".tap\{node}(tap\{node})")
+    }
+  }
+  text.write_string("module issue_contract("+declarations.join(",\n")+");\n"+wires.to_string())
+  text.write_string(top+" dut("+links.join(",\n")+");\nwire take=input_valid && input_ready;\n")
+  if mode=="payload" || mode=="negative_weight" {
+    // Strengthen to unconditional equality, including between issues. This
+    // lets induction eliminate all 1024 independent data bits in one task.
+    for i in 0..<32 {
+      text.write_string("reg [31:0] saved\{i}=0;\nalways @(posedge clock) begin\n")
+      text.write_string(" if(reset) saved\{i}<=0; else if(take) saved\{i}<=weight\{i};\n")
+      text.write_string(" assert(mac_weight\{i}==saved\{i});\nend\n")
+    }
+  } else {
+    text.write_string((
+      #|reg active=0;
+      #|reg [4:0] turn=0;
+      #|reg [2:0] debt=0;
+      #|reg [1:0] v=0;
+      #|reg [2:0] group_ref=0;
+      #|reg first_ref=0,last_ref=0;
+      #|reg [31:0] a0=0,a1=0,a2=0;
+      #|wire [4:0] due=5'd3*group_ref+v;
+      #|wire enabled=running && !reset && !clear;
+      #|wire send=enabled && debt!=0 && due==turn;
+      #|wire available=debt==0 || (debt==1 && send);
+      #|always @(posedge clock) begin
+      #| assert(debt<=3);
+      #| assert(ring==turn);
+      #| assert(issue==send);
+      #| assert(input_ready==(enabled && available && (!input_valid || input_count!=0)));
+      #| if(issue)begin
+      #|   assert(slot==due && slot==ring && slot<24);
+      #|   assert(first==first_ref && last==last_ref);
+      #|   assert(activation==(v==0?a0:v==1?a1:a2));
+      #| end
+      #| if(reset || clear)begin active<=0;turn<=0;debt<=0;v<=0;end
+      #| else begin
+      #|   if(active)turn<=turn==23?0:turn+1;
+      #|   debt<=debt+(take?{1'b0,input_count}:3'd0)-(issue?3'd1:3'd0);
+      #|   if(take)begin
+      #|     active<=1;v<=0;group_ref<=input_row;first_ref<=input_first;last_ref<=input_last;
+      #|     a0<=activation0;a1<=activation1;a2<=activation2;
+      #|   end else if(issue) v<=v+1;
+      #| end
+      #|end
+      #|
+    ))
+  }
+  if mode=="induction" {
+    text.write_string((
+      #|always @(posedge clock) begin
+      #| assert(turn<24 && tap7==turn && tap8==active);
+      #| assert(tap9==(debt!=0));
+      #| if(debt==0) assert(tap10==0);
+      #| else begin
+      #|   assert(v<3 && tap10==v && {1'b0,tap11}==debt+{1'b0,v});
+      #|   assert(tap12==5'd3*group_ref);
+      #|   assert(first==first_ref && last==last_ref);
+      #|   assert(tap64==a0 && tap67==a1 && tap70==a2);
+      #| end
+      #|end
+      #|
+    ))
+  }
+  text.write_string("endmodule\n")
+  let body=text.to_string()
+  match mode {
+    "negative_weight" => body.replace_all(old="assert(mac_weight0==saved0);",new="if(issue) assert(mac_weight0==(saved0^32'd1));")
+    "negative_phase" => body.replace_all(old="assert(slot==due && slot==ring && slot<24);",new="assert(slot!=due);")
+    "negative_credit" => body.replace_all(old="assert(debt<=3);",new="assert(debt<3);")
+    _ => body
+  }
+}
+
+async fn main {
+  guard @env.args()[1:] is [tag,..requested] && !tag.contains("/") else {fail("fresh tag [cases]")}
+  let root="/work/builds/pblaze3-triple24-20261212-a1"
+  let src=root+"/issue-v1"
+  let manifest=@json.parse(@fs.read_file(src+"/probe.json").text())
+  let array=root+"/array-v3"
+  @shell.Cmd("sha256sum",["--quiet","--check","PASS"],cwd=array).run()
+  let rtl=@fs.read_file(src+"/design.sv").text()
+  let full=@fs.read_file(array+"/design.sv").text()
+  assert_true(full.has_prefix(rtl))
+  let image="ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let out=root+"/proof-"+tag
+  @fs.mkdir(out)
+  @fs.write_file(out+"/driver.mbtx",@fs.read_file("scripts/pblaze3-triple24-proof.mbtx").binary(),create_mode=CreateNew)
+  let cases=["synth","negative_weight","negative_phase","negative_credit","payload","control","induction"]
+  let run=if requested.is_empty() { cases } else {requested.to_owned()}
+  for name in run {
+    assert_true(cases.contains(name))
+    let dir=out+"/"+name
+    @fs.mkdir(dir)
+    let synth=name=="synth"
+    let negative=name.has_prefix("negative")
+    let subject=if synth {full} else if name=="induction" {observed(rtl)} else {rtl}
+    @fs.write_file(dir+"/design.sv",subject,create_mode=CreateNew)
+    let inductive=name=="payload" || name=="induction"
+    let command=if synth {
+      // The static broadcast register array has no variable-address ports.
+      "read_verilog -sv -mem2reg design.sv; hierarchy -check -top triple_core; synth -top triple_core; check -assert; stat"
+    } else {
+      @fs.write_file(dir+"/formal.sv",checker(manifest,name),create_mode=CreateNew)
+      let bound=if negative {"-seq 6 -set-at 1 reset 1"} else if inductive {
+        "-seq 2 -tempinduct -maxsteps 4"
+      } else {"-seq 10 -set-at 1 reset 1"}
+      "read_verilog -formal -sv design.sv formal.sv; hierarchy -check -top issue_contract; proc; flatten; opt; async2sync; chformal -lower; opt_clean; check -assert; sat "+
+        bound+" -timeout 180 -set-init-zero -prove-asserts "+(if negative {"-show reset -show issue -show input_valid -show input_ready -show input_row -show input_count -show slot"} else {"-verify"})
+    }
+    @fs.write_file(dir+"/proof.ys",command+"\n",create_mode=CreateNew)
+    let code=@shell.Cmd("podman",["--storage-driver=vfs","run","--rm","--network=none","--read-only","--cap-drop=ALL","--security-opt=no-new-privileges","--tmpfs","/tmp:rw,nosuid,nodev,size=256m","-v",dir+":/work:ro","-w","/work","--entrypoint=yosys",image,"-Q","-T","-e",".*","-p",command],
+      stdout=ToFile(dir+"/proof.log"),stderr=ToFile(dir+"/proof.stderr")).status()
+    @fs.write_file(dir+"/proof.exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=name)
+    let log=@fs.read_file(dir+"/proof.log").text()
+    let target=if synth {"Found and reported 0 problems."} else if negative {"SAT proof finished - model found: FAIL!"}
+      else if inductive {"Induction step proven: SUCCESS!"} else {"SAT proof finished - no model found: SUCCESS!"}
+    assert_true(log.contains(target),msg=name)
+    println("PASS "+name)
+  }
+  @fs.write_file(out+"/receipt.json",({"status":"PASS","cases":run,"engine":image,
+    "scope":"synth is hierarchical 64 lanes. Formal properties cover the issuer only. See each proof.ys for exact bounds, initialization and assumptions. Negative properties require counterexamples."}:Json).stringify(indent=2),create_mode=CreateNew)
+}

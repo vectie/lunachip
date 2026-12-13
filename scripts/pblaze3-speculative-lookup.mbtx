@@ -1,0 +1,82 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn ints(j : Json) -> Array[Int] raise {
+  guard j is Array(values) else {fail("tokens")}
+  values.map(x=>{guard x is Number(n,..) && n==n.to_int().to_double() && n>=0 && n<151936 else {fail("token")};n.to_int()})
+}
+// Only committed history is visible. Prefer the longest suffix (up to eight
+// tokens), then the most recent prior occurrence with a known following token.
+// Overlap is legal; the continuation itself must already be in history.
+fn lookup(history : ArrayView[Int]) -> Int? {
+  let mut n=history.length().min(8)
+  while n>0 {
+    let mut start=history.length()-n-1
+    while start>=0 {
+      if history[start:start+n]==history[history.length()-n:] {
+        return Some(history[start+n])
+      }
+      start-=1
+    }
+    n-=1
+  }
+  None
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("FRESH_TAG")}
+  assert_eq(lookup([1,2,3,1,2]),Some(3))
+  assert_eq(lookup([1,2,3]),None)
+  assert_eq(lookup([1,2,3,2,4,2]),Some(4))
+  assert_eq(lookup([7,7]),Some(7))
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  assert_true(@fs.exists(root+"/targets-v1/PASS"))
+  let output=root+"/lookup-draft-"+tag;assert_false(@fs.exists(output));@fs.mkdir(output)
+  let script="scripts/pblaze3-speculative-lookup.mbtx"
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file(script).binary(),create_mode=CreateNew)
+  let inputs : Map[String,String]=Map([])
+  inputs[script]=hash(@fs.read_file(script).binary())
+  let reports : Array[Json]=[]
+  for kind in ["longest-prefix-history-lookup","repeat-last-token"] {
+    let records : Array[Json]=[];let cases : Array[Json]=[]
+    let mut total_windows=0;let mut total_proposals=0;let mut total_accepted=0
+    let mut total_tokens=0;let mut eligible=0
+    for case_id in 0..<6 {
+      let base=root+"/targets-v1/case\{case_id}"
+      for name in ["manifest.json","simulation-result.json"] {
+        inputs[base+"/"+name]=hash(@fs.read_file(base+"/"+name).binary())
+      }
+      guard @json.parse(@fs.read_file(base+"/manifest.json").text()) is {"prompt_tokens":prompt,..} &&
+        @json.parse(@fs.read_file(base+"/simulation-result.json").text()) is {"tokens":target,..} else {fail("target shape")}
+      let prompt=ints(prompt);let target=ints(target)
+      assert_eq(target[:prompt.length()],prompt[:]);assert_eq(target.length()-prompt.length(),12)
+      let history=prompt.copy();let mut windows=0;let mut proposals=0;let mut accepted=0
+      while history.length()<target.length() {
+        let remaining=target.length()-history.length()
+        let proposal=if remaining<2 {None} else {
+          eligible+=1
+          if kind=="repeat-last-token" {Some(history.last().unwrap())} else {lookup(history[:])}
+        }
+        let next=target[history.length()]
+        let correct=proposal==Some(next) && next!=151643 && next!=151645
+        records.push({"case":case_id,"round":windows,"committed_prefix_length":history.length(),
+          "proposal":proposal,"target":next,"accepted":correct,"emitted":if correct {2} else {1}})
+        if proposal is Some(_) {proposals+=1}
+        history.push(next)
+        if correct {accepted+=1;history.push(target[history.length()])}
+        windows+=1
+      }
+      assert_eq(history,target)
+      cases.push({"case":case_id,"windows":windows,"proposals":proposals,"accepted":accepted,"tokens":12})
+      total_windows+=windows;total_proposals+=proposals;total_accepted+=accepted;total_tokens+=12
+    }
+    reports.push({"method":kind,"unique_generated_tokens":total_tokens,"target_windows":total_windows,
+      "eligible_rounds":eligible,"proposals":total_proposals,"accepted":total_accepted,
+      "acceptance_given_proposal":if total_proposals==0 {Json::null()} else {ToJson::to_json(total_accepted.to_double()/total_proposals.to_double())},
+      "outputs_per_target_window":total_tokens.to_double()/total_windows.to_double(),"cases":cases,"records":records})
+  }
+  @fs.write_file(output+"/result.json",({"status":"ACCEPTANCE_ASSESSMENT_ONLY","physical_execution":false,
+    "reports":reports,"inputs":Json(inputs),
+    "scope":"One unique traversal of the same six fixed prompts. Predictor receives committed history only; evaluator accesses future target tokens only after prediction. Greedy acceptance, rejection and singleton tails determine the next window. No CPU latency, FPGA speedup or general-workload acceptance claim; these zero-extra-model candidates are not integrated into the physical client."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("HISTORY_ONLY_DRAFT_ASSESSMENT_RECORDED")
+}

@@ -1,0 +1,39 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+async fn main {
+  guard @env.args()[1:] is [tag] && tag.has_prefix("v2-") && !tag.contains("/") else {fail("postroute tag")}
+  let root="/work/builds/pblaze3-logits-overlap-20261213-a1"
+  let stem=root+"/route-"+tag
+  assert_eq(@fs.read_file(stem+".exit").text().trim(),"0")
+  let template=@fs.read_file(stem+".tcl").text()
+  assert_true(template.contains("WB11_LUT_FUNCTION_AND_CONNECTIVITY_PASS"))
+  let base=root+"/drivers/"
+  for name in ["checked120","xpm","cdc"] {
+    let path=base+name+".mbtx"
+    let old=@fs.read_file(path).text()
+    let next=if name=="checked120" {
+      old.replace(old="let route=\"v2\"",new="let route=\""+tag+"\"")
+        .replace(old="\"program\"=>{",new="\"program\"=>{\n      @shell.Cmd(\"moon\",[\"run\",\"--deny-warn\",root+\"/drivers/digital.mbtx\",\"check\"]).run()")
+    } else {old.replace_all(old="-route-v2/",new="-route-"+tag+"/")}
+    assert_true(next!=old)
+    @fs.write_file(base+name+"-unrepaired.mbtx",old,create_mode=CreateNew)
+    @fs.write_file(path,next)
+  }
+  let audit=root+"/gates-c120/audit.tcl"
+  let old=@fs.read_file(audit).text()
+  let next=old.replace(old="source $bundle/pcie-gates.tcl",new=(
+    #|if {{WB11_LUT_FUNCTION_AND_CONNECTIVITY_PASS} ni [split [read_text $image/frequency.txt] "\n"]} {error {missing exact logic/route guard}}
+    #|source $bundle/pcie-gates.tcl
+  ))
+  assert_true(next!=old)
+  @fs.write_file(root+"/audit-unrepaired.tcl",old,create_mode=CreateNew)
+  @fs.write_file(audit,next)
+  for mode in ["install","physical"] {@shell.Cmd("moon",["run",base+"checked120.mbtx",mode]).run()}
+  let dir=root+"/physical-v2"
+  assert_true(@fs.read_file(dir+"/frequency.txt").text().contains("WB11_LUT_FUNCTION_AND_CONNECTIVITY_PASS"))
+  let sums=@shell.Cmd("sha256sum",["physical-v2/accepted.dcp","physical-v2/pblaze3.bit","physical-v2/pblaze3.ltx",
+    "physical-v2/diagnostic-routed.txt","physical-v2/frequency.txt","physical-v2/BUILD_COMPLETE"],cwd=root).output()
+  sums.check()
+  @fs.write_file(root+"/image-c120.sha256",sums.stdout(),create_mode=CreateNew)
+}

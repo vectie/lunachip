@@ -1,0 +1,98 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn slack(line : StringView) -> Double raise {
+  guard line.split(" ").filter(x=> !x.is_empty()).to_array() is ["Slack",_,":",v,..] && v.has_suffix("ns") else {fail("slack")}
+  @string.parse_double(v.strip_suffix("ns").unwrap())
+}
+fn clocks(report : String) -> Json raise {
+  let rows : Map[String,Json]=Map([])
+  let mut active=false
+  for line in report.split("\n") {
+    if line.has_prefix("| Intra Clock Table") {active=true}
+    if line.has_prefix("| Inter Clock Table") {break}
+    if !active {continue}
+    let fields=line.split(" ").filter(x=> !x.is_empty()).to_array()
+    if fields.length()>=9 &&
+      ["clk_core_pblaze3_clocks_0","clk_mac_pblaze3_clocks_0","clk_pll_i","userclk2"].contains(fields[0].to_owned()) {
+      rows[fields[0].to_owned()]={
+        "WNS_ns":@string.parse_double(fields[1]),"TNS_ns":@string.parse_double(fields[2]),
+        "setup_failing_endpoints":@string.parse_int(fields[3]),"setup_endpoints":@string.parse_int(fields[4]),
+        "WHS_ns":@string.parse_double(fields[5]),"hold_failing_endpoints":@string.parse_int(fields[7]),
+      }
+    }
+  }
+  assert_eq(rows.length(),4)
+  Json(rows)
+}
+fn critical(report : String) -> Json raise {
+  let data : Map[String,Json]=Map([])
+  let counts : Map[String,Int]=Map([])
+  let mut n=0
+  for line in report.split("\n") {
+    if line.has_prefix("Slack (") {
+      n+=1
+      if n==1 {data["slack_ns"]=Json(slack(line))}
+    }
+    if line.has_prefix("  Source:") {
+      let parts=line.trim().split("/").to_array()
+      let name=if parts.length()>5 && parts[1]=="accelerator" {
+        if parts[3]=="matrix_i" {parts[3].to_owned()+"/"+parts[4].to_owned()} else {parts[3].to_owned()}
+      } else if parts.length()>1 {parts[1].to_owned()} else {"other"}
+      counts[name]=counts.get(name).unwrap_or(0)+1
+    }
+    if n==1 {
+      for key in ["Source","Destination","Path Group","Data Path Delay","Logic Levels"] {
+        if line.has_prefix("  "+key+":") {
+          guard line.split_once(":") is Some((_,value)) else {fail("timing field")}
+          data[key]=Json(value.trim().to_owned())
+        }
+      }
+    }
+  }
+  assert_true(n>0 && data.length()==6)
+  data["reported_path_count"]=Json(n);data["reported_sources_only"]=Json(counts)
+  Json(data)
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && ["v3","v3-final"].contains(tag) else {fail("v3|v3-final")}
+  let root="/work/builds/pblaze3-triple-system-20261212-a1"
+  let dir=root+"/route-report-"+tag
+  let receipts : Map[String,String]=Map([])
+  async fn read(name : String) -> String {
+    let f=@fs.read_file(dir+"/"+name);receipts[name]=hash(f.binary());f.text()
+  }
+  let completed=@fs.read_file(root+"/route-"+tag+".exit").text().trim()=="0"
+  let setup=critical(read("worst-setup.rpt"))
+  let hold=critical(read("worst-hold.rpt"))
+  guard setup is {"slack_ns":Number(wns,..),..} && hold is {"slack_ns":Number(whs,..),..} else {fail("timing")}
+  if completed {assert_true(wns>=0 && whs>=0)} else {assert_true(wns<0 || whs<0)}
+  let inventory : Map[String,Int]=Map([])
+  for line in read("utilization.rpt").split("\n") {
+    let v=line.split("|").map(x=>x.trim().to_owned()).to_array()
+    if v.length()>=12 && v[1]=="pblaze3_wrapper" {
+      for (key,i) in [("lut",3),("ff",7),("ramb36",8),("ramb18",9),("dsp",10)] {
+        inventory[key]=@string.parse_int(v[i])
+      }
+    }
+  }
+  assert_eq(inventory.length(),5)
+  let bram=inventory["ramb36"].to_double()+inventory["ramb18"].to_double()/2
+  let summaries : Map[String,Json]=Map([])
+  for file in (if tag=="v3" {["first-routed-timing.rpt"]} else {["before-summary.rpt","after-summary.rpt"]}) {
+    summaries[file]=clocks(read(file))
+  }
+  let command=@shell.Cmd("ssh",["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240","builder@127.0.0.1","sha256sum "+root+"-route-"+tag+"/routed-candidate.dcp"]).output()
+  command.check()
+  let report : Json={
+    "status":if completed {"TIMING_PASSED"} else {"BLOCKED_TIMING"},"tag":tag,
+    "checkpoint_sha256":command.stdout().trim().to_owned(),"report_sha256":Json(receipts),
+    "setup":setup,"hold":hold,"intra_clock_only":Json(summaries),"resources":Json(inventory),
+    "bram_tiles":bram,"percent":{"lut":inventory["lut"].to_double()*100/203800,
+      "ff":inventory["ff"].to_double()*100/407600,"bram":bram*100/445,"dsp":inventory["dsp"].to_double()*100/840},
+    "scope":"Global setup and hold use the final path reports for each attempt. Intra-clock tables apply at the indicated snapshot only. Source counts are a sample of reported paths. This timing record makes no physical inference claim.",
+  }
+  @fs.write_file(dir+"/timing-result.json",report.stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("TV31 \{tag} setup=\{wns} hold=\{whs} bram=\{bram}")
+}

@@ -1,0 +1,29 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env" }
+----
+
+fn once(s : String, a : String, b : String) -> String raise {
+  assert_eq(s.split(a).count(), 2, msg=a)
+  s.replace(old=a, new=b)
+}
+
+async fn main {
+  guard @env.args()[1:] is [base, output] && !@fs.exists(output) else { fail("VECTOR4_TB FRESH_ROW4_TB") }
+  let source = @fs.read_file(base).text()
+  let source = once(source,
+    "task automatic matrix(input int n,input int packed_order,input bit cancel=0,input int k=1024,input int offset=0);",
+    "int row4_write_edges=0;\nalways @(posedge clock) if(!reset && dut.d_state==23) row4_write_edges++;\n" +
+    "task automatic matrix(input int n,input int packed_order,input bit cancel=0,input int k=1024,input int offset=0,input int dst=4096);")
+  let source = once(source, "int start_wait,start_drain,start_write,start_issue;", "int start_wait,start_drain,start_write,start_issue,start_row_write;")
+  let source = once(source, "0: val=4; 1: val=4096; 4: val=n; 5: val=k;", "0: val=4; 1: val=dst; 4: val=n; 5: val=k;")
+  let source = once(source, "start_edges=cycles; start_beats=beats; start_groups=group_requests;", "start_edges=cycles; start_beats=beats; start_groups=group_requests; start_row_write=row4_write_edges;")
+  let source = once(source, "read_word('h40000+4*(4096+r),val);", "read_word('h40000+4*(dst+r),val);")
+  let source = once(source, "   $display(\"PREFETCH_PROFILE N=", (
+    #|   if(row4_write_edges-start_row_write != (dst%4==0 ? n/4 : n)) $fatal(1,"ROW4 write count got %0d expected %0d",row4_write_edges-start_row_write,(dst%4==0 ? n/4 : n));
+    #|   $display("PASS ROW4 n=%0d dst=%0d write_edges=%0d exact_all_rows",n,dst,row4_write_edges-start_row_write);
+    #|   $display("PREFETCH_PROFILE N=
+  ))
+  let source = once(source, "   if($test$plusargs(\"e14_vendor\")) begin", "   matrix(128,4,0,1024,0,4097);\n   if($test$plusargs(\"e14_vendor\")) begin")
+  @fs.write_file(output, source, create_mode=CreateNew)
+  println("ROW4_EXACT_MATRIX_AND_FALLBACK_TB_PREPARED")
+}

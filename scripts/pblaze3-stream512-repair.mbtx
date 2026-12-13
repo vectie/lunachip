@@ -1,0 +1,76 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env"}
+----
+fn quote(s : String) -> String { "'" + s.replace_all(old="'", new="'\\''") + "'" }
+async fn main {
+  assert_eq(@env.args()[1:].to_owned(), ["v3"])
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  assert_eq(@fs.read_file(root + "/route-v2.exit").text().trim(), "1")
+  assert_true(@fs.exists(root + "/digital-v2/PASS"))
+  let output = root + "/repair-v3"
+  assert_false(@fs.exists(output)); @fs.mkdir(output)
+  let ssh = ["-o", "ControlMaster=no", "-o", "ControlPath=none", "-i", "/data/lunachip-prx100/vm/id_ed25519", "-o", "UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts", "-p", "22240"]
+  let peer = "builder@127.0.0.1"
+  let transport = "ssh " + ssh.map(quote).join(" ")
+  let checkpoint = root + "-route-v2/routed-candidate.dcp"
+  let identity = @shell.Cmd("ssh", ssh + [peer, "sha256sum " + quote(checkpoint)]).output(); identity.check()
+  guard identity.stdout().trim().split_once("  ") is Some((digest, path)) && digest.length() == 64 && path == checkpoint else { fail("parent checkpoint") }
+  @fs.write_file(output + "/parent.sha256", identity.stdout(), create_mode=CreateNew)
+  @fs.write_file(output + "/driver.mbtx", @fs.read_file("scripts/pblaze3-stream512-repair.mbtx").binary(), create_mode=CreateNew)
+  @shell.Cmd("rsync", ["-a", "--checksum", "--exclude=*.dcp", "--exclude=.Xil", "-e", transport, peer + ":" + root + "-route-v2/", root + "/failed-physical-v2/"]).run()
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=4} {error {BOARD CHECKPOINT SHA256 FRESH_OUTPUT}}
+    #|lassign $argv bundle checkpoint digest output
+    #|foreach name {bundle checkpoint output} {set $name [file normalize [set $name]]}
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|proc contents {p} {set f [open $p];try {return [read $f]} finally {close $f}}
+    #|cd $bundle;exec sha256sum --quiet -c SHA256SUMS
+    #|if {[lindex [exec sha256sum $bundle/SHA256SUMS] 0] ne {5ad393ba6f5cc492b264f324fe8deccaa4d4b0dda53349540d72945753b585da}} {error {exact board-v2 required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne $digest} {error {parent checkpoint changed}}
+    #|set recipe [contents $bundle/build.tcl]
+    #|source $bundle/pcie-gates.tcl
+    #|foreach name {exact_property same_physical_net physical_clock_guard} {
+    #| set at [string first "proc $name " $recipe];set body ""
+    #| if {$at<0} {error "missing guard $name"}
+    #| foreach line [split [string range $recipe $at end] "\n"] {append body $line "\n";if {[info complete $body]} {break}}
+    #| eval $body
+    #|}
+    #|file mkdir $output;cd $output
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $checkpoint
+    #|if {[get_property PART [current_design]] ne {xc7k325tffg900-2}} {error {part}}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {parent route incomplete}}
+    #|set log [open frequency.txt {WRONLY CREAT EXCL}]
+    #|puts $log [exec sha256sum $bundle/SHA256SUMS $checkpoint [info script]]
+    #|physical_clock_guard $log
+    #|foreach delay {max min} {set p [get_timing_paths -delay_type $delay -max_paths 1];puts $log "BEFORE $delay SLACK=[get_property SLACK $p]"}
+    #|puts $log {S512_POSTROUTE_AGGRESSIVE_EXPLORE; same board-v2 RTL, clocks, timing constraints and arithmetic; no resynthesis or manual netlist ECO}
+    #|flush $log
+    #|phys_opt_design -directive AggressiveExplore
+    #|write_checkpoint routed-candidate.dcp
+    #|report_timing -max_paths 32 -file worst-setup.rpt
+    #|report_timing -delay_type min -max_paths 16 -file worst-hold.rpt
+    #|report_utilization -hierarchical -file utilization.rpt
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {final route incomplete}}
+    #|physical_clock_guard $log
+    #|pblaze_assert_transport_reset_boundary routed $log
+    #|foreach delay {max min} {
+    #| set p [get_timing_paths -delay_type $delay -max_paths 1]
+    #| if {[llength $p]!=1} {error {missing timing}}
+    #| puts $log "$delay SLACK=[get_property SLACK $p] FROM=[get_property STARTPOINT_PIN $p] TO=[get_property ENDPOINT_PIN $p]";flush $log
+    #| if {[get_property SLACK $p]<0} {error "$delay timing failed"}
+    #|}
+    #|puts $log {ACCEPT MAC_HZ=290909091 SCHEDULER_HZ=133333333 MIG_UI_HZ=200000000};close $log
+    #|write_checkpoint accepted.dcp
+    #|set final [string first {report_utilization -hierarchical -file utilization.rpt} $recipe]
+    #|if {$final<0} {error {complete physical finalization required}}
+    #|eval [string range $recipe $final end]
+  @fs.write_file(output + "/repair.tcl", script, create_mode=CreateNew)
+  let remote = root + "-repair-v3.tcl"
+  @shell.Cmd("rsync", ["-a", "--checksum", "-e", transport, output + "/repair.tcl", peer + ":" + remote]).run()
+  let args = ["/tools/amd-2026.1/2026.1/Vivado/bin/vivado", "-mode", "batch", "-nojournal", "-nolog", "-source", remote, "-tclargs", root + "-board-v2", checkpoint, digest.to_owned(), root + "-route-v3"]
+  let code = @shell.Cmd("ssh", ssh + [peer, args.map(quote).join(" ")], stdout=ToFile(root + "/route-v3.log"), stderr=ToFile(root + "/route-v3.stderr")).status()
+  @fs.write_file(root + "/route-v3.exit", code.to_string() + "\n", create_mode=CreateNew)
+  assert_eq(code, 0, msg="same-clock post-route repair")
+  println("S512_REPAIR_V3_PHYSICAL_FINALIZATION_PASS")
+}

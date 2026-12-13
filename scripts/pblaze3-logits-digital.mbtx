@@ -1,0 +1,82 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/encoding/utf8","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [mode] && ["pre","issue","check"].contains(mode) else {fail("pre | issue | check")}
+  let root="/work/builds/pblaze3-logits-overlap-20261213-a1"
+  let old="/work/builds/pblaze3-triple-local-20261212-a1"
+  let dest=root+"/digital-v2"
+  let inputs : Map[String,String]=Map([])
+  async fn read(name : String) -> String {
+    let f=@fs.read_file(root+"/"+name)
+    inputs[name]=hash(f.binary())
+    f.text()
+  }
+  for name in ["chip-phase-v2/PASS","flux-phase-v1/PASS","replay-v2/PASS","yosys-v2/PASS",
+    "proof-v1/PASS","proof-v1/negative.vcd","head-proof/PASS","head-proof/overwrite.vcd",
+    "triple-simulation-v2/PASS","deps-v2.json","deps-v2.json.inputs.json","source-v2.sha256",
+    "control.sha256","parent-inputs.sha256","board-v2/SHA256SUMS","tb-v2.sv","axi-v1.log"] {
+    assert_false(read(name).is_empty(),msg=name)
+  }
+  for name in ["source-v2.sha256","parent-inputs.sha256","triple-simulation-v2/executable.sha256",
+    "control.sha256","replay-v2/inputs.sha256","yosys-v2/inputs.sha256"] {
+    @shell.Cmd("sha256sum",["--quiet","-c",root+"/"+name]).run()
+  }
+  guard @json.parse(read("deps-v2.json.inputs.json")) is Object(inventory) else {fail("inputs")}
+  for path,digest in inventory {assert_eq(digest,Json(hash(@fs.read_file(path).binary())),msg=path)}
+  let prefix="/work/src/moonbit1-migration-20261128/"
+  for line in read("source-v2.sha256").trim().split("\n") {
+    guard line.split_once("  "+prefix) is Some((sum,file)) else {fail("source manifest")}
+    assert_eq(hash(@fs.read_file(root+"/source-v2/"+file.to_owned()).binary()),sum.to_owned(),msg=file.to_owned())
+  }
+  for dir in [root+"/board-v2",root+"/export-v2",root+"/confirm-writeback",root+"/confirm-local",old+"/export-v3"] {
+    @shell.Cmd("sha256sum",["--quiet","-c","SHA256SUMS"],cwd=dir).run()
+  }
+  assert_eq(read("confirm-local/SHA256SUMS"),@fs.read_file(old+"/export-v3/SHA256SUMS").text())
+  assert_eq(read("confirm-writeback/SHA256SUMS"),read("export-v2/SHA256SUMS"))
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir","triple-issue.lcir","ordered-lane.lcir"] {
+    assert_eq(hash(@fs.read_file(root+"/board-v2/"+name).binary()),hash(@fs.read_file(root+"/export-v2/"+name).binary()))
+  }
+  let wrapper=read("export-v2/pblaze3_layer_system.sv").replace(old="FREQ_HZ 33333333",new="FREQ_HZ 133333333")
+    .replace(old="(s_axi_awaddr - 32'h40000000)",new="(s_axi_awaddr - 32'h80100000)")
+    .replace(old="(s_axi_araddr - 32'h40000000)",new="(s_axi_araddr - 32'h80100000)")
+  assert_eq(read("board-v2/pblaze3_layer_system.sv"),wrapper)
+  guard @json.parse(read("board-v2/job.json")) is {"triple_vector_abi":"TV31","triple_vector":true,"gemv_rows2":true,
+    "shared_load":true,"logits_overlap":true,"logits_writeback_capability_offset":768,
+    "implementation_core_hz":120000000,"implementation_divide":10,"ordered_array_hz":282352941,"matrix_contexts":24,..}
+    else {fail("WB11 profile")}
+  guard @json.parse(read("deps-v2.json")) is {"status":"PASS","generated_logit_words_checked":9571968,
+    "prompt_positions_checked":30,"matrices":17478,"eligible_additional_store_words":8183808,"triple_windows":18,..}
+    else {fail("model/dependencies")}
+  for path in ["proof-v1/PASS","head-proof/PASS"] {
+    assert_true(read(path).contains(hash(@fs.read_file(root+"/board-v2/core.sv").binary())))
+  }
+  let board=inputs["board-v2/SHA256SUMS"]
+  let bench=inputs["tb-v2.sv"]
+  if mode=="pre" {println("WB11_PRE_PASS");return}
+  for dir in ["replay-v2","xsim-c120"] {
+    let log=read(dir+(if dir=="replay-v2" {"/replay.log"} else {"/simulate.console"}))
+    for marker in ["WB11_EXACT_PASS bank=0 alias=0","WB11_EXACT_PASS bank=1 alias=0","WB11_EXACT_PASS bank=1 alias=1",
+      "WB11_FAILED_B_NO_COMMIT_PASS","PASS LOCAL simultaneous=","PASS TV31 n=512 shared=0",
+      "G2R1_ROW_ORDER_BITS_FAULT_RECOVERY_AND_THROUGHPUT_PASS"] {assert_true(log.contains(marker),msg=marker)}
+    let manifest=read(dir+"/inputs.sha256")
+    for sum in [board,bench] {assert_true(manifest.contains(sum+"  "))}
+  }
+  ignore(read("xsim-c120/SIMULATION_COMPLETE"))
+  let receipt : Json={"status":"PASS","profile":"WB11","inputs_sha256":inputs,"board_sha256":board,
+    "scope":"Native tests, matched release and legacy exports, SAT memory cones and command head, pinned replay, Yosys and XPM, TV31 serial model and descriptor differential. Physical, CDC and hardware gates separate."}
+  let identity=board+"  "+root+"-board-v2/SHA256SUMS\n"
+  let text=receipt.stringify(indent=2)+"\n"
+  let marker="TV31_CURRENT_NATIVE_CANONICAL_PINNED_RTL_FORMAL_MODEL_PASS\nWB11_DIGITAL_PASS\n"+hash(@utf8.encode(text))+"  "+dest+"/receipt.json\n"
+  if mode=="issue" {
+    @fs.mkdir(dest)
+    for (name,value) in [("board.sha256",identity),("receipt.json",text),("PASS",marker)] {
+      @fs.write_file(dest+"/"+name,value,create_mode=CreateNew)
+    }
+  }
+  assert_eq(@fs.read_file(dest+"/receipt.json").text(),text)
+  assert_eq(@fs.read_file(dest+"/board.sha256").text(),identity)
+  assert_eq(@fs.read_file(dest+"/PASS").text(),marker)
+  println("WB11_DIGITAL_PASS")
+}

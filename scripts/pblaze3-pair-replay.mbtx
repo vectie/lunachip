@@ -1,0 +1,45 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/x@0.5.9/crypto"}
+----
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("TAG")}
+  let root="/work/builds/pblaze3-dual-vector-20261210-a1"
+  let output=root+"/replay-"+tag
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  @shell.Cmd("moon",["test","--target","native","--release","--deny-warn","designs/qwen_layer/paired_vector_issue_test.mbt"],
+    env={"LUNACHIP_PAIR_REPLAY":"1"},stdout=ToFile(output+"/native.log"),stderr=ToFile(output+"/native.stderr")).run()
+  let native=@fs.read_file(output+"/native.log").text()
+  assert_true(native.contains("Total tests: 1, passed: 1, failed: 0."))
+  fn extract(label : String) -> String raise {
+    let start=native.split(label+"_BEGIN\n").to_array();assert_eq(start.length(),2)
+    let end=start[1].split(label+"_END").to_array();assert_eq(end.length(),2)
+    end[0].to_owned()
+  }
+  let raw=extract("PAIR_fast_SV")
+  assert_eq(raw,extract("PAIR_slow_SV"))
+  assert_eq(raw.trim(),@fs.read_file(root+"/probe-v2/ordinary.sv").text().trim())
+  @fs.write_file(output+"/design.sv",@fs.read_file(root+"/probe-v2/design.sv").binary(),create_mode=CreateNew)
+  let image="docker.io/verilator/verilator@sha256:c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299"
+  for mode in ["fast","slow"] {
+    let tb=extract("PAIR_"+mode+"_TB")
+    @fs.write_file(output+"/"+mode+".sv",tb,create_mode=CreateNew)
+    let cache="/work/cache/pblaze3-pair-"+mode
+    if !@fs.exists(cache) {@fs.mkdir(cache)}
+    @fs.write_file(cache+"/design.sv",@fs.read_file(output+"/design.sv").binary())
+    @fs.write_file(cache+"/test.sv",tb)
+    let prefix=["--storage-driver=vfs","run","--rm","--user","0:0","--network=none","--read-only","--cap-drop=ALL","--security-opt=no-new-privileges","--tmpfs","/tmp:rw,nosuid,nodev,size=256m","-e","CCACHE_DIR=/work/ccache","-v",cache+":/work","-w","/work"]
+    let top="pair_"+mode+"_tb"
+    @shell.Cmd("podman",prefix+["--entrypoint=verilator",image,"--binary","--timing","--assert","--top-module",top,"-Wno-fatal","-j","2","design.sv","test.sv"],
+      stdout=ToFile(output+"/"+mode+"-build.log"),stderr=ToFile(output+"/"+mode+"-build.stderr")).run()
+    let result=@shell.Cmd("podman",prefix+["--entrypoint=/work/obj_dir/V"+top,image]).output()
+    @fs.write_file(output+"/"+mode+".log",result.stdout()+result.stderr(),create_mode=CreateNew);result.check()
+    assert_true(result.stdout().contains("PAIR_"+mode+"_CANONICAL_RTL_PASS"))
+  }
+  let sums=StringBuilder()
+  for name in ["native.log","design.sv","fast.sv","slow.sv","fast.log","slow.log"] {
+    sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(output+"/"+name).binary()))+"  "+name+"\n")
+  }
+  @fs.write_file(output+"/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","Canonical/native ordered-MAC integration plus pinned Verilator replay of every expander output on fast and stalled traces. Synthesized control RTL exactly bound to probe-v2. No full CDC, 64-lane system, model or board claim.\n",create_mode=CreateNew)
+  println("PAIR_CONTROL_CANONICAL_VERILATOR_AND_NATIVE_MAC_PASS")
+}

@@ -1,0 +1,312 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x/crypto",
+}
+
+///|
+fn object(j : Json) -> Map[String, Json] raise {
+  guard j is Object(m) else { fail("object required") }
+  m
+}
+
+///|
+fn number(j : Json) -> Double raise {
+  guard j is Number(n, ..) else { fail("number required") }
+  n
+}
+
+///|
+async fn read(path : String) -> Map[String, Json] {
+  object(@json.parse(@fs.read_file(path).text()))
+}
+
+///|
+async fn digest(path : String) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))
+}
+
+///|
+async fn sby_status(proof : String) -> String {
+  // SBY also writes status followed by numeric engine/runtime fields.
+  // Verify the completed log as well; do not accept a prefix-only match.
+  let fields = @fs.read_file(proof + "/status")
+    .text()
+    .trim()
+    .split(" ")
+    .to_array()
+  assert_true(fields.length() == 1 || fields.length() == 3)
+  let status = fields[0].to_owned()
+  assert_true(status == "PASS" || status == "FAIL")
+  for i in 1..<fields.length() {
+    assert_true(@string.parse_int(fields[i]) >= 0)
+  }
+  assert_true(
+    @fs.read_file(proof + "/logfile.txt")
+    .text()
+    .contains("DONE (\{status}, rc=0)"),
+    msg="completed expected-status formal run required",
+  )
+  status
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard (args.length() == 7 || args.length() == 8) &&
+    args is [root, reference, published_path, image, audit, client, out, ..] &&
+    !@fs.exists(out) &&
+    !@fs.exists(out + ".sha256") else {
+    fail(
+      "COMPLETED_CAMPAIGN ORIGINAL_LOGITS PUBLISHED_PERFORMANCE ACCEPTED_IMAGE PHYSICAL_AUDIT CLIENT FRESH_SUMMARY [EXISTING_VALIDATION_ROOT]",
+    )
+  }
+  // A new board campaign can reference sealed checks for unchanged RTL.
+  // Do not copy old regression archives into each new evidence directory.
+  let validation_root = if args.length() == 8 { args[7] } else { root }
+  let published = read(published_path)
+  let baseline = read(root + "/baseline-performance-v1.json")
+  let candidate = read(root + "/candidate-performance-v1.json")
+  for report in [published, baseline, candidate] {
+    assert_eq(report["status"], "PASS")
+    assert_eq(report["tokens"], 24)
+    assert_eq(report["full_logits_checked"], 24)
+    assert_eq(report["scheduler_hz"], 120000000)
+  }
+  assert_eq(published["generated_tokens_s"], 6.730568308743889)
+  let job = read(validation_root + "/reduce2-board-v1/job.json")
+  assert_eq(job["short_reduction_feedback"], true)
+  assert_eq(job["ordered_reduction_issue_interval"], 2)
+  assert_eq(job["scheduler_reduction_retire_edges"], 7)
+  let cold = read(root + "/candidate-cold-v1/benchmark/residency.json")
+  assert_eq(cold["weights_reused"], false)
+  assert_eq(cold["weight_bytes_uploaded"], "1192099840")
+  assert_eq(cold["weight_bytes_read_back"], "0")
+  let baseline_detail = read(root + "/baseline-detail-v1.json")
+  let candidate_detail = read(root + "/candidate-detail-v1.json")
+  assert_eq(
+    baseline_detail["descriptor_shapes_per_token"],
+    candidate_detail["descriptor_shapes_per_token"],
+  )
+  for report in [baseline_detail, candidate_detail] {
+    assert_eq(report["fused_swiglu_descriptors_per_token"], 28)
+  }
+  let mut expected_saved = 0.0
+  for shape, count in object(baseline_detail["descriptor_shapes_per_token"]) {
+    let fields = shape.split("/").to_array()
+    assert_eq(fields.length(), 4)
+    let op = @string.parse_int(fields[0][2:])
+    let n = @string.parse_int(fields[1][1:])
+    let k = @string.parse_int(fields[2][1:])
+    let flags = @string.parse_int(fields[3][5:])
+    if flags == 0 {
+      let terms = if op == 5 && k >= 4 {
+        n * k
+      } else if (op == 6 || op == 7) && n >= 4 {
+        n
+      } else {
+        0
+      }
+      expected_saved += 2.0 * terms.to_double() * number(count)
+    }
+  }
+  let observed_saved = (
+      number(baseline_detail["other_core_ms_per_token"]) -
+      number(candidate_detail["other_core_ms_per_token"])
+    ) *
+    120000.0
+  assert_true(
+    observed_saved - expected_saved < 0.01 &&
+    expected_saved - observed_saved < 0.01,
+    msg="measured scalar savings must reconcile with unchanged program shapes",
+  )
+  let hashes : Map[String, String] = Map([])
+  let expected = []
+  for p in 0..<4 {
+    let path = reference + "/trial0-p\{p}-logits.bin"
+    expected.push(@fs.read_file(path).binary())
+    hashes[path] = digest(path)
+  }
+  let inventory = []
+  let mut checked = 0
+  for variant in ["baseline", "candidate"] {
+    for suffix in ["warm1", "warm2", "mig-v1"] {
+      let run = root + "/" + variant + "-" + suffix
+      let result = read(run + "/benchmark/benchmark-result.json")
+      for
+        key in [
+          "physical_execution", "weights_resident", "programs_resident_in_ddr",
+        ] {
+        assert_eq(result[key], true)
+      }
+      assert_eq(result["status"], "PASS")
+      assert_eq(result["weight_bytes_uploaded"], "0")
+      assert_eq(result["weight_bytes_uploaded_and_readback_verified"], "0")
+      assert_eq(result["core_clock_hz"], 120000000)
+      let residency = read(run + "/benchmark/residency.json")
+      assert_eq(residency["weights_reused"], true)
+      assert_eq(residency["programs_reused"], true)
+      assert_eq(residency["weight_bytes_uploaded"], "0")
+      assert_eq(residency["weight_bytes_read_back"], "0")
+      assert_eq(
+        @fs.exists(run + "/transport/mig-profile.tsv"),
+        suffix == "mig-v1",
+      )
+      for trial in 0..<3 {
+        for p in 0..<4 {
+          let path = run + "/benchmark/trial\{trial}-p\{p}-logits.bin"
+          let actual = @fs.read_file(path).binary()
+          assert_eq(actual.length(), 151936 * 4)
+          assert_true(actual == expected[p], msg=path)
+          checked += 1
+        }
+      }
+      let listing = @shell.Cmd("find", [run, "-type", "f", "-print"]).output()
+      listing.check()
+      for entry in listing.stdout().split("\n") {
+        if entry.is_empty() {
+          continue
+        }
+        let path = entry.to_owned()
+        assert_true(path.has_prefix(root + "/") && !path.contains(".."))
+        inventory.push(
+          digest(path) + "  " + path[root.length() + 1:].to_owned(),
+        )
+      }
+    }
+  }
+  assert_eq(checked, 72)
+  let baseline_mig = read(root + "/baseline-mig-report-v1.json")
+  let candidate_mig = read(root + "/candidate-mig-report-v1.json")
+  for report in [baseline_mig, candidate_mig] {
+    assert_eq(report["status"], "PASS")
+    assert_eq(report["tokens"], 12)
+  }
+  let physical = @fs.read_file(audit + "/monitor-physical.txt").text()
+  assert_true(physical.contains("MONITOR_PHYSICAL_PASS"))
+  if validation_root != root {
+    assert_true(
+      physical.contains("REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS"),
+      msg="new physical campaign requires independent reopened whole-device timing",
+    )
+  }
+  assert_true(physical.contains(digest(image + "/pblaze3.bit")))
+  assert_true(physical.contains(digest(image + "/frequency.txt")))
+  let clocks = @fs.read_file(image + "/frequency.txt").text()
+  assert_true(
+    clocks.contains(digest(validation_root + "/reduce2-board-v1/SHA256SUMS")),
+    msg="routed source must match the reused validation bundle",
+  )
+  assert_true(
+    clocks.contains(
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ),
+  )
+  assert_true(
+    @fs.read_file(validation_root + "/native-full-v1.log")
+    .text()
+    .contains("Total tests: 1425, passed: 1425, failed: 0."),
+  )
+  assert_eq(sby_status(validation_root + "/bounded-formal-v2/proof"), "PASS")
+  assert_eq(
+    sby_status(validation_root + "/bounded-negative-formal-v1/proof"),
+    "FAIL",
+  )
+  for
+    path in [
+      published_path,
+      client,
+      image + "/pblaze3.bit",
+      image + "/frequency.txt",
+      image + "/timing.rpt",
+      image + "/utilization.rpt",
+      audit + "/monitor-physical.txt",
+    ] {
+    hashes[path] = digest(path)
+  }
+  for
+    relative in [
+      "baseline-performance-v1.json", "candidate-performance-v1.json", "baseline-detail-v1.json",
+      "candidate-detail-v1.json", "baseline-mig-report-v1.json", "candidate-mig-report-v1.json",
+      "candidate-cold-v1/benchmark/residency.json",
+    ] {
+    hashes[root + "/" + relative] = digest(root + "/" + relative)
+  }
+  for
+    relative in [
+      "reduce2-board-v1/SHA256SUMS", "full-validation-v1/SIMULATION_COMPLETE", "xsim-v1/SIMULATION_COMPLETE",
+      "native-full-v1.log", "bounded-formal-v2/proof/status", "bounded-negative-formal-v1/proof/status",
+      "bounded-formal-v2/proof/logfile.txt", "bounded-negative-formal-v1/proof/logfile.txt",
+    ] {
+    hashes[validation_root + "/" + relative] = digest(
+      validation_root + "/" + relative,
+    )
+  }
+  inventory.sort()
+  @fs.write_file(
+    out + ".sha256",
+    inventory.join("\n") + "\n",
+    create_mode=CreateNew,
+  )
+  let summary : Json = {
+    "schema": "lunachip.pblaze3-reduction-result/v1",
+    "status": "PASS",
+    "target_tokens_s": 10,
+    "target_achieved": number(candidate["generated_tokens_s"]) >= 10.0,
+    "host": "192.168.2.191",
+    "image": image,
+    "validation_source_root": validation_root,
+    "scheduler_hz": 120000000,
+    "mac_hz": 300000000,
+    "mig_ui_hz": 200000000,
+    "weight_burst_bytes": 1024,
+    "host_transport": "pcie-xdma",
+    "programming_jtag_hz": 30000000,
+    "ordered_reduction_issue_interval_before": 4,
+    "ordered_reduction_issue_interval_after": 2,
+    "expected_scalar_cycles_saved_per_token": expected_saved,
+    "observed_scalar_cycles_saved_per_token": observed_saved,
+    "full_bitwise_logits_comparisons": checked,
+    "logit_words_each": 151936,
+    "headline_tokens_each": 24,
+    "separate_diagnostic_tokens_each": 12,
+    "cold_install": ToJson::to_json(cold),
+    "timed_weight_upload_bytes": 0,
+    "reference_validation_inside_timer": false,
+    "gain_over_published_baseline_percent": (
+      number(candidate["generated_tokens_s"]) /
+      number(published["generated_tokens_s"]) -
+      1.0
+    ) *
+    100.0,
+    "gain_over_current_baseline_percent": (
+      number(candidate["generated_tokens_s"]) /
+      number(baseline["generated_tokens_s"]) -
+      1.0
+    ) *
+    100.0,
+    "saved_fpga_cycles_per_token": number(baseline["mean_start_to_done_cycles"]) -
+    number(candidate["mean_start_to_done_cycles"]),
+    "saved_fpga_ms_per_token": number(baseline["mean_start_to_done_ms"]) -
+    number(candidate["mean_start_to_done_ms"]),
+    "remaining_wall_ms_to_10": number(candidate["host_ms_per_output"]) - 100.0,
+    "published_baseline": ToJson::to_json(published),
+    "current_baseline": ToJson::to_json(baseline),
+    "candidate": ToJson::to_json(candidate),
+    "baseline_detail": ToJson::to_json(baseline_detail),
+    "candidate_detail": ToJson::to_json(candidate_detail),
+    "baseline_mig": ToJson::to_json(baseline_mig),
+    "candidate_mig": ToJson::to_json(candidate_mig),
+    "input_sha256": ToJson::to_json(hashes),
+    "run_inventory_sha256": digest(out + ".sha256"),
+    "formal_scope": "BMC5 of two-edge FP32 adder against original combinational adder delayed two registers, first-edge reset assumed, arbitrary later resets and raw operands; bit-flip negative control fails. Not an unbounded complete-core proof.",
+    "scope": "One prompt, four generated positions including first prefill output, six headline trials per variant. Full original logits checked outside timing. Hardware scalar schedule changes; LunaFlux SWG1 program and BF16 model unchanged.",
+  }
+  @fs.write_file(out, summary.stringify(indent=2) + "\n", create_mode=CreateNew)
+  println("REDUCTION_PHYSICAL_RESULT_PASS full_logits=72")
+}

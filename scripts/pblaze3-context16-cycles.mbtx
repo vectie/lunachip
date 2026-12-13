@@ -1,0 +1,572 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+fn integer(j : Json) -> Int64 raise {
+  match j {
+    Number(n, ..) => n.to_int64()
+    String(s) => @string.parse_int64(s)
+    _ => fail("numeric counter expected")
+  }
+}
+
+///|
+fn word(bytes : Bytes, offset : Int32) -> Int64 {
+  (bytes[offset].to_uint() |
+  (bytes[offset + 1].to_uint() << 8) |
+  (bytes[offset + 2].to_uint() << 16) |
+  (bytes[offset + 3].to_uint() << 24)).to_int64()
+}
+
+///|
+// Early reuse can receive a future bank during the single state18 handoff
+// edge. Raw bank-state diagnostics therefore are not exclusive stall subsets.
+fn channel_wait(
+  bank : Int64, handoff : Int64, owned : Int64, eager : Bool,
+) -> (Int64?, Int64, Int64) raise {
+  assert_true(bank >= handoff && handoff >= 0L && owned >= 0L && owned <= bank)
+  let unowned = bank - owned
+  if eager {
+    (None, if unowned > handoff { unowned-handoff } else { 0L },
+      if unowned < bank-handoff { unowned } else { bank-handoff })
+  } else {
+    assert_true(unowned >= handoff)
+    let exact = unowned-handoff
+    (Some(exact), exact, exact)
+  }
+}
+
+///|
+test "bank-state diagnostics retain handoff uncertainty under early reuse" {
+  assert_eq(channel_wait(100L, 5L, 98L, true), (None, 0L, 2L))
+  assert_eq(channel_wait(100L, 5L, 90L, true), (None, 5L, 10L))
+  assert_eq(channel_wait(100L, 5L, 90L, false), (Some(5L), 5L, 5L))
+  assert_eq(channel_wait(5L, 5L, 5L, true), (None, 0L, 0L))
+}
+
+///|
+/// Decode the actual resident programs, including HALT in every staging window.
+async fn planned_traffic(
+  benchmark : String,
+  prefetch256 : Bool,
+  paired : Bool,
+  full_rows : Bool,
+  strided_rows : Bool,
+  ordered : Bool,
+  stripe512 : Bool,
+  contiguous~ : Bool = false,
+  subtile~ : Bool = false,
+  paired_e13~ : Bool = false,
+  adaptive_weights~ : Bool = false,
+) -> Array[(Int64, Int64, Int64, Int64, Int64, Int64, Int64)] {
+  let dir = benchmark.strip_suffix("benchmark-result.json").unwrap().to_owned()
+  guard @json.parse(@fs.read_file(dir + "manifest.json").text())
+    is { "steps": Array(steps), .. } else {
+    fail("resident program manifest")
+  }
+  let traffic = []
+  let adaptive_map=if adaptive_weights {@fs.read_file(dir+"adaptive-metadata.bin").binary()} else {b""}
+  if adaptive_weights {assert_eq(adaptive_map.length(),1048576)}
+  for position in 0..<4 {
+    guard steps[position] is { "programs": Array(programs), .. } else {
+      fail("programs")
+    }
+    let mut weights = 0L
+    let mut physical_weights = 0L
+    let mut loads = 0L
+    let mut stores = 0L
+    let mut staging = 0L
+    let mut issues = 0L
+    let mut handoffs = 0L
+    for program in programs {
+      guard program is { "file": String(file), .. } && !file.contains("/") else {
+        fail("program file")
+      }
+      let bytes = @fs.read_file(dir + file).binary()
+      assert_true(bytes.length() >= 64 && bytes.length() % 64 == 0)
+      assert_eq(word(bytes, bytes.length() - 64), 0L)
+      staging += bytes.length().to_int64()
+      for i in 0..<(bytes.length() / 64 - 1) {
+        let base = 64 * i
+        let n = word(bytes, base + 16)
+        match word(bytes, base) {
+          4L => {
+            let k = word(bytes, base + 20)
+            weights += 2L * n * k
+            let flags = word(bytes, base + 40)
+            if adaptive_weights {assert_eq(flags,8L)}
+            else if paired_e13 { assert_true(flags==6L || flags==7L) }
+            else { assert_eq(flags, if subtile { 6L } else if contiguous { 5L } else { 4L }) }
+            if flags == 8L {
+              let address=word(bytes,base+32)
+              assert_true(adaptive_weights && subtile && stripe512 && n>0L && n%64L==0L && (n<=1024L || n==2048L) &&
+                [1024L,2048L,3072L].contains(k) && address%2048L==0L && address+n*k*2L<=0x7ff00000L)
+              let first=(address/2048L).to_int();let slots=(n*k/1024L).to_int()
+              for slot in first..<(first+slots) {
+                let tag=adaptive_map[slot].to_int();let kind=tag>>6;let exponent_base=tag&63
+                assert_true(kind<3 && exponent_base<=([48,32,0][kind]))
+                physical_weights+=(12+kind).to_int64()*128L
+              }
+              let batch=if n%1024L==0L {256} else {16}
+              let mut offset=0
+              while offset<slots {physical_weights+=(((first+offset)%128+batch+127)/128*128).to_int64();offset+=batch}
+            } else if flags == 7L {
+              assert_true(paired_e13 && subtile && stripe512 && n>0L && n%64L==0L && (n<=1024L || n==2048L) &&
+                [1024L,2048L,3072L].contains(k) && word(bytes,base+32)%2048L==0L)
+              physical_weights += n*k*13L/8L
+            } else if flags == 4L || flags == 5L || flags == 6L {
+              assert_true(
+                stripe512 &&
+                n % 64L == 0L &&
+                [1024L, 2048L, 3072L].contains(k) &&
+                word(bytes, base + 32) % 1024L == 0L,
+              )
+              physical_weights += n * k * 7L / 4L
+            } else {
+              physical_weights += 2L * n * k
+            }
+            if prefetch256 {
+              let packed = word(bytes, base + 40) == 1L
+              let rows = if n % 1024L == 0L {
+                1024L
+              } else if packed || n % 32L != 0L {
+                16L
+              } else if n % 64L != 0L {
+                32L
+              } else if ordered && n % 512L == 0L {
+                512L
+              } else if ordered && n % 256L == 0L {
+                256L
+              } else if (paired || ordered) && n % 128L == 0L {
+                128L
+              } else {
+                64L
+              }
+              let columns = if !packed &&
+                k % 256L == 0L &&
+                word(bytes, base + 32) % 512L == 0L {
+                if (full_rows && k == 1024L) ||
+                  (strided_rows && (k == 2048L || k == 3072L)) {
+                  1024L
+                } else if stripe512 &&
+                  n % 64L == 0L &&
+                  word(bytes, base + 32) % 1024L == 0L &&
+                  [1024L, 2048L, 3072L].contains(k) {
+                  256L
+                } else {
+                  256L
+                }
+              } else {
+                64L
+              }
+              assert_true(n % rows == 0L && k % columns == 0L)
+              let stripes = n / rows * (k / columns)
+              // The physical counter records every edge spent in state 20.
+              let issue_edges = if ordered {
+                columns * ((rows + 63L) / 64L)
+              } else if paired {
+                2L * columns - (if rows == 128L { 0L } else { 1L })
+              } else {
+                columns
+              }
+              issues += stripes * issue_edges
+              handoffs += stripes
+            }
+          }
+          14L =>
+            loads += if word(bytes, base + 40) == 1L {
+              4L + 2L * n
+            } else {
+              4L * n
+            }
+          15L => stores += 4L * n
+          _ => ()
+        }
+      }
+    }
+    traffic.push(
+      (weights, loads, stores, staging, issues, handoffs, physical_weights),
+    )
+  }
+  traffic
+}
+
+///|
+fn host_link(input : Json) -> String raise {
+  guard input is Object(fields) else {
+    fail("hardware benchmark object required")
+  }
+  match (fields.get("host_transport"), fields.get("jtag_clock_hz")) {
+    (Some("pcie-xdma"), Some(Null)) => "pcie-xdma"
+    (None | Some("jtag"), Some(30000000)) => "jtag"
+    _ => fail("unqualified hardware transport and clock")
+  }
+}
+
+///|
+async fn main {
+  let (args, control) = match @env.args()[1:] {
+    [benchmark, profile, output, job, "same-image-segmented"] =>
+      (
+        [benchmark, profile, output, job],
+        Some("same-image-segment-control.json"),
+      )
+    [benchmark, profile, output, job, "same-image-legacy-unary"] =>
+      ([benchmark, profile, output, job], Some("same-image-legacy-unary.json"))
+    [benchmark, profile, output, job, "same-image-scalar-loader"] =>
+      ([benchmark, profile, output, job], Some("same-image-scalar-loader.json"))
+    args => (args.to_owned(), None)
+  }
+  let (
+    benchmark,
+    profile,
+    output,
+    deployed_bytes,
+    paired,
+    full_rows,
+    strided_rows,
+    ordered,
+    stripe512,
+    eager,
+  ) = match args {
+    [benchmark, profile, output] =>
+      (benchmark, profile, output, None, false, false, false, false, false, false)
+    [benchmark, profile, output, job] => {
+      let model = @json.parse(@fs.read_file(job).text())
+      let bytes = match model {
+        {
+          "accelerator_axi_data_bits": 1024,
+          "row_major_prefetch_columns": 256,
+          ..
+        } => 128L
+        { "accelerator_axi_data_bits": 512, .. } => 64L
+        { "accelerator_axi_data_bits": 256, .. } => 32L
+        _ => fail("unsupported profiled accelerator width")
+      }
+      (
+        benchmark,
+        profile,
+        output,
+        Some(bytes),
+        model is { "matrix_accumulator_rows": 128, .. },
+        model is { "contiguous_weight_row_columns": 1024, .. },
+        model is { "strided_weight_rows": true, .. },
+        model
+        is { "context16": true, "matrix_contexts": 16, "matrix_accumulator_rows": 1024, .. },
+        model
+        is {
+          "matrix_stripe_max_columns": 256,
+          "aligned_weight_burst_bytes": 1024,
+          ..
+        },
+        model is { "eager_stripe_prefetch": true, "weight_bank_release": "last-synchronous-read", .. },
+      )
+    }
+    _ => fail("BENCHMARK_JSON PROFILE_TSV NEW_JSON [DEPLOYED_JOB_JSON]")
+  }
+  guard !@fs.exists(output) else { fail("fresh result required") }
+  // Ordered runs can use fractional MHz from the routed MMCM. The LunaFlux
+  // client verifies the integer Hz against the physical clock report.
+  let data = @json.parse(@fs.read_file(benchmark).text())
+  let contiguous = data is { "contiguous_weights": true, .. }
+  let subtile = data is { "subtile_weights":true,.. }
+  let paired_e13 = data is { "paired_e13":true,.. }
+  let adaptive_weights=data is {"adaptive_weights":true,..}
+  if adaptive_weights {
+    guard args is [_,_,_,job] && @json.parse(@fs.read_file(job).text()) is {
+      "adaptive_weights":true,"weight_memory_encoding":"adaptive-12-13-14-context16-k256-subtile64/v1",..
+    } else {fail("adaptive benchmark requires matching deployed layout")}
+  }
+  if paired_e13 {
+    guard args is [_,_,_,job] && @json.parse(@fs.read_file(job).text()) is {
+      "paired_e13":true,"weight_memory_encoding":"e13-e14-context16-k256-subtile64/v1",..
+    } else { fail("paired E13 benchmark requires matching deployed layout") }
+  }
+  if subtile {
+    guard args is [_,_,_,job] && @json.parse(@fs.read_file(job).text()) is {
+      "contiguous_weights":true,"subtile_weights":true,"external_matrix_flags":6,..
+    } else { fail("E144 benchmark requires matching deployed layout") }
+  } else if contiguous {
+    guard args is [_, _, _, job] && @json.parse(@fs.read_file(job).text()) is {
+      "contiguous_weights": true, "external_matrix_flags": 5, ..
+    } else { fail("contiguous benchmark requires matching deployed layout") }
+  }
+  let link = host_link(data)
+  guard data
+    is {
+      "status": "PASS",
+      "physical_execution": true,
+      "context16": true,
+      "lossless_e14": true,
+      "core_clock_hz": Number(hz, ..),
+      "trials": Array(trials),
+      ..
+    } &&
+    trials.length() == 3 &&
+    (
+      [
+        25000000.0, 40000000.0, 50000000.0, 60000000.0, 75000000.0, 80000000.0, 100000000.0,
+      ].contains(hz) ||
+      (ordered && hz > 0.0 && hz.to_int().to_double() == hz)
+    ) else {
+    fail("three qualified physical trials required")
+  }
+  let trials = if control is Some(file) {
+    let dir = benchmark
+      .strip_suffix("benchmark-result.json")
+      .unwrap()
+      .to_owned()
+    guard @json.parse(@fs.read_file(dir + file).text()) is Array(other) &&
+      other.length() == 3 else {
+      fail("segmented physical control")
+    }
+    other
+  } else {
+    trials
+  }
+  let lines = @fs.read_file(profile).text().trim().split("\n").to_array()
+  let fields = lines[0].split("\t").map(x => x.to_owned()).to_array()
+  assert_eq(fields.length(), 41)
+  let rows : Map[Int64, Array[String]] = Map([])
+  for line in lines[1:] {
+    let row = line.split("\t").map(x => x.to_owned()).to_array()
+    assert_eq(row.length(), fields.length())
+    rows[@string.parse_int64(row[0])] = row
+  }
+  let totals : Map[String, Int64] = Map([])
+  let output_trials : Array[Json] = []
+  let prefetch256 = deployed_bytes == Some(128L)
+  let traffic = planned_traffic(
+    benchmark, prefetch256, paired, full_rows, strided_rows, ordered, stripe512,
+    contiguous~,
+    subtile~,
+    paired_e13~,
+    adaptive_weights~,
+  )
+  let mut ordered_wait = 0L
+  let mut weight_bytes = 0L
+  let mut physical_weight_bytes = 0L
+  let mut load_bytes = 0L
+  let mut store_bytes = 0L
+  let mut staged_bytes = 0L
+  for trial in trials {
+    guard trial is { "samples": Array(samples), .. } && samples.length() == 4 else {
+      fail("four tokens")
+    }
+    let mut core = 0L
+    let mut loader = 0L
+    let mut expected_issues = 0L
+    let mut expected_handoffs = 0L
+    let mut launches = 0L
+    let mut begin = 0L
+    let mut end = 0L
+    for index, sample in samples {
+      guard sample
+        is {
+          "first_transport_request": f,
+          "last_transport_request": l,
+          "core_cycles": c,
+          "loader_cycles": s,
+          "launches": Array(xs),
+          ..
+        } else {
+        fail("sample")
+      }
+      if index == 0 {
+        begin = integer(f) - 1L
+      }
+      end = integer(l) + 1L
+      core += integer(c)
+      loader += integer(s)
+      launches += xs.length().to_int64()
+      let (w, r, v, code, issues, handoffs, physical_w) = traffic[index]
+      expected_issues += issues
+      expected_handoffs += handoffs
+      let mut observed = 0L
+      let mut loaded = 0L
+      for x in xs {
+        guard x is { "ddr_beats": words, "count": count, .. } else {
+          fail("launch counters")
+        }
+        observed += 4L * integer(words)
+        loaded += 64L * integer(count)
+      }
+      assert_eq(w + r + v, observed)
+      assert_eq(code, loaded)
+      weight_bytes += w
+      physical_weight_bytes += physical_w
+      load_bytes += r
+      store_bytes += v
+      staged_bytes += code
+    }
+    let first = rows[begin]
+    let last = rows[end]
+    assert_eq(first[1], "start")
+    assert_eq(last[1], "logits")
+    let diff : Map[String, Int64] = Map([])
+    for i in 2..<fields.length() {
+      let value = (
+          @string.parse_int64(last[i]) -
+          @string.parse_int64(first[i]) +
+          4294967296L
+        ) %
+        4294967296L
+      diff[fields[i]] = value
+      totals[fields[i]] = totals.get(fields[i]).unwrap_or(0L) + value
+    }
+    assert_eq(diff["launch"], launches)
+    assert_eq(diff["core"], core)
+    assert_eq(
+      diff["loader_request"] + diff["loader_response"] + diff["loader_launch"],
+      loader,
+    )
+    if prefetch256 {
+      if ordered {
+        assert_true(diff["issue"] >= expected_issues)
+        ordered_wait += diff["issue"] - expected_issues
+      } else {
+        assert_eq(diff["issue"], expected_issues)
+      }
+      assert_eq(diff["handoff"], expected_handoffs)
+    } else {
+      assert_eq(diff["issue"], 64L * diff["handoff"])
+    }
+    assert_eq(
+      diff["bank"] +
+      diff["issue"] +
+      diff["drain"] +
+      diff["advance"] +
+      diff["row_write"] +
+      diff["descriptor"] +
+      diff["data_request"] +
+      diff["data_response"] +
+      diff["unary"] +
+      diff["other"],
+      core,
+    )
+    let mut scalar = 0L
+    for i in 0..<16 {
+      scalar += diff["op" + i.to_string()]
+    }
+    assert_eq(
+      scalar,
+      diff["data_request"] +
+      diff["data_response"] +
+      diff["unary"] +
+      diff["other"],
+    )
+    assert_true(
+      diff["bank"] >= diff["handoff"] &&
+      diff["weight_packet"] >= diff["packet_during_issue"],
+    )
+    output_trials.push({
+      "first_transport_request": begin,
+      "last_transport_request": end,
+      "counts": Json(diff),
+    })
+  }
+  let weight_stall = totals["bank"] - totals["handoff"]
+  let owned_in_bank = totals["bank_first_wait"] + totals["bank_gap_wait"] + totals["bank_packet"]
+  let (bank_without_response, unowned_wait_min, unowned_wait_max) = channel_wait(
+    totals["bank"], totals["handoff"], owned_in_bank, eager,
+  )
+  let matrix = totals["bank"] +
+    totals["issue"] +
+    totals["drain"] +
+    totals["advance"] +
+    totals["row_write"]
+  let loader = totals["loader_request"] +
+    totals["loader_response"] +
+    totals["loader_launch"]
+  let packets = totals["weight_packet"]
+  assert_true(packets > 0L)
+  let packet_bytes = weight_bytes / packets
+  assert_true(
+    packet_bytes == 32L || packet_bytes == 64L || packet_bytes == 128L,
+  )
+  if deployed_bytes is Some(width) {
+    assert_eq(packet_bytes, width)
+  }
+  let matrix_bytes = packet_bytes * packets
+  assert_eq(matrix_bytes, weight_bytes)
+  if data
+    is {
+      "lossless_e14": true,
+      "matrix_physical_weight_bytes_per_token": expected,
+      ..
+    } {
+    assert_eq(physical_weight_bytes, 12L * integer(expected))
+    if adaptive_weights {
+      guard data is {"matrix_encoded_payload_bytes_per_token":encoded,"matrix_metadata_read_bytes_per_token":metadata,..} else {fail("adaptive traffic split")}
+      assert_eq(integer(encoded)+integer(metadata),integer(expected))
+      assert_true(integer(encoded)*8L>=1191968768L*6L && integer(encoded)*8L<=1191968768L*7L)
+    } else if paired_e13 {
+      assert_true(physical_weight_bytes*16L>=matrix_bytes*13L && physical_weight_bytes*8L<=matrix_bytes*7L)
+    } else { assert_eq(physical_weight_bytes * 8L, matrix_bytes * 7L) }
+  } else {
+    assert_eq(physical_weight_bytes, matrix_bytes)
+  }
+  let partition : Map[String, Int64] = {
+    "weight_bank_wait": weight_stall,
+    "weight_bank_handoff": totals["handoff"],
+    "matrix_issue": totals["issue"],
+    "matrix_drain": totals["drain"],
+    "matrix_advance": totals["advance"],
+    "matrix_row_write": totals["row_write"],
+    "descriptor": totals["descriptor"],
+    "scalar_ddr_request": totals["data_request"],
+    "scalar_ddr_response": totals["data_response"],
+    "unary": totals["unary"],
+    "other_core": totals["other"],
+    "instruction_loader": loader,
+  }
+  if ordered {
+    partition["matrix_issue"] = totals["issue"] - ordered_wait
+    partition["matrix_command_fifo_wait"] = ordered_wait
+  }
+  assert_eq(
+    partition.values().fold(init=0L, (a, v) => a + v),
+    totals["core"] + loader,
+  )
+  let j : Json = {
+    "schema": "lunachip.pblaze3-cycle-profile/v1",
+    "status": "PASS",
+    "tokens": 12,
+    "trials": output_trials,
+    "totals": Json(totals),
+    "exclusive_weight_stall": weight_stall,
+    "exclusive_core_and_loader_cycles": Json(partition),
+    "matrix_phase_cycles": matrix,
+    "matrix_weight_payload_bytes": matrix_bytes,
+    "matrix_physical_weight_payload_bytes": physical_weight_bytes,
+    "contiguous_weights": contiguous,
+    "subtile_weights": subtile,
+    "adaptive_weights":adaptive_weights,
+    "matrix_descriptor_flags": if adaptive_weights {8} else if subtile { 6 } else if contiguous { 5 } else { 4 },
+    "matrix_weight_byte_accounting": "Logical BF16 bytes reconcile decoded packets. Physical traffic is reconstructed from actual program descriptors: flag8 reads12/13/14 payload beats per16x64 slot according to its metadata, plus aligned/repeated128-byte metadata reads; flag7 reads13 beats per16x64 slot; flag6 reads7 beats per8x64 slot; flags4/5 read7 beats per2x256 slot. Each payload group appears once; unused DDR slot padding is not read. Retirement stripes are256 columns. Physical bytes and decoded logical BF16 bytes are distinct.",
+    "vector_load_bytes": load_bytes,
+    "vector_store_bytes": store_bytes,
+    "resident_program_staging_bytes": staged_bytes,
+    "weight_wait_outside_response_channel": match bank_without_response { Some(n) => Json(n); None => null },
+    "weight_wait_outside_response_channel_bounds": {"minimum":Json(unowned_wait_min),"maximum":Json(unowned_wait_max)},
+    "bank_state_without_owned_response_channel": totals["bank"] - owned_in_bank,
+    "bank_diagnostics_handoff_overlap_upper_bound": Json(if eager { totals["handoff"] } else { 0L }),
+    "eager_stripe_prefetch": eager,
+    "bank_diagnostic_scope": if subtile {
+      "E144 bank diagnostics include state18 and blocked state20 partial readiness. Original handoff edges may receive a future bank; per-category overlap is bounded by handoff count. Exact exclusive wait is bank minus handoff."
+    } else if eager {
+      "bank_first_wait/gap_wait/packet sample all state18 edges, including handoff edges that may receive a future bank. They are not exclusive weight-wait subsets. Exact total wait is bank minus handoff; per-category overlap is bounded by handoff count. No handoff-intersection counter is present."
+    } else { "Legacy loader owns no response during handoff; retained exact outside-channel subtraction." },
+    "weight_packet_bytes": packet_bytes.to_int(),
+    "clock_hz": hz,
+    "host_transport": link,
+    "scope": if subtile { "E144 cumulative 32-bit counters: bank includes state18 and state20 blocked on 64-column readiness, issue excludes those readiness stalls, handoff remains the original state18-to20 edge. Bank minus handoff is exclusive weight wait; partial resumes do not count as handoffs. Diagnostics overlap." } else { "Cumulative 32-bit hardware counters sampled before trial timer and on first deferred logit read. Bank minus handoff counts core edges blocked on a full weight stripe. Packet, first/gap wait and per-opcode counters are overlapping diagnostics." },
+  }
+  @fs.write_file(output, j.stringify(indent=2) + "\n", create_mode=CreateNew)
+}

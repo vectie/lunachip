@@ -1,0 +1,46 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let closure=root+"/partition-receipt-v1"
+  assert_eq(@fs.read_file(closure+"/PASS").text(),"ACTUAL_BRIDGE_ALL_THREE_FORMATS_ALL_ASSERTIONS_BMC40_AND_NEGATIVE_PASS\n")
+  guard @json.parse(@fs.read_file(closure+"/receipt.json").text()) is {"status":"PASS","depth":40,"input_sha256":Object(hashes),..} else {fail("complete bound conjunction required")}
+  for path,digest in hashes {assert_eq(Json(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))),digest)}
+  let names : Array[String]=["abc-e14-v1","constant-queue-formal-v1"]
+  for profile in ["e13","e14"] {
+    for suffix in ["-bridge-formal-v2","-partition-v1-0"] {names.push(profile+suffix)}
+    for prefix in ["yices-","pdr-"] {names.push(prefix+profile+"-v1")}
+    for part in ["credit","credit-bmc"] {names.push("credit-split-"+profile+"-"+part+"-v1")}
+    names.push("credit-lemma-"+profile+"-formal-v1")
+  }
+  for group in 0..<8 {names.push("e14-control-v1-"+group.to_string())}
+  let allowed=names.map(name=>root+"/"+name)
+  let note=root+"/redundant-formal-stop-v1.json"
+  assert_false(@fs.exists(note))
+  let list=@shell.Cmd("podman",["--storage-driver=vfs","ps","--format","{{.ID}}"] ).output();list.check()
+  let jobs : Array[(String,String,Json)]=[]
+  for short in list.stdout().trim().split("\n") {
+    if short.is_empty() {continue}
+    let result=@shell.Cmd("podman",["--storage-driver=vfs","inspect",short.to_owned()]).output()
+    if result.exit_code()!=0 {continue}
+    guard @json.parse(result.stdout()) is [{"Id":String(id),"Mounts":Array(mounts),..}] else {fail("inspect")}
+    for mount in mounts {
+      if mount is {"Source":String(source),"Destination":"/out",..} && allowed.contains(source) {
+        assert_false(@fs.exists(source+"/intentional-stop.exit"))
+        jobs.push((id,source,mount))
+      }
+    }
+  }
+  @fs.write_file(note,({"reason":"All original adaptive/E13/E14 bounded assertions and required negatives now covered by the independently verified conjunction. Stop only explicitly allowlisted redundant solver attempts belonging to this campaign. These attempts are incomplete, never PASS. Preserve every log/input; no deletion. No physical job or completed evidence changed.","conjunction_receipt_sha256":@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(closure+"/receipt.json").binary())),"jobs":Json(jobs.map(j=>({"id":j.0,"output":j.1,"verified_mount":j.2}:Json)))}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  for (id,output,_) in jobs {
+    let check=@shell.Cmd("podman",["--storage-driver=vfs","inspect",id]).output()
+    if check.exit_code()!=0 {continue}
+    guard @json.parse(check.stdout()) is [{"Id":String(found),"Mounts":Array(mounts),..}] else {fail("reinspect")}
+    assert_eq(found,id)
+    assert_true(mounts.any(m=>m is {"Source":String(source),"Destination":"/out",..} && source==output))
+    let code=@shell.Cmd("podman",["--storage-driver=vfs","stop","--time","10",id],stdout=ToFile(output+"/intentional-stop.stdout"),stderr=ToFile(output+"/intentional-stop.stderr")).status()
+    @fs.write_file(output+"/intentional-stop.exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0);println("STOPPED redundant "+output)
+  }
+}

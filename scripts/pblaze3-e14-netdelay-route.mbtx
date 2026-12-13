@@ -1,0 +1,35 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("ORDINARY_ROUTE_TEMPLATE FRESH_TCL_DRIVER")
+  }
+  let original = @fs.read_file(template).text()
+  let placement = "place_design -directive Explore"
+  let routing = "route_design -directive Explore\nwrite_checkpoint routed-candidate.dcp"
+  assert_eq(original.split(placement).count(), 2)
+  assert_eq(original.split(routing).count(), 2)
+  // The measured PCIe critical path is 86% net delay. A fresh placement
+  // addresses physical distances that four individual branch routes could
+  // not shorten. Reuse synthesis; keep every clock and acceptance gate.
+  let script = original
+    .replace(old=placement, new="place_design -directive ExtraNetDelay_high")
+    .replace(
+      old=routing,
+      new="route_design -directive Explore\nwrite_checkpoint pre-physical.dcp\nphys_opt_design -directive AggressiveExplore\nwrite_checkpoint routed-candidate.dcp",
+    )
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate))
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

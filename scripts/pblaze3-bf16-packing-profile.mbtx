@@ -1,0 +1,160 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x/crypto",
+}
+
+///|
+fn number(j : Json) -> Int64 raise {
+  match j {
+    String(s) => @string.parse_int64(s)
+    Number(n, ..) => n.to_int64()
+    _ => fail("integer required")
+  }
+}
+
+///|
+fn word(b : Bytes, at : Int32) -> Int32 {
+  b[at].to_int() | (b[at + 1].to_int() << 8)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [model, manifest, output] && !@fs.exists(output) else {
+    fail("SAFETENSORS FULL_MODEL_MANIFEST NEW_REPORT")
+  }
+  let digest = @shell.Cmd("sha256sum", [model]).output()
+  digest.check()
+  let file = @fs.open(model, mode=ReadOnly)
+  defer file.close()
+  let first = file.read_exactly_at(8, position=0L)
+  let mut length = 0L
+  for i in 0..<8 {
+    length = length | (first[i].to_int64() << (8 * i))
+  }
+  assert_true(length > 0L && length < 16777216L)
+  let header = file.read_exactly_at(length.to_int(), position=8L)
+  guard @json.parse(@utf8.decode(header)) is Object(tensors) else {
+    fail("header")
+  }
+  let source_spans : Map[String, String] = Map([])
+  for name, tensor in tensors {
+    if tensor is { "dtype": "BF16", "data_offsets": [a, b], .. } {
+      let start = number(a) + length + 8L
+      let count = number(b) - number(a)
+      source_spans["\{start}:\{count}"] = name
+    }
+  }
+  let manifest_bytes = @fs.read_file(manifest).binary()
+  guard @json.parse(@utf8.decode(manifest_bytes))
+    is { "weights": Array(weights), .. } else {
+    fail("weights")
+  }
+  let mut raw = 0L
+  let mut packed = 0L
+  let mut compressed_groups = 0L
+  let mut raw_groups = 0L
+  let mut compressed_tiles = 0L
+  let mut raw_tiles = 0L
+  let mut matrices = 0
+  let histogram = Array::make(256, 0L)
+  let seen : Map[String, Bool] = Map([])
+  for weight in weights {
+    if weight is { "source_file_offset": a, "source_bytes": b, .. } {
+      let start = number(a)
+      let count = number(b)
+      // Qwen3-0.6B matrix spans are at least 2 MiB; gamma vectors are smaller.
+      if count < 2097152L {
+        continue
+      }
+      let key = "\{start}:\{count}"
+      assert_true(source_spans.contains(key), msg="BF16 source span: " + key)
+      assert_false(seen.contains(key), msg="duplicate matrix span")
+      seen[key] = true
+      assert_eq(count % 1024L, 0L)
+      matrices += 1
+      let mut cursor = 0L
+      while cursor < count {
+        let size = (count - cursor).min(2097152L).to_int()
+        let bytes = file.read_exactly_at(size, position=start + cursor)
+        for tile in 0..<(size / 1024) {
+          let mut encoded = 4
+          for group in 0..<32 {
+            let at = tile * 1024 + group * 32
+            let mut low = 255
+            let mut high = 0
+            for i in 0..<16 {
+              let exponent = (word(bytes, at + 2 * i) >> 7) & 255
+              low = low.min(exponent)
+              high = high.max(exponent)
+              histogram[exponent] += 1L
+            }
+            if high - low <= 7 {
+              compressed_groups += 1L
+              encoded += 24 // 2 header bytes + 16 * 11 bits.
+              for i in 0..<16 {
+                let original = word(bytes, at + 2 * i)
+                let delta = ((original >> 7) & 255) - low
+                let code = (original & 127) |
+                  (original >> 15 << 7) |
+                  (delta << 8)
+                let restored = (code & 127) |
+                  (((code >> 7) & 1) << 15) |
+                  ((low + (code >> 8)) << 7)
+                assert_eq(restored, original)
+              }
+            } else {
+              raw_groups += 1L
+              encoded += 34
+            }
+          }
+          let aligned = (encoded + 63) / 64 * 64
+          if aligned < 1024 {
+            compressed_tiles += 1L
+            packed += aligned.to_int64()
+          } else {
+            raw_tiles += 1L
+            packed += 1024L
+          }
+          raw += 1024L
+        }
+        cursor += size.to_int64()
+      }
+    }
+  }
+  assert_eq(raw, 1191968768L, msg="complete per-token matrix payload")
+  assert_eq(matrices, 197)
+  let index = (compressed_tiles + raw_tiles) * 4L
+  let report : Json = {
+    "schema": "lunachip.bf16-lossless-packing-feasibility/v1",
+    "status": "PASS",
+    "physical_execution": false,
+    "checkpoint_sha256sum": digest.stdout().trim().to_owned(),
+    "manifest_sha256": @crypto.bytes_to_hex_string(
+      @crypto.sha256(manifest_bytes),
+    ),
+    "matrix_spans": matrices,
+    "raw_bytes_per_token": raw,
+    "packed_aligned_data_bytes_per_token": packed,
+    "index_bytes_per_token": index,
+    "total_estimated_bytes_per_token": packed + index,
+    "estimated_ratio": (packed + index).to_double() / raw.to_double(),
+    "compressed_groups": compressed_groups,
+    "raw_groups": raw_groups,
+    "compressed_tiles": compressed_tiles,
+    "raw_tiles": raw_tiles,
+    "BF16_exponent_histogram": ToJson::to_json(histogram),
+    "scope": "Offline bit-field round trip and traffic accounting only. No packed file, FPGA decoder, decode throughput or board performance claimed. Raw-fallback groups retain every original word.",
+  }
+  @fs.write_file(
+    output,
+    report.stringify(indent=2) + "\n",
+    create_mode=CreateNew,
+  )
+}

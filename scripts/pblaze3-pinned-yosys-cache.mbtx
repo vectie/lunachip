@@ -1,0 +1,108 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/crypto",
+}
+
+// Fetch the exact locked image through curl, independently of the installed
+// container client's registry transport. Every blob is checked before import.
+
+///|
+async fn main {
+  guard @env.args()[1:] is [manifest_path, cache] else {
+    fail("VERIFIED_MANIFEST ACTIVE_OCI_CACHE")
+  }
+  let digest = "10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let manifest = @fs.read_file(manifest_path).binary()
+  assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(manifest)), digest)
+  guard @json.parse(@utf8.decode(manifest))
+    is { "config": config, "layers": Array(layers), .. } else {
+    fail("pinned OCI manifest shape")
+  }
+  @shell.Cmd("mkdir", ["-p", cache + "/blobs/sha256"]).run()
+  let common = ["--silent", "--show-error", "--fail", "--connect-timeout", "15"]
+  for entry in [config] + layers {
+    guard entry is { "digest": String(address), "size": Number(size, ..), .. } &&
+      address.has_prefix("sha256:") else {
+      fail("invalid pinned descriptor")
+    }
+    let hash = address[7:].to_owned()
+    let file = cache + "/blobs/sha256/" + hash
+    if @fs.exists(file) {
+      let checked = @shell.Cmd("sha256sum", [file]).output()
+      checked.check()
+      assert_true(checked.stdout().has_prefix(hash + " "))
+      println("REUSE " + hash)
+      continue
+    }
+    // Refresh short-lived anonymous authorization for each layer. No token is
+    // written to a file or included in diagnostic output.
+    let auth = @shell.Cmd(
+      "curl",
+      common +
+      [
+        "--max-time", "60", "https://ghcr.io/token?service=ghcr.io&scope=repository:zubax/zubax-fpga-toolchain-oss:pull",
+      ],
+    ).output()
+    guard auth.exit_code() == 0 else {
+      fail("registry authorization request failed")
+    }
+    guard @json.parse(auth.stdout()) is { "token": String(token), .. } else {
+      fail("registry anonymous authorization unavailable")
+    }
+    println("FETCH " + hash + " bytes=" + size.to_string())
+    let result = @shell.Cmd(
+      "curl",
+      common +
+      [
+        "--location",
+        "--retry",
+        "4",
+        "--max-time",
+        "3600",
+        "--header",
+        "Authorization: Bearer " + token,
+        "--header",
+        "Cache-Control: no-cache",
+        "--output",
+        file + ".partial",
+        "https://ghcr.io/v2/zubax/zubax-fpga-toolchain-oss/blobs/" +
+        address +
+        "?lunachip=20261120-verified-oci",
+      ],
+    ).output()
+    guard result.exit_code() == 0 else {
+      fail("pinned blob transfer failed: " + hash)
+    }
+    let checked = @shell.Cmd("sha256sum", [file + ".partial"]).output()
+    checked.check()
+    assert_true(checked.stdout().has_prefix(hash + " "))
+    let length = @shell.Cmd("stat", ["-c", "%s", file + ".partial"]).output()
+    length.check()
+    assert_eq(@json.parse(length.stdout()), Json(size))
+    @shell.Cmd("mv", [file + ".partial", file]).run()
+    println("VERIFIED " + hash)
+  }
+  @fs.write_file(cache + "/blobs/sha256/" + digest, manifest)
+  @fs.write_file(cache + "/oci-layout", "{\"imageLayoutVersion\":\"1.0.0\"}\n")
+  let index : Json = {
+    "schemaVersion": 2,
+    "manifests": [
+      {
+        "mediaType": "application/vnd.oci.image.manifest.v1+json",
+        "digest": "sha256:" + digest,
+        "size": manifest.length().to_json(),
+        "annotations": {
+          "org.opencontainers.image.ref.name": "ghcr.io/zubax/zubax-fpga-toolchain-oss:lunachip-pinned-10433156",
+        },
+      },
+    ],
+  }
+  @fs.write_file(cache + "/index.json", index.stringify())
+  println("PINNED_OCI_CACHE_COMPLETE " + cache)
+}

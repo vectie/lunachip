@@ -1,0 +1,21 @@
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/work/builds/pblaze3-triple-local-20261212-a1-board-v3/core.sv" into library work
+INFO: [VRFC 10-311] analyzing module lc_m0_b71_b77_b65_b6e_b5f_b6c_b61_b79_b65_b72_b5f_b6d_b61_b63_b68_b69_b6e_b65
+INFO: [VRFC 10-311] analyzing module lc_m0_b70_b72_b78_b31_b30_b30_b5f_b71_b77_b65_b6e_b5f_b62_b72_b61_b6d_b5f_b33_b32_b37_b36_b38
+INFO: [VRFC 10-311] analyzing module lc_m0_b70_b72_b78_b31_b30_b30_b5f_b71_b77_b65_b6e_b5f_b62_b72_b61_b6d_b5f_b33_b32
+INFO: [VRFC 10-311] analyzing module lc_m0_b70_b72_b78_b31_b30_b30_b5f_b71_b77_b65_b6e_b5f_b62_b72_b61_b6d_b5f_b38_b31_b39_b32
+INFO: [VRFC 10-311] analyzing module lc_m0_b70_b72_b78_b31_b30_b30_b5f_b71_b77_b65_b6e_b5f_b62_b72_b61_b6d_b5f_b32_b30_b34_b38
+INFO: [VRFC 10-311] analyzing module lc_m0_b71_b77_b65_b6e_b5f_b74_b72_b69_b70_b6c_b65_b5f_b62_b66_b31_b36_b5f_b6d_b61_b63_b5f_b6c_b61_b6e_b65
+INFO: [VRFC 10-311] analyzing module mac_array
+INFO: [VRFC 10-311] analyzing module lc_m0_b71_b77_b65_b6e_b5f_b74_b72_b69_b70_b6c_b65_b5f_b76_b65_b63_b74_b6f_b72_b5f_b69_b73_b73_b75_b65
+INFO: [VRFC 10-311] analyzing module paired_packet_fifo
+INFO: [VRFC 10-311] analyzing module ordered_clock_bridge
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/work/builds/pblaze3-triple-local-20261212-a1-board-v3/controller.sv" into library work
+INFO: [VRFC 10-311] analyzing module lc_m0_b50_b62_b6c_b61_b7a_b65_b33_b51_b77_b65_b6e_b4c_b61_b79_b65_b72_b43_b6f_b6e_b74_b72_b6f_b6c
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/work/builds/pblaze3-triple-local-20261212-a1-board-v3/bridge.sv" into library work
+INFO: [VRFC 10-311] analyzing module lc_m0_b50_b62_b6c_b61_b7a_b65_b33_b41_b78_b69_b42_b72_b69_b64_b67_b65
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/work/builds/pblaze3-triple-local-20261212-a1-board-v3/pblaze3_layer_system.sv" into library work
+INFO: [VRFC 10-311] analyzing module pblaze3_layer_system
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/work/builds/pblaze3-triple-local-20261212-a1-bench-v3/dual-system-tb.sv" into library work
+INFO: [VRFC 10-311] analyzing module ordered_system_tb
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/tools/amd-2026.1/2026.1/data/verilog/src/glbl.v" into library work
+INFO: [VRFC 10-311] analyzing module glbl

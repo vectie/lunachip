@@ -1,0 +1,94 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, input_sha, output] &&
+    input_sha.length() == 64 &&
+    input_sha.iter().all(c => c is ('0'..<='9' | 'a'..<='f')) &&
+    !@fs.exists(output) else {
+    fail("POSTROUTE_TEMPLATE OBSERVED_INPUT_SHA256 FRESH_TCL")
+  }
+  let original = @fs.read_file(template).text()
+  let marker = "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp"
+  assert_eq(original.split(marker).count(), 2)
+  let repair =
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne $expected_input_sha} {error {observed input checkpoint differs}}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|set base {pblaze3_i/accelerator/inst/core_i}
+    #|set original [get_cells $base/lc_n518_i_2_rewire]
+    #|set moved [get_pins $base/lc_n770\[0\]_i_15_rewire/I1]
+    #|if {[llength $original]!=1 || [get_property REF_NAME $original] ne {LUT3} || [get_property INIT $original] ne {8'hEC} || [get_property LOC $original] ne {SLICE_X71Y199}} {error {observed request driver differs}}
+    #|if {[llength $moved]!=1 || [get_property REF_NAME [get_cells -of_objects $moved]] ne {LUT5} || [get_property LOC [get_cells -of_objects $moved]] ne {SLICE_X71Y210}} {error {observed critical receiver differs}}
+    #|proc topnet {pin} {
+    #| set n [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $n]!=1} {error {one canonical net required}}
+    #| return $n
+    #|}
+    #|proc sinks {net} {return [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]]}
+    #|set old_net [topnet [get_pins $original/O]]
+    #|set old_sinks [sinks $old_net]
+    #|if {[llength $old_sinks]!=6 || [lsearch -exact $old_sinks [get_property NAME $moved]]<0 || [topnet $moved] ne $old_net} {error {observed six-load request net differs}}
+    #|set p [get_timing_paths -through $moved -max_paths 1]
+    #|if {[llength $p]!=1 || [get_property SLACK $p]>=0 || [get_property SLACK $p]<-0.15 || abs([get_property REQUIREMENT $p]-8.333333333333333)>0.00051} {error {observed bounded 120MHz violation required}}
+    #|set bel [get_bels SLICE_X73Y209/D6LUT]
+    #|foreach resource [list $bel [get_bels SLICE_X73Y209/D5LUT]] {
+    #| if {[get_property IS_USED $resource] || [get_property IS_RESERVED $resource] || [get_property PROHIBIT $resource] || [llength [get_cells -quiet -of_objects $resource]]} {error {observed physical clone location unavailable}}
+    #|}
+    #|set before_count [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set before_seq [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]
+    #|set inputs {}
+    #|for {set i 0} {$i<3} {incr i} {
+    #| set n [topnet [get_pins $original/I$i]]
+    #| if {[llength [get_clocks -quiet -of_objects $n]]} {error {nonclock request input required}}
+    #| lappend inputs $n
+    #|}
+    #|set name $base/e14_request_local_eco
+    #|if {[llength [get_cells -quiet $name]] || [llength [get_nets -quiet ${name}_net]]} {error {clone already exists}}
+    #|puts $log "E141_CORE_REQUEST_LUT_CLONE original=$original moved=$moved bel=$bel before_slack=[get_property SLACK $p]"; flush $log
+    #|route_design -unroute -pins $moved
+    #|set clone [create_cell -reference LUT3 $name]
+    #|set_property INIT {8'hEC} $clone
+    #|for {set i 0} {$i<3} {incr i} {connect_net -net [get_nets -of_objects [get_pins $original/I$i]] -objects [get_pins $clone/I$i]}
+    #|set new_net [create_net ${name}_net]
+    #|connect_net -net $new_net -objects [get_pins $clone/O]
+    #|disconnect_net -net [get_nets -of_objects $moved] -pinlist $moved
+    #|connect_net -net $new_net -objects $moved
+    #|place_cell [list $clone $bel]
+    #|proc check_request_clone {} {
+    #| global original clone old_net old_sinks new_net moved inputs before_count before_seq log
+    #| foreach cell [list $original $clone] {
+    #|  if {[get_property REF_NAME $cell] ne {LUT3} || [get_property INIT $cell] ne {8'hEC}} {error {request truth table changed}}
+    #|  for {set i 0} {$i<3} {incr i} {
+    #|   if {[topnet [get_pins $cell/I$i]] ne [lindex $inputs $i]} {error {request input identity changed}}
+    #|  }
+    #| }
+    #| if {[llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$before_count+1 || [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]!=$before_seq} {error {one combinational duplicate and no state changes required}}
+    #| set a [sinks $old_net]; set b [sinks $new_net]
+    #| if {[llength $a]!=5 || $b ne [list [get_property NAME $moved]] || [lsort [concat $a $b]] ne $old_sinks} {error {request 5/1 sink partition differs}}
+    #| foreach net [list $old_net $new_net] cell [list $original $clone] {
+    #|  if {[get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}] ne "$cell/O"} {error {one exact LUT driver required}}
+    #| }
+    #| puts $log {CORE_REQUEST_CLONE_EQUIVALENCE_PASS same_truth_table_same_inputs_same_state_5_1_partition}; flush $log
+    #|}
+    #|check_request_clone
+    #|route_design -preserve
+    #|check_request_clone
+    #|write_checkpoint refined.dcp
+  let script = original.replace(
+    old=marker,
+    new="set expected_input_sha {" + input_sha + "}\n" + repair,
+  )
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate))
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

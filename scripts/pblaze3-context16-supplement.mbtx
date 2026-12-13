@@ -1,0 +1,173 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn digest(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+fn compiled(name : String) -> Bool {
+  [".mbt", ".mbti", ".mbt.md", ".c", ".h"].any(s => name.has_suffix(s)) ||
+  ["moon.mod", "moon.pkg", "moon.lock", "moon.mod.json", "moon.pkg.json"].contains(
+    name,
+  )
+}
+
+///|
+async fn verify_compiled(
+  root : String,
+  relative : String,
+  expected : Map[String, String],
+) -> Int32 {
+  let mut count = 0
+  for name in @fs.readdir(root + "/" + relative, sort=true) {
+    if name.has_prefix(".") ||
+      [
+        "_build", "target", "artifacts", "node_modules", "cache", "caches", "vendor",
+      ].contains(name) {
+      continue
+    }
+    let path = if relative == "" { name } else { relative + "/" + name }
+    if path == "docs/evidence" {
+      continue
+    }
+    match @fs.kind(root + "/" + path, follow_symlink=false) {
+      Directory => count += verify_compiled(root, path, expected)
+      Regular if compiled(name) => {
+        assert_eq(
+          expected.get(path),
+          Some(digest(@fs.read_file(root + "/" + path).binary())),
+          msg=path,
+        )
+        count += 1
+      }
+      _ => ()
+    }
+  }
+  count
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [chip, flux, baseline, output] && !@fs.exists(output) else {
+    fail(
+      "CHIP_SOURCE FLUX_SOURCE RETAINED_SOURCE_V1 FRESH_DOCUMENTATION_TOOLING_DELTA",
+    )
+  }
+  @fs.mkdir(output)
+  for (name, root) in [("lunachip", chip), ("lunaflux", flux)] {
+    let inventory_path = baseline + "/" + name + "/CURRENT_SOURCE_SHA256SUMS"
+    let inventory = @fs.read_file(inventory_path).text()
+    let expected : Map[String, String] = Map([])
+    let mut expected_compiled = 0
+    for line in inventory.trim().split("\n") {
+      guard line.split("  ").to_array() is [hash, path] else {
+        fail("inventory row")
+      }
+      assert_eq(hash.length(), 64)
+      expected[path.to_owned()] = hash.to_owned()
+      if compiled(path.split("/").to_array().last().unwrap().to_owned()) {
+        expected_compiled += 1
+        assert_eq(
+          digest(@fs.read_file(root + "/" + path.to_owned()).binary()),
+          hash.to_owned(),
+        )
+      }
+    }
+    let checked_compiled = verify_compiled(root, "", expected)
+    assert_eq(checked_compiled, expected_compiled)
+    assert_true(checked_compiled > 1000)
+    let paths = if name == "lunachip" {
+      [
+        "docs/PBLAZE3_CONTEXT16_K256.md", "docs/LUNAFLUX_PBLAZE3_CONTRACT.md", "docs/ADR_PBLAZE3_CONTEXT16_SCHEDULING.md",
+        "docs/PBLAZE3_CONTEXT16_PREFETCH.md", "docs/PBLAZE3_MATRIX_ISSUE_CLOCK.md",
+        "docs/PBLAZE3_COMMAND_CREDIT.md", "docs/evidence/mac-credit-archive-relocation-20261201.json",
+        "docs/evidence/mac-credit-cache-cleanup-20261201.json", "docs/ADR_PBLAZE3_PIPELINE_COMPOSITION.md",
+        "docs/PBLAZE3_VECTOR4.md", "docs/evidence/mac-vector4-cache-relocation-20261201.json",
+        "scripts/pblaze3-source-freeze-receipt.mbtx",
+        "docs/PBLAZE3_ROW_WRITE4.md",
+        "docs/PBLAZE3_STORE_OBSERVER.md",
+        "docs/PBLAZE3_CONTIGUOUS_WEIGHTS.md",
+        "docs/PBLAZE3_SUBTILE_READY.md",
+        "docs/PBLAZE3_PROGRAM_FETCH4.md",
+        "scripts/pblaze3-pcie-resident-policy.mbtx",
+        "scripts/pblaze3-pcie-transport-test.mbtx",
+      ]
+    } else {
+      ["docs/LUNACHIP_BACKEND.md"]
+    }
+    if name == "lunachip" {
+      for file in @fs.readdir(root + "/scripts", sort=true) {
+        if (
+            file.has_prefix("pblaze3-context16-") ||
+            file.has_prefix("pblaze3-prefetch-") ||
+            file.has_prefix("pblaze3-issue-clock-") ||
+            file.has_prefix("pblaze3-credit-") ||
+            file.has_prefix("pblaze3-vector4-") ||
+            file.has_prefix("pblaze3-vector-store-") ||
+            file.has_prefix("pblaze3-row-write4-") ||
+            file.has_prefix("pblaze3-store-observer-") ||
+            file.has_prefix("pblaze3-contiguous-") ||
+            file.has_prefix("pblaze3-subtile-") ||
+            file.has_prefix("pblaze3-program-fetch4-") ||
+            file.has_prefix("pblaze3-weight-microtile-")
+          ) &&
+          file.has_suffix(".mbtx") {
+          paths.push("scripts/" + file)
+        }
+      }
+    }
+    let rows : Array[String] = []
+    let dir = output + "/" + name
+    @fs.mkdir(dir)
+    for path in paths {
+      let bytes = @fs.read_file(root + "/" + path).binary()
+      let hash = digest(bytes)
+      if expected.get(path) == Some(hash) {
+        continue
+      }
+      let parts = path.split("/").to_array()
+      let mut parent = dir
+      for component in parts[:parts.length() - 1] {
+        parent += "/" + component.to_owned()
+        if !@fs.exists(parent) {
+          @fs.mkdir(parent)
+        }
+      }
+      @fs.write_file(dir + "/" + path, bytes, create_mode=CreateNew)
+      assert_true(bytes == @fs.read_file(dir + "/" + path).binary())
+      rows.push(hash + "  " + path)
+    }
+    @fs.write_file(
+      dir + "/SHA256SUMS",
+      rows.join("\n") + "\n",
+      create_mode=CreateNew,
+    )
+    @fs.write_file(
+      dir + "/SOURCE_DELTA.json",
+      (
+        {
+          "schema": "lunachip.context16-tooling-supplement/v1",
+          "base": baseline + "/" + name,
+          "base_current_inventory_sha256": digest(
+            @fs.read_file(inventory_path).binary(),
+          ),
+          "copied_files": rows.length(),
+          "compiled_source_files_identical_to_tested_snapshot": checked_compiled,
+          "scope": "Only changed or new task automation and documentation; no compiled source, caches, regression archives or duplicate unchanged inputs.",
+          "restoration": "Restore the retained source-v1 delta over its recorded base, then overlay these files. Verify both base inventories and this SHA256SUMS. No files are deleted.",
+        } : Json).stringify(indent=2) +
+      "\n",
+      create_mode=CreateNew,
+    )
+    println(
+      "SUPPLEMENT \{name} changed=\{rows.length()} unchanged_compiled=\{checked_compiled}",
+    )
+  }
+}

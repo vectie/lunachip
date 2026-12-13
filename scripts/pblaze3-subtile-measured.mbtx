@@ -1,0 +1,58 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json",
+  "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn n(j : Json) -> Double raise {
+  match j { Number(x,..)=>x;String(x)=>@string.parse_int64(x).to_double();_=>fail("number") }
+}
+async fn main {
+  guard @env.args()[1:] is [baseline,candidate,output] && !@fs.exists(output) else { fail("BASELINE_PERFORMANCE NEW_PERFORMANCE FRESH_MEASURED_REPORT") }
+  guard @json.parse(@fs.read_file(baseline).text()) is Object(a) &&
+    @json.parse(@fs.read_file(candidate).text()) is Object(b) else { fail("performance") }
+  for p in [a,b] {
+    for (key,value) in [("status",Json("PASS")),("tokens",Json(24)),("full_logits_checked",Json(24)),
+      ("full_logits_entries",Json(151936)),("scheduler_hz",Json(150000000)),("lossless_e14",Json(true))] { assert_eq(p[key],value) }
+  }
+  assert_eq(a["contiguous_weights"],Json(true))
+  assert_true(a.get("subtile_weights")!=Some(Json(true)))
+  assert_eq(a["weight_layout"],Json("e14-context16-k256-contiguous/v1"))
+  assert_eq(b["contiguous_weights"],Json(true))
+  assert_eq(b["subtile_weights"],Json(true))
+  assert_eq(b["weight_layout"],Json("e14-context16-k256-subtile64/v1"))
+  for key in ["reference","weight_bytes_per_output","logical_BF16_weight_bytes_per_output"] { assert_eq(a[key],b[key]) }
+  let comparisons : Map[String,Json] = Map([])
+  for key in ["generated_tokens_s","host_ms_per_output","mean_start_to_done_cycles","mean_start_to_done_ms",
+    "weight_wait_ms_per_output","weight_no_response_ms_per_output","matrix_weights_GB_s",
+    "matrix_weights_percent_of_MIG_peak","wall_weights_GB_s","wall_weights_percent_of_MIG_peak"] {
+    comparisons[key]={"before":a[key],"after":b[key],"change":n(b[key])-n(a[key])}
+  }
+  let matrix_before=n(a["weight_bytes_per_output"])/n(a["matrix_weights_GB_s"])/1000000.0
+  let matrix_after=n(b["weight_bytes_per_output"])/n(b["matrix_weights_GB_s"])/1000000.0
+  guard a["cycle_totals"] is Object(ac) && b["cycle_totals"] is Object(bc) else { fail("cycle totals") }
+  let divisor=24.0*150000.0
+  let counters : Map[String,Json]=Map([])
+  for key in ["bank", "handoff", "bank_first_wait", "bank_gap_wait", "bank_packet",
+    "first_wait", "gap_wait", "weight_packet", "packet_during_issue", "issue", "drain",
+    "advance", "row_write", "descriptor", "data_request", "data_response", "unary", "other",
+    "loader_request", "loader_response", "loader_launch"] {
+    counters[key]={"before_ms":n(ac[key])/divisor,"after_ms":n(bc[key])/divisor,
+      "saved_ms":(n(ac[key])-n(bc[key]))/divisor}
+  }
+  let outside_a=(n(ac["bank"])-n(ac["bank_first_wait"])-n(ac["bank_gap_wait"])-n(ac["bank_packet"]))/divisor
+  let outside_b=(n(bc["bank"])-n(bc["bank_first_wait"])-n(bc["bank_gap_wait"])-n(bc["bank_packet"]))/divisor
+  counters["bank_outside_owned_response"]={"before_ms":outside_a,"after_ms":outside_b,"saved_ms":outside_a-outside_b}
+  @fs.write_file(output,({"schema":"lunachip.subtile-ready-measured/v1","status":"PASS",
+    "comparison":Json(comparisons),"tokens_s_change_percent":(n(b["generated_tokens_s"])/n(a["generated_tokens_s"])-1.0)*100.0,
+    "matrix_ms_before":matrix_before,"matrix_ms_after":matrix_after,
+    "counter_ms_per_output":Json(counters),
+    "counter_overlap_note":"Exclusive weight wait is bank minus handoff. Raw bank-first/gap/packet/outside diagnostics partition all bank-state edges, including at most handoff time; global first/gap overlap compute. E144 includes state20 subtile-readiness stalls in bank, excluding them from issue. Do not add global diagnostics to exclusive latency.",
+    "weight_wait_ms_saved":n(a["weight_wait_ms_per_output"])-n(b["weight_wait_ms_per_output"]),
+    "remaining_host_ms_to_10_tokens_s":n(b["host_ms_per_output"])-100.0,
+    "full_logits_checked":24,"logits_entries_each":151936,
+    "baseline_path":baseline,"candidate_path":candidate,
+    "baseline_sha256":@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(baseline).binary())),
+    "candidate_sha256":@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(candidate).binary())),
+    "scope":"Six resident four-output Hello trials per result, one START/output, no timed upload, full logits verified outside timing. Same 150/300/200 MHz, ordered arithmetic and E14 physical payload volume; candidate changes subtile arrival order and allows issue after each 64-column segment commits to RAM. Bandwidth is useful weight payload divided by 12.8 GB/s, not total DDR bus occupancy. Baseline is the retained accepted E143 run; this is not a same-session randomized A/B experiment."
+  }:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("E144_FULL_QWEN_MEASURED_COMPARISON_PASS")
+}

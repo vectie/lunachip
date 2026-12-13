@@ -1,0 +1,109 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+fn word(bytes : Bytes, index : Int) -> Int64 {
+  let i = index * 4
+  (bytes[i].to_uint() | (bytes[i+1].to_uint()<<8) |
+    (bytes[i+2].to_uint()<<16) | (bytes[i+3].to_uint()<<24)).to_int64()
+}
+
+async fn main {
+  guard @env.args()[1:] is [directory, output] && !@fs.exists(output) else {
+    fail("RESIDENT_BENCHMARK_DIRECTORY FRESH_PLAN_REPORT")
+  }
+  guard @json.parse(@fs.read_file(directory + "/manifest.json").text()) is
+    {"steps": Array(steps), ..} && steps[0] is {"programs": Array(programs), ..} else {
+    fail("resident program manifest")
+  }
+  let shapes : Map[String, (Int64, Int64, Int64)] = Map([])
+  for program in programs {
+    guard program is {"file": String(name), ..} && !name.contains("/") else { fail("program file") }
+    let bytes = @fs.read_file(directory + "/" + name).binary()
+    for i in 0..<(bytes.length()/64) {
+      if word(bytes, i*16) != 4L { continue }
+      let n = word(bytes, i*16+4)
+      let k = word(bytes, i*16+5)
+      assert_eq(word(bytes, i*16+10), 4L)
+      let key = "\{n}x\{k}"
+      let count = match shapes.get(key) { Some((_,_,c)) => c; None => 0L }
+      shapes[key] = (n,k,count+1L)
+    }
+  }
+  let keys = shapes.keys().to_array()
+  keys.sort()
+  let rows : Array[Json] = []
+  let mut initial_packets8 = 0L
+  let mut initial_packets16 = 0L
+  let mut total_issues = 0L
+  let mut commands = 0L
+  let mut identical_read_schedule_commands = 0L
+  let mut relocated_write_edges = 0L
+  for key in keys {
+    let (n,k,count) = shapes[key]
+    let mut g8 = 512L
+    let mut g16 = 1024L
+    while n%g8 != 0L { g8 /= 2L }
+    while n%g16 != 0L { g16 /= 2L }
+    let cold8 = count*g8*512L/64L
+    let cold16 = count*g16*256L/64L
+    initial_packets8 += cold8
+    initial_packets16 += cold16
+    total_issues += count*n*k/64L
+    commands += count
+    let old_reads : Array[(Int64, Int64)] = []
+    let new_reads : Array[(Int64, Int64)] = []
+    let old_write_after_stripe : Array[Int] = []
+    let new_write_after_stripe : Array[Int] = []
+    for group = 0L; group < n; group = group + g8 {
+      for column = 0L; column < k; column = column + 512L {
+        old_reads.push((group*k*2L+column*2L, g8))
+      }
+      old_write_after_stripe.push(old_reads.length())
+    }
+    for group = 0L; group < n; group = group + g16 {
+      for column = 0L; column < k; column = column + 256L {
+        let address = group*k*2L + (if column >= k/2L { g16*k } else { 0L }) +
+          (column%(k/2L))*4L
+        new_reads.push((address, g16/2L))
+      }
+      new_write_after_stripe.push(new_reads.length())
+    }
+    let same = old_reads == new_reads
+    if g16 == 1024L {
+      assert_eq(g8, 512L)
+      assert_true(same, msg=key)
+      identical_read_schedule_commands += count
+      // Each pair of old groups writes 512 rows after its first half and
+      // another 512 at its end. E142 moves the first write block to the end.
+      relocated_write_edges += count*n/g16*512L
+      assert_eq(old_write_after_stripe.length(), new_write_after_stripe.length()*2)
+      for i in 0..<new_write_after_stripe.length() {
+        assert_eq(old_write_after_stripe[i*2+1], new_write_after_stripe[i])
+      }
+    }
+    rows.push({"shape":key,"commands":Json(count),"group8":Json(g8),"group16":Json(g16),
+      "initial_fill_packets8":Json(cold8),"initial_fill_packets16":Json(cold16),
+      "stripes8":Json(count*n/g8*k/512L),"stripes16":Json(count*n/g16*k/256L),
+      "identical_physical_read_address_and_row_count_sequence":same,
+      "write_after_stripe8":Json(old_write_after_stripe),
+      "write_after_stripe16":Json(new_write_after_stripe),
+      "write_rows_per_event8":Json(g8),"write_rows_per_event16":Json(g16)})
+  }
+  assert_eq(commands,178L)
+  assert_eq(total_issues,9312256L)
+  assert_eq(identical_read_schedule_commands,177L)
+  let report : Json = {"status":"PASS","scope":"Static counts, not measured latency. Each packet is 64 BF16 weights.",
+    "shapes":Json(rows),"initial_fill_packets8":Json(initial_packets8),"initial_fill_packets16":Json(initial_packets16),
+    "matrix_commands":Json(commands),"minimum_issue_cycles":Json(total_issues),
+    "identical_read_schedule_commands":Json(identical_read_schedule_commands),
+    "write_edges_relocated_from_midpoint_to_group_end":Json(relocated_write_edges),
+    "relocated_write_ms_at_120mhz":relocated_write_edges.to_double()/120000.0,
+    "interpretation":"For 177 full-group commands, relative physical read addresses, physical row counts per request and issue edges per bank are identical. E142 moves each earlier 512-row write block to a later 1024-row write block. This changes transfer/compute/write overlap without extra weight traffic. Relocated duration is a schedule quantity, not a prediction that all of it becomes a memory stall or can be recovered."}
+  @fs.write_file(output,report.stringify(indent=2)+"\n",create_mode=CreateNew)
+  println(report.stringify(indent=2))
+}

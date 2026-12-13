@@ -1,0 +1,36 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/x@0.5.9/crypto" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let output=root+"-route-v15"
+  let checkpoint=root+"-route-v9/routed-candidate.dcp"
+  assert_eq(@fs.read_file(root+"/route-v14.exit").text().trim(),"1")
+  let original=@fs.read_file(root+"/route-v14.tcl").text()
+  assert_eq(hash(@fs.read_file(root+"/route-v14.tcl").binary()),"75b206d99028b3a67293a0afba5ed327d9469d91b24d035083410c0e0fa8aa44")
+  let old="route_design -unroute -pins $pin\nroute_design -pins $pin -max_delay $budget"
+  assert_eq(original.split(old).count(),2)
+  let driver=original.replace(old~,new=(
+    #|if {[llength $sinks]!=2} {error {reviewed two-load net required}}
+    #|set others [lsearch -all -inline -not -exact $sinks [get_property NAME $pin]]
+    #|if {[llength $others]!=1} {error {one noncritical sibling required}}
+    #|route_design -unroute -nets $net
+    #|route_design -pins $pin -max_delay $budget
+    #|route_design -pins [get_pins $others]
+  )).replace(old="One measured critical interconnect branch, explicit routing delay budget in picoseconds; no STA constraint, cell, driver or clock changes.",new="One two-load critical net: release shared trunk, route critical input first, restore sibling; no STA, logical connection, cell or clock changes.")
+  for gate in ["error \"$delay timing failed\"","error {incomplete final route}","pblaze_assert_transport_reset_boundary routed $log","physical_clock_guard $log","MFP1_SINGLE_BRANCH_ROUTE_ONLY_CONNECTIVITY_PASS"] {assert_true(driver.contains(gate))}
+  for forbidden in ["set_max_delay","set_min_delay","set_multicycle_path","set_false_path","place_cell","phys_opt_design -","place_design -"] {assert_false(driver.contains(forbidden))}
+  for suffix in [".tcl",".console.log",".console.stderr",".exit"] {assert_false(@fs.exists(root+"/route-v15"+suffix))}
+  @fs.write_file(root+"/route-v15.tcl",driver,create_mode=CreateNew)
+  @fs.write_file(root+"/net-delay-driver-v15.mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-net-delay.mbtx").binary(),create_mode=CreateNew)
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1";let transport="ssh "+ssh.map(quote).join(" ")
+  @shell.Cmd("rsync",["-a","--checksum","-e",transport,root+"/route-v15.tcl",peer+":"+output+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",output+".tcl","-tclargs",root+"-board-v1",checkpoint,output]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(root+"/route-v15.console.log"),stderr=ToFile(root+"/route-v15.console.stderr")).status()
+  @fs.write_file(root+"/route-v15.exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","--exclude=.Xil","-e",transport,peer+":"+output+"/",root+"/local-route-v15/"]).run()
+  assert_eq(code,0,msg="all unchanged physical gates required")
+}

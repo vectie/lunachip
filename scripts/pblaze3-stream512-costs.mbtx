@@ -1,0 +1,47 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto"}
+----
+fn number(j : Json) -> Double raise { match j { Number(n, ..) => n; String(s) => @string.parse_double(s); _ => fail("number") } }
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+async fn main {
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  let old = "/work/builds/pblaze3-speculative-20261210-a1"
+  assert_true(@fs.exists(root + "/campaign-v1/PASS"))
+  assert_true(@fs.exists(root + "/baseline-comparison-v1.json"))
+  let output = root + "/cost-breakdown-v1.json"; assert_false(@fs.exists(output))
+  let rows : Array[Json] = []
+  let inputs : Map[String, String] = Map([])
+  for draft in ["q4", "q8"] {
+    for (variant, base, tag) in [("before", old, "v2"), ("after", root, "v1")] {
+      let totals : Map[String, Double] = Map([])
+      for case_id in 0..<6 {
+        let path = base + "/physical-run-" + draft + "-c\{case_id}-" + tag
+        for file in ["profile-report.json", "benchmark/speculative-result.json"] { inputs[path + "/" + file] = hash(@fs.read_file(path + "/" + file).binary()) }
+        guard @json.parse(@fs.read_file(path + "/profile-report.json").text()) is {"status": "PASS", "core_clock_hz": 133333333, "results": {"speculative": Object(p), ..}, ..} &&
+          @json.parse(@fs.read_file(path + "/benchmark/speculative-result.json").text()) is {"status": "PASS", "speculative": Object(s), ..} && p["core_counts"] is Object(c) else { fail("qualified counters") }
+        let n = number(p["committed_tokens"])
+        for (key, value) in [("tokens", n), ("FPGA_ms", number(p["fpga_ms_per_token"]) * n),
+          ("FPGA_cycles", number(p["fpga_cycles_per_token"]) * n), ("MIG_weight_bytes", number(p["actual_MIG_weight_bytes"])),
+          ("matrix_ms", number(p["matrix_stage_ms_per_token"]) * n), ("wait_ms", number(p["exclusive_weight_wait_ms_per_token"]) * n),
+          ("command_credit_ms", number(p["matrix_command_credit_wait_ms_per_token"]) * n),
+          ("LOAD_op14_ms", number(c["op14"]) / 133333.333), ("scratch_GEMV_op5_ms", number(c["op5"]) / 133333.333),
+          ("loader_ms", number(s["loader_cycles"]) / 133333.333), ("draft_and_repair_ms", number(s["draft_wall_us"]) / 1000.0),
+          ("wall_ms", number(s["host_us"]) / 1000.0)] {
+          totals[key] = totals.get(key).unwrap_or(0.0) + value
+        }
+      }
+      assert_eq(totals["tokens"], 216.0)
+      let per_output : Map[String, Double] = Map([])
+      for key, value in totals { if key != "tokens" { per_output[key] = value / totals["tokens"] } }
+      per_output["nonmatrix_FPGA_ms"] = per_output["FPGA_ms"] - per_output["matrix_ms"]
+      per_output["host_remainder_ms"] = per_output["wall_ms"] - per_output["FPGA_ms"] - per_output["draft_and_repair_ms"]
+      per_output["tokens_per_second"] = 1000.0 / per_output["wall_ms"]
+      per_output["matrix_bandwidth_percent"] = per_output["MIG_weight_bytes"] / per_output["matrix_ms"] / 128000.0
+      per_output["wall_bandwidth_percent"] = per_output["MIG_weight_bytes"] / per_output["wall_ms"] / 128000.0
+      rows.push({"draft": draft, "variant": variant, "measured_outputs": 216, "per_output": Json(per_output)})
+    }
+  }
+  @fs.write_file(output, ({"status": "PASS", "rows": rows, "inputs": Json(inputs),
+    "scope": "Six-prompt aggregates weighted by committed outputs. FPGA = matrix + nonmatrix; LOAD(op14), scratch GEMV(op5) and loader are subsets, not extra additive categories. Weight wait and command credit are subsets of matrix. Host remainder includes dispatch/embedding/commit and timer boundaries. Draft includes real cache catchup/rejection repair. Do not add overlapping MIG gap counters to these categories."} : Json).stringify(indent=2) + "\n", create_mode=CreateNew)
+  println(Json(rows).stringify(indent=2))
+}

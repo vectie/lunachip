@@ -1,0 +1,123 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+///|
+fn replace_checked(
+  source : String,
+  before : String,
+  after : String,
+  count : Int32,
+) -> String raise {
+  assert_eq(source.split(before).count(), count + 1, msg=before)
+  if count > 1 {
+    assert_false(after.contains(before))
+  }
+  let mut result = source
+  for _ in 0..<count {
+    result = result.replace(old=before, new=after)
+  }
+  if !after.contains(before) {
+    assert_false(result.contains(before), msg=before)
+  }
+  result
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("RETAINED_READY_REGISTER_CLONE_V5 FRESH_E14_DRIVER")
+  }
+  let bytes = @fs.read_file(template).binary()
+  assert_eq(
+    @crypto.bytes_to_hex_string(@crypto.sha256(bytes)),
+    "68b58a6c9815369fc130298b913ae3378bef67a2c3c46a2037c64e8ca05153f6",
+  )
+  let mut script = @fs.read_file(template).text()
+  // Reuse the existing exact FDRE state/input/clock/inventory witness with
+  // the newly measured three-load source and its control-compatible free BEL.
+  for
+    (before, after, count) in [
+      ("next_word0_carry_i_4__0/I2", "next_word0_carry_i_4__0/I0", 1),
+      ("SLICE_X100Y150", "SLICE_X97Y148", 1),
+      ("SLICE_X103Y149", "SLICE_X96Y148", 2),
+      ("SLICE_X102Y151/CFF", "SLICE_X96Y148/CFF", 1),
+      ("[llength $original_sinks]!=20", "[llength $original_sinks]!=3", 1),
+      ("twenty original data loads", "three original data loads", 1),
+      ("[llength $a]!=19", "[llength $a]!=2", 1),
+      ("19/1", "2/1", 2),
+      ("rd_cmd_fix_source_eco", "e14_word_source_eco", 3),
+      (
+        "puts $log {One parallel FDRE replica", "puts $log {E141_DDR_WORD_REGISTER_CLONE One parallel FDRE replica",
+        1,
+      ),
+    ] {
+    script = replace_checked(script, before, after, count)
+  }
+  let start = "if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}"
+  script = replace_checked(
+    script,
+    start,
+    (
+      #|if {[lindex [exec sha256sum $checkpoint] 0] ne {4a0bbc6d1e0e7bedcee0acb23bc2135eb43ddb8f7fdc3f099a4667105a373734}} {error {measured lookahead retimed checkpoint required}}
+    ) +
+    "\n" +
+    start,
+    1,
+  )
+  let observed = "set original [get_cells -of_objects $driver]"
+  script = replace_checked(
+    script,
+    observed,
+    observed +
+    "\n" +
+    (
+      #|set expected_source $parent/current_word_1_reg\[0\]
+      #|if {$original ne $expected_source || [get_bels -of_objects $original] ne {SLICE_X96Y148/C5FF}} {error {exact original word register required}}
+    ),
+    1,
+  )
+  script = replace_checked(
+    script, "if {[llength $bel]!=1 || [llength [get_cells -quiet -of_objects $bel]]}",
+    "if {[llength $bel]!=1 || [get_property IS_USED $bel] || [get_property PROHIBIT $bel] || [llength [get_cells -quiet -of_objects $bel]]}",
+    1,
+  )
+  script = replace_checked(
+    script,
+    "write_checkpoint refined.dcp",
+    (
+      #|route_design -finalize
+      #|write_checkpoint refined.dcp
+      #|set original_name [get_property NAME $original]
+      #|close_design
+      #|open_checkpoint refined.dcp
+      #|set original $original_name
+      #|set clone $clone_name
+      #|set original_net [get_nets [topnet [get_pins $original/Q]]]
+      #|set clone_net [get_nets [topnet [get_pins $clone/Q]]]
+      #|set source_clock [get_clocks -of_objects [get_pins $original/C]]
+      #|check_register_clone
+      #|puts $log {REOPENED_DDR_WORD_CLONE_EQUIVALENCE_AND_FINALIZED_ROUTE_PASS}; flush $log
+    ),
+    1,
+  )
+  for
+    stale in [
+      "SLICE_X100Y150", "SLICE_X103Y149", "SLICE_X102Y151", "rd_cmd_fix_source_eco",
+      "19/1",
+    ] {
+    assert_false(script.contains(stale), msg=stale)
+  }
+  for
+    gate in [
+      "REGISTER_CLONE_EQUIVALENCE_PASS", "error \"$delay timing failed\"", "error {incomplete final route}",
+      "pblaze_assert_transport_reset_boundary routed $log", "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate))
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

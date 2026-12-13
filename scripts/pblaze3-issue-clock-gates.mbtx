@@ -1,0 +1,150 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [mode, template, bundle, output] &&
+    ["audit", "program"].contains(mode) &&
+    !@fs.exists(output) else {
+    fail("audit|program QUALIFIED_E142_DRIVER CLOCK_BOARD FRESH_TCL")
+  }
+  let job = @json.parse(@fs.read_file(bundle + "/job.json").text())
+  let memory_ports = job
+    is {
+      "pipeline_scheduler_memory": true,
+      "arithmetic_and_issue_intervals_unchanged": true,
+      ..
+    } || job is { "vector4": true, "pipeline_scheduler_memory": true,
+      "elementwise_lanes": 4, "ordered_reduction_unchanged": true, .. }
+  assert_true(
+    memory_ports ||
+    job
+    is {
+      "scheduler_clock_only_experiment": true,
+      "arithmetic_and_issue_edges_unchanged": true,
+      ..
+    },
+  )
+  guard job
+    is {
+      "jtag_inference_core_hz": Number(core_hz, ..),
+      "core_period_ns": String(period),
+      "eager_stripe_prefetch": true,
+      "ordered_reduction_issue_interval": 2,
+      ..
+    } else {
+    fail("qualified E142 clock or memory-port profile")
+  }
+  let hz = core_hz.to_int()
+  assert_eq(core_hz, hz.to_double())
+  assert_true([150000000, 200000000, 240000000].contains(hz))
+  let original = @fs.read_file(template).text()
+  assert_eq(original.split("SCHEDULER_HZ=120000000").count(), 2)
+  let mut result = original.replace(
+    old="SCHEDULER_HZ=120000000",
+    new="SCHEDULER_HZ=" + hz.to_string(),
+  )
+  if mode == "audit" {
+    assert_eq(
+      original.split("pblaze3_i/clocks/clk_core 8.333333333333333").count(),
+      3,
+    )
+    result = result.replace_all(
+      old="pblaze3_i/clocks/clk_core 8.333333333333333",
+      new="pblaze3_i/clocks/clk_core " + period,
+    )
+  } else {
+    let marker = "set img [file normalize [lindex $argv 0]]"
+    assert_eq(result.split(marker).count(), 2)
+    result = result.replace(
+      old=marker,
+      new="if {{E142_CLOCK_RATIO_REPLAY_PASS scheduler_hz=" +
+        hz.to_string() +
+        " array_hz=300000000} ni [split $receipt \"\\n\"]} {error {exact clock-ratio qualification required}}\n" +
+        "if {{E142_EARLY_BANK_REUSE_HELD_RETIREMENT_EXACT_WEIGHTS_PASS} ni [split $receipt \"\\n\"]} {error {early reuse ownership qualification required}}\n" +
+        marker,
+    )
+    if memory_ports {
+      result = result.replace(
+        old=marker,
+        new="if {{E142_MEMORY_PORTS_REDUCTION_II2_EXACT_BITS_PASS} ni [split $receipt \"\\n\"]} {error {memory-port II2 qualification required}}\n" +
+          marker,
+      )
+    }
+    if job is { "command_credit_only_change": true, .. } {
+      result = result.replace(
+        old=marker,
+        new="if {{E142_CREDIT20_EXACT_SOURCE_XPM_FLOW256_PASS} ni [split $receipt \"\\n\"]} {error {exact credit20 source and vendor delivery qualification required}}\n" +
+          marker,
+      )
+    }
+    if job is { "vector4": true, .. } {
+      result = result.replace(old=marker,
+        new="if {{E142_VECTOR4_EXACT_BANKS_PIPELINES_REPLAY_PASS} ni [split $receipt \"\\n\"]} {error {exact four-lane qualification required}}\n" + marker)
+    }
+    if job is { "row_write4": true, .. } {
+      result = result.replace(old=marker,
+        new="if {{E142_ROW_WRITE4_EXACT_CONTEXTS_BANKS_REPLAY_PASS} ni [split $receipt \"\\n\"]} {error {exact four-row qualification required}}\n" + marker)
+    }
+  }
+  // Fresh memory-port synthesis does not contain the old routed enable ECO.
+  // Audit its absence explicitly instead of requiring unrelated clone files.
+  if memory_ports {
+    if mode == "audit" {
+      let clone_check =
+        #|foreach name {enable-check.tcl enable-sinks.txt} {
+        #| cd $image
+        #| if {[exec sha256sum $name] ni [split [read_text $image/frequency.txt] "\n"]} {error {enable proof input identity differs}}
+        #|}
+        #|source $image/enable-check.tcl
+        #|ctx16_enable_check $image/enable-sinks.txt $f
+        #|puts $f {E142_REOPENED_ENABLE_CLONES_PASS}
+      assert_eq(result.split(clone_check).count(), 2)
+      result = result.replace(
+        old=clone_check,
+        new=(
+          #|if {[string first {E142_COMBINATIONAL_ENABLE_CLONES_PASS} [read_text $image/frequency.txt]]>=0} {error {fresh memory-port synthesis must not claim old enable ECO}}
+          #|if {[llength [get_cells -quiet -hierarchical -filter {NAME =~ *ctx16_*_enable_eco_*}]]} {error {unexpected enable ECO in fresh synthesis}}
+          #|puts $f {E142_REOPENED_FRESH_MEMORY_NO_ENABLE_ECO_PASS}
+        ),
+      )
+    } else {
+      let clone_gate =
+        #|if {[string first {E142_COMBINATIONAL_ENABLE_CLONES_PASS} [read_text $img/frequency.txt]]<0 || {E142_REOPENED_ENABLE_CLONES_PASS} ni [split $physical "\n"]} {error {independent combinational clone equivalence required}}
+      assert_eq(result.split(clone_gate).count(), 2)
+      result = result.replace(
+        old=clone_gate,
+        new=(
+          #|if {[string first {E142_COMBINATIONAL_ENABLE_CLONES_PASS} [read_text $img/frequency.txt]]>=0 || {E142_REOPENED_FRESH_MEMORY_NO_ENABLE_ECO_PASS} ni [split $physical "\n"]} {error {independent fresh-synthesis no-ECO audit required}}
+        ),
+      )
+    }
+  }
+  let gates = if mode == "audit" {
+    [
+      "ROUTED_FULLY", "get_property SLACK $p]<0", "REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS",
+      "MONITOR_PHYSICAL_PASS", "REGISTERED_SCOPE_CDC3_PASS", "pblaze_assert_transport_reset_boundary routed $f",
+    ]
+  } else {
+    [
+      "REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS", "MONITOR_PHYSICAL_PASS", "full and focused replay source inventories differ",
+      "wrong FPGA", "configuration CRC error", "NATIVE_PHASE_BOTH_REPOSITORIES_PASS",
+      "PARAM.FREQUENCY 30000000",
+    ]
+  }
+  for gate in gates {
+    assert_true(original.contains(gate), msg=gate)
+    assert_eq(
+      result.split(gate).count(),
+      original.split(gate).count(),
+      msg=gate,
+    )
+  }
+  @fs.write_file(output, result, create_mode=CreateNew)
+  println("CLOCK_" + mode + "_GATES_PREPARED scheduler_hz=" + hz.to_string())
+}

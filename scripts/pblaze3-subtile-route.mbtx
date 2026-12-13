@@ -1,0 +1,27 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+
+async fn main {
+  guard @env.args()[1:] is [template, optimized_hash, output] && !@fs.exists(output) else {
+    fail("QUALIFIED_E143_ROUTE OPTIMIZED_DCP_SHA256SUM FRESH_E144_ROUTE")
+  }
+  let original=@fs.read_file(template).text()
+  let old="8a3b14f04e43b603e99cd3f572e558edf3f7968e57cdb31af7a336e90757bb20"
+  assert_eq(original.split(old).count(),2)
+  guard @fs.read_file(optimized_hash).text().trim().split_once("  ") is Some((sum,path)) &&
+    sum.length()==64 && path.has_prefix("/work/builds/pblaze3-subtile-ready-20261202-a1-opt-v1/") && path.has_suffix(".dcp") else { fail("fresh E144 optimized checkpoint identity") }
+  for marker in ["ROUTED_FULLY", "get_property SLACK $p]<0", "physical_clock_guard $log",
+    "pblaze_assert_transport_reset_boundary routed $log", "SCHEDULER_HZ=150000000",
+    "write_checkpoint accepted.dcp", "DDR_CARRY_REMAP_SCOPE_PASS"] {
+    assert_true(original.contains(marker),msg=marker)
+  }
+  let next=original.replace(old~,new=sum.to_owned()).replace(old="exact E142 optimized checkpoint required",new="exact E144 optimized checkpoint required")
+  @fs.write_file(output,next,create_mode=CreateNew)
+  let inputs=StringBuilder()
+  for input in [template,optimized_hash,"scripts/pblaze3-subtile-route.mbtx"] {
+    inputs.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(input).binary()))+"  "+input+"\n")
+  }
+  @fs.write_file(output+".inputs.sha256",inputs.to_string(),create_mode=CreateNew)
+  println("E144_FRESH_CHECKPOINT_BOUND_INHERITED_COMPLETE_PHYSICAL_GATES")
+}

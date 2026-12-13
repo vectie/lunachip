@@ -1,0 +1,76 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("ORDINARY_120MHZ_ROUTE_TEMPLATE FRESH_240MHZ_ROUTE_DRIVER")
+  }
+  let original = @fs.read_file(template).text()
+  let mut script = original
+  for
+    (old, new) in [
+      ("clk_core 8.333333333333333", "clk_core 4.166666666666667"),
+      ("SCHEDULER_HZ=120000000", "SCHEDULER_HZ=240000000"),
+    ] {
+    assert_eq(script.split(old).count(), 2)
+    script = script.replace(old~, new~)
+  }
+  let marker = "place_design -directive Explore"
+  assert_eq(script.split(marker).count(), 2)
+  let prepare =
+    #|# Same scoped DDR carry rewrite as the accepted E141 flow, applied to
+    #|# this newly optimized 240 MHz design before any placement.
+    #|set base {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst}
+    #|set selected {}
+    #|foreach name {next_word0_carry next_word0_carry__0} {
+    #| set cell [get_cells -quiet $base/$name]
+    #| if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {CARRY4} || [get_property DONT_TOUCH $cell] ni {{} 0 false FALSE}} {error {exact unfixed DDR carry chain required}}
+    #| lappend selected $cell
+    #|}
+    #|set before [llength [get_cells -hier -filter {REF_NAME == CARRY4}]]
+    #|set sequential [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]
+    #|foreach cell [get_cells -hier -filter {REF_NAME == CARRY4}] {
+    #| if {[get_property CARRY_REMAP $cell] ni {{} 0}} {error {unexpected prior remapping}}
+    #|}
+    #|set_property CARRY_REMAP 2 $selected
+    #|opt_design -property_opt_only
+    #|if {[llength [get_cells -hier -filter {REF_NAME == CARRY4}]]!=$before-2 || [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]!=$sequential} {error {unexpected DDR remapping scope}}
+    #|puts $log {DDR_TWO_CARRY_REMAP_PASS}; flush $log
+    #|write_checkpoint carry-remapped.dcp
+    #|report_timing -max_paths 64 -file optimized-setup.rpt
+    #|place_design -directive Explore
+  script = script.replace(old=marker, new=prepare)
+  let placed = "write_checkpoint placed.dcp"
+  assert_eq(script.split(placed).count(), 2)
+  script = script.replace(
+    old=placed,
+    new=placed +
+      "\nreport_timing -max_paths 64 -file placed-setup.rpt\nreport_timing_summary -file placed-summary.rpt",
+  )
+  let routed = "write_checkpoint routed-candidate.dcp"
+  assert_eq(script.split(routed).count(), 2)
+  script = script.replace(
+    old=routed,
+    new=(
+      #|write_checkpoint before-retime.dcp
+      #|report_timing -max_paths 64 -file before-retime-setup.rpt
+      #|phys_opt_design -directive AlternateFlowWithRetiming
+      #|if {[llength [get_timing_paths -delay_type min -slack_lesser_than 0 -max_paths 1]]} {phys_opt_design -hold_fix}
+      #|write_checkpoint routed-candidate.dcp
+      #|report_timing_summary -file routed-summary.rpt
+    ),
+  )
+  for
+    gate in [
+      "physical_clock_guard $log", "pblaze_assert_transport_reset_boundary routed $log",
+      "ROUTED_FULLY", "get_property SLACK $p]<0", "write_checkpoint accepted.dcp",
+    ] {
+    assert_eq(script.split(gate).count(), original.split(gate).count())
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

@@ -1,0 +1,135 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json",
+  "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn num(v : Json) -> UInt32 raise {
+  match v { Number(n,..) => n.to_uint(); String(s) => @string.parse_uint(s); _ => fail("word") }
+}
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+async fn main {
+  guard @env.args()[1:] is [baseline,output,receipt,..mode] && (mode.is_empty() || mode==["subtile"] || mode==["paired"]) && !@fs.exists(output) && !@fs.exists(receipt) else {
+    fail("ACCEPTED_FIXTURE FRESH_FIXTURE FRESH_INVERSE_RECEIPT [subtile]")
+  }
+  let subtile=mode==["subtile"]
+  let paired=mode==["paired"]
+  let flags=if paired {7U} else if subtile {6U} else {5U}
+  let raw=@fs.read_file(baseline).binary()
+  guard @json.parse(@fs.read_file(baseline).text()) is Object(fields) &&
+    fields["program_words"] is Array(words) && fields["assets"] is Array(assets) &&
+    fields["outputs"] is Array(outputs) else { fail("fixture") }
+  assert_eq(fields["schema"],"lunachip.adapter-fixture/v1")
+  let program=words.map(num)
+  let original=program.copy()
+  let mut matrices=0
+  for i in 0..<(program.length()/16) {
+    if program[i*16]==4U {
+      assert_eq(program[i*16+4],64U)
+      assert_eq(program[i*16+5],1024U)
+      assert_eq(program[i*16+8],0x50000000U)
+      assert_eq(program[i*16+10],flags-1U)
+      program[i*16+10]=flags
+      matrices+=1
+    }
+  }
+  assert_eq(matrices,1)
+  let old=Array::make(131072,b'\x00')
+  let present=Array::make(131072,false)
+  let mut chunks=0
+  for asset in assets {
+    guard asset is {"address":a,"words":Array(data),..} else { fail("asset") }
+    let address=num(a)
+    if address>=0x50000000U && address<0x50020000U {
+      let offset=(address-0x50000000U).reinterpret_as_int()
+      assert_eq(offset%16384,0)
+      assert_eq(data.length(),4096)
+      chunks+=1
+      for i,w in data { for j in 0..<4 {
+        let at=offset+4*i+j
+        assert_false(present[at])
+        present[at]=true
+        old[at]=(num(w)>>(8*j)).to_byte()
+      } }
+    }
+  }
+  assert_eq(chunks,8)
+  assert_true(present.all(x=>x))
+  let packed=Array::make(131072,b'\x00')
+  if paired {
+    assert_eq(fields["weight_layout"],Json("e14-context16-k256-subtile64/v1"))
+    for row in 0..<64 { for col in 0..<1024 {
+      let slot=col/64*8+row/8
+      let bit=(row%8*64+col%64)*14
+      let at=slot*1024+bit/8
+      let code=((old[at].to_uint()|(old[at+1].to_uint()<<8)|(old[at+2].to_uint()<<16))>>(bit%8))&16383U
+      assert_true((code>>8)>=16U && (code>>8)<48U)
+      let e13=(code&255U)|(((code>>8)-16U)<<8)
+      let target=(col/64*4+row/16)*2048*8+(row%16*64+col%64)*13
+      for b in 0..<13 { let p=target+b
+        packed[p/8]=(packed[p/8].to_uint()|(((e13>>b)&1U)<<(p%8))).to_byte()
+      }
+    } }
+  } else if subtile {
+    assert_eq(fields["weight_layout"],Json("e14-context16-k256-contiguous/v1"))
+    for tile in 0..<16 { for row in 0..<64 {
+      let from=((tile/4)*32+row/2)*1024+(row%2)*448+(tile%4)*112
+      let to=(tile*8+row/8)*1024+(row%8)*112
+      for i in 0..<112 { packed[to+i]=old[from+i] }
+    } }
+  } else { for stripe in 0..<4 { for pair in 0..<32 {
+    let from=((pair+(if stripe>=2 {32} else {0}))*2+stripe%2)*1024
+    let to=(stripe*32+pair)*1024
+    for i in 0..<1024 { packed[to+i]=old[from+i] }
+  } } }
+  // Independent coordinate inverse, not the permutation used above.
+  for row in 0..<64 { for col in 0..<1024 {
+    let slot=if paired { (col/64)*4+row/16 } else if subtile { (col/64)*8+row/8 } else { (col/256)*32+row/2 }
+    let bit=(if paired {row%16*64+col%64} else if subtile {row%8*64+col%64} else {row%2*256+col%256})*(if paired {13} else {14})
+    let at=slot*(if paired {2048} else {1024})+bit/8
+    let stream=packed[at].to_uint() | (packed[at+1].to_uint()<<8) | (packed[at+2].to_uint()<<16)
+    let code=(stream>>(bit%8))&(if paired {8191U} else {16383U})
+    let bf16=(code&127U)|(((code>>8)+(if paired {96U} else {80U}))<<7)|((code&128U)<<8)
+    assert_eq(bf16,0x3f80U+row.reinterpret_as_uint())
+  } }
+  let slot_bytes=if paired {2048} else {1024}
+  for slot in 0..<(131072/slot_bytes) { for i in (if paired {1664} else {896})..<slot_bytes { assert_eq(packed[slot*slot_bytes+i],b'\x00') } }
+  guard outputs[0] is {"words":Array(expected),..} else { fail("matrix output") }
+  assert_eq(expected.map(num),Array::makei(64,r=>Float::from_double((1024+8*r).to_double()).reinterpret_as_uint()))
+  let next : Array[Json]=assets.map(asset=>{
+    guard asset is {"address":a,..} else { fail("asset") }
+    let address=num(a)
+    if address>=0x50000000U && address<0x50020000U {
+      let offset=(address-0x50000000U).reinterpret_as_int()
+      ({"address":a,"words":Json(Array::makei(4096,i=>{
+        let at=offset+4*i
+        packed[at].to_uint() | (packed[at+1].to_uint()<<8) | (packed[at+2].to_uint()<<16) | (packed[at+3].to_uint()<<24)
+      }))}:Json)
+    } else { asset }
+  })
+  for i,w in program { assert_eq(w,if i==26 {flags} else {original[i]}) }
+  let encoded=Array::make(program.length()*4,b'\x00')
+  for i,w in program { for j in 0..<4 {encoded[4*i+j]=(w>>(8*j)).to_byte()} }
+  fields["source_program"]=Json(hash(Bytes::from_array(encoded[:])))
+  fields["program_words"]=Json(program)
+  fields["assets"]=Json(next)
+  fields["weight_layout"]=if paired {Json("e13-e14-context16-k256-subtile64/v1")} else if subtile {Json("e14-context16-k256-subtile64/v1")} else {Json("e14-context16-k256-contiguous/v1")}
+  fields["matrix_descriptor_flags"]=Json(flags)
+  fields["e143_fixture_scope"]="Exact permutation of accepted 64x1024 E142 fixture; all 65536 BF16 weights independently inverted, all outputs and non-matrix descriptors/assets retained."
+  fields["e142_fixture_sha256"]=Json(hash(raw))
+  if subtile {
+    ignore(fields.remove("e143_fixture_scope"));ignore(fields.remove("e142_fixture_sha256"))
+    fields["e143_fixture_sha256"]=Json(hash(raw))
+    fields["e144_fixture_scope"]="Permute exact 112-byte row segments of accepted E143 into eight-row x64 slots; all 65536 BF16 words independently inverted; scalar descriptors/assets and all outputs unchanged."
+  }
+  if paired {
+    ignore(fields.remove("e143_fixture_scope"));ignore(fields.remove("e142_fixture_sha256"))
+    fields["e144_fixture_sha256"]=Json(hash(raw))
+    fields["paired_e13_fixture_scope"]="Losslessly recode accepted E144 matrix into 16-row x64 paired E13 slots. Independent inverse checks every BF16 word; retain all scalar descriptors/assets and all outputs."
+  }
+  @fs.write_file(output,Json(fields).stringify(indent=2)+"\n",create_mode=CreateNew)
+  assert_true(@fs.file_size(output)<=1048576L)
+  @fs.write_file(receipt,({"status":"PASS","schema":if paired {"lunachip.paired-e13-physical-fixture/v1"} else if subtile {"lunachip.e144-physical-fixture/v1"} else {"lunachip.e143-physical-fixture/v1"},
+    "all_bf16_words_checked":65536,"all_scalar_descriptors_assets_outputs_retained":true,
+    "baseline_sha256":hash(raw),"fixture_sha256":hash(@fs.read_file(output).binary()),
+    "source_program":fields["source_program"]}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println(if paired {"E13_FIXTURE_INDEPENDENT_ALL65536_WEIGHTS_AND_RETAINED_SCALARS_PASS"} else if subtile {"E144_FIXTURE_INDEPENDENT_ALL65536_WEIGHTS_AND_RETAINED_SCALARS_PASS"} else {"E143_FIXTURE_INDEPENDENT_ALL65536_WEIGHTS_AND_RETAINED_SCALARS_PASS"})
+}

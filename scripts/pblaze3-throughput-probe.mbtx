@@ -1,0 +1,48 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is [kind,tag] && ["pair","tiered"].contains(kind) && !tag.contains("/") else {fail("pair|tiered TAG")}
+  let campaign="/work/builds/"+(if kind=="pair" {"pblaze3-dual-vector-20261210-a1"} else {"pblaze3-lossless-next-20261210-a1"})
+  let output=campaign+"/probe-"+tag
+  assert_false(@fs.exists(output))
+  @shell.Cmd("moon",["run","--target","native","--release","cmd/pblaze3","--","export-throughput-probe",kind,output],
+    stdout=ToFile(campaign+"/probe-export-"+tag+".log"),stderr=ToFile(campaign+"/probe-export-"+tag+".stderr")).run()
+  guard @json.parse(@fs.read_file(output+"/probe.json").text()) is {"top":String(top),"ports":Object(ports),..} && ports["clock"] is String(clock) else {fail("exported ports")}
+  let period=if kind=="pair" {"3.333333"} else {"6.666667"}
+  let vm_output=campaign+"-probe-"+tag
+  let tcl=$|set_param general.maxThreads 2
+    $|file mkdir {\{vm_output}}
+    $|cd {\{vm_output}}
+    $|read_verilog -sv design.sv
+    $|synth_design -top \{top} -part xc7k325tffg900-2 -mode out_of_context -flatten_hierarchy rebuilt
+    $|write_checkpoint -force synthesized.dcp
+    $|create_clock -name probe_clock -period \{period} [get_ports {\{clock}}]
+    $|set_input_delay -clock probe_clock 0 [get_ports -filter {DIRECTION == IN && NAME != \{clock}}]
+    $|set_output_delay -clock probe_clock 0 [all_outputs]
+    $|opt_design
+    $|place_design
+    $|phys_opt_design
+    $|route_design
+    $|report_utilization -file utilization.rpt
+    $|report_timing_summary -report_unconstrained -file timing.rpt
+    $|report_timing -max_paths 12 -path_type full_clock_expanded -file paths.rpt
+    $|report_route_status -file route.rpt
+    $|write_checkpoint -force routed.dcp
+    $|set f [open complete.txt w]
+    $|puts $f "ISOLATED_PROBE_COMPLETE_NOT_WHOLE_BOARD"
+    $|close $f
+    $|
+  @fs.write_file(output+"/probe.tcl",tcl,create_mode=CreateNew)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let check=@shell.Cmd("ssh",ssh+[peer,"test ! -e "+quote(vm_output)]).output();check.check()
+  @shell.Cmd("rsync",["-a","-e","ssh "+ssh.map(quote).join(" "),output+"/",peer+":"+vm_output+"/"]).run()
+  let command=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",vm_output+"/probe.tcl"]
+  let code=@shell.Cmd("ssh",ssh+[peer,command.map(quote).join(" ")],stdout=ToFile(output+"/vivado.log"),stderr=ToFile(output+"/vivado.stderr")).status()
+  @fs.write_file(output+"/vivado.exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--exclude=.Xil","-e","ssh "+ssh.map(quote).join(" "),peer+":"+vm_output+"/",output+"/physical/"]).run()
+  assert_eq(code,0)
+  println("ISOLATED_PROBE_COMPLETE_NOT_WHOLE_BOARD")
+}

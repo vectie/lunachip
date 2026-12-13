@@ -24,20 +24,37 @@ pub fn bridge(
   strided_rows~ : Bool = false,
   store_bursts~ : Bool = false,
   staged_fill~ : Bool = false,
+  logits_overlap~ : Bool = false,
   group64_rows~ : Bool = false,
   stripe512~ : Bool = false,
   prefetch_row_blocks~ : Bool = false,
   staged_response_last~ : Bool = false,
+  lossless_e14~ : Bool = false,
+  contiguous_weights~ : Bool = false,
+  paired_e13~ : Bool = false,
+  adaptive_weights~ : Bool = false,
+  metadata_prefetch~ : Bool = false,
+  compact_extent~ : Bool = false,
+  capture_stream_header~ : Bool = false,
 ) -> @ir.Module raise {
   assert_true(!strided_rows || deep_batch)
   assert_true(!deep_batch || wide1024)
   assert_true(!wide1024 || wide512)
   assert_true(!store_bursts || wide1024)
+  assert_true(!logits_overlap || (store_bursts && staged_fill && wide1024))
   assert_true(!staged_fill || store_bursts)
   assert_true(!group64_rows || deep_batch)
   assert_true(!stripe512 || group64_rows)
   assert_true(!prefetch_row_blocks || stripe512)
+  assert_true(
+    !contiguous_weights || (lossless_e14 && prefetch_row_blocks && strided_rows),
+  )
+  assert_true(!lossless_e14 || stripe512)
+  assert_true(!paired_e13 || contiguous_weights)
+  assert_true(!adaptive_weights || paired_e13)
+  assert_true(!metadata_prefetch || adaptive_weights)
   assert_true(!wide512 || streaming)
+  assert_true(!capture_stream_header || streaming)
   let b = @wire.ModuleBuilder::new("Pblaze3AxiBridge")
   let d = b.rising_edge(b.input("clock", @wire.clock()))
   let reset = b.input("reset", @wire.reset())
@@ -128,12 +145,90 @@ pub fn bridge(
     b.bit_not(calibrated),
   ])
   let healthy = both(b, [calibrated, b.bit_not(poisoned.value())])
+  let wb = if logits_overlap {
+    Some(
+      (input(b, d, "request_wb_owner", 1), input(b, d, "request_wb_start", 1)),
+    )
+  } else {
+    None
+  }
   let request_ready = b.bit_and(idle, running)
+  let request_ready = if wb is Some((owned, _)) {
+    b.bit_and(request_ready, b.bit_not(b.bit_and(owned, write)))
+  } else {
+    request_ready
+  }
   let accept = b.bit_and(valid, request_ready)
   let valid_line = both(b, [line, b.bit_not(write)])
   let valid_burst = b.bit_and(burst, valid_line)
   let valid_wide = b.bit_and(wide, valid_burst)
   let valid_batch = b.bit_and(valid_wide, b.slice(data[0], 31, 31))
+  let adaptive_half = if adaptive_weights {
+    Some(eq(b, data[0], 0xf5000400UL))
+  } else {
+    None
+  }
+  let adaptive = if adaptive_weights {
+    Some(
+      any(b, [
+        adaptive_half.unwrap(),
+        eq(b, data[0], 0xf9000400UL),
+        eq(b, data[0], 0xfd000400UL),
+      ]),
+    )
+  } else {
+    None
+  }
+  let e13 = if paired_e13 {
+    let paired = b.bit_or(
+      eq(b, data[0], 0xfb000400UL),
+      eq(b, data[0], 0xff000400UL),
+    )
+    Some(if adaptive is Some(a) { b.bit_or(a, paired) } else { paired })
+  } else {
+    None
+  }
+  let header = if e13 is Some(selected) {
+    b.mux(selected, b.bit_and(data[0], n(b, 32, 0xfeffffffUL)), data[0])
+  } else {
+    data[0]
+  }
+  let header = if adaptive is Some(a) {
+    b.mux(
+      a,
+      b.mux(
+        adaptive_half.unwrap(),
+        n(b, 32, 0xfe000400UL),
+        b.bit_xor(data[0], n(b, 32, 0x03000000UL)),
+      ),
+      header,
+    )
+  } else {
+    header
+  }
+  let e14 = if lossless_e14 {
+    Some(
+      any(
+        b,
+        ([
+          0xfa000800UL, 0xfa001000UL, 0xfa001800UL, 0xfe000800UL, 0xfe001000UL, 0xfe001800UL,
+        ] +
+        (if contiguous_weights { [0xfa000400UL, 0xfe000400UL] } else { [] })).map(tag => {
+            eq(b, header, tag)
+          },
+        ),
+      ),
+    )
+  } else {
+    None
+  }
+  // The E14 flag only applies to exact, admitted 1 KiB shapes. Unknown tags
+  // retain the original checked extent rather than silently losing a bit.
+  let shape = if e14 is Some(selected) {
+    b.mux(selected, b.bit_and(header, n(b, 32, 0xfdffffffUL)), header)
+  } else {
+    data[0]
+  }
   let group64 = if group64_rows {
     Some(
       any(
@@ -148,8 +243,9 @@ pub fn bridge(
     Some(
       any(
         b,
-        [0xf8000800UL, 0xf8001000UL, 0xf8001800UL].map(tag => {
-          eq(b, data[0], tag)
+        ([0xf8000800UL, 0xf8001000UL, 0xf8001800UL] +
+        (if contiguous_weights { [0xf8000400UL] } else { [] })).map(tag => {
+          eq(b, shape, tag)
         }),
       ),
     )
@@ -160,8 +256,9 @@ pub fn bridge(
     Some(
       any(
         b,
-        [0xfc000800UL, 0xfc001000UL, 0xfc001800UL].map(tag => {
-          eq(b, data[0], tag)
+        ([0xfc000800UL, 0xfc001000UL, 0xfc001800UL] +
+        (if contiguous_weights { [0xfc000400UL] } else { [] })).map(tag => {
+          eq(b, shape, tag)
         }),
       ),
     )
@@ -173,31 +270,91 @@ pub fn bridge(
   } else {
     slice1k
   }
-  let malformed = invalid_request(
-    b,
-    address,
-    data[0],
-    write,
-    line,
-    burst,
-    wide,
-    wide1024~,
-    deep_batch~,
-    strided_rows~,
-    group64~,
-    slice1k~,
-    prefetch~,
-  )
+  let malformed = if lossless_e14 && prefetch_row_blocks && strided_rows {
+    // This complete profile is proven equivalent for all raw request bits.
+    // Keep raw extent arithmetic independent of E141 header normalization.
+    e14_parallel_invalid(
+      b,
+      address,
+      data[0],
+      write,
+      line,
+      burst,
+      wide,
+      compact_extent~,
+      contiguous_weights~,
+    )
+  } else {
+    invalid_request(
+      b,
+      address,
+      shape,
+      write,
+      line,
+      burst,
+      wide,
+      wide1024~,
+      deep_batch~,
+      strided_rows~,
+      group64~,
+      slice1k~,
+      prefetch~,
+      compact_extent~,
+    )
+  }
   let writer = if store_bursts {
     let selected = both(b, [write, line, burst, b.bit_not(wide)])
     Some(
       (
         selected,
-        burst_writer(b, d, r, idle, healthy, accept, selected, staged_fill),
+        if wb is Some((owned, start)) {
+          burst_writer(
+            b,
+            d,
+            r,
+            b.bit_or(owned, idle),
+            healthy,
+            b.mux(owned, start, accept),
+            b.bit_or(owned, selected),
+            staged_fill,
+          )
+        } else {
+          burst_writer(b, d, r, idle, healthy, accept, selected, staged_fill)
+        },
       ),
     )
   } else {
     None
+  }
+  let malformed = if e13 is Some(selected) {
+    b.mux(
+      selected,
+      e13_invalid(
+        b,
+        address,
+        if adaptive is Some(a) {
+          b.mux(a, b.bit_or(data[0], n(b, 32, 0x02000000UL)), data[0])
+        } else {
+          data[0]
+        },
+        write,
+        line,
+        burst,
+        wide,
+      ),
+      malformed,
+    )
+  } else {
+    malformed
+  }
+  let malformed = if adaptive is Some(a) {
+    b.mux(
+      a,
+      adaptive_invalid(b, address, data[0], write, line, burst, wide),
+      malformed,
+    )
+  } else {
+    malformed
   }
   let malformed = if writer is Some((selected, p)) {
     b.mux(
@@ -224,7 +381,7 @@ pub fn bridge(
         running,
         address,
         valid_batch,
-        data[0],
+        shape,
         healthy,
         ready,
         arready,
@@ -232,6 +389,15 @@ pub fn bridge(
         rresp,
         rlast,
         read_words,
+        capture=if capture_stream_header {
+          // Payload capture does not authorize an AXI request. Only the
+          // original checked start above may set pending or enter state 6.
+          // Health prevents a rejected header from changing a poisoned
+          // stream's still-outstanding transactions during fault drainage.
+          Some(both(b, [accept, valid_wide, healthy]))
+        } else {
+          None
+        },
         deep_batch~,
         strided_rows~,
         group64=if slice1k is Some(w) {
@@ -241,6 +407,36 @@ pub fn bridge(
         },
         slice1k~,
         prefetch~,
+        e14~,
+        e13~,
+        adaptive~,
+        adaptive_half~,
+        metadata_prefetch=if metadata_prefetch {
+          Some(input(b, d, "metadata_prefetch_enable", 1))
+        } else {
+          None
+        },
+      ),
+    )
+  } else {
+    None
+  }
+  let side = if wb is Some((owner, start)) {
+    let (_, payload) = writer.unwrap()
+    Some(
+      logits_writer(
+        b,
+        d,
+        r,
+        start,
+        owner,
+        payload.complete,
+        both(b, [healthy, b.bit_not(writing), b.bit_not(responding_write)]),
+        running,
+        awready,
+        wready,
+        bvalid,
+        bresp,
       ),
     )
   } else {
@@ -287,6 +483,11 @@ pub fn bridge(
     b.bit_or(bad_axi, s.bad_axi)
   } else {
     bad_axi
+  }
+  let poison_axi = if side is Some(p) {
+    b.bit_or(poison_axi, p.poison)
+  } else {
+    poison_axi
   }
   let io_fault = b.mux(
     b.bit_not(healthy),
@@ -598,7 +799,23 @@ pub fn bridge(
       address_reg.value()
     }
     if prefix == "m_axi_ar" && stream is Some(s) {
-      out(b, d, prefix + "addr", b.mux(s.arvalid, s.address, a))
+      let selected_address = b.mux(s.arvalid, s.address, a)
+      // Accepted streamed bases/strides are bus aligned. Make those constant
+      // wires visible to the vendor width converter instead of relying on
+      // propagation of a sequential admission invariant through its FIFO.
+      // Unrestricted PDR proves the original E141 ARVALID address alignment.
+      let selected_address = if lossless_e14 {
+        u(
+          b,
+          b.concat(
+            b.slice(selected_address, 31, address_bits),
+            n(b, address_bits, 0UL),
+          ),
+        )
+      } else {
+        selected_address
+      }
+      out(b, d, prefix + "addr", selected_address)
       out(
         b,
         d,
@@ -613,6 +830,11 @@ pub fn bridge(
         ),
       )
     } else {
+      let a = if prefix == "m_axi_aw" && side is Some(p) {
+        b.mux(p.active, p.address, a)
+      } else {
+        a
+      }
       out(b, d, prefix + "addr", a)
       if prefix == "m_axi_aw" && writer is Some((_, p)) {
         out(b, d, prefix + "len", b.mux(p.active, n(b, 8, 1UL), n(b, 8, 0UL)))
@@ -623,6 +845,7 @@ pub fn bridge(
     constant_output(b, prefix + "size", 3, address_bits.to_uint64())
     constant_output(b, prefix + "burst", 2, 1UL)
   }
+  let awvalid = if side is Some(p) { b.bit_or(awvalid, p.aw) } else { awvalid }
   out(b, d, "m_axi_awvalid", awvalid)
   out(
     b,
@@ -634,13 +857,29 @@ pub fn bridge(
       arvalid
     },
   )
+  let wvalid = if side is Some(p) { b.bit_or(wvalid, p.w) } else { wvalid }
   out(b, d, "m_axi_wvalid", wvalid)
   if last_write is Some(last) {
+    let last = if side is Some(p) {
+      b.mux(p.active, p.second, last)
+    } else {
+      last
+    }
     out(b, d, "m_axi_wlast", last)
   } else {
     constant_output(b, "m_axi_wlast", 1, 1UL)
   }
-  out(b, d, "m_axi_bready", b.bit_and(responding_write, running))
+  let bready = b.bit_and(responding_write, running)
+  out(
+    b,
+    d,
+    "m_axi_bready",
+    if side is Some(p) {
+      b.bit_or(bready, p.ready)
+    } else {
+      bready
+    },
+  )
   let legacy_ready = b.bit_and(reading, running)
   out(
     b,
@@ -735,11 +974,12 @@ pub fn bridge(
           write_data[0].value(),
         )
         if writer is Some((_, p)) {
-          b.mux(
-            p.active,
-            b.mux(p.second.value(), p.words[i + 32], p.words[i]),
-            scalar,
-          )
+          let second = if side is Some(wb) {
+            b.mux(wb.active, wb.second, p.second.value())
+          } else {
+            p.second.value()
+          }
+          b.mux(p.active, b.mux(second, p.words[i + 32], p.words[i]), scalar)
         } else {
           scalar
         }

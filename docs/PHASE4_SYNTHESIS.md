@@ -62,8 +62,9 @@ and the inference report. It also binds git HEAD/status and a canonical bundle-t
 recomputes all source/tool/bundle identities immediately before atomically
 publishing the sole `STATE pass` line. Any mid-gate edit fails closed.
 
-Volume permission initialization uses the pinned image's Python once to call
-`os.chmod` on the fresh output volume. The synthesis runtime remains the host
-UID/GID under all isolation flags. This narrow initializer is necessary because
-the image's Rust coreutils `chmod` panics under amd64 emulation on the arm64
-host; the transport receipt records the initializer and runtime boundary.
+For new volume runs the locked image's shell streams the fresh output
+directory's metadata through tar with mode 0777. It excludes all children.
+The synthesis runtime remains the host UID/GID under all isolation flags.
+The transport receipt identifies this initializer as
+`pinned-image-tar-directory-mode-v2`. Historical receipt and archive
+identities are unchanged. A fresh run must qualify the new transport.

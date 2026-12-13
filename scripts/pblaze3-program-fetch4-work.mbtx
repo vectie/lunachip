@@ -1,0 +1,53 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json" }
+----
+async fn main {
+  guard @env.args()[1:] is [mode, campaign, tag] && campaign.has_prefix("/work/builds/pblaze3-program-fetch4-") && !tag.contains("/") else { fail("MODE CAMPAIGN FRESH_TAG") }
+  let root = "/work/src/moonbit1-migration-20261128/"
+  async fn run(label : String, repo : String, args : Array[String]) -> Unit {
+    let log = campaign + "/" + label + "-" + tag
+    assert_false(@fs.exists(log + ".log"))
+    println("START " + label)
+    let code = @shell.Cmd("moon", args, cwd=root+repo, stdout=ToFile(log+".log"), stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label)
+    println("PASS " + label)
+  }
+  match mode {
+    "tooling" => {
+      for name in ["program-fetch4-identity","program-fetch4-route","program-fetch4-measured",
+        "context16-receipt","store-observer-gates","credit-benchmark","store-observer-archive"] {
+        run(name,"lunachip",["check","--deny-warn","--no-mbti","scripts/pblaze3-"+name+".mbtx"])
+      }
+    }
+    "targeted" => {
+      for (label,repo,file) in [
+        ("canonical","lunachip","designs/qwen_layer/program_fetch4_test.mbt"),
+        ("integrated","lunachip","validation/pblaze3_layer/program_fetch4_wbtest.mbt"),
+        ("flux-plan","lunaflux","tests/lunachip_adapter/descriptor_fetch_plan_wbtest.mbt"),
+      ] {
+        run(label,repo,["test","--target","native","--deny-warn","--release",file])
+      }
+    }
+    "exports" => {
+      for (label,profile) in [("export","subtile-fetch4"),("legacy","subtile")] {
+        run(label,"lunachip",["run","--target","native","--release","cmd/pblaze3","--","export-inference-ordered-array-fast-scheduler",campaign+"/"+label+"-"+tag,"fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-"+profile])
+      }
+    }
+    "flux-plan" => run("flux-plan","lunaflux",["test","--target","native","--deny-warn","--release","tests/lunachip_adapter/descriptor_fetch_plan_wbtest.mbt"])
+    "flux" => run("flux-build","lunaflux",["build","--target","native","--release","cmd/lunachip_qwen"])
+    "prepare" => {
+      guard @json.parse(@fs.read_file("/work/builds/pblaze3-subtile-ready-20261202-a1/candidate-run-v2/warm1/benchmark/manifest.json").text()) is { "association_label": String(label), .. } else { fail("association") }
+      assert_false(@fs.exists(campaign+"/flux-prepare-"+tag))
+      @shell.Cmd(root+"lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe",[
+        "prepare-fast","/work/builds/pblaze3-resident-20261030-a1/model-inputs/device-contract.json",
+        "/work/models/qwen3-0.6b-c1899de",label,campaign+"/flux-prepare-"+tag,"Hello","4"],
+        env={"PBLAZE3_CONTEXT16":"1","PBLAZE3_CONTIGUOUS_WEIGHTS":"1","PBLAZE3_SUBTILE_WEIGHTS":"1",
+          "PBLAZE3_LOSSLESS_E14":"1","PBLAZE3_FUSED_SWIGLU":"1","PBLAZE3_ALIGN_MATRIX_1K":"1",
+          "PBLAZE3_TOKEN_QUEUE":"1","PBLAZE3_GREEDY_QUEUE":"1"},
+        stdout=ToFile(campaign+"/flux-prepare-"+tag+".log"),stderr=ToFile(campaign+"/flux-prepare-"+tag+".stderr")).run()
+      println("PASS current E144 program preparation")
+    }
+    _ => fail("unsupported work mode")
+  }
+}

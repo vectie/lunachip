@@ -1,0 +1,80 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env" }
+----
+fn once(s : String,a : String,b : String) -> String raise {
+  assert_eq(s.split(a).count(),2,msg=a);s.replace(old=a,new=b)
+}
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {fail("FRESH_TB")}
+  let text=@fs.read_file("/work/builds/pblaze3-weight-supply-20261206-a1/e13-tb-v2.sv").text()
+  let text=text.replace_all(old="packed_layout==4 || packed_layout==7",new="packed_layout==4 || packed_layout==7 || packed_layout==8")
+  let text=text.replace_all(old="packed_layout==7 ? 2048:1024",new="packed_layout>=7 ? 2048:1024")
+  let text=once(text,"bit seen_slots[16384];","bit seen_slots[16384];\nbyte unsigned adaptive_tags[16384];\nbit read_metadata;\nint metadata_beats=0,adaptive_payload_beats=0;")
+  let functions=(
+    #|function automatic int adaptive_word(input int index);
+    #| int at;at=source_byte(index*2);
+    #| return at<0 ? 16'h2800 : {weights[at+1],weights[at]};
+    #|endfunction
+    #|task automatic prepare_adaptive;
+    #| int lo,hi,e,width,base;
+    #| adaptive_payload_beats=0;
+    #| for(int slot=0;slot<rows*inner/1024;slot++) begin
+    #|  lo=255;hi=0;
+    #|  for(int i=0;i<1024;i++) begin e=(adaptive_word(slot*1024+i)>>7)&255;if(e<lo)lo=e;if(e>hi)hi=e;end
+    #|  if(lo<80 || hi>143) $fatal(1,"adaptive test source range");
+    #|  width=hi-lo<16 ? 12 : hi-lo<32 ? 13 : 14;
+    #|  // Exercise wider encodings as well as minimum-width packing.
+    #|  if(slot%3==1 && width<13) width=13;
+    #|  if(slot%3==2) width=14;
+    #|  base=lo;if(base>144-(1<<(width-8)))base=144-(1<<(width-8));
+    #|  adaptive_tags[slot]=8'(((width-12)<<6)|(base-80));
+    #|  adaptive_payload_beats+=width;
+    #| end
+    #|endtask
+    #|function automatic int adaptive_code(input int index,input int base);
+    #| int word;word=adaptive_word(index);
+    #| return (word&127)|((word>>8)&128)|((((word>>7)&255)-base)<<8);
+    #|endfunction
+    #|function automatic byte unsigned adaptive_byte(input int physical_byte);
+    #| int slot,offset,width,base,index,shift,codes;
+    #| slot=physical_byte/2048;offset=physical_byte%2048;
+    #| width=12+(adaptive_tags[slot]>>6);base=80+(adaptive_tags[slot]&63);
+    #| if(offset>=width*128) $fatal(1,"adaptive padding consumed");
+    #| index=offset*8/width;shift=offset*8%width;
+    #| codes=adaptive_code(slot*1024+index,base);
+    #| if(index<1023) codes|=adaptive_code(slot*1024+index+1,base)<<width;
+    #| return 8'(codes>>shift);
+    #|endfunction
+    #|function automatic byte unsigned metadata_byte(input int address);
+    #| int index;index=address-(32'h7ff00000+(weight_base>>11));
+    #| return index>=0 && index<rows*inner/1024 ? adaptive_tags[index] : 8'hff;
+    #|endfunction
+  )
+  let text=once(text," always @(negedge clock) begin",functions+"\n always @(negedge clock) begin")
+  let text=once(text,"payload[8*i+:8]=(packed_layout", "payload[8*i+:8]=read_metadata ? metadata_byte(beat_addr+i) : packed_layout==8 ? adaptive_byte(beat_addr+i) : (packed_layout")
+  let text=once(text,"else if(arvalid && take_addr) begin",(
+    #|else if(arvalid && take_addr) begin
+    #|   read_metadata<=packed_layout==8 && addr>=32'h7ff00000;
+    #|   if(packed_layout==8 && addr>=32'h7ff00000) begin
+    #|     if(arsize!=7 || arburst!=1 || arlen!=0 || addr[6:0]!=0 || addr>=32'h80000000) $fatal(1,"metadata AXI shape");
+    #|     if(addr+128<=32'h7ff00000+(weight_base>>11) || addr>=32'h7ff00000+(weight_base>>11)+rows*inner/1024) $fatal(1,"metadata outside rounded interval");
+    #|     remaining<=1;beat_addr<=addr;metadata_beats<=metadata_beats+1;
+    #|   end else begin
+  ))
+  let text=once(text,"beat_addr<=addr-weight_base;\n   end","beat_addr<=addr-weight_base;\n   end\n   end")
+  let text=once(text,"if(arlen==7 || arlen==6 || arlen==12)","if(packed_layout==8 && arlen!=11+(adaptive_tags[(addr-weight_base)/2048]>>6)) $fatal(1,\"adaptive burst length\");\n     if(packed_layout==8 || arlen==7 || arlen==6 || arlen==12)")
+  let text=once(text,"if(packed_order!=4 && packed_order!=7) return;","if(packed_order!=4 && packed_order!=7 && packed_order!=8) return;")
+  let text=once(text,"int start_edges, start_beats, start_groups, start1k, group_bytes;","int start_edges, start_beats, start_groups, start1k, group_bytes,start_metadata;")
+  let text=once(text,"rows=n; packed_layout=packed_order; inner=k;","rows=n; packed_layout=packed_order; inner=k;\n   start_metadata=metadata_beats; if(packed_order==8) prepare_adaptive();")
+  let text=once(text,"beats-start_beats!=(packed_order==7", "beats-start_beats-(metadata_beats-start_metadata)!=(packed_order==8 ? adaptive_payload_beats : packed_order==7")
+  let text=once(text,"n*k/(packed_order==7 ? 1024:512)","n*k/(packed_order>=7 ? 1024:512)")
+  let text=once(text,"if(e141!==32'h45313331)","if(e141!==32'h45313231)")
+  let text=once(text,"capability=45313331","capability=45313231")
+  let suite="matrix(512,8,1);matrix(64,8);matrix(128,8);matrix(384,8);matrix(512,8);matrix(1024,8);matrix(2048,8);\n"
+  let text=once(text,"if($test$plusargs(\"e14_vendor\")) begin",suite+"if($test$plusargs(\"e14_vendor\")) begin")
+  let text=once(text,"matrix(2048,7,0,k);","matrix(2048,7,0,k);matrix(128,8,0,k);matrix(1024,8,0,k);matrix(2048,8,0,k);")
+  let text=once(text,"$display(\"PASS E142 focused vendor replay\");","$display(\"PASS ADAPTIVE exact mixed-format metadata and matrix vendor replay\");\n     $display(\"PASS E142 focused vendor replay\");")
+  let text=once(text,"$display(\"PASS complete ordered system replay\");","$display(\"ADAPTIVE_EXACT_ORDERED_FULL_REPLAY_PASS\");\n   $display(\"PASS complete ordered system replay\");")
+  @fs.write_file(output,text,create_mode=CreateNew)
+  println("ADAPTIVE_INDEPENDENT_FULL_SYSTEM_TB_PREPARED")
+}

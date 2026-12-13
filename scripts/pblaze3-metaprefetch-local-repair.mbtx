@@ -1,0 +1,52 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let checkpoint=root+"-route-v1/routed-candidate.dcp"
+  let digest="5ab9eead76b8bddb861eed4ed5e453f3ba1e2573a858ed2085a601cbbdb7586f"
+  let output=root+"-route-v2"
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let transport="ssh "+ssh.map(quote).join(" ")
+  assert_eq(@fs.read_file(root+"/route-v1.exit").text().trim(),"1")
+  assert_eq(@fs.read_file(root+"/route-inspection-v1/exit").text().trim(),"0")
+  assert_true(@fs.read_file(root+"/route-inspection-v1/READ_ONLY_COMPLETE").text().contains(digest))
+  for suffix in [".tcl",".console.log",".console.stderr",".exit"] {
+    assert_false(@fs.exists(root+"/route-v2"+suffix))
+  }
+  let original=@fs.read_file(root+"/route-v1.tcl").text()
+  let begin="set base {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst}"
+  let end="write_checkpoint routed-candidate.dcp"
+  assert_eq(original.split(begin).count(),2);assert_eq(original.split(end).count(),2)
+  let head=original.split(begin).to_array()[0].to_owned()
+    .replace(old="c16ce64a9fb457f77a528361f645c46b49eb6e48418b586e7b7714be62d223ae",new=digest)
+    .replace(old="exact shared-decoder optimized checkpoint required",new="exact inspected routed candidate required")
+    .replace(old="Ordinary placement from completed synthesis/optimization; no incremental-license feature.",new="Local post-route AggressiveExplore from the inspected fully routed checkpoint; no synthesis, placement restart, incremental-license feature, or clock changes.")
+  let body=(
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {fully routed input required}}
+    #|report_timing_summary -max_paths 16 -file before-timing.rpt
+    #|puts $log {LOCAL_REPAIR_INPUT setup=-0.128 hold=0.015 negative_endpoints=134}; flush $log
+    #|phys_opt_design -directive AggressiveExplore
+  )+"\n"
+  let driver=head+body+end+original.split(end).to_array()[1].to_owned()
+  for gate in ["error \"$delay timing failed\"","error {incomplete final route}","pblaze_assert_transport_reset_boundary routed $log","physical_clock_guard $log","ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=150000000 MIG_UI_HZ=200000000"] {
+    assert_true(driver.contains(gate),msg=gate)
+  }
+  for disallowed in ["place_design -directive","route_design -directive","opt_design -property_opt_only","set_property CARRY_REMAP"] {
+    assert_false(driver.contains(disallowed),msg=disallowed)
+  }
+  @fs.write_file(root+"/route-v2.tcl",driver,create_mode=CreateNew)
+  @fs.write_file(root+"/local-repair-driver-v2.mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-local-repair.mbtx").binary(),create_mode=CreateNew)
+  assert_false(@fs.exists(root+"/failed-route-v1"))
+  @fs.mkdir(root+"/failed-route-v1")
+  @shell.Cmd("rsync",["-a","--checksum","--exclude=.Xil","-e",transport,peer+":"+root+"-route-v1/",root+"/failed-route-v1/"]).run()
+  @shell.Cmd("rsync",["-a","--checksum","-e",transport,root+"/route-v2.tcl",peer+":"+root+"-route-v2.tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-route-v2.tcl","-tclargs",root+"-board-v1",checkpoint,output]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(root+"/route-v2.console.log"),stderr=ToFile(root+"/route-v2.console.stderr")).status()
+  @fs.write_file(root+"/route-v2.exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","--exclude=.Xil","-e",transport,peer+":"+output+"/",root+"/local-route-v2/"]).run()
+  assert_eq(code,0,msg="full unchanged physical acceptance")
+  assert_true(@fs.exists(root+"/local-route-v2/BUILD_COMPLETE"))
+}

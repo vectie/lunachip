@@ -1,0 +1,154 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn digest(data : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(data))
+}
+
+///|
+fn rows(text : String) -> Map[String, String] raise {
+  let found : Map[String, String] = Map([])
+  if text.trim().is_empty() {
+    return found
+  }
+  for row in text.trim().split("\n") {
+    guard row.split_once("  ") is Some((hash, path)) &&
+      hash.length() == 64 &&
+      !path.has_prefix("/") &&
+      !path.contains("..") else {
+      fail("source inventory")
+    }
+    found[path.to_owned()] = hash.to_owned()
+  }
+  found
+}
+
+///|
+async fn retain(
+  root : String,
+  relative : String,
+  output : String,
+  base : Map[String, String],
+  current : Array[String],
+  copied : Array[String],
+) -> Unit {
+  for name in @fs.readdir(root + "/" + relative, sort=true) {
+    let path = if relative == "" { name } else { relative + "/" + name }
+    if name.has_prefix(".") ||
+      [
+        "_build", "target", "artifacts", "node_modules", "cache", "caches", "vendor",
+      ].contains(name) ||
+      path == "docs/evidence" {
+      continue
+    }
+    match @fs.kind(root + "/" + path, follow_symlink=false) {
+      Directory => retain(root, path, output, base, current, copied)
+      Regular => {
+        if !base.contains(path) &&
+          ![".mbt", ".mbti", ".mbtx", ".mbt.md", ".c", ".h"].any(s => {
+            name.has_suffix(s)
+          }) &&
+          ![
+            "moon.mod", "moon.pkg", "moon.lock", "moon.mod.json", "moon.pkg.json",
+            "AGENTS.md", "PBLAZE3_CONTEXT16_PREFETCH.md", "PBLAZE3_MATRIX_ISSUE_CLOCK.md",
+            "PBLAZE3_VECTOR4.md", "PBLAZE3_ROW_WRITE4.md", "PBLAZE3_STORE_OBSERVER.md",
+            "PBLAZE3_CONTIGUOUS_WEIGHTS.md",
+            "PBLAZE3_SUBTILE_READY.md",
+            "PBLAZE3_PROGRAM_FETCH4.md",
+            "PBLAZE3_WEIGHT_SUPPLY.md",
+            "PBLAZE3_PAIRED_E13.md",
+            "PBLAZE3_PERFORMANCE_JOURNEY.md", "PBLAZE3_TWENTY_TPS.md", "PBLAZE3_ADAPTIVE_WEIGHTS.md",
+            "PBLAZE3_COMM_PIPELINE.md", "DEEPINFER_COMMUNICATION_LESSONS.md",
+            "PBLAZE3_REDUCTION_WRITEBACK.md",
+            "PBLAZE3_METADATA_PREFETCH.md",
+            "PBLAZE3_DESCRIPTOR_PREFETCH.md",
+            "PBLAZE3_DUAL_VECTOR.md", "PBLAZE3_LOSSLESS_NEXT.md",
+            "PBLAZE3_SPECULATIVE_INTEGRATION.md",
+          ].contains(name) {
+          continue
+        }
+        let data = @fs.read_file(root + "/" + path).binary()
+        let hash = digest(data)
+        let row = hash + "  " + path
+        current.push(row)
+        if base.get(path) == Some(hash) {
+          continue
+        }
+        let parent = output + "/" + relative
+        if !@fs.exists(parent) {
+          @fs.mkdir(parent, recursive=true)
+        }
+        @fs.write_file(output + "/" + path, data, create_mode=CreateNew)
+        assert_eq(@fs.read_file(output + "/" + path).binary(), data)
+        copied.push(row)
+      }
+      _ => ()
+    }
+  }
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [chip, flux, baseline, supplement, output] &&
+    !@fs.exists(output) else {
+    fail(
+      "CHIP_SOURCE FLUX_SOURCE E142_SOURCE_V1 E142_SOURCE_SUPPLEMENT FRESH_DELTA",
+    )
+  }
+  for (name, root) in [("lunachip", chip), ("lunaflux", flux)] {
+    let original = baseline + "/" + name + "/CURRENT_SOURCE_SHA256SUMS"
+    let added = supplement + "/" + name + "/SHA256SUMS"
+    let base = rows(@fs.read_file(original).text())
+    for path, hash in rows(@fs.read_file(added).text()) {
+      base[path] = hash
+    }
+    let dir = output + "/" + name
+    @fs.mkdir(dir, recursive=true)
+    let current : Array[String] = []
+    let copied : Array[String] = []
+    retain(root, "", dir, base, current, copied)
+    let present = rows(current.join("\n"))
+    let removed = base.keys().to_array().filter(p => !present.contains(p))
+    removed.sort()
+    @fs.write_file(
+      dir + "/CURRENT_SOURCE_SHA256SUMS",
+      current.join("\n") + "\n",
+      create_mode=CreateNew,
+    )
+    @fs.write_file(
+      dir + "/SHA256SUMS",
+      copied.join("\n") + "\n",
+      create_mode=CreateNew,
+    )
+    @fs.write_file(
+      dir + "/SOURCE_DELTA.json",
+      (
+        {
+          "schema": "lunachip.prefetch-source-delta/v1",
+          "base": baseline + "/" + name,
+          "base_supplement": supplement + "/" + name,
+          "base_current_inventory_sha256": digest(
+            @fs.read_file(original).binary(),
+          ),
+          "base_supplement_inventory_sha256": digest(
+            @fs.read_file(added).binary(),
+          ),
+          "removed_paths": Json(removed),
+          "current_files": current.length(),
+          "copied_files": copied.length(),
+          "restoration": "Restore the retained E142 source-v1 and its supplement following their manifests, then overlay this delta and apply removed_paths only in that fresh restoration. Verify CURRENT_SOURCE_SHA256SUMS. No cache or regression-archive copies.",
+        } : Json).stringify(indent=2) +
+      "\n",
+      create_mode=CreateNew,
+    )
+    println(
+      "PREFETCH_SOURCE_DELTA \{name} current=\{current.length()} copied=\{copied.length()}",
+    )
+  }
+}

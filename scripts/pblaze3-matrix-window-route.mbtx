@@ -1,0 +1,65 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+async fn main {
+  guard @env.args()[1:] is [tag] && ["v1","v2"].contains(tag) else {fail("fresh timing experiment tag")}
+  let parent="/work/builds/pblaze3-gemv2-20261212-a1-route-v1/accepted.dcp"
+  let root="/work/builds/pblaze3-matrix-window-20261212-a1"
+  let dir=root+"/issue150-"+tag
+  let remote="/work/builds/pblaze3-matrix-issue150-"+tag
+  @fs.mkdir(dir)
+  let tcl=
+    #|lassign $argv dcp out
+    #|if {[file exists $out] || [version -short] ne "2026.1"} {error {fresh output and pinned Vivado required}}
+    #|if {[lindex [exec sha256sum $dcp] 0] ne "04cacb3264e26b5db4a121babbf83f371dfae50f07ea3b2e014be3afa1742fd0"} {error {wrong accepted parent}}
+    #|file mkdir $out
+    #|cd $out
+    #|set_param general.maxThreads 4
+    #|open_checkpoint $dcp
+    #|if {[get_property PART [current_design]] ne "xc7k325tffg900-2"} {error {wrong part}}
+    #|set mmcm [get_cells pblaze3_i/clocks/inst/mmcm_adv_inst]
+    #|if {[llength $mmcm]!=1 || [get_property CLKOUT1_DIVIDE $mmcm]!=9 || [get_property CLKOUT0_DIVIDE_F $mmcm]!=4.25} {error {wrong parent dividers}}
+    #|set_property CLKOUT1_DIVIDE 8 $mmcm
+    #|set_property CLKOUT0_DIVIDE_F 4.0 $mmcm
+    #|set f [open attempts.tsv {WRONLY CREAT EXCL}]
+    #|puts $f "pass\tWNS\tWHS\tcore_slack\tmac_slack\tfully_routed"
+    #|foreach pass {original AggressiveExplore AlternateFlowWithRetiming} {
+    #| if {$pass ne "original" && [catch {phys_opt_design -directive $pass} message]} {
+    #|  set error_file [open error-$pass.txt {WRONLY CREAT EXCL}]
+    #|  puts $error_file $message
+    #|  close $error_file
+    #|  continue
+    #| }
+    #| update_timing -full
+    #| set clocks {}
+    #| foreach {pin period} {pblaze3_i/clocks/clk_core 6.6666667 pblaze3_i/clocks/clk_mac 3.3333333 pblaze3_i/mig/ui_clk 5.0 pblaze3_i/xdma/axi_aclk 4.0} {
+    #|  set clk [get_clocks -of_objects [get_pins $pin]]
+    #|  if {[llength $clk]!=1 || abs([get_property PERIOD $clk]-$period)>0.00051} {error "unexpected clock $pin"}
+    #|  lappend clocks $clk
+    #| }
+    #| set wns [get_property SLACK [get_timing_paths -max_paths 1]]
+    #| set whs [get_property SLACK [get_timing_paths -delay_type min -max_paths 1]]
+    #| set routed [report_route_status -boolean_check ROUTED_FULLY]
+    #| puts $f "$pass\t$wns\t$whs\t[get_property SLACK [get_timing_paths -group [lindex $clocks 0] -max_paths 1]]\t[get_property SLACK [get_timing_paths -group [lindex $clocks 1] -max_paths 1]]\t$routed"
+    #| flush $f
+    #| report_timing -max_paths 12 -file paths-$pass.rpt
+    #| if {$wns>=0 && $whs>=0 && $routed} {
+    #|  write_checkpoint issue-candidate.dcp
+    #|  report_timing_summary -file candidate-timing.rpt
+    #|  report_drc -file candidate-drc.rpt
+    #|  report_bus_skew -file candidate-skew.rpt
+    #|  break
+    #| }
+    #|}
+    #|close $f
+  @fs.write_file(dir+"/route.tcl",tcl,create_mode=CreateNew)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  @shell.Cmd("rsync",["-a","-e","ssh "+ssh.join(" "),dir+"/route.tcl",peer+":"+remote+".tcl"]).run()
+  let cmd="/tools/amd-2026.1/2026.1/Vivado/bin/vivado -mode batch -nojournal -nolog -source "+remote+".tcl -tclargs "+parent+" "+remote
+  let code=@shell.Cmd("ssh",ssh+[peer,cmd],stdout=ToFile(dir+"/vivado.log"),stderr=ToFile(dir+"/vivado.stderr")).status()
+  @fs.write_file(dir+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--exclude=.Xil","--exclude=*.dcp","-e","ssh "+ssh.join(" "),peer+":"+remote+"/",dir+"/"]).run()
+  assert_eq(code,0)
+  println(@fs.read_file(dir+"/attempts.tsv").text())
+}

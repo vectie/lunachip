@@ -1,0 +1,32 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env" }
+----
+async fn main {
+  guard @env.args()[1:] is [path] else { fail("VCD") }
+  let selected : Map[String,String] = Map([])
+  let state : Map[String,String] = Map([])
+  let scopes : Array[String] = []
+  let names = ["clock","reset","calibrated","request_valid","request_ready","request_address","request_data","response_valid","response_ready","response_last","bridge_poisoned","m_axi_arvalid","m_axi_arready","m_axi_araddr","m_axi_arlen","m_axi_rvalid","m_axi_rready","m_axi_rresp","m_axi_rlast","f_read","f_complete","f_beat","f_head","f_tail","ddr_ready","calibration_complete","healthy"]
+  let mut stamp = ""
+  fn flush() -> Unit {
+    if stamp != "" && state.get("clock") == Some("1") {
+      println(stamp+" "+names.filter(n=>state.contains(n)).map(n=>{
+        let mut value=0UL
+        for bit in state[n] {value=(value<<1)|(if bit=='1' {1UL} else {0UL})}
+        n+"="+value.to_string(radix=16)
+      }).join(" "))
+    }
+  }
+  for line in @fs.read_file(path).text().split("\n") {
+    let parts=line.split(" ").filter(s=>s!="").map(s=>s.to_owned()).to_array()
+    match parts {
+      ["$scope",_,name,..] => scopes.push(name)
+      ["$upscope",..] => ignore(scopes.pop())
+      ["$var",_,_,id,name,..] => if scopes.length()==1 && names.contains(name) {selected[id]=name}
+      _ => if line.has_prefix("#") {flush();stamp=line.to_owned()} else if parts is [bits,id] && bits.has_prefix("b") && selected.get(id) is Some(name) {
+        state[name]=bits[1:].to_owned()
+      }
+    }
+  }
+  flush()
+}

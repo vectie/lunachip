@@ -1,4 +1,20 @@
 ///|
+// machine_decode validates 1 <= n <= 4096 before LOAD can request DDR.
+// Its cursor starts at zero and advances only to the next uncommitted word,
+// so a live request has i < n. Keep the subtraction inside that checked
+// 13-bit domain instead of extending the control path through 32 bits.
+fn load_line_full_block(
+  b : @wire.ModuleBuilder,
+  count : @wire.Signal,
+  cursor : @wire.Signal,
+) -> @wire.Signal raise {
+  b.greater_equal(
+    b.sub(b.truncate(count, 13), b.truncate(cursor, 13)),
+    u(b, 13, 32UL),
+  )
+}
+
+///|
 // A full aligned line can be read with the existing single-row, non-batched
 // wide request. Scalar reads peel the unaligned prefix and handle the tail.
 fn load_line_request(m : Machine, load : @wire.Signal) -> @wire.Signal raise {
@@ -7,7 +23,7 @@ fn load_line_request(m : Machine, load : @wire.Signal) -> @wire.Signal raise {
     m.is_state(9UL),
     load,
     b.equal(field(b, m.v("ext"), 6, 0), u(b, 7, 0UL)),
-    b.greater_equal(b.sub(m.v("n"), m.v("i")), u(b, 32, 32UL)),
+    load_line_full_block(b, m.v("n"), m.v("i")),
   ])
   if m.indirect_bf16 {
     b.bit_and(aligned, b.bit_not(m.v("bf16_pointer")))

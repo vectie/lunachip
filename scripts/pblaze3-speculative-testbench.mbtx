@@ -1,0 +1,147 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/encoding/utf8","moonbitlang/x@0.5.9/crypto"}
+----
+fn once(s : String,old : String,next : String) -> String raise {
+  assert_eq(s.split(old).count(),2,msg=old);s.replace(old~,new=next)
+}
+fn hash(x : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(x))}
+fn word(x : Bytes,i : Int) -> UInt {
+  let k=i*4;x[k].to_uint() | (x[k+1].to_uint()<<8) | (x[k+2].to_uint()<<16) | (x[k+3].to_uint()<<24)
+}
+fn bytes(xs : Array[Float]) -> Bytes {
+  Bytes::from_array(Array::makei(xs.length()*4,i=>(xs[i/4].reinterpret_as_uint()>>(8*(i%4))).to_byte())[:])
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let dest=root+"/bench-"+tag;assert_false(@fs.exists(dest));@fs.mkdir(dest)
+  let template="/work/builds/pblaze3-metadata-prefetch-20261208-a1/e13-tb-v1.sv"
+  let reference="/work/cache/pblaze3-verilator/reference"
+  let hashes=StringBuilder()
+  for (name,digest) in [
+    ("input-q-readback.bin","7592f6e783c400f502653f77d9b483cb03e96c3061af16f538da0d695d21bc53"),
+    ("prefill-t0-input-norm.bin","272322b93b1850be287ee6801364df07684946bf9b1ddc4b0a69da1d7c26712c"),
+    ("prefill-t0-q-raw.bin","f24ebec13f888418d624e488d7592200d66578088b63950a9769eb1037d933a6"),
+  ] {
+    let input=@fs.read_file(reference+"/"+name).binary();assert_eq(hash(input),digest)
+    @fs.write_file(dest+"/"+name,input,create_mode=CreateNew);hashes.write_string(digest+"  "+name+"\n")
+  }
+  let weights=@fs.read_file(dest+"/input-q-readback.bin").binary()
+  let x=Array::makei(1024,i=>Float::from_double(((i*13)%37-18).to_double()/16.0))
+  let expected=Array::makei(512,row=>{
+    let mut sum=0.0F
+    for col in 0..<1024 {
+      let at=2*(row*1024+col)
+      let bf=weights[at].to_uint() | (weights[at+1].to_uint()<<8)
+      let product=x[col]*Float::reinterpret_from_uint(bf<<16)
+      sum=sum+product
+    };sum
+  })
+  for (name,content) in [("dual-input.bin",bytes(x)),("dual-expected.bin",bytes(expected))] {
+    @fs.write_file(dest+"/"+name,content,create_mode=CreateNew);hashes.write_string(hash(content)+"  "+name+"\n")
+  }
+  // Check the independent second-vector oracle has finite results and is not
+  // accidentally the original activation or a duplicated output stream.
+  assert_true(expected.iter().all(x=>(x.reinterpret_as_uint()&0x7f800000U)!=0x7f800000U))
+  assert_true(word(@fs.read_file(dest+"/prefill-t0-q-raw.bin").binary(),0)!=expected[0].reinterpret_as_uint())
+  let original=@fs.read_file(template).text()
+  hashes.write_string(hash(@utf8.encode(original))+"  "+template+"\n")
+  let text=once(original," byte unsigned weights[4194304],x[4096],expected[8192];",
+    " byte unsigned weights[4194304],x[4096],expected[8192];\n byte unsigned dual_x[4096],dual_expected[2048],dual_stores[4096];\n bit read_dual_input=0,dual_bad_r=0; int dual_weight_beats=0;")
+  let text=once(text,".m_axi_rresp(2'b0)",".m_axi_rresp(dual_bad_r ? 2'b10 : 2'b00)")
+  let text=once(text,"payload[8*i+:8]=read_metadata ?", "payload[8*i+:8]=read_dual_input ? dual_x[beat_addr+i] : read_metadata ?")
+  let text=once(text,"   read_metadata<=packed_layout==8 && addr>=32'h7ff00000;",
+    "   read_metadata<=packed_layout==8 && addr>=32'h7ff00000;\n   read_dual_input<=addr>=32'h10000000 && addr<32'h10001000;")
+  let text=once(text,"   if(packed_layout==8 && addr>=32'h7ff00000) begin",
+    "   if(addr>=32'h10000000 && addr<32'h10001000) begin\n     if(arsize!=7 || arlen!=0 || arburst!=1 || addr[6:0]!=0) $fatal(1,\"second activation load shape\");\n     remaining<=1;beat_addr<=addr-32'h10000000;\n   end else if(packed_layout==8 && addr>=32'h7ff00000) begin")
+  let text=once(text,"     remaining<=remaining-1; beat_addr<=beat_addr+128; beats<=beats+1; data_valid<=0;",
+    "     remaining<=remaining-1; beat_addr<=beat_addr+128; beats<=beats+1; data_valid<=0;\n     if(!read_metadata && !read_dual_input) dual_weight_beats<=dual_weight_beats+1;")
+  let text=once(text,"mem_wdata[8*i+:8]!==expected[128*written_beats+i]","mem_wdata[8*i+:8]!==dual_stores[128*written_beats+i]")
+  let prefix=text.split(" initial begin\n   int fd,c;").to_array();assert_eq(prefix.length(),2)
+  let body=
+    #|int duv_credit_stalls=0;
+    #|always @(posedge clock) begin
+    #| if(!reset && !dut.matrix_i.core_clear && dut.matrix_i.cmd_near)
+    #|   duv_credit_stalls<=duv_credit_stalls+1;
+    #|end
+    #|function automatic logic [31:0] order_key(input logic [31:0] x);
+    #| if(x[30:0]==0) return 32'h80000000;
+    #| return x[31] ? ~x : (x^32'h80000000);
+    #|endfunction
+    #|task automatic duv_case(input int n,input bit paired=1,input int cancel=0,input bit warm=0);
+    #| logic [31:0] v,gold,key,best0,best1;
+    #| int start_weight,start_groups,start_meta,start_bytes,slot_count,id0,id1;
+    #| if(!warm) begin
+    #|   reset=1;memory_healthy=1;dual_bad_r=0;
+    #|   repeat(24)@(negedge clock);reset=0;repeat(32)@(negedge clock);
+    #| end else begin
+    #|   @(negedge clock);written_beats=0;burst_beats=0;completed_writes=0;
+    #| end
+    #| read_word('h2cc,v);if(v!==32'h44555631)$fatal(1,"DUV1 capability");
+    #| rows=n;inner=1024;packed_layout=8;weight_base=32'h40000000;
+    #| prepare_adaptive();for(int i=0;i<16384;i++)seen_slots[i]=0;
+    #| for(int i=0;i<n*4;i++)begin dual_stores[i]=expected[i];dual_stores[n*4+i]=dual_expected[i];end
+    #| for(int i=0;i<1024;i++)wr('h40000+4*i,{x[4*i+3],x[4*i+2],x[4*i+1],x[4*i]});
+    #| slot_count=paired ? 5:4;
+    #| for(int slot=0;slot<slot_count;slot++)for(int j=0;j<16;j++)begin
+    #|   v=0;
+    #|   if(slot==0)case(j) 0:v=14;4:v=1024;6:v=1;8:v=32'h10000000;15:v=1;default:begin end endcase
+    #|   if(slot==1)case(j) 0:v=4;1:v=4096;4:v=n;5,7:v=1024;6:v=1;8:v=weight_base;10:v=paired ? 9:8;default:begin end endcase
+    #|   if(slot==2 || (slot==3 && paired))case(j)
+    #|     0:v=15;2:v=4096;4:v=n;6:v=1;8:v=32'h60000000+(slot-2)*n*4;15:v=slot-2;default:begin end
+    #|   endcase
+    #|   wr('h20000+4*(slot*16+j),v);
+    #| end
+    #| wr('h44,n);wr('h48,32'h60000000);
+    #| wr('h2d0,paired ? n:0);if(paired)wr('h2d4,32'h60000000+n*4);
+    #| wr('h2c4,1);
+    #| start_weight=dual_weight_beats;start_groups=group_requests;start_meta=metadata_beats;
+    #| wr('h14,slot_count);wr('h10,1);
+    #| if(cancel!=0)begin
+    #|   wait(dut.d_mac_issue);repeat(7)@(negedge clock);
+    #|   if(cancel==1)reset=1;else if(cancel==2)memory_healthy=0;else dual_bad_r=1;
+    #|   repeat(128)@(negedge clock);
+    #|   if(cancel!=1)begin read_word(8,v);if(!v[3])$fatal(1,"DUV1 cancellation did not fault");end
+    #|   if(written_beats!=0)$fatal(1,"DUV1 cancelled work published output");
+    #|   reset=1;memory_healthy=1;dual_bad_r=0;
+    #|   repeat(24)@(negedge clock);reset=0;repeat(32)@(negedge clock);
+    #|   read_word(8,v);if(v!==1)$fatal(1,"DUV1 reset recovery");
+    #|   $display("PASS DUV1 cancellation mode=%0d no output",cancel);return;
+    #| end
+    #| do begin read_word(8,v);if(v[3])$fatal(1,"DUV1 fault n=%0d state=%h",n,dut.d_state);end while(!v[2]);
+    #| if(dual_weight_beats-start_weight!=adaptive_payload_beats)$fatal(1,"DUV1 physical weight bytes duplicated/missing");
+    #| if(group_requests-start_groups!=n/16)$fatal(1,"DUV1 decoded request count");
+    #| if(written_beats!=(paired ? 2:1)*n/32 || completed_writes!=(paired ? 2:1)*n/64)$fatal(1,"DUV1 stores incomplete");
+    #| read_word('h30,v);if(v!==(paired ? 2:1)*n*1024)$fatal(1,"DUV1 useful product count");
+    #| read_word('h34,v);if(v!==n*1024/2+1024+(paired ? 2:1)*n)$fatal(1,"DUV1 logical DDR count");
+    #| best0=0;best1=0;id0=0;id1=0;
+    #| for(int r=0;r<n;r++)begin
+    #|   gold={expected[4*r+3],expected[4*r+2],expected[4*r+1],expected[4*r]};
+    #|   read_word('h40000+4*(4096+r),v);if(v!==gold)$fatal(1,"DUV1 context0 row=%0d got=%h expected=%h",r,v,gold);
+    #|   key=order_key(gold);if(r==0 || key>best0)begin best0=key;id0=r;end
+    #|   gold={dual_expected[4*r+3],dual_expected[4*r+2],dual_expected[4*r+1],dual_expected[4*r]};
+    #|   key=order_key(gold);if(r==0 || key>best1)begin best1=key;id1=r;end
+    #| end
+    #| read_word('h4c,v);if(v!==id0)$fatal(1,"DUV1 first argmax");
+    #| read_word('h2d8,v);if(v!==(paired ? id1:32'hffffffff))$fatal(1,"DUV1 second argmax");
+    #| $display("PASS DUV1 n=%0d paired=%0d warm=%0d exact both output streams no repeated weights",n,paired,warm);
+    #|endtask
+    #|initial begin
+    #| int fd,c;
+    #| fd=$fopen("input-q-readback.bin","rb");c=$fread(weights,fd);$fclose(fd);if(c!=4194304)$fatal;
+    #| fd=$fopen("prefill-t0-input-norm.bin","rb");c=$fread(x,fd);$fclose(fd);if(c!=4096)$fatal;
+    #| fd=$fopen("prefill-t0-q-raw.bin","rb");c=$fread(expected,fd);$fclose(fd);if(c!=8192)$fatal;
+    #| fd=$fopen("dual-input.bin","rb");c=$fread(dual_x,fd);$fclose(fd);if(c!=4096)$fatal;
+    #| fd=$fopen("dual-expected.bin","rb");c=$fread(dual_expected,fd);$fclose(fd);if(c!=2048)$fatal;
+    #| duv_case(64);duv_case(128,0,0,1);duv_case(512,1,0,1);
+    #| duv_case(512,1,1);duv_case(512,1,2);duv_case(512,1,3);duv_case(128);
+    #| if(duv_credit_stalls==0)$fatal(1,"DUV1 command FIFO backpressure not exercised");
+    #| $display("DUV1_CREDIT_BACKPRESSURE_PASS near_full_cycles=%0d",duv_credit_stalls);
+    #| $display("DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS");$finish;
+    #|end
+    #|endmodule
+  let bench=prefix[0].to_owned()+body+"\n"
+  @fs.write_file(dest+"/dual-system-tb.sv",bench,create_mode=CreateNew)
+  hashes.write_string(hash(@utf8.encode(bench))+"  dual-system-tb.sv\n")
+  @fs.write_file(dest+"/inputs.sha256",hashes.to_string(),create_mode=CreateNew)
+}

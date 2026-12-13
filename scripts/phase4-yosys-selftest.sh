@@ -28,10 +28,10 @@ fi
 
 grep -F -- '--user "$uid:$gid"' "$repo_dir/scripts/phase4-yosys-run.sh" >/dev/null ||
   fail "runtime is not fixed to the host UID/GID"
-grep -F 'permission-init=pinned-image-python-os-chmod-v1' \
+grep -F -- 'tar -C /out --no-recursion --mode=0777 -cf - . | tar -C /out --no-same-owner -xpf - && echo LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-tar-directory-mode-v2' \
   "$repo_dir/scripts/phase4-yosys-run.sh" >/dev/null ||
   fail "volume transport lacks the pinned-image permission receipt"
-grep -F 'PERMISSION-INITIALIZER pinned-image-python-os-chmod-v1' \
+grep -F 'PERMISSION-INITIALIZER pinned-image-tar-directory-mode-v2' \
   "$repo_dir/scripts/phase4-yosys-run.sh" >/dev/null ||
   fail "volume transport receipt does not bind the permission initializer"
 grep -F 'formal_artifact_cli=' "$repo_dir/scripts/phase4-yosys-run.sh" >/dev/null ||

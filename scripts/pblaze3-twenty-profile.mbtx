@@ -1,0 +1,128 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/core/math",
+  "moonbitlang/core/string",
+}
+----
+
+fn integer(j : Json) -> Int64 raise {
+  match j {
+    Number(n, ..) => {
+      assert_eq(n, n.to_int64().to_double())
+      n.to_int64()
+    }
+    String(s) => @string.parse_int64(s)
+    _ => fail("integer")
+  }
+}
+
+fn entropy(counts : ArrayView[Int64]) -> Double {
+  let mut total = 0.0
+  for c in counts { total += c.to_double() }
+  let mut result = 0.0
+  for c in counts {
+    if c != 0L { let p = c.to_double()/total; result -= p*@math.log2(p) }
+  }
+  result
+}
+
+async fn main {
+  guard @env.args()[1:] is [model, previous, output] && !@fs.exists(output) else {
+    fail("SAFETENSORS PREVIOUS_CODEC_JSON FRESH_REPORT")
+  }
+  let file = @fs.open(model, mode=ReadOnly)
+  defer file.close()
+  let first = file.read_exactly_at(8, position=0L)
+  let mut size = 0L
+  for i in 0..<8 { size = size | (first[i].to_int64()<<(8*i)) }
+  assert_true(size > 0L && size < 1048576L)
+  guard @json.parse(@utf8.decode(file.read_exactly_at(size.to_int(), position=8L))) is Object(tensors) else { fail("header") }
+  let symbols = Array::make(65536, 0L)
+  let exponents = Array::make(256, 0L)
+  let low = Array::make(256, 0L)
+  let span = Array::make(256, 0L)
+  let tile_codes = Array::make(4, 0L)
+  let matrix_reports : Array[Json] = []
+  let mut total = 0L
+  let mut fixed12 = 0L
+  let mut tile_total = 0L
+  for name, tensor in tensors {
+    if name == "lm_head.weight" { continue }
+    guard tensor is {"dtype":"BF16", "shape":[nr,nc], "data_offsets":[start,end], ..} else { continue }
+    let rows = integer(nr).to_int()
+    let columns = integer(nc).to_int()
+    assert_true(rows%16==0 && [1024,2048,3072].contains(columns))
+    assert_eq(integer(end)-integer(start), rows.to_int64()*columns.to_int64()*2L)
+    let mut matrix12 = 0L
+    let mut matrix_tiles = 0L
+    for block in 0..<(rows/16) {
+      let raw = file.read_exactly_at(16*columns*2, position=8L+size+integer(start)+(block*16*columns*2).to_int64())
+      for segment in 0..<(columns/64) {
+        let mut lo = 255
+        let mut hi = 0
+        for row in 0..<16 {
+          for column in 0..<64 {
+            let index = 2*(row*columns+segment*64+column)
+            let word = raw[index].to_int() | (raw[index+1].to_int()<<8)
+            let exp = (word>>7)&255
+            symbols[word]+=1L;exponents[exp]+=1L
+            low[(word&127)|((word>>8)&128)]+=1L
+            lo=lo.min(exp);hi=hi.max(exp)
+          }
+        }
+        span[hi-lo]+=1L
+        tile_total+=1L;matrix_tiles+=1L
+        if lo>=112 && hi<=127 { fixed12+=1L }
+        let width = if hi-lo<8 { 3 } else if hi-lo<16 { 4 } else if hi-lo<32 { 5 } else { 6 }
+        tile_codes[width-3]+=1L
+        if width<=4 { matrix12+=1L }
+      }
+    }
+    total+=integer(end)-integer(start)
+    matrix_reports.push({"name":name,"tiles":matrix_tiles,"adaptive_at_most_12_bits":matrix12})
+  }
+  assert_eq(matrix_reports.length(), 197)
+  assert_eq(total, 1191968768L)
+  guard @json.parse(@fs.read_file(previous).text()) is {"candidates":Object(old), "exponent_histogram":Array(old_hist), ..} else { fail("prior profile") }
+  for i in 0..<256 { assert_eq(exponents[i], integer(old_hist[i])) }
+  let old_summary : Map[String,Json] = Map([])
+  for key, candidate in old {
+    guard candidate is Object(fields) else { fail("candidate") }
+    let selected : Map[String,Json] = Map([])
+    for name, value in fields { if name!="bins" { selected[name]=value } }
+    old_summary[key]=ToJson::to_json(selected)
+  }
+  let histogram : Array[Json] = []
+  for e, c in exponents { if c!=0L { histogram.push({"exponent":e,"count":c}) } }
+  let mut ideal_tile_bytes=0L
+  let mut header_in_tile=0L
+  for i, count in tile_codes {
+    let bytes=(11+i)*128
+    ideal_tile_bytes+=bytes.to_int64()*count
+    header_in_tile+=((bytes+1+127)/128*128).to_int64()*count
+  }
+  // One byte per tile can be read as a separate map. This is a byte budget,
+  // not a qualified address layout, controller or decode-throughput promise.
+  let mapped_bytes=ideal_tile_bytes+(tile_total+63L)/64L*64L
+  let record : Json = {
+    "schema":"lunachip.twenty-tps-feasibility/v1","status":"PASS","physical_execution":false,
+    "BF16_bytes":total,"tiles_16x64":tile_total,"fixed_E12_112_127_tiles":fixed12,
+    "tile_code_counts_11_12_13_14":ToJson::to_json(tile_codes),
+    "adaptive_code_payload_bytes":ideal_tile_bytes,"inline_byte_header_aligned_bytes":header_in_tile,
+    "separate_byte_map_aligned_bytes":mapped_bytes,
+    "separate_map_ideal_ms_at_12_8_GBs":mapped_bytes.to_double()/12800000.0,
+    "separate_map_ideal_ms_saved_from_E13":(970178560.0-mapped_bytes.to_double())/12800000.0,
+    "symbol_entropy_bits":entropy(symbols[:]),"exponent_entropy_bits":entropy(exponents[:]),
+    "sign_mantissa_entropy_bits":entropy(low[:]),
+    "exponent_histogram":Json(histogram),"matrices":Json(matrix_reports),
+    "prior_group_delta_candidates":ToJson::to_json(old_summary),
+    "scope":"Actual checkpoint, same sixteen-row/64-column slot order. Adaptive base requires explicit metadata and exact decoding; no physical implementation or tokens/s prediction. Entropy describes these empirical zero-order coding distributions only, not a proof of universal incompressibility. Inline and separate-map counts include their stated beat rounding but omit future controller overhead. The existing E13 runtime/model is unchanged.",
+  }
+  @fs.write_file(output,record.stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("TWENTY_TPS_CHECKPOINT_PROFILE_PASS")
+  println("adaptive map byte budget: \{mapped_bytes}; entropy bits/word: \{entropy(symbols[:])}")
+}

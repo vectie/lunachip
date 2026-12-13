@@ -1,0 +1,26 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128/lunaflux"
+  let output=root+"/native-lock-fd-probe-v1"
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  let inputs : Map[String,String]=Map([])
+  for path in ["tests/inherited_drain_e2e/fixture.c","tests/inherited_drain_e2e/inherited_drain_wbtest.mbt","internal/inherited_drain/inherited_drain.c"] {
+    inputs[path]=@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(source+"/"+path).binary()))
+  }
+  for (name,close_fd) in [("inherited",false),("closed",true)] {
+    let options=if close_fd {["-o","-x"]} else {["-x"]}
+    let args=options+[output+"/lock","strace","-ff","-e","trace=close,socketpair,dup2,fcntl,recvfrom,sendto","-o",output+"/"+name+".trace","moon","test","--target","native","--release","--deny-warn","--jobs","1","tests/inherited_drain_e2e"]
+    @fs.write_file(output+"/"+name+".command.json",Json(args).stringify(indent=2)+"\n",create_mode=CreateNew)
+    let code=@shell.Cmd("flock",args,cwd=source,stdout=ToFile(output+"/"+name+".log"),stderr=ToFile(output+"/"+name+".stderr")).status()
+    @fs.write_file(output+"/"+name+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,if close_fd {0} else {2},msg=name)
+    let log=@fs.read_file(output+"/"+name+".log").text()
+    assert_true(log.trim().has_suffix(if close_fd {"Total tests: 5, passed: 5, failed: 0."} else {"Total tests: 5, passed: 1, failed: 4."}))
+  }
+  for path,digest in inputs {assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(source+"/"+path).binary())),digest)}
+  @fs.write_file(output+"/receipt.json",({"status":"PASS","source_unchanged":Json(inputs),"inherited_lock_fd_exit":2,"closed_lock_fd_exit":0,"scope":"Exact five-test inventory: inherited flock descriptor reproduces four failures, flock --close passes all five. File lock remains held by parent. No production or test source changed. Syscall traces retained for descriptor ownership diagnosis."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","LOCK_FD_REPRODUCTION_AND_CLOSE_CONTROL_PASS\n",create_mode=CreateNew)
+}

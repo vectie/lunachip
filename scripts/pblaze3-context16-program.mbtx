@@ -1,0 +1,33 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [accepted_driver, output] && !@fs.exists(output) else {
+    fail("ACCEPTED_E141_PROGRAM_DRIVER FRESH_E142_DRIVER")
+  }
+  let original = @fs.read_file(accepted_driver).text()
+  let mut text = original
+  for (old, next) in [
+    ("e14.console", "e142.console"),
+    ("PASS E141 focused vendor replay", "PASS E142 focused vendor replay"),
+    ("PASS E141 exact physical bytes and complete ordered matrix replay", "PASS E142 exact physical bytes and complete ordered matrix replay"),
+    ("E141_FULL_MODEL_EXACT_ROUNDTRIP_PASS", "E142_FULL_MODEL_EXACT_ROUNDTRIP_PASS"),
+  ] {
+    assert_true(text.contains(old))
+    text = text.replace_all(old~, new=next)
+  }
+  let marker = "set img [file normalize [lindex $argv 0]]"
+  assert_eq(text.split(marker).count(), 2)
+  text = text.replace(old=marker, new=(
+    #|if {{E142_CONTEXT16_K256_EXACT_NO_REPEAT_PASS} ni [split $receipt "\n"]} {error {E142 context/tag/layout qualification required}}
+    #|if {{NATIVE_PHASE_BOTH_REPOSITORIES_PASS} ni [split $receipt "\n"]} {error {native phase gates required}}
+  ) + "\n" + marker)
+  for guard_marker in ["REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS", "MONITOR_PHYSICAL_PASS", "E141_BRIDGE_DIGITAL_GATES_PASS bounded40_negative9", "full and focused replay source inventories differ", "wrong FPGA", "configuration CRC error"] {
+    assert_eq(text.split(guard_marker).count(), original.split(guard_marker).count())
+  }
+  @fs.write_file(output, text, create_mode=CreateNew)
+}

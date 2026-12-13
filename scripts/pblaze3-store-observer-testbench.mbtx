@@ -1,0 +1,72 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env" }
+----
+
+fn once(s : String, a : String, b : String) -> String raise {
+  assert_eq(s.split(a).count(), 2, msg=a)
+  s.replace(old=a, new=b)
+}
+
+async fn main {
+  guard @env.args()[1:] is [base, output] && !@fs.exists(output) else { fail("ROW4_TB FRESH_STORE1_TB") }
+  let text = @fs.read_file(base).text()
+  let text = once(text, "bit mem_bvalid,have_aw;", "bit mem_bvalid,have_aw;\nbit store_bad_b=0,hold_store_b=0;\nint store_stage_edges=0;\nalways @(posedge clock) if(!reset && dut.d_state==17) store_stage_edges++;")
+  let text = once(text, ".m_axi_bresp(2'b0)", ".m_axi_bresp(store_bad_b ? 2'b10 : 2'b00)")
+  let text = once(text, "if(have_aw && burst_beats==2 && cycles%11==4)", "if(have_aw && burst_beats==2 && cycles%11==4 && !hold_store_b)")
+  let suite =
+    #|function automatic [31:0] store_key(input [31:0] x);
+    #| store_key=x[30:0]==0 ? 32'h80000000 : x[31] ? ~x : x^32'h80000000;
+    #|endfunction
+    #|task automatic store_observer_case(input int n,input bit fail_b=0,input bit fail_health=0);
+    #| int start_stage,fd,size,best_index;
+    #| logic [31:0] v,key,best_key;
+    #| reset=1; memory_healthy=1; store_bad_b=fail_b; hold_store_b=1;
+    #| repeat(24) @(negedge clock); reset=0; repeat(24) @(negedge clock);
+    #| fd=$fopen("prefill-t0-q-raw.bin","rb"); size=$fread(expected,fd); $fclose(fd);
+    #| if(size!=8192) $fatal(1,"STORE reference size");
+    #| best_key=0;best_index=0;
+    #| for(int i=0;i<n;i++) begin
+    #|  v={expected[4*i+3],expected[4*i+2],expected[4*i+1],expected[4*i]};
+    #|  if(v[30:23]==255) $fatal(1,"STORE finite reference");
+    #|  key=store_key(v);
+    #|  if(i==0 || key>best_key) begin best_key=key;best_index=i;end
+    #|  wr('h40000+4*(4096+i),v);
+    #| end
+    #| for(int i=0;i<16;i++) begin
+    #|  case(i) 0:v=15;2:v=4096;4:v=n;6:v=1;8:v=32'h60000000;default:v=0;endcase
+    #|  wr('h20000+4*i,v);
+    #| end
+    #| instruction(1,0,0,0,0,0);
+    #| wr('h44,n);wr('h48,32'h60000000);
+    #| start_stage=store_stage_edges;
+    #| wr('h14,2);wr('h10,1);
+    #| if(fail_health) begin
+    #|  wait(dut.d_state==17); repeat(7) @(negedge clock); memory_healthy=0;
+    #|  repeat(20) @(negedge clock);
+    #|  read_word('h4c,v);if(v!==32'hffffffff) $fatal(1,"health loss committed provisional argmax");
+    #| end else begin
+    #|  wait(burst_beats==2); repeat(6) @(negedge clock);
+    #|  read_word('h4c,v);if(v!==32'hffffffff) $fatal(1,"argmax published before B");
+    #|  hold_store_b=0;
+    #|  do begin read_word(8,v); end while(!(v[2] || v[3]));
+    #|  if(v[3]!==fail_b) $fatal(1,"STORE response fault status");
+    #|  read_word('h4c,v);
+    #|  if(v!==(fail_b ? 32'hffffffff : best_index)) $fatal(1,"STORE exact committed argmax got=%h expected=%h",v,fail_b ? 32'hffffffff : best_index);
+    #|  if(!fail_b && (written_beats!=n/32 || completed_writes!=n/64 || store_stage_edges-start_stage!=n)) $fatal(1,"STORE repeated/missing work");
+    #| end
+    #| $display("PASS STORE1 n=%0d bad_b=%0d bad_health=%0d stage_edges=%0d exact_payload_and_commit",n,fail_b,fail_health,store_stage_edges-start_stage);
+    #| store_bad_b=0;hold_store_b=0;reset=1;memory_healthy=1;
+    #| repeat(24) @(negedge clock);reset=0;repeat(24) @(negedge clock);
+    #|endtask
+    #|task automatic store_observer_suite;
+    #| store_observer_case(64);store_observer_case(128);store_observer_case(2048);
+    #| store_observer_case(64,1);store_observer_case(64,0,1);store_observer_case(128);
+    #| $display("PASS STORE1 complete transaction payload argmax rollback health and no replay");
+    #|endtask
+  let text = once(text, " initial begin\n   int fd,c;", suite + "\n initial begin\n   int fd,c;")
+  let text = once(text, "vector4_suite();\nif($test$plusargs(\"fused\"))", "store_observer_suite();\nvector4_suite();\nif($test$plusargs(\"fused\"))")
+  let text = once(text, "     $display(\"PASS E142 focused vendor replay\");", "     store_observer_suite();\n     $display(\"PASS E142 focused vendor replay\");")
+  let text = once(text, "   $display(\"PASS 2048 full Q words stored in 32 AXI bursts\");", "   $display(\"PASS 2048 full Q words stored in 32 AXI bursts\");\n   store_observer_suite();")
+  @fs.write_file(output, text, create_mode=CreateNew)
+  println("STORE_OBSERVER_INTEGRATED_REPLAY_PREPARED")
+}

@@ -1,0 +1,105 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env"}
+----
+fn quote(s : String) -> String { "'" + s.replace_all(old="'", new="'\\''") + "'" }
+async fn main {
+  guard @env.args()[1:] is [tag] && ["v6", "v7"].contains(tag) else { fail("v6 vertical sites | v7 adjacent west site") }
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  assert_eq(@fs.read_file(root + "/route-v5.exit").text().trim(), "1")
+  assert_true(@fs.exists(root + "/placement-inspection-v1/READ_ONLY_COMPLETE"))
+  let available = @fs.read_file(root + "/placement-inspection-v1/free-luts.txt").text()
+  let sites = if tag == "v6" { ["SLICE_X96Y166/D6LUT", "SLICE_X100Y166/D6LUT", "SLICE_X96Y162/D6LUT"] } else { ["SLICE_X95Y160/D6LUT"] }
+  for bel in sites { assert_true(available.contains("FREE " + bel + " TILE ")) }
+  let output = root + "/repair-" + tag
+  assert_false(@fs.exists(output)); @fs.mkdir(output)
+  let checkpoint = root + "-route-v2/routed-candidate.dcp"
+  let identity = @fs.read_file(root + "/repair-v3/parent.sha256").text()
+  guard identity.trim().split_once("  ") is Some((digest, path)) && path == checkpoint else { fail("original checkpoint") }
+  let original = @fs.read_file(root + "/repair-v3/repair.tcl").text()
+  let begin = "open_checkpoint $checkpoint\n"
+  assert_eq(original.split(begin).count(), 2)
+  let head = original.split(begin).to_array()[0].to_owned()
+  let tail_marker = "physical_clock_guard $log\npblaze_assert_transport_reset_boundary routed $log\n"
+  assert_eq(original.split(tail_marker).count(), 2)
+  let tail = tail_marker + original.split(tail_marker).to_array()[1].to_owned()
+  let body =
+    #|set name {pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/rdp_inst/gen_sdpram.xpm_memory_base_inst_i_2_replica_comp}
+    #|set from {SLICE_X96Y160/D6LUT}
+    #|proc lut_signature {cell} {
+    #| set result [list [get_property REF_NAME $cell] [get_property INIT $cell]]
+    #| foreach pin [lsort [get_pins -of_objects $cell]] {
+    #|  set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|  if {[llength $net]!=1} {error {one connected LUT pin net required}}
+    #|  lappend result [list $pin [get_property NAME $net] [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net]]]]]
+    #| }
+    #| return $result
+    #|}
+    #|set winner {}
+    #|foreach target {SLICE_X96Y166/D6LUT SLICE_X100Y166/D6LUT SLICE_X96Y162/D6LUT} {
+    #| open_checkpoint $checkpoint
+    #| if {[get_property PART [current_design]] ne {xc7k325tffg900-2} || ![report_route_status -boolean_check ROUTED_FULLY]} {error {parent identity/route}}
+    #| set attempt [string map {/ _} $target];file mkdir $attempt
+    #| set f [open $attempt/outcome.txt {WRONLY CREAT EXCL}]
+    #| puts $f [exec sha256sum $checkpoint $bundle/SHA256SUMS [info script]]
+    #| set cell [get_cells $name]
+    #| if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {LUT6} || [get_property INIT $cell] ne {64'h5555555500010000} || [get_bels -of_objects $cell] ne $from} {error {measured LUT identity}}
+    #| set bel [get_bels $target];set sibling [get_bels [string map {6LUT 5LUT} $target]]
+    #| foreach resource [list $bel $sibling] {
+    #|  if {[llength $resource]!=1 || [llength [get_cells -quiet -of_objects $resource]] || [get_property IS_USED $resource] || [get_property IS_RESERVED $resource] || [get_property PROHIBIT $resource]} {error {observed free BEL no longer available}}
+    #| }
+    #| set signature [lut_signature $cell]
+    #| set primitives [lsort [get_property NAME [get_cells -hier -filter {IS_PRIMITIVE == 1}]]]
+    #| set mapping {};foreach pin [get_pins -of_objects $cell -filter {DIRECTION == IN}] {lappend mapping [get_property REF_PIN_NAME $pin]:[file tail [get_bel_pins -of_objects $pin]]}
+    #| set affected [get_nets -segments -of_objects [get_pins -of_objects $cell]]
+    #| set neighbors [get_cells -quiet -of_objects [get_sites -of_objects $bel]]
+    #| set affected [concat $affected [get_nets -segments -of_objects [get_pins -of_objects $neighbors]]]
+    #| set data_nets {};foreach net [lsort -unique $affected] {if {![llength [get_clocks -quiet -of_objects $net]]} {lappend data_nets $net}}
+    #| puts $f [list MOVE $name FROM $from TO $target INIT [get_property INIT $cell] LOCK_PINS $mapping];flush $f
+    #| route_design -unroute -nets $data_nets
+    #| unplace_cell $cell
+    #| set_property LOCK_PINS $mapping $cell
+    #| if {[catch {place_cell [list $cell $bel]} reason]} {
+    #|  puts $f [list PLACEMENT_REJECTED $reason];close $f;close_design;continue
+    #| }
+    #| if {[get_bels -of_objects $cell] ne $target || [lut_signature $cell] ne $signature} {error {moved LUT function/connectivity differs}}
+    #| route_design -preserve -no_psir
+    #| if {[lsort [get_property NAME [get_cells -hier -filter {IS_PRIMITIVE == 1}]]] ne $primitives || [lut_signature [get_cells $name]] ne $signature} {error {physical-only invariants failed}}
+    #| puts $f {S512_LUT_FUNCTION_AND_COMPLETE_CONNECTIVITY_PRESERVED}
+    #| report_timing -max_paths 16 -file $attempt/worst-setup.rpt
+    #| report_timing -delay_type min -max_paths 8 -file $attempt/worst-hold.rpt
+    #| write_checkpoint $attempt/candidate.dcp
+    #| set ok [report_route_status -boolean_check ROUTED_FULLY]
+    #| foreach delay {max min} {
+    #|  set p [get_timing_paths -delay_type $delay -max_paths 1]
+    #|  if {[llength $p]!=1} {error {missing timing}}
+    #|  puts $f [list $delay SLACK [get_property SLACK $p] FROM [get_property STARTPOINT_PIN $p] TO [get_property ENDPOINT_PIN $p]]
+    #|  if {[get_property SLACK $p]<0} {set ok 0}
+    #| }
+    #| puts $f "TIMING_CANDIDATE_PASS=$ok";puts $f [exec sha256sum $attempt/candidate.dcp];close $f
+    #| if {$ok} {set winner $attempt;break}
+    #| close_design
+    #|}
+    #|if {$winner eq {}} {error {observed physical placements did not close timing}}
+    #|set log [open frequency.txt {WRONLY CREAT EXCL}]
+    #|puts $log [exec sha256sum $bundle/SHA256SUMS $checkpoint [info script] $winner/outcome.txt]
+    #|puts $log "S512_SINGLE_LUT_PLACEMENT winner=$winner; same logical INIT, inputs, outputs, primitives, clocks and constraints"
+    #|puts $log {S512_LUT_FUNCTION_AND_COMPLETE_CONNECTIVITY_PRESERVED};flush $log
+    #|file copy $winner/worst-setup.rpt worst-setup.rpt
+    #|file copy $winner/worst-hold.rpt worst-hold.rpt
+  let body = if tag == "v7" { body.replace(old="foreach target {SLICE_X96Y166/D6LUT SLICE_X100Y166/D6LUT SLICE_X96Y162/D6LUT}", new="foreach target {SLICE_X95Y160/D6LUT}") } else { body }
+  let script = head + body + "\n" + tail
+  for forbidden in ["set_max_delay", "set_min_delay", "set_multicycle_path", "set_false_path", "phys_opt_design -", "place_design -"] { assert_false(script.contains(forbidden)) }
+  @fs.write_file(output + "/repair.tcl", script, create_mode=CreateNew)
+  @fs.write_file(output + "/parent.sha256", identity, create_mode=CreateNew)
+  @fs.write_file(output + "/driver.mbtx", @fs.read_file("scripts/pblaze3-stream512-lut-repair.mbtx").binary(), create_mode=CreateNew)
+  let ssh = ["-o", "ControlMaster=no", "-o", "ControlPath=none", "-i", "/data/lunachip-prx100/vm/id_ed25519", "-o", "UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts", "-p", "22240"]
+  let peer = "builder@127.0.0.1"; let transport = "ssh " + ssh.map(quote).join(" ")
+  if !@fs.exists(root + "/failed-physical-v5") { @shell.Cmd("rsync", ["-a", "--checksum", "--exclude=*.dcp", "--exclude=.Xil", "-e", transport, peer + ":" + root + "-route-v5/", root + "/failed-physical-v5/"]).run() }
+  let remote = root + "-repair-" + tag + ".tcl"
+  @shell.Cmd("rsync", ["-a", "--checksum", "-e", transport, output + "/repair.tcl", peer + ":" + remote]).run()
+  let args = ["/tools/amd-2026.1/2026.1/Vivado/bin/vivado", "-mode", "batch", "-nojournal", "-nolog", "-source", remote, "-tclargs", root + "-board-v2", checkpoint, digest.to_owned(), root + "-route-" + tag]
+  let code = @shell.Cmd("ssh", ssh + [peer, args.map(quote).join(" ")], stdout=ToFile(root + "/route-" + tag + ".log"), stderr=ToFile(root + "/route-" + tag + ".stderr")).status()
+  @fs.write_file(root + "/route-" + tag + ".exit", code.to_string() + "\n", create_mode=CreateNew)
+  assert_eq(code, 0, msg="same-function measured LUT placement")
+  println("S512_LUT_PLACEMENT_PHYSICAL_FINALIZATION_PASS")
+}

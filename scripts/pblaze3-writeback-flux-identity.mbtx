@@ -1,0 +1,39 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn rows(text : String) -> Map[String,String] raise {
+  let found : Map[String,String]=Map([])
+  for row in text.trim().split("\n") {
+    guard row.split_once("  ") is Some((digest,path)) && !found.contains(path.to_owned()) else {fail("unique inventory")}
+    found[path.to_owned()]=digest.to_owned()
+  };found
+}
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128/lunaflux"
+  let output=root+"/flux-upload-identity-v1.json"
+  assert_false(@fs.exists(output))
+  assert_true(@fs.exists(root+"/flux-upload-repair-v1/PASS"))
+  let old=rows(@fs.read_file(root+"/flux-source-freeze-v1/functional-source.sha256").text())
+  let next=rows(@fs.read_file(root+"/flux-source-freeze-upload-v1/functional-source.sha256").text())
+  let allowed=["cmd/lunachip_qwen/resident.mbt","cmd/lunachip_qwen/upload_accounting.mbt","cmd/lunachip_qwen/upload_accounting_wbtest.mbt"]
+  let changed : Array[String]=[]
+  for path,digest in next {
+    assert_eq(hash(@fs.read_file(source+"/"+path).binary()),digest,msg=path)
+    if old.get(path)!=Some(digest) {assert_true(allowed.contains(path),msg=path);changed.push(path)}
+  }
+  for path,_ in old {assert_true(next.contains(path),msg="removed "+path)}
+  changed.sort();let expected=allowed.copy();expected.sort();assert_eq(changed,expected)
+  let retained="/work/builds/pblaze3-comm-pipeline-20261206-a1/source-v1/lunaflux/cmd/lunachip_qwen/resident.mbt"
+  assert_eq(hash(@fs.read_file(retained).binary()),old["cmd/lunachip_qwen/resident.mbt"])
+  let a=@fs.read_file(retained).text();let b=@fs.read_file(source+"/cmd/lunachip_qwen/resident.mbt").text()
+  let start="async fn Jtag::upload_weights(";let end="/// Program bytes occupy a distinct tail"
+  guard a.split_once(start) is Some((ap,ar)) && b.split_once(start) is Some((bp,br)) && ar.split_once(end) is Some((_,asuffix)) && br.split_once(end) is Some((_,bsuffix)) else {fail("exact upload function boundaries")}
+  assert_eq(ap,bp,msg="resident execution before cold uploader unchanged")
+  assert_eq(asuffix,bsuffix,msg="resident program/chain code after cold uploader unchanged")
+  let inputs : Map[String,String]=Map([])
+  for name in ["flux-source-freeze-v1/functional-source.sha256","flux-source-freeze-upload-v1/functional-source.sha256","flux-source-freeze-upload-v1/receipt.json","flux-phase-upload-v1/test.log","flux-upload-repair-v1/client.sha256"] {inputs[root+"/"+name]=hash(@fs.read_file(root+"/"+name).binary())}
+  @fs.write_file(output,({"status":"PASS","changed_functional_sources":Json(changed),"functional_files":next.length(),"input_sha256":Json(inputs),"scope":"Only cold upload accounting and its regression changed since the complete digital receipt. All packing, model arithmetic, program generation, residency identity, timed execution and reference sources are unchanged. Full new native phase and release client completed; FPGA evidence remains unchanged. Complete timed-program hash and logits comparisons remain required."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("ONLY_COLD_UPLOAD_ACCOUNTING_CHANGED_FULL_NEW_NATIVE_PASS")
+}

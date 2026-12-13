@@ -1,0 +1,93 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env",
+  "moonbitlang/core/json", "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn once(s : String, a : String, b : String) -> String raise {
+  assert_eq(s.split(a).count(), 2, msg=a)
+  s.replace(old=a, new=b)
+}
+async fn inventory(root : String) -> Map[String, Bytes] {
+  let files : Map[String, Bytes] = Map([])
+  for row in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((sum, name)) && !name.contains("/") &&
+      name!="." && name!=".." && !files.contains(name.to_owned()) else { fail("inventory") }
+    let bytes = @fs.read_file(root+"/"+name.to_owned()).binary()
+    assert_eq(hash(bytes),sum.to_owned())
+    files[name.to_owned()] = bytes
+  }
+  files
+}
+async fn main {
+  guard @env.args()[1:] is [base, digital, legacy, source_bench, output, bench] &&
+    !@fs.exists(output) && !@fs.exists(bench) else { fail("BASE_BOARD DIGITAL LEGACY STORE1_TB FRESH_BOARD FRESH_TB") }
+  assert_eq(hash(@fs.read_file(base+"/SHA256SUMS").binary()), "38612485e5d1371c2ae23139372466f95295a2bd29fa30b582575c4330f8723a")
+  let files=inventory(base)
+  let generated=inventory(digital)
+  let old=inventory(legacy)
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] {
+    assert_eq(files[name],old[name],msg="legacy option must remain byte exact: "+name)
+  }
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) &&
+    @json.parse(@utf8.decode(files["board.json"])) is Object(board) &&
+    @json.parse(@utf8.decode(generated["job.json"])) is Object(candidate) else { fail("metadata") }
+  for (key,value) in [("contiguous_weights",Json(true)),("context16",Json(true)),
+    ("store_observer",Json(true)),("row_write4",Json(true)),("matrix_contexts",Json(16)),
+    ("matrix_stripe_max_columns",Json(256)),("ordered_reduction_issue_interval",Json(2))] {
+    assert_eq(candidate[key],value,msg=key)
+  }
+  assert_eq(job["jtag_inference_core_hz"],Json(150000000))
+  let marker="module ordered_packet_fifo "
+  let a=@utf8.decode(files["core.sv"]).split(marker).to_array()
+  let b=@utf8.decode(generated["core.sv"]).split(marker).to_array()
+  assert_eq(a.length(),2); assert_eq(b.length(),2); assert_eq(a[1],b[1],msg="unchanged ordered arithmetic/CDC")
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] { files[name]=generated[name] }
+  let wrapper=once(@utf8.decode(generated["pblaze3_layer_system.sv"]),"FREQ_HZ 33333333","FREQ_HZ 150000000")
+  let wrapper=once(wrapper,"(s_axi_awaddr - 32'h40000000)","(s_axi_awaddr - 32'h80100000)")
+  let wrapper=once(wrapper,"(s_axi_araddr - 32'h40000000)","(s_axi_araddr - 32'h80100000)")
+  files["pblaze3_layer_system.sv"]=@utf8.encode(wrapper)
+  for fields in [job,board] {
+    fields["external_matrix_flags"]=5
+    fields["lossless_e14_capability"]="E143"
+    fields["context16_bridge_byte_identical_to_baseline"]=false
+    fields["compact_bridge_proof_embedded"]=false
+    fields["contiguous_requires_fresh_bridge_receipt"]=true
+    for key in ["contiguous_weights","matrix_weight_slot_pitch_bytes","matrix_descriptor_flags","weight_memory_encoding"] {
+      guard candidate.get(key) is Some(value) else { fail("missing candidate metadata "+key) }
+      fields[key]=value
+    }
+  }
+  for name in ["compact-bridge-PASS","compact-bridge-bridge.sha256","compact-bridge-inputs.sha256"] { ignore(files.remove(name)) }
+  job["sources"]=Json(["core.sv","controller.sv","bridge.sv","pblaze3_layer_system.sv"].map(name => ({"path":name,"sha256":hash(files[name])}:Json)))
+  files["job.json"]=@utf8.encode(Json(job).stringify(indent=2)+"\n")
+  files["board.json"]=@utf8.encode(Json(board).stringify(indent=2)+"\n")
+  files["contiguous-source-identity.json"]=@utf8.encode(({
+    "status":"PREPARED_NOT_QUALIFIED","baseline":base,"digital":digital,"legacy":legacy,
+    "legacy_rtl_and_ir_exact":true,"ordered_array_and_cdc_exact":true,
+    "core_controller_bridge_changed":true,"scope":"Fresh address, protocol, integrated replay and physical gates required. No legacy bridge proof reuse."
+  }:Json).stringify(indent=2)+"\n")
+  @fs.mkdir(output)
+  let names=files.keys().to_array(); names.sort()
+  let sums=StringBuilder()
+  for name in names {
+    @fs.write_file(output+"/"+name,files[name],create_mode=CreateNew)
+    sums.write_string(hash(files[name])+"  "+name+"\n")
+  }
+  @fs.write_file(output+"/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+  let tb=@fs.read_file(source_bench).binary()
+  assert_eq(hash(tb),"731ab7b12c9975f1373053db2381779a138a519d6eaab3d07592f5882d674bfe")
+  let text=@utf8.decode(tb)
+  let text=once(text,
+    "physical_row=index/inner; physical_col=index%inner;\n     row=group_index*g+(physical_row%(g/2))*2+(physical_col%512)/256;\n     logical_col=(physical_row/(g/2))*(inner/2)+(physical_col/512)*256+physical_col%256;",
+    "physical_row=(index/512)%(g/2); physical_col=index%512;\n     row=group_index*g+physical_row*2+physical_col/256;\n     logical_col=(index/(g*256))*256+physical_col%256;")
+  let text=once(text,"10: val=packed_order;","10: val=packed_order==4 ? 5 : packed_order;")
+  let text=once(text,"32'h45313432","32'h45313433")
+  let text=once(text,"   $display(\"PASS E142 exact physical bytes and complete ordered matrix replay\");",
+    "   $display(\"PASS E142 exact physical bytes and complete ordered matrix replay\");\n   $display(\"E143_CONTIGUOUS_COMPLETE_ORDERED_REPLAY_PASS descriptor=5 capability=45313433 legacy_test_case=4\");")
+  @fs.write_file(bench,text,create_mode=CreateNew)
+  println("E143_BOARD_AND_INDEPENDENT_INVERSE_REPLAY_PREPARED_NOT_QUALIFIED")
+}

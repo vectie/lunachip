@@ -1,0 +1,106 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn num(v : Json) -> Double raise {
+  match v {Number(x,..)=>x;String(s)=>@string.parse_double(s);_=>fail("number")}
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && (tag=="baseline" || tag=="v1") else {fail("baseline|v1")}
+  let root="/work/builds/pblaze3-triple-local-20261212-a1"
+  let old="/work/builds/pblaze3-matrix-window-20261212-a1"
+  let dual=tag=="baseline"
+  let base=if dual {old} else {root}
+  let hz=if dual {133333333.0} else {120000000.0}
+  let fast=282352941.0
+  let packets=9312256.0
+  let bytes=900413440.0
+  let hashes : Map[String,String]=Map([])
+  async fn read(file : String) -> Json {
+    let f=@fs.read_file(file)
+    hashes[file]=@crypto.bytes_to_hex_string(@crypto.sha256(f.binary()))
+    @json.parse(f.text())
+  }
+  guard read(root+"/result-"+tag+".json") is {"status":"PASS","profile":String(name),"Q8":Object(q),"totals":Object(t),..} &&
+    name==(if dual {"G2R1"} else {"TV31"}) else {fail("reconciled cohort")}
+  let counts : Map[String,Double]=Map([])
+  let width_count=[0,0,0,0]
+  let mut serial_ms=0.0
+  let mut serial_n=0.0
+  let mut positions=0
+  let mut hardware=0.0
+  let mut windows=0
+  let mut host_us=0.0
+  let mut lower_bound=0.0
+  let mut issued=0
+  let mut n=0
+  for i in 0..<6 {
+    let run=base+"/physical-run-q8-c\{i}-v1"
+    guard read(run+"/profile-report.json") is {"status":"PASS","core_clock_hz":Number(f,..),"results":{"speculative":Object(p),"serial":Object(s),..},..} &&
+      f==hz && p["core_counts"] is Object(c) &&
+      read(run+"/benchmark/speculative-measurements.json") is Object(m) &&
+      m[if dual {"dual_vector_trials"} else {"triple_vector_trials"}] is Array(trials) && trials.length()==3 else {fail("cohort")}
+    for key,value in c {counts[key]=counts.get(key).unwrap_or(0.0)+num(value)}
+    serial_ms+=num(s["host_ms_per_token"])*num(s["committed_tokens"])
+    serial_n+=num(s["committed_tokens"])
+    for trial in trials {
+      guard trial is {"samples":Array(samples),"host_us":Number(us,..),..} else {fail("trial")}
+      host_us+=us
+      for sample in samples {
+        guard sample is Object(a) else {fail("sample")}
+        let snapshot=a.get("cycles").unwrap_or_else(()=>a["snapshot"])
+        guard snapshot is {"chain_cycles":chain,..} else {fail("chain")}
+        hardware+=num(chain)
+        let width=if a.contains("proposal2") {3} else if a.contains("proposal") {2} else {1}
+        let commits=num(a["emitted"]).to_int()
+        assert_true(commits>=1 && commits<=width && (!dual || width<=2))
+        positions+=width;issued+=width-1;n+=commits;windows+=1;width_count[width]+=1
+        lower_bound+=(bytes/12800000000.0).max(packets/hz).max(packets*width.to_double()/fast)*1000
+      }
+    }
+  }
+  assert_eq(n,216);assert_eq(serial_n,n.to_double())
+  assert_eq(windows.to_double(),num(t["windows"]))
+  assert_eq(hardware,num(t["chain_cycles"]))
+  assert_eq(num(t["bytes"]),windows.to_double()*bytes)
+  let tokens=n.to_double()
+  let wall=host_us/1000/tokens
+  let den=hz*tokens/1000
+  let issue=packets*windows.to_double()
+  let matrix : Map[String,Double]={
+    "packet":issue/den,"command_credit":(counts["issue"]-issue)/den,
+    "exclusive_wait":(counts["bank"]-counts["handoff"])/den,
+  }
+  for key in ["handoff","drain","advance","row_write"] {matrix[key]=counts[key]/den}
+  let mut sum=0.0
+  for _,x in matrix {assert_true(x>=0);sum+=x}
+  assert_true((sum-num(q["matrix_ms"])).abs()<0.000001)
+  assert_true((wall-num(q["wall_ms"])).abs()<0.000001)
+  let device=hardware/den
+  let extra=device-sum
+  let loader=(counts["loader_request"]+counts["loader_response"]+counts["loader_launch"])/den
+  let phases : Map[String,Double]={
+    "load":counts["op14"]/den,"store":counts["op15"]/den,"scratch_gemv":counts["op5"]/den,
+    "loader":loader,"descriptor":counts["descriptor"]/den,
+  }
+  let mut rest=extra
+  for _,x in phases {rest-=x}
+  assert_true(rest>=0)
+  phases["remaining"]=rest
+  let optimistic=lower_bound/tokens
+  assert_true(optimistic<=sum)
+  let result : Json={
+    "status":"PASS","profile":name,"scheduler_hz":hz,"array_hz":fast,
+    "outputs":n,"windows":windows,"width_1_2_3":width_count[1:].to_owned(),"positions":positions,
+    "proposals":issued,"accepted":n-windows,"discarded_positions":positions-n,
+    "matrix_ms":matrix,"nonmatrix_ms":phases,"host_outside_FPGA_ms":wall-device,
+    "serial_control_tps":serial_n*1000/serial_ms,
+    "observed_tps":1000.0/wall,"gap_to_20_ms":wall-50,"gap_to_20_FPGA_only_ms":device-50,
+    "ideal_matrix_ms_at_actual_widths":optimistic,"matrix_avoidable_upper_ms":sum-optimistic,
+    "minimum_nonmatrix_to_hide_at_zero_host_ms":(optimistic+extra-50).max(0.0),
+    "same_cycles_at_133mhz_ms":hardware*1000/tokens/133333333,
+    "scope":"Per committed output. The matrix bound sums max of peak DDR, scheduler packet issue and one 64-lane MAC per fast tick separately per actual window. Assumes full overlap inside each window and serial windows, no tails, handoff or drains. The same-cycle clock counterfactual is arithmetic only. Changing clocks also changes stalls. CPU work concurrent with the FPGA is not added twice.",
+    "inputs_sha256":hashes,
+  }
+  @fs.write_file(root+"/costs-"+tag+".json",result.stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("PASS "+name+" windows=\{windows} matrix=\{sum} lower_bound=\{optimistic}")
+}

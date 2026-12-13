@@ -1,0 +1,53 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto" }
+----
+fn word(b : Bytes, offset : Int) -> UInt {
+  b[offset].to_uint() | (b[offset+1].to_uint()<<8) | (b[offset+2].to_uint()<<16) | (b[offset+3].to_uint()<<24)
+}
+async fn main {
+  guard @env.args()[1:] is [baseline,output] && !@fs.exists(output) else { fail("QUALIFIED_E144_RUN FRESH_PLAN") }
+  guard @json.parse(@fs.read_file(baseline+"/performance.json").text()) is {
+    "status":"PASS","subtile_weights":true,"tokens":24,"scheduler_hz":150000000,
+    "full_logits_checked":24,"cycle_totals":Object(c),..
+  } else { fail("qualified E144 baseline required") }
+  guard c["descriptor"] is Number(measured,..) else { fail("descriptor counter") }
+  let root=baseline+"/warm1/benchmark"
+  guard @json.parse(@fs.read_file(root+"/manifest.json").text()) is {"steps":Array(steps),..} && steps.length()>=4 else { fail("positions") }
+  let positions : Array[Json]=[]
+  let hashes : Map[String,String]=Map([])
+  let mut total=0L
+  let mut predicted=0L
+  for index,step in steps[:4] {
+    guard step is {"programs":Array(programs),..} else { fail("programs") }
+    let mut nonhalt=0L
+    let mut halts=0L
+    for program in programs {
+      guard program is {"file":String(file),..} && !file.contains("/") else { fail("program basename") }
+      let bytes=@fs.read_file(root+"/"+file).binary()
+      hashes[file]=@crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+      assert_eq(bytes.length()%64,0)
+      assert_eq(word(bytes,bytes.length()-64),0U)
+      for i in 0..<(bytes.length()/64-1) { assert_true(word(bytes,i*64)>0U) }
+      nonhalt+=(bytes.length()/64-1).to_int64()
+      halts+=1L
+    }
+    let count=nonhalt+halts
+    let old=51L*nonhalt+49L*halts
+    let new=16L*nonhalt+14L*halts
+    total+=count
+    predicted+=old
+    positions.push({"position":index,"nonhalt":nonhalt,"halts":halts,"baseline_descriptor_cycles":old,
+      "fetch4_descriptor_cycles":new,"saved_cycles":old-new})
+  }
+  assert_eq(predicted.to_double()*6.0,measured,msg="complete physical descriptor counter reconciliation")
+  @fs.write_file(output,({"status":"PASS","schema":"lunachip.program-fetch4-plan/v1",
+    "positions":Json(positions),"program_sha256":Json(hashes),"mean_descriptors":total.to_double()/4.0,
+    "measured_descriptor_ms":measured/24.0/150000.0,
+    "fetch4_saving_ms":total.to_double()*35.0/4.0/150000.0,
+    "streamed_single_word_fetch_saving_ms":total.to_double()*30.0/4.0/150000.0,
+    "additional_64_to_16_column_initial_payload_ceiling_ms":20314112.0*0.75/12800000.0,
+    "scope":"Four actual token-position programs reconcile all measured descriptor cycles across six trials. Fetch4 retains three edges per four-word group plus one final-group settle edge, two decode edges (HALT one), and one advance edge per non-HALT instruction. Saving is conditional on unchanged decode/host latency and timing closure; no measured speedup. The weight-subtile figure covers initial-payload service only, not all possible bank-overlap savings."
+  }:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("E144_DESCRIPTOR_COUNTER_AND_FETCH4_PLAN_PASS")
+}

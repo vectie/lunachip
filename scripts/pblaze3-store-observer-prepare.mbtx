@@ -1,0 +1,82 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env",
+  "moonbitlang/core/json", "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn hash(bytes : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(bytes)) }
+
+async fn inventory(root : String) -> Map[String, Bytes] {
+  let files : Map[String, Bytes] = {}
+  for row in @fs.read_file(root + "/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, name)) && !name.contains("/") &&
+      name != "." && name != ".." && !files.contains(name.to_owned()) else { fail("flat inventory") }
+    let data = @fs.read_file(root + "/" + name.to_owned()).binary()
+    assert_eq(hash(data), digest.to_owned())
+    files[name.to_owned()] = data
+  }
+  files
+}
+
+fn once(s : String, a : String, b : String) -> String raise {
+  assert_eq(s.split(a).count(), 2, msg=a)
+  s.replace(old=a, new=b)
+}
+
+async fn main {
+  guard @env.args()[1:] is [base, digital, output] && !@fs.exists(output) else {
+    fail("ACCEPTED_ROW4_BOARD STORE1_EXPORT FRESH_BOARD")
+  }
+  assert_eq(hash(@fs.read_file(base + "/SHA256SUMS").binary()),
+    "484bd0a29d48abb7e825952ae7937a58fb101968648691a44a3c7688df756b0c")
+  let files = inventory(base)
+  let generated = inventory(digital)
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) &&
+    @json.parse(@utf8.decode(files["board.json"])) is Object(board) &&
+    @json.parse(@utf8.decode(generated["job.json"])) is Object(candidate) else { fail("metadata") }
+  for (key, value) in [("store_observer", Json(true)), ("row_write4", Json(true)),
+    ("matrix_write_lanes", Json(4)), ("elementwise_lanes", Json(4)),
+    ("ordered_command_near_full_threshold", Json(20)), ("ordered_reduction_issue_interval", Json(2))] {
+    assert_eq(candidate[key], value, msg=key)
+  }
+  assert_eq(job["jtag_inference_core_hz"], Json(150000000))
+  for name in ["bridge.sv", "bridge.lcir"] { assert_eq(files[name], generated[name], msg=name) }
+  let marker = "module ordered_packet_fifo "
+  let a = @utf8.decode(files["core.sv"]).split(marker).to_array()
+  let b = @utf8.decode(generated["core.sv"]).split(marker).to_array()
+  assert_eq(a.length(), 2)
+  assert_eq(b.length(), 2)
+  assert_eq(a[1], b[1], msg="ordered array, result storage and CDC remain exact")
+  for name in ["core.sv", "core.lcir", "controller.sv", "controller.lcir"] { files[name] = generated[name] }
+  let wrapper = once(@utf8.decode(generated["pblaze3_layer_system.sv"]), "FREQ_HZ 33333333", "FREQ_HZ 150000000")
+  let wrapper = once(wrapper, "(s_axi_awaddr - 32'h40000000)", "(s_axi_awaddr - 32'h80100000)")
+  let wrapper = once(wrapper, "(s_axi_araddr - 32'h40000000)", "(s_axi_araddr - 32'h80100000)")
+  files["pblaze3_layer_system.sv"] = @utf8.encode(wrapper)
+  for fields in [job, board] {
+    for key in ["store_observer", "store_observer_contract", "store_replay_words_per_burst", "parallel_reduction_normalize", "reduction_normalize_contract"] { fields[key] = candidate[key] }
+    fields["store_observer_requires_transactional_qualification"] = true
+  }
+  job["sources"] = Json(["core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv"].map(name => {
+    ({ "path": name, "sha256": hash(files[name]) } : Json)
+  }))
+  files["job.json"] = @utf8.encode(Json(job).stringify(indent=2) + "\n")
+  files["board.json"] = @utf8.encode(Json(board).stringify(indent=2) + "\n")
+  files["store-observer-identity.json"] = @utf8.encode(({
+    "status": "PREPARED_NOT_QUALIFIED", "baseline": base, "digital": digital,
+    "bridge_and_ordered_array_unchanged": true,
+    "controller_changed": true,
+    "scope": "Optional single-pass STORE and provisional argmax rollback. No reuse of old controller qualification for the new observer. Fresh canonical, RTL, formal, physical and board gates required.",
+  } : Json).stringify(indent=2) + "\n")
+  @fs.mkdir(output)
+  let names = files.keys().to_array()
+  names.sort()
+  let sums = StringBuilder()
+  for name in names {
+    @fs.write_file(output + "/" + name, files[name], create_mode=CreateNew)
+    sums.write_string(hash(files[name]) + "  " + name + "\n")
+  }
+  @fs.write_file(output + "/SHA256SUMS", sums.to_string(), create_mode=CreateNew)
+  println("STORE_OBSERVER_BOARD_PREPARED_NOT_QUALIFIED")
+}

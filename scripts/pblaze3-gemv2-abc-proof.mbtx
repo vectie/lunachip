@@ -1,0 +1,26 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/x@0.5.9/crypto"}
+----
+async fn main {
+  assert_eq(@env.args().length(),1)
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  for kind in ["positive","negative"] {
+    let source=root+"/control-"+kind+"-input-v3"
+    let input=root+"/control-"+kind+"-input-v4"
+    assert_false(@fs.exists(input));@fs.mkdir(input)
+    let inventory=StringBuilder()
+    for name in @fs.readdir(source,sort=true) {
+      let bytes=@fs.read_file(source+"/"+name).binary()
+      inventory.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(bytes))+"  "+source+"/"+name+"\n")
+      if name=="job.sby" {
+        let job=@fs.read_file(source+"/"+name).text()
+        assert_eq(job.split("smtbmc bitwuzla\n").count(),2)
+        assert_true(job.contains("mode bmc\ndepth 150\n"))
+        @fs.write_file(input+"/"+name,job.replace(old="smtbmc bitwuzla\n",new="abc bmc3\n"),create_mode=CreateNew)
+      } else {@fs.write_file(input+"/"+name,bytes,create_mode=CreateNew)}
+    }
+    @fs.write_file(input+"/original-inputs.sha256",inventory.to_string(),create_mode=CreateNew)
+    @fs.write_file(input+"/solver-change.txt","Only the BMC engine changes to ABC bmc3 in the same pinned image. DUT, wrapper, clocks, assumptions, assertions, initial reset and depth150 are byte-identical to v3. Positive and lane-update negative both required. Monolithic SMT and fixed-shape pilot remain separate attempts, not inferred PASS.\n",create_mode=CreateNew)
+  }
+  println("G2R1_ABC_DEPTH150_INPUTS_PREPARED")
+}

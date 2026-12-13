@@ -1,0 +1,31 @@
+----
+import { "moonbitlang/async@0.22.11", "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  for name in ["qualify-identity-retry-v1","qualify-digital-v1"] {
+    assert_eq(@fs.read_file(root+"/"+name+".exit").text().trim(),"0",msg=name)
+  }
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240","builder@127.0.0.1"]
+  for name in ["SIMULATION_COMPLETE","inputs.sha256"] {
+    let remote=@shell.Cmd("ssh",ssh+["cat "+root+"-digital-receipt-v1/"+name]).output()
+    remote.check()
+    assert_eq(remote.stdout(),@fs.read_file(root+"/digital-receipt-v1/"+name).text(),msg=name)
+  }
+  assert_eq(@fs.read_file(root+"/route-v1.exit").text().trim(),"1")
+  @async.with_timeout(21600000,()=>{
+    while !@fs.exists(root+"/route-v2.exit") {@async.sleep(10000)}
+  })
+  assert_eq(@fs.read_file(root+"/route-v2.exit").text().trim(),"0")
+  async fn run(mode : String,args : Array[String]) -> Unit {
+    let path=root+"/finish-reset-"+mode+"-v1"
+    assert_false(@fs.exists(path+".log"))
+    let code=@shell.Cmd("moon",["run","scripts/pblaze3-writeback-qualify.mbtx",mode]+args,stdout=ToFile(path+".log"),stderr=ToFile(path+".stderr")).status()
+    @fs.write_file(path+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=mode);println("PASS "+mode)
+  }
+  run("physical",["v2"]);run("audit",[])
+  @fs.write_file(root+"/READY_FOR_BOARD","DIGITAL_PHYSICAL_EXACT_RESET_EQUIVALENCE_AND_REOPENED_AUDIT_PASS_NOT_YET_PROGRAMMED\n",create_mode=CreateNew)
+  run("baseline",[])
+  println("FRESH_BASELINE_COMPLETE_READY_FOR_PROGRAMMING")
+}

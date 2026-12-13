@@ -123,7 +123,7 @@ verify_transport() {
   [ -f "$lcp5s_transport" ] && [ ! -L "$lcp5s_transport" ] || return 1
   grep -Fx 'MODE volume' "$lcp5s_transport" >/dev/null &&
     grep -Fx "OCI-IMAGE $lcp5s_image" "$lcp5s_transport" >/dev/null &&
-    grep -Fx 'PERMISSION-INITIALIZER pinned-image-python-os-chmod-v1' \
+    grep -Fx 'PERMISSION-INITIALIZER pinned-image-tar-directory-mode-v2' \
       "$lcp5s_transport" >/dev/null
 }
 
@@ -174,7 +174,7 @@ record DAEMON provider=docker artifact=artifacts/logs/docker-daemon.log "sha256=
 record PROVIDER kind=oci "platform=$platform" "image=$image" \
   "config=$config_digest" "inspect-sha256=$image_sha"
 record TRANSPORT workspace=volume runtime=host-uid-gid network=none \
-  permission-initializer=pinned-image-python-os-chmod-v1
+  permission-initializer=pinned-image-tar-directory-mode-v2
 record PIN \
   "lock=$(lc_evidence_sha256_file "$lock_file")" \
   "schema=$(lc_evidence_sha256_file "$schema")" \

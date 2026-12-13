@@ -1,8 +1,14 @@
 ///|
 test "compact jam preserves every shift distance and every single-bit basis" {
+  check_compact_jam(8)
+  check_compact_jam(11)
+}
+
+///|
+fn check_compact_jam(distance_width : Int32) -> Unit raise {
   let b = @wire.ModuleBuilder::new("compact_jam_comparison")
   let x = b.input("x", @wire.uint(27))
-  let amount = b.input("amount", @wire.uint(11))
+  let amount = b.input("amount", @wire.uint(distance_width))
   b.connect(b.output("old", @wire.uint(27)), jam(b, x, amount))
   b.connect(b.output("new", @wire.uint(27)), compact_jam27(b, x, amount))
   let s = @sim.Simulator::prepare(b.finish())
@@ -10,10 +16,13 @@ test "compact jam preserves every shift distance and every single-bit basis" {
   for i in 0..<27 {
     words.push(1UL << i)
   }
-  for distance in 0..<2048 {
+  for distance in 0..<(1 << distance_width) {
     s.set_input(
       "amount",
-      @wave.LogicValue::from_uint64(width=11, value=distance.to_uint64()),
+      @wave.LogicValue::from_uint64(
+        width=distance_width,
+        value=distance.to_uint64(),
+      ),
     )
     for word in words {
       s.set_input("x", @wave.LogicValue::from_uint64(width=27, value=word))
@@ -39,12 +48,21 @@ test "compact FP32 packing and staged products preserve CPU rounded bits at expl
   check_compact_multiply(false)
   check_compact_multiply(true)
   check_compact_multiply(true, registered_inputs=true)
+  check_compact_multiply(true, registered_inputs=true, lookahead_pack=true)
+  check_compact_multiply(
+    true,
+    registered_inputs=true,
+    lookahead_pack=true,
+    staged_round=true,
+  )
 }
 
 ///|
 fn check_compact_multiply(
   staged_product : Bool,
   registered_inputs~ : Bool = false,
+  lookahead_pack~ : Bool = false,
+  staged_round~ : Bool = false,
 ) -> Unit raise {
   let old = @sim.Simulator::prepare(pipelined_multiplier(fast=true))
   let new = @sim.Simulator::prepare(
@@ -53,6 +71,8 @@ fn check_compact_multiply(
       compact_pack=true,
       staged_product~,
       registered_inputs~,
+      lookahead_pack~,
+      staged_round~,
     ),
   )
   let edges = [
@@ -62,7 +82,8 @@ fn check_compact_multiply(
   let pending : Array[UInt32] = []
   let mut seed = 0x871a20d3U
   let extra = (if staged_product { 1 } else { 0 }) +
-    (if registered_inputs { 1 } else { 0 })
+    (if registered_inputs { 1 } else { 0 }) +
+    (if staged_round { 1 } else { 0 })
   let history = Array::make(extra, 0UL)
   for i in 0..<10003 {
     seed = seed * 1664525U + 1013904223U

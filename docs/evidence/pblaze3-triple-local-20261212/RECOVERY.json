@@ -1,0 +1,15 @@
+{
+  "status": "VERIFIED_SELECTED_RECOVERY_ARCHIVE",
+  "files": 5822,
+  "sha256_inventory": "db9522fdd8ed4776533067b5dc7296a6205910bdbe35dbc982c26eba378038a2",
+  "original": "/work/builds/pblaze3-triple-local-20261212-a1",
+  "omitted_paths": [
+    "drivers/_build",
+    "replay-v3/prior-cache-inputs",
+    "physical-v3/accepted.dcp",
+    "physical-v3/routed-candidate.dcp",
+    "replay-c120/prior-cache-inputs"
+  ],
+  "removed_paths": [],
+  "scope": "Selected evidence has matching SHA256 and byte-for-byte cmp. Includes TV31 local transport, XPM crossing audits, accepted bitstream, TV31 attempts, RTL, logs, solver models/traces, source delta and model logits. Installed tools/compiler outputs and regenerable DCPs stay on NVMe/VM. Frozen CPU drafts, original model and older proofs are referenced by pinned paths/hashes in the verified prior recovery archives without copying old regression archives. No existing file was removed. Physical outcome is closeout.json; this archive does not upgrade failed timing or unmeasured performance."
+}

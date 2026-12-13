@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "positions": 108,
+  "max_history_rows": 22,
+  "operations": "2204628",
+  "reads": "553115568",
+  "writes": "311879600",
+  "changed_addresses_in_descriptors": "1441716",
+  "scratch_words_per_context": 24576,
+  "same_bank_modulo_4": true,
+  "negative_overlap_detected": true,
+  "scope": "Offline lowering of the 108 prepared single-position programs behind the six Q8 cases. Latest writer checked on every contiguous operand before any destination updates. No DDR or arithmetic changes. Revalidate before any shared or reordered lowering. No hardware allocation, interleaving or timing claim."
+}

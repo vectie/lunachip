@@ -1,0 +1,59 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json"}
+----
+async fn main {
+  guard @env.args()[1:] is [image,tag] && [image,tag].iter().all(x=> !x.contains("/")) else {
+    fail("QUALIFIED_IMAGE_TAG FRESH_SUITE_TAG")
+  }
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  let output=root+"/suite-"+tag;assert_false(@fs.exists(output))
+  let runs=["q4-hello-"+tag,"q8-hello-"+tag]
+  for run in runs {
+    assert_true(@fs.exists(root+"/physical-run-"+run+"/PASS"))
+    assert_true(@fs.exists(root+"/physical-run-"+run+"/profile-report.json"))
+    guard @json.parse(@fs.read_file(root+"/physical-run-"+run+"/commands.json").text()) is
+      {"client_args":Array(args),"draft_threads":10,..} && args.length()==10 else {fail("Hello control configuration")}
+    assert_eq(args[5],Json("Hello"));assert_eq(args[6],Json("4"))
+    assert_eq(args[9],Json(root+"/physical-"+image+"/diagnostic-routed.txt"))
+  }
+  @fs.mkdir(output)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-gemv2-suite.mbtx").binary(),create_mode=CreateNew)
+  async fn execute(label : String,args : Array[String]) -> Unit {
+    assert_false(@fs.exists(output+"/"+label+".log"))
+    let code=@shell.Cmd("moon",["run"]+args,stdout=ToFile(output+"/"+label+".log"),stderr=ToFile(output+"/"+label+".stderr")).status()
+    @fs.write_file(output+"/"+label+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label)
+  }
+  // One card owner at a time. Alternate quantization order across prompts;
+  // each client already alternates its three serial/paired timing trials.
+  for case_id in 0..<6 {
+    let order=if case_id%2==0 {["Q8_0","Q4_K_M"]} else {["Q4_K_M","Q8_0"]}
+    for kind in order {
+      let run=(if kind=="Q4_K_M" {"q4"} else {"q8"})+"-c\{case_id}-"+tag
+      let prior=root+"/physical-run-"+run
+      if @fs.exists(prior) {
+        assert_true(@fs.exists(prior+"/PASS"),msg="failed attempt needs a fresh tag")
+        guard @json.parse(@fs.read_file(root+"/prompts.json").text()) is {"prompts":Array(prompts),..} &&
+          @json.parse(@fs.read_file(prior+"/commands.json").text()) is {"client_args":Array(args),"draft_quantization":String(prior_kind),"draft_threads":10,"client_phase":"NATIVE_PHASE_PASS-v1",..} &&
+          @json.parse(@fs.read_file(prior+"/profile-report.json").text()) is {"status":"PASS",..} &&
+          @json.parse(@fs.read_file(prior+"/benchmark/speculative-result.json").text()) is {"status":"PASS","schema":"lunaflux.duv1-speculative-result/v2",..} else {fail("prior run admission")}
+        assert_eq(prior_kind,kind);assert_eq(args.length(),10)
+        assert_eq(args[5],prompts[case_id]);assert_eq(args[6],Json("12"))
+        assert_eq(args[9],Json(root+"/physical-"+image+"/diagnostic-routed.txt"))
+        // Reuse a completed canary only when the exact client, draft, tools,
+        // bitstream and clock report still match its retained input inventory.
+        @shell.Cmd("sha256sum",["--quiet","--check",prior+"/inputs.sha256"]).run()
+        println("DUV1_SUITE_REUSED_EXACT_VALIDATED "+run)
+      } else {
+        println("DUV1_SUITE_BEGIN "+run)
+        execute(run,["scripts/pblaze3-gemv2-benchmark.mbtx",image,kind,"10",case_id.to_string(),"12",run])
+        execute(run+"-profile",["scripts/pblaze3-gemv2-report.mbtx",run])
+      }
+      runs.push(run)
+      @fs.write_file(output+"/completed.json",Json(runs).stringify(indent=2)+"\n")
+      println("DUV1_SUITE_VALIDATED "+run)
+    }
+  }
+  execute("compare",["scripts/pblaze3-gemv2-compare.mbtx",tag]+runs)
+  @fs.write_file(output+"/PASS","Both drafts: historical Hello/4 plus all six fixed prompts/12, complete logits and actual counter reconciliation.\n",create_mode=CreateNew)
+}

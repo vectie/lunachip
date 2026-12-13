@@ -1,0 +1,82 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn number(value : Json) -> Double raise {
+  guard value is Number(x, ..) else { fail("numeric field required") }
+  x
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [before, before_detail, after, after_detail, plan, output] &&
+    !@fs.exists(output) else {
+    fail("BASELINE_PERFORMANCE BASELINE_DETAIL CANDIDATE_PERFORMANCE CANDIDATE_DETAIL PROGRAM_PLAN FRESH_REPORT")
+  }
+  let inputs : Map[String, String] = Map([])
+  let objects : Array[Map[String, Json]] = []
+  for path in [before, before_detail, after, after_detail, plan] {
+    let bytes = @fs.read_file(path).binary()
+    inputs[path] = @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+    guard @json.parse(@fs.read_file(path).text()) is Object(o) else {
+      fail("object input")
+    }
+    objects.push(o)
+  }
+  let a = objects[0]
+  let b = objects[2]
+  for p in [a, b] {
+    assert_eq(p["status"], "PASS")
+    assert_eq(p["tokens"], 24)
+    assert_eq(p["full_logits_checked"], 24)
+    assert_eq(p["full_logits_entries"], 151936)
+    assert_eq(p["scheduler_hz"], 150000000)
+  }
+  for key in ["reference", "weight_bytes_per_output", "logical_BF16_weight_bytes_per_output"] {
+    assert_eq(a[key], b[key])
+  }
+  assert_eq(objects[1]["status"], "PASS")
+  assert_eq(objects[3]["status"], "PASS")
+  guard objects[1]["detail_ms"] is Object(ad) &&
+    objects[3]["detail_ms"] is Object(bd) else { fail("detail partition required") }
+  let expected = number(objects[4]["four_lane_issue_saving_ceiling_ms"])
+  let stream_saved = number(ad["stream_issue"]) - number(bd["stream_issue"])
+  assert_true((stream_saved - expected).abs() < 0.000000001)
+  let detail : Map[String, Json] = Map([])
+  for key, old in ad {
+    let new = number(bd[key])
+    detail[key] = { "before_ms": number(old), "after_ms": new,
+      "saved_ms": number(old) - new }
+  }
+  let host_saved = number(a["host_ms_per_output"]) - number(b["host_ms_per_output"])
+  let fpga_saved = number(a["mean_start_to_done_ms"]) - number(b["mean_start_to_done_ms"])
+  let result : Json = {
+    "schema": "lunachip.vector4-measured/v1",
+    "status": "PASS",
+    "scheduler_hz": 150000000,
+    "full_logits_checked": 24,
+    "full_logits_entries_each": 151936,
+    "planned_issue_saving_ms": expected,
+    "measured_issue_saving_ms": stream_saved,
+    "stream_issue_matches_preparation_plan": true,
+    "host_saved_ms": host_saved,
+    "fpga_saved_ms": fpga_saved,
+    "fpga_saved_outside_stream_issue_ms": fpga_saved - stream_saved,
+    "host_gap_saved_ms": host_saved - fpga_saved,
+    "tokens_s_before": a["generated_tokens_s"],
+    "tokens_s_after": b["generated_tokens_s"],
+    "throughput_gain_percent": 100.0 * (number(b["generated_tokens_s"]) / number(a["generated_tokens_s"]) - 1.0),
+    "remaining_host_ms_to_10_tokens_s": number(b["host_ms_per_output"]) - 100.0,
+    "detail": Json(detail),
+    "source_sha256": ToJson::to_json(inputs),
+    "scope": "Full-model board measurement. Four-way issue savings are reconciled to the preparation-time program analysis. Other timing differences include memory/arbitration phase and host variation; they are not automatically attributed to vector arithmetic. Store commit and ordered reduction semantics are unchanged. The short Hello/four-output workload includes the first one-token prefill; it is not a claim for arbitrary context lengths.",
+  }
+  @fs.write_file(output, result.stringify(indent=2) + "\n", create_mode=CreateNew)
+  println("VECTOR4_FULL_LOGITS_MEASURED_ISSUE_RECONCILIATION_PASS")
+}

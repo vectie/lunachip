@@ -1,0 +1,65 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell"}
+----
+fn quote(s : String) -> String { "'" + s.replace_all(old="'", new="'\\''") + "'" }
+async fn main {
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  let output = root + "/placement-inspection-v1"
+  assert_false(@fs.exists(output)); @fs.mkdir(output)
+  let checkpoint = root + "-route-v2/routed-candidate.dcp"
+  guard @fs.read_file(root + "/repair-v3/parent.sha256").text().trim().split_once("  ") is Some((digest, path)) && path == checkpoint else { fail("parent") }
+  let script = "set input {" + checkpoint + "}\nset expected {" + digest.to_owned() + "}\nset output {" + root + "-placement-inspection-v1}\n" + (
+    #|if {[file exists $output] || [version -short] ne {2026.1}} {error {fresh Vivado 2026.1 inspection required}}
+    #|if {[lindex [exec sha256sum $input] 0] ne $expected} {error {input changed}}
+    #|file mkdir $output;cd $output
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $input
+    #|set name {pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/rdp_inst/gen_sdpram.xpm_memory_base_inst_i_2_replica_comp}
+    #|set cell [get_cells $name]
+    #|if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {LUT6}} {error {measured LUT6}}
+    #|report_property -all $cell -file cell.txt
+    #|set f [open inventory.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $input [info script]]
+    #|puts $f [list CELL $name [get_property REF_NAME $cell] [get_property INIT $cell] [get_bels -of_objects $cell]]
+    #|foreach pin [lsort [get_pins -of_objects $cell]] {
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| puts $f [list PIN [get_property REF_PIN_NAME $pin] [get_bel_pins -of_objects $pin] $net [get_site_pins -of_objects $pin]]
+    #| if {[get_property DIRECTION $pin] eq {IN}} {
+    #|  set p [get_timing_paths -through $pin -max_paths 1]
+    #|  if {[llength $p]} {puts $f [list INPUT_TIMING $pin [get_property SLACK $p] [get_property STARTPOINT_PIN $p]]}
+    #| }
+    #|}
+    #|foreach endpoint [list $name {pblaze3_i/accelerator/inst/matrix_i/expander_i/storage_i_3__0_comp} {pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/gen_sdpram.xpm_memory_base_inst/gen_wr_a.gen_word_narrow.mem_reg_15}] {
+    #| set site [get_sites -of_objects [get_cells $endpoint]]
+    #| puts $f [list ENDPOINT $endpoint SITE $site TILE [get_tiles -of_objects $site]]
+    #|}
+    #|set free [open free-luts.txt {WRONLY CREAT EXCL}]
+    #|for {set x 84} {$x<=100} {incr x} {
+    #| for {set y 155} {$y<=180} {incr y} {
+    #|  set site [get_sites -quiet SLICE_X${x}Y${y}]
+    #|  if {[llength $site]!=1} {continue}
+    #|  foreach lane {A B C D} {
+    #|   set bel [get_bels $site/${lane}6LUT];set sibling [get_bels $site/${lane}5LUT]
+    #|   if {[get_property IS_USED $bel] || [get_property IS_USED $sibling] || [get_property IS_RESERVED $bel] || [get_property IS_RESERVED $sibling] || [get_property PROHIBIT $bel] || [get_property PROHIBIT $sibling]} {continue}
+    #|   if {[llength [get_cells -quiet -of_objects $bel]] || [llength [get_cells -quiet -of_objects $sibling]]} {continue}
+    #|   puts $free [list FREE $bel TILE [get_tiles -of_objects $site]]
+    #|  }
+    #| }
+    #|}
+    #|close $free;close $f
+    #|if {[lindex [exec sha256sum $input] 0] ne $expected} {error {input changed}}
+    #|set f [open READ_ONLY_COMPLETE {WRONLY CREAT EXCL}];puts $f $expected;close $f
+  ) + "\n"
+  for forbidden in ["set_property", "route_design", "phys_opt_design", "place_cell", "write_checkpoint"] { assert_false(script.contains(forbidden)) }
+  @fs.write_file(output + "/inspect.tcl", script, create_mode=CreateNew)
+  @fs.write_file(output + "/driver.mbtx", @fs.read_file("scripts/pblaze3-stream512-placement-inspect.mbtx").binary(), create_mode=CreateNew)
+  let ssh = ["-i", "/data/lunachip-prx100/vm/id_ed25519", "-o", "UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts", "-p", "22240"]
+  let peer = "builder@127.0.0.1"; let transport = "ssh " + ssh.map(quote).join(" "); let remote = root + "-placement-inspection-v1"
+  @shell.Cmd("rsync", ["-a", "--checksum", "-e", transport, output + "/inspect.tcl", peer + ":" + remote + ".tcl"]).run()
+  let args = ["/tools/amd-2026.1/2026.1/Vivado/bin/vivado", "-mode", "batch", "-nojournal", "-nolog", "-source", remote + ".tcl"]
+  let code = @shell.Cmd("ssh", ssh + [peer, args.map(quote).join(" ")], stdout=ToFile(output + "/console.log"), stderr=ToFile(output + "/console.stderr")).status()
+  @fs.write_file(output + "/exit", code.to_string() + "\n", create_mode=CreateNew)
+  @shell.Cmd("rsync", ["-a", "--checksum", "--exclude=.Xil", "-e", transport, peer + ":" + remote + "/", output + "/"]).run()
+  assert_eq(code, 0); assert_true(@fs.exists(output + "/READ_ONLY_COMPLETE"))
+  println("S512_READ_ONLY_LUT_AND_FREE_PLACEMENT_INSPECTED")
+}

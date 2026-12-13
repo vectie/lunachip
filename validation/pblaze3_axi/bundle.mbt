@@ -52,6 +52,13 @@ pub fn replay_bundle(
       b.reset()
     }
   }
+  b.replay_artifacts()
+}
+
+///|
+fn Bench::replay_artifacts(
+  b : Bench,
+) -> ReadOnlyArray[@projection.Artifact] raise {
   let design = @ir.Design::single("pblaze3-axi/v1", b.hw)
   let emitted = @systemverilog.emit_design(design)
   let stimulus = @verilator.AtomicStimulus::checked(

@@ -1,0 +1,192 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+async fn run(
+  root : String,
+  label : String,
+  script : String,
+  args : Array[String],
+  contiguous~ : Bool = false,
+  subtile~ : Bool = false,
+  paired~ : Bool = false,
+  adaptive~ : Bool = false,
+) -> Unit {
+  let opts : Map[String,String] = Map([])
+  if @env.get_env_var("PBLAZE3_METADATA_PREFETCH") is Some(mode) {
+    assert_true(["0", "1"].contains(mode));opts["PBLAZE3_METADATA_PREFETCH"]=mode
+  }
+  if @env.get_env_var("PBLAZE3_DESCRIPTOR_PREFETCH") is Some(mode) {
+    assert_true(["0", "1"].contains(mode));opts["PBLAZE3_DESCRIPTOR_PREFETCH"]=mode
+  }
+  if contiguous { opts["PBLAZE3_CONTIGUOUS_WEIGHTS"]="1" }
+  if subtile { opts["PBLAZE3_SUBTILE_WEIGHTS"]="1" }
+  if paired {assert_true(subtile);opts["PBLAZE3_PAIRED_E13"]="1"}
+  if adaptive {assert_true(subtile && !paired);opts["PBLAZE3_ADAPTIVE_WEIGHTS"]="1"}
+  @shell.Cmd(
+    "moon",
+    ["run", "scripts/" + script + ".mbtx", "--"] + args,
+    env=opts,
+    stdout=ToFile(root + "/" + label + ".log"),
+    stderr=ToFile(root + "/" + label + ".stderr"),
+  ).run()
+  println("PASS " + label)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [mode, image, audit, board, digital, before, root, .. bridge_override] &&
+    bridge_override.length() <= 3 &&
+    ["resident-baseline", "new-image"].contains(mode) &&
+    root.has_prefix("/work/builds/") &&
+    !@fs.exists(root) else {
+    fail(
+      "resident-baseline|new-image PROGRAMMED_IMAGE AUDIT BOARD DIGITAL BASELINE_REPORT FRESH_RUN [QUALIFIED_PCIE_BRIDGE [XDMA_HELPER [QUALIFICATION_FIXTURE]]]",
+    )
+  }
+  assert_true(@fs.exists(image + "/BUILD_COMPLETE"))
+  assert_true(
+    @fs.read_file(audit + "/monitor-physical.txt")
+    .text()
+    .contains("MONITOR_PHYSICAL_PASS"),
+  )
+  guard @json.parse(@fs.read_file(board + "/job.json").text())
+    is { "jtag_inference_core_hz": 150000000, .. } else {
+    fail("same 150 MHz required")
+  }
+  let receipt = @fs.read_file(digital + "/SIMULATION_COMPLETE").text()
+  let job=@json.parse(@fs.read_file(board+"/job.json").text())
+  if job is {"descriptor_prefetch":true,..} {
+    assert_true(receipt.contains("DESCRIPTOR_PREFETCH_BOUNDED_ADJACENT_EXACT_CONTROL_MODEL_FULL_REPLAY_PASS"))
+  }
+  let subtile=job is {"subtile_weights":true,"external_matrix_flags":6,..}
+  let paired=job is {"paired_e13":true,"supported_matrix_descriptor_flags":[6,7],..}
+  let adaptive=job is {"adaptive_weights":true,"supported_matrix_descriptor_flags":[6,7,8],..}
+  if adaptive {assert_true(receipt.contains("ADAPTIVE_LOSSLESS_FRESH_BRIDGE_CONTROLLER_FULL_REPLAY_PASS"))}
+  if paired {assert_true(receipt.contains("E13_PAIRED_LOSSLESS_MIXED_FORMAT_FRESH_BRIDGE_CONTROLLER_FULL_REPLAY_PASS"))}
+  let contiguous = subtile || job is { "contiguous_weights": true, "external_matrix_flags": 5, .. }
+  if job is { "program_fetch4": true, .. } {
+    assert_true(receipt.contains("E144_FETCH4_EXACT_HOST_BITS_FETCH13_RESET_HEALTH_FULL_REPLAY_PASS"))
+  }
+  if subtile { assert_true(receipt.contains("E144_SUBTILE_READY_EXACT_BITS_ORDERED_BANKS_FULL_REPLAY_PASS")) }
+  else if contiguous { assert_true(receipt.contains("E143_CONTIGUOUS_WEIGHTS_EXACT_FRESH_BRIDGE_FULL_REPLAY_PASS")) }
+  let fixture=bridge_override.get(2).unwrap_or("/work/builds/pblaze3-context16-20261129-a1/qualification-v3.json")
+  if adaptive {
+    assert_eq(bridge_override.length(),3)
+    assert_true(@json.parse(@fs.read_file(fixture).text()) is {"weight_layout":"adaptive-12-13-14-context16-k256-subtile64/v1","matrix_descriptor_flags":8,..})
+  } else if paired {
+    assert_eq(bridge_override.length(),3)
+    assert_true(@json.parse(@fs.read_file(fixture).text()) is {"weight_layout":"e13-e14-context16-k256-subtile64/v1","matrix_descriptor_flags":7,..})
+  } else if subtile {
+    assert_eq(bridge_override.length(),3,msg="explicit E144 operator fixture required")
+    assert_true(@json.parse(@fs.read_file(fixture).text()) is {"weight_layout":"e14-context16-k256-subtile64/v1","matrix_descriptor_flags":6,..},msg="E144 fixture layout required")
+  } else if contiguous {
+    assert_true(bridge_override.length()==3, msg="explicit E143 operator fixture required")
+    assert_true(@json.parse(@fs.read_file(fixture).text()) is {
+      "weight_layout":"e14-context16-k256-contiguous/v1","matrix_descriptor_flags":5,..
+    },msg="E143 fixture layout required")
+  }
+  if mode == "new-image" {
+    if @json.parse(@fs.read_file(board + "/job.json").text()) is { "parallel_reduction_normalize": true, .. } {
+      assert_true(receipt.contains("E142_PARALLEL_REDUCTION_NORMALIZE_ALL36_EXACT_II2_PASS"))
+    }
+    if @json.parse(@fs.read_file(board + "/job.json").text()) is { "store_observer": true, .. } {
+      assert_true(receipt.contains("E142_STORE_SINGLE_PASS_EXACT_TRANSACTION_ROLLBACK_PASS"))
+    }
+    if @json.parse(@fs.read_file(board + "/job.json").text()) is { "row_write4": true, .. } {
+      assert_true(receipt.contains("E142_ROW_WRITE4_EXACT_CONTEXTS_BANKS_REPLAY_PASS"))
+    }
+    let vector4 = @json.parse(@fs.read_file(board + "/job.json").text())
+      is { "vector4": true, "elementwise_lanes": 4, .. }
+    assert_true(receipt.contains(if vector4 {
+      "E142_VECTOR4_EXACT_BANKS_PIPELINES_REPLAY_PASS"
+    } else { "E142_CREDIT20_EXACT_SOURCE_XPM_FLOW256_PASS" }))
+  }
+  guard @json.parse(
+      @fs.read_file(
+        "/work/builds/pblaze3-issue-clock-20261201-a1/baseline-warm1/benchmark/manifest.json",
+      ).text(),
+    )
+    is { "association_label": String(model_label), .. } else {
+    fail("association")
+  }
+  @fs.mkdir(root)
+  @fs.write_file(
+    root + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-credit-benchmark.mbtx").binary(),
+  )
+  let inputs = StringBuilder()
+  for
+    path in [
+      image + "/pblaze3.bit",
+      image + "/frequency.txt",
+      board + "/SHA256SUMS",
+      audit + "/monitor-physical.txt",
+      digital + "/SIMULATION_COMPLETE",
+      before,
+      fixture,
+      bridge_override.get(0).unwrap_or("/work/builds/pblaze3-mig-profile-20261119-b1/inference-profile.tcl"),
+      bridge_override.get(1).unwrap_or("/work/builds/pblaze3-pcie-100mhz-20261117-a1/pblaze3_xdma"),
+      "/work/src/moonbit1-migration-20261128/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe",
+    ] {
+    inputs.write_string(
+      @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary())) +
+      "  " +
+      path +
+      "\n",
+    )
+  }
+  @fs.write_file(root + "/inputs.sha256", inputs.to_string())
+  let runs = if mode == "new-image" {
+    [
+      ("cold", "generate-resident"),
+      ("warm1", "benchmark-warm"),
+      ("warm2", "benchmark-warm"),
+    ]
+  } else {
+    [("warm1", "benchmark-warm"), ("warm2", "benchmark-warm")]
+  }
+  for (label, operation) in runs {
+    let dir = root + "/" + label
+    run(root, label, "pblaze3-context16-board", [
+      operation, image, bridge_override.get(0).unwrap_or("/work/builds/pblaze3-mig-profile-20261119-b1/inference-profile.tcl"),
+      bridge_override.get(1).unwrap_or("/work/builds/pblaze3-pcie-100mhz-20261117-a1/pblaze3_xdma"), "/work/src/moonbit1-migration-20261128/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe",
+      "/work/builds/pblaze3-resident-20261030-a1/model-inputs/device-contract.json",
+      "/work/models/qwen3-0.6b-c1899de", model_label, fixture,
+      dir, "Hello", "4", "6229", "/dev/xdma0",
+    ], contiguous~, subtile~, paired~, adaptive~)
+    if label != "cold" {
+      run(root, label + "-cycles", "pblaze3-context16-cycles", [
+        dir + "/benchmark/benchmark-result.json",
+        dir + "/transport/profile.tsv",
+        dir + "/cycles.json",
+        board + "/job.json",
+      ])
+    }
+  }
+  let reference = "/work/builds/pblaze3-matrix-20261121-a1/candidate-warm1/benchmark"
+  run(root, "performance", "pblaze3-context16-performance", [
+    reference + "/manifest.json",
+    reference,
+    root + "/performance.json",
+    root + "/warm1",
+    root + "/warm2",
+  ])
+  run(root, "comparison", "pblaze3-prefetch-compare", [
+    "board",
+    before,
+    root + "/performance.json",
+    root + "/comparison.json",
+  ])
+  @fs.write_file(
+    root + "/PASS",
+    "FULL_QWEN_24_COMPLETE_LOGITS_RESIDENT_150MHZ_CREDIT_COMPARISON_PASS\n",
+  )
+}

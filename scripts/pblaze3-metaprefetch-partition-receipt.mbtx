@@ -1,0 +1,250 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(bytes : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(bytes))}
+async fn main {
+  guard @env.args()[1:] is [output] && output.has_prefix("/work/builds/pblaze3-metadata-prefetch-20261208-a1/") && !@fs.exists(output) else {fail("FRESH_PARTITION_COLLECTION_RECEIPT")}
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let retained : Map[String,String]=Map([])
+  async fn read(path : String) -> Bytes {
+    let bytes=@fs.read_file(path).binary();retained[path]=hash(bytes);bytes
+  }
+  let production=read(root+"/board-v1/bridge.sv")
+  async fn alternate(profile : String,source : String,engine : String) -> Unit {
+    assert_true(engine=="yices" || engine=="pdr")
+    let input=root+"/"+engine+"-"+profile+"-input-v1"
+    let gate=root+"/"+engine+"-"+profile+"-v1"
+    assert_eq(read(source+"/dut.sv"),production)
+    for name in @fs.readdir(source,sort=true) {
+      if name=="job.sby" {
+        let job=@fs.read_file(source+"/"+name).text()
+        assert_eq(job.split("smtbmc bitwuzla\n").count(),2)
+        assert_true(job.contains("mode bmc\ndepth 40\n"))
+        let expected=if engine=="yices" {job.replace(old="smtbmc bitwuzla\n",new="smtbmc yices\n")} else {
+          assert_eq(job.split("mode bmc\n").count(),2)
+          job.replace(old="mode bmc\n",new="mode prove\n").replace(old="smtbmc bitwuzla\n",new="abc pdr\n")
+        }
+        assert_eq(@fs.read_file(input+"/"+name).text(),expected)
+        ignore(read(source+"/"+name));ignore(read(input+"/"+name))
+      } else {assert_eq(read(input+"/"+name),read(source+"/"+name))}
+    }
+    assert_eq(@fs.readdir(input).length(),@fs.readdir(source).length()+2)
+    guard @json.parse(@fs.read_file(gate+"/receipt.json").text()) is {"status":"PASS","mode":String(mode),"input":String(actual),"image":String(image),"inputs_sha256":Object(hashes),..} else {fail("complete alternate-engine gate")}
+    assert_eq(mode,if profile=="negative" {"negative"} else {"formal"});assert_eq(actual,input)
+    assert_eq(image,"ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775")
+    assert_eq(hashes.length(),@fs.readdir(input).length())
+    for name,digest in hashes {assert_eq(Json(hash(read(input+"/"+name))),digest)}
+    if engine=="yices" {
+      let version=root+"/yices-"+profile+"-version-v1.log"
+      assert_true(@fs.read_file(version).text().has_prefix("Yices 2.7.0\n"));ignore(read(version))
+    } else {assert_true(@fs.read_file(gate+"/formal.stdout").text().contains("engine_0: abc pdr"))}
+    assert_true(@fs.read_file(gate+"/version.stdout").text().has_prefix("Yosys 0.68"))
+    assert_eq(@fs.read_file(gate+"/result/status").text().trim().split(" ").to_array()[0],if profile=="negative" {"FAIL"} else {"PASS"})
+    for name in ["receipt.json","image.txt","version.stdout","formal.stdout","formal.exit","result/status"] {ignore(read(gate+"/"+name))}
+    if profile=="negative" {
+      let lines=@fs.read_file(source+"/formal.sv").text().split("\n").to_array()
+      let wanted=Array::makei(lines.length(),i=>(i+1,lines[i])).filter(p=>p.1=="assert(f_read<=4);")
+      assert_eq(wanted.length(),1)
+      let failed=@fs.read_file(gate+"/formal.stdout").text().split("\n").filter(row=>row.contains("Assert failed in")).to_array()
+      assert_true(!failed.is_empty() && failed.all(row=>row.contains("formal.sv:"+wanted[0].0.to_string()+".")))
+      ignore(read(gate+"/result/engine_0/trace.vcd"))
+    }
+  }
+  async fn credit_split(profile : String,source : String) -> Bool {
+    let original=@fs.read_file(source+"/formal.sv").text()
+    let fragments=original.split("assert(").to_array()
+    assert_eq(original.split("assert").count(),fragments.length())
+    let parts : Array[(String,String)]=[]
+    for fragment in fragments[1:] {
+      let text=fragment.to_owned()
+      let mut depth=1
+      let mut end=0
+      while depth>0 {let c=text.get_char(end).unwrap();if c=='(' {depth+=1} else if c==')' {depth-=1};end+=1}
+      let expression=text[:end-1].to_owned();let suffix=text[end:].to_owned()
+      assert_true(suffix.has_prefix(";"));parts.push((expression,suffix))
+    }
+    assert_eq(parts.filter(p=>p.0=="f_read<=16").length(),1)
+    assert_eq(original,fragments[0].to_owned()+parts.map(p=>"assert("+p.0+")"+p.1).join(""))
+    let parent_hashes : Map[String,String]=Map([])
+    for name in @fs.readdir(source,sort=true) {parent_hashes[name]=hash(read(source+"/"+name))}
+    assert_eq(read(source+"/dut.sv"),production)
+    let coverage=Array::make(parts.length(),0)
+    let credit_part=if @fs.exists(root+"/credit-split-"+profile+"-credit-bmc-v1/receipt.json") {"credit-bmc"} else {"credit"}
+    for part in [credit_part,"rest"] {
+      let input=root+"/credit-split-"+profile+"-"+part+"-input-v1"
+      let gate=root+"/credit-split-"+profile+"-"+part+"-v1"
+      let expected=fragments[0].to_owned()+parts.mapi((i,p)=>{
+        let selected=(p.0=="f_read<=16")== (part!="rest")
+        if selected {coverage[i]+=1}
+        "assert("+(if selected {p.0} else {"1'b1"})+")"+p.1
+      }).join("")
+      for name in @fs.readdir(source,sort=true) {
+        if name=="formal.sv" {assert_eq(@fs.read_file(input+"/"+name).text(),expected);ignore(read(input+"/"+name))}
+        else if name=="job.sby" && part=="credit" {
+          let job=@fs.read_file(source+"/"+name).text()
+          assert_eq(job.split("mode bmc\n").count(),2);assert_eq(job.split("smtbmc bitwuzla\n").count(),2)
+          assert_true(job.contains("depth 40\n"))
+          assert_eq(@fs.read_file(input+"/"+name).text(),job.replace(old="mode bmc\n",new="mode prove\n").replace(old="smtbmc bitwuzla\n",new="abc pdr\n"))
+          ignore(read(input+"/"+name))
+        } else {assert_eq(read(input+"/"+name),read(source+"/"+name))}
+      }
+      assert_eq(@fs.readdir(input).length(),@fs.readdir(source).length()+1)
+      guard @json.parse(@fs.read_file(input+"/credit-split.json").text()) is Object(manifest) else {fail("credit split manifest")}
+      assert_eq(manifest["profile"],Json(profile));assert_eq(manifest["part"],Json(part));assert_eq(manifest["parent"],Json(source));assert_eq(manifest["parent_sha256"],Json(parent_hashes))
+      guard @json.parse(@fs.read_file(gate+"/receipt.json").text()) is {"status":"PASS","mode":"formal","input":String(actual),"image":String(image),"inputs_sha256":Object(hashes),..} else {fail("both credit split proofs must complete")}
+      assert_eq(actual,input);assert_eq(image,"ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775")
+      assert_eq(hashes.length(),@fs.readdir(input).length())
+      for name,digest in hashes {assert_eq(Json(hash(read(input+"/"+name))),digest)}
+      assert_eq(@fs.read_file(gate+"/result/status").text().trim().split(" ").to_array()[0],"PASS")
+      assert_true(@fs.read_file(gate+"/version.stdout").text().has_prefix("Yosys 0.68"))
+      if part=="credit" {assert_true(@fs.read_file(gate+"/formal.stdout").text().contains("engine_0: abc pdr"))}
+      for name in ["receipt.json","image.txt","version.stdout","formal.stdout","formal.exit","result/status"] {ignore(read(gate+"/"+name))}
+    }
+    for count in coverage {assert_eq(count,1,msg="all parent control assertions covered exactly once")}
+    credit_part=="credit"
+  }
+  let profiles : Array[Json]=[]
+  let mut used_yices=false
+  let mut used_pdr=false
+  let mut used_lemmas=false
+  let mut used_monitor_abstraction=false
+  for (profile,source_name) in [("e14","e14-bridge-formal-scoped-v1"),("e13","e13-bridge-formal-scoped-v1"),("adaptive","bridge-formal-scoped-v1"),("negative","bridge-negative-scoped-v1")] {
+    let source=root+"/"+source_name
+    let original=@fs.read_file(source+"/formal.sv").text()
+    let fragments=original.split("assert(").to_array()
+    assert_eq(original.split("assert").count(),fragments.length())
+    let parts : Array[(String,String,Int)]=[]
+    let counts=Array::make(9,0)
+    for fragment in fragments[1:] {
+      let text=fragment.to_owned()
+      let mut depth=1
+      let mut end=0
+      while depth>0 {
+        let c=text.get_char(end).unwrap()
+        if c=='(' {depth+=1} else if c==')' {depth-=1}
+        end+=1
+      }
+      let expression=text[:end-1].to_owned()
+      let suffix=text[end:].to_owned()
+      assert_true(suffix.has_prefix(";"))
+      let mut bucket=0
+      for word in 0..<32 {
+        let name="response_data"+(if word==0 {""} else {word.to_string()})
+        if expression==name+"==$past("+name+")" {bucket=1+word/4}
+      }
+      counts[bucket]+=1
+      parts.push((expression,suffix,bucket))
+    }
+    assert_true(counts[0]>50)
+    for count in counts[1:] {assert_eq(count,4)}
+    assert_eq(fragments[0].to_owned()+parts.map(p=>"assert("+p.0+")"+p.1).join(""),original)
+    let originals : Map[String,String]=Map([])
+    for name in @fs.readdir(source,sort=true) {originals[name]=hash(read(source+"/"+name))}
+    assert_eq(read(source+"/dut.sv"),production)
+    let job=@fs.read_file(source+"/job.sby").text()
+    assert_true(job.contains("mode bmc\ndepth 40\n") && job.contains("smtbmc bitwuzla\n"))
+    let covered=Array::make(parts.length(),0)
+    let groups=if profile=="negative" {1} else {9}
+    let mut control_method="Original Bitwuzla group0"
+    for group in 0..<groups {
+      let input=root+"/"+profile+"-partition-input-v1-"+group.to_string()
+      let gate=root+"/"+profile+"-partition-v1-"+group.to_string()
+      let expected=fragments[0].to_owned()+parts.mapi((index,p)=>{
+        if p.2==group {covered[index]+=1}
+        "assert("+(if p.2==group {p.0} else {"1'b1"})+")"+p.1
+      }).join("")
+      for name in @fs.readdir(source,sort=true) {
+        if name=="formal.sv" {
+          assert_eq(@fs.read_file(input+"/"+name).text(),expected,msg="exact assertion-only transformation")
+          ignore(read(input+"/"+name))
+        } else {assert_eq(read(input+"/"+name),read(source+"/"+name),msg="unchanged proof input "+name)}
+      }
+      guard @json.parse(@fs.read_file(input+"/partition.json").text()) is Object(manifest) else {fail("partition manifest")}
+      assert_eq(manifest["group"],Json(group));assert_eq(manifest["groups"],Json(9))
+      assert_eq(manifest["original_input"],Json(source));assert_eq(manifest["original_sha256"],Json(originals))
+      assert_eq(manifest["expressions"],Json(parts.map(p=>p.0)));assert_eq(manifest["assignment"],Json(parts.map(p=>p.2)))
+      assert_eq(manifest["assertions_each"],Json(counts))
+      if profile!="negative" && group==0 && !@fs.exists(gate+"/receipt.json") && @fs.exists(root+"/pdr-"+profile+"-v1/receipt.json") {
+        alternate(profile,input,"pdr")
+        used_pdr=true;control_method="Same complete control group0 proved unbounded by pinned ABC PDR; exact original assumptions/DUT/assertions, no added invariant assumptions. Independent full PDR negative required. Original data groups remain depth40."
+        continue
+      }
+      if profile!="negative" && group==0 && !@fs.exists(gate+"/receipt.json") && (@fs.exists(root+"/credit-split-"+profile+"-credit-v1/receipt.json") || @fs.exists(root+"/credit-split-"+profile+"-credit-bmc-v1/receipt.json")) && @fs.exists(root+"/credit-split-"+profile+"-rest-v1/receipt.json") {
+        let pdr_credit=credit_split(profile,input)
+        used_pdr=used_pdr || pdr_credit
+        control_method=if pdr_credit {"Exact two-way control conjunction: f_read<=16 proved unbounded by ABC PDR, all other original control assertions checked by Bitwuzla BMC40. No state, DUT, nonassertion harness bytes or assumptions changed. Independent full PDR negative required."} else {"Exact two-way control conjunction: f_read<=16 and all remaining original control assertions independently checked by original Bitwuzla BMC40. No state, DUT, job, nonassertion harness bytes or assumptions changed."}
+        continue
+      }
+      if profile!="negative" && group==0 && !@fs.exists(gate+"/receipt.json") && @fs.exists(root+"/yices-"+profile+"-v1/receipt.json") {
+        alternate(profile,input,"yices")
+        used_yices=true;control_method="Same complete control group0, same depth40 and pinned image; only SMT backend changed to Yices2.7.0, independent full negative control required"
+        continue
+      }
+      if profile!="negative" && group==0 && !@fs.exists(gate+"/receipt.json") && @fs.exists(root+"/credit-lemma-"+profile+"-receipt-v1/PASS") {
+        let closure=root+"/credit-lemma-"+profile+"-receipt-v1"
+        guard @json.parse(@fs.read_file(closure+"/receipt.json").text()) is {"status":"PASS","schema":"lunachip.bounded-credit-lemma/v1","profile":String(p),"parent":String(parent),"bridge_sha256":String(bridge),"depth":40,"nonconstant_assertions":Number(assertions,..),"input_sha256":Object(hashes),..} else {fail("complete acyclic proved-lemma closure")}
+        assert_eq(p,profile);assert_eq(parent,input);assert_eq(bridge,hash(production));assert_eq(assertions,counts[0].to_double())
+        for path,digest in hashes {assert_eq(Json(hash(read(path))),digest)}
+        assert_eq(@fs.read_file(closure+"/PASS").text(),"EXACT_CONTROL_BMC40_PROVED_REST_LEMMAS_AND_CREDIT_NEGATIVE_PASS\n")
+        ignore(read(closure+"/PASS"));ignore(read(closure+"/receipt.json"));ignore(read(input+"/partition.json"))
+        used_lemmas=true
+        control_method="Acyclic Bitwuzla BMC40 lemma reuse: independent rest proof has no credit assumption; only its proven original guarded assertions are assumed in the credit proof. Original environment and production DUT unchanged. Separate same-profile lemma-negative must fail only16-to4 credit mutation. Full transitive proof receipt bound."
+        continue
+      }
+      if profile!="negative" && group==0 && !@fs.exists(gate+"/receipt.json") && @fs.exists(root+"/queue-credit-"+profile+"-receipt-v1/PASS") {
+        let closure=root+"/queue-credit-"+profile+"-receipt-v1"
+        guard @json.parse(@fs.read_file(closure+"/receipt.json").text()) is {"status":"PASS","schema":"lunachip.constant-queue-control/v1","profile":String(p),"parent":String(parent),"bridge_sha256":String(bridge),"depth":40,"nonconstant_assertions":Number(assertions,..),"input_sha256":Object(hashes),..} else {fail("complete proved monitor abstraction closure")}
+        assert_eq(p,profile);assert_eq(parent,input);assert_eq(bridge,hash(production));assert_eq(assertions,counts[0].to_double())
+        for path,digest in hashes {assert_eq(Json(hash(read(path))),digest)}
+        assert_eq(@fs.read_file(closure+"/PASS").text(),"EXACT_CONTROL_BMC40_FIXED_QUEUE_PROVED_ABSTRACTION_AND_NEGATIVE_PASS\n")
+        ignore(read(closure+"/PASS"));ignore(read(closure+"/receipt.json"));ignore(read(input+"/partition.json"))
+        used_lemmas=true;used_monitor_abstraction=true
+        control_method="Acyclic proved monitor abstraction: independent original rest BMC40 establishes fixed ARLEN and nonempty receive, without assuming credit. A separate base-plus-induction theorem for the exact modulo16/modulo32 queue, with no capacity assumption, justifies replacing only the monitor head length by6/12. Actual production DUT unchanged. Credit BMC40, same-profile16-to4 negative, queue negative and complete transitive binding receipt required."
+        continue
+      }
+      if profile=="e14" && group==0 && !@fs.exists(gate+"/receipt.json") {
+        let control=root+"/e14-control-receipt-v1"
+        guard @json.parse(@fs.read_file(control+"/receipt.json").text()) is {"status":"PASS","schema":"lunachip.e14-control-conjunction/v1","parent":String(parent),"bridge_sha256":String(bridge),"depth":40,"children":8,"nonconstant_assertions":Number(assertions,..),"input_sha256":Object(hashes),..} else {fail("complete control subgroup conjunction required")}
+        assert_eq(parent,input);assert_eq(bridge,hash(production));assert_eq(assertions,counts[0].to_double())
+        for path,digest in hashes {assert_eq(Json(hash(read(path))),digest)}
+        assert_eq(@fs.read_file(control+"/PASS").text(),"E14_CONTROL_ALL_EIGHT_CONJUNCTIVE_CHILDREN_DEPTH40_PASS\n")
+        ignore(read(control+"/PASS"));ignore(read(control+"/receipt.json"));ignore(read(input+"/partition.json"))
+        control_method="Exact further conjunction of eight Bitwuzla control children"
+        continue
+      }
+      guard @json.parse(@fs.read_file(gate+"/receipt.json").text()) is {"status":"PASS","input":String(actual),"mode":String(mode),"image":String(image),"inputs_sha256":Object(hashes),..} else {fail("complete proof gate")}
+      assert_eq(actual,input);assert_eq(mode,if profile=="negative" {"negative"} else {"formal"})
+      assert_eq(image,"ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775")
+      assert_eq(hashes.length(),@fs.readdir(input).length())
+      for name,digest in hashes {assert_eq(Json(hash(read(input+"/"+name))),digest)}
+      let status=@fs.read_file(gate+"/result/status").text().trim().split(" ").to_array()[0].to_owned()
+      assert_eq(status,if profile=="negative" {"FAIL"} else {"PASS"})
+      assert_true(@fs.read_file(gate+"/version.stdout").text().has_prefix("Yosys 0.68"))
+      for name in ["receipt.json","image.txt","version.stdout","formal.stdout","formal.exit","result/status"] {ignore(read(gate+"/"+name))}
+      if profile=="negative" {
+        assert_true(expected.contains("assert(f_read<=4);"))
+        let lines=expected.split("\n").to_array()
+        let match_lines=Array::makei(lines.length(),i=>(i+1,lines[i])).filter(p=>p.1=="assert(f_read<=4);")
+        assert_eq(match_lines.length(),1)
+        let failures=@fs.read_file(gate+"/formal.stdout").text().split("\n").filter(row=>row.contains("Assert failed in")).to_array()
+        assert_true(!failures.is_empty())
+        assert_true(failures.all(row=>row.contains("formal.sv:"+match_lines[0].0.to_string()+".")))
+        ignore(read(gate+"/result/engine_0/trace.vcd"))
+      }
+    }
+    if profile!="negative" {for count in covered {assert_eq(count,1,msg="every original assertion covered exactly once")}}
+    profiles.push({"profile":profile,"completed_groups":groups,"assertions_each":Json(counts),"original_source":source,"control_method":control_method})
+  }
+  if used_yices {alternate("negative",root+"/bridge-negative-scoped-v1","yices")}
+  if used_pdr {alternate("negative",root+"/bridge-negative-scoped-v1","pdr")}
+  @fs.mkdir(output)
+  @fs.write_file(output+"/receipt.json",({"status":"PASS","schema":"lunachip.exact-bridge-bmc-partitions/v1","bridge_sha256":hash(production),"depth":40,
+    "profiles":Json(profiles),"input_sha256":Json(retained),
+    "yices_control_groups_used":used_yices,
+    "pdr_control_groups_used":used_pdr,
+    "derived_proved_lemmas_used":used_lemmas,
+    "proved_monitor_abstraction_used":used_monitor_abstraction,
+    "scope":"All assertions of each original adaptive/E13/E14 actual-bridge harness covered by nine completed logical groups. Production DUT and original environmental assumptions unchanged. Ordinary partitions replace unselected assertions by true, never assume them. Explicit acyclic lemma methods assume only original guarded assertions already independently proved at the same depth, with no credit assumption in the antecedent. Optional monitor simplification additionally requires an independently proved constant-queue theorem, exact state/update binding and negative controls; no production logic is simplified. Complete transitive receipts are checked. Response groups use Bitwuzla depth40. Other control methods record original group, conjunctive children, Yices depth40, stronger PDR, or credit/rest conjunction. Alternate engines require their full negative; original Bitwuzla partitioned negative remains mandatory. This establishes the original bounded conjunction, not whole-bridge unbounded correctness, physical timing or performance."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","ACTUAL_BRIDGE_ALL_THREE_FORMATS_ALL_ASSERTIONS_BMC40_AND_NEGATIVE_PASS\n",create_mode=CreateNew)
+  println("ACTUAL_BRIDGE_ALL_THREE_FORMATS_ALL_ASSERTIONS_BMC40_AND_NEGATIVE_PASS")
+}

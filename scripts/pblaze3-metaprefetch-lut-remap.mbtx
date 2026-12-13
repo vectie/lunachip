@@ -1,0 +1,122 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let output=root+"-route-v19";let evidence=root+"/lut-remap-v2";let remote=root+"-lut-remap-v2"
+  let checkpoint=root+"-route-v9/routed-candidate.dcp"
+  let digest="8f9bba2847ece5a33d429931c2437e82c538b9edb93b407775cccf750fba4165"
+  let probe=root+"/lut-inspection-v1/state.dat"
+  assert_eq(hash(@fs.read_file(probe).binary()),"86ea852819ba50423cbb5bae20cdf441c3bb9ce45b5c449619276dc2d641670c")
+  assert_true(@fs.exists(root+"/lut-inspection-v1/READ_ONLY_COMPLETE"))
+  assert_eq(@fs.read_file(root+"/route-v17.exit").text().trim(),"1")
+  assert_eq(@fs.read_file(root+"/route-v18.exit").text().trim(),"1")
+  assert_false(@fs.exists(evidence));assert_false(@fs.exists(root+"/gates-v8"))
+  for suffix in [".tcl",".console.log",".console.stderr",".exit"] {assert_false(@fs.exists(root+"/route-v19"+suffix))}
+  let proof=(
+    #|proc mfp1_lut_name {} {return {pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_pcie_req/axidma_rrq_arb/Fifowhead.fifoInfo/rreq_head_info_ff[0][rcb][1]_i_3_comp}}
+    #|proc mfp1_lut_map {} {return {I0:A1 I1:A3 I2:A2 I3:A4 I4:A6 I5:A5}}
+    #|proc mfp1_lut_snapshot {} {
+    #| set cell [get_cells [mfp1_lut_name]]
+    #| if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {LUT6} || [get_property INIT $cell] ne {64'hCCCCCCCCCCCCCCC8}} {error {exact logical LUT6 truth table required}}
+    #| if {[get_property LOC $cell] ne {SLICE_X135Y129} || [get_property BEL $cell] ne {SLICEL.C6LUT}} {error {original LUT position required}}
+    #| set state [dict create REF_NAME LUT6 INIT [get_property INIT $cell] LOC [get_property LOC $cell] BEL [get_property BEL $cell]]
+    #| set pins [lsort [get_pins -of_objects $cell]]
+    #| if {[get_property REF_PIN_NAME $pins] ne {I0 I1 I2 I3 I4 I5 O}} {error {exact LUT logical interface required}}
+    #| foreach pin $pins {
+    #|  set ref [get_property REF_PIN_NAME $pin]
+    #|  set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|  if {[llength $net]!=1} {error {one canonical LUT net required}}
+    #|  set drivers [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #|  if {[llength $drivers]!=1} {error {unique LUT signal driver required}}
+    #|  dict set state nets $ref [get_property NAME $net]
+    #|  dict set state drivers $ref [get_property NAME $drivers]
+    #|  dict set state fanout $ref [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]]
+    #| }
+    #| return $state
+    #|}
+    #|proc mfp1_lut_check {image report} {
+    #| set f [open $image/lut-remap-state.dat]; set spec [read $f]; close $f
+    #| if {[dict get $spec source_sha256] ne {8f9bba2847ece5a33d429931c2437e82c538b9edb93b407775cccf750fba4165}} {error {original checkpoint identity required}}
+    #| if {[mfp1_lut_snapshot] ne [dict get $spec state]} {error {logical truth table, drivers, nets or complete fanout changed}}
+    #| set cell [get_cells [mfp1_lut_name]]
+    #| if {[lsort [get_property LOCK_PINS $cell]] ne [lsort [mfp1_lut_map]]} {error {exact reviewed pin lock required}}
+    #| foreach pair [mfp1_lut_map] {
+    #|  lassign [split $pair :] ref physical
+    #|  set pin [get_pins $cell/$ref]
+    #|  if {[get_property NAME [get_bel_pins -of_objects $pin]] ne "SLICE_X135Y129/C6LUT/$physical"} {error {actual LUT input mapping differs}}
+    #| }
+    #| puts $report {MFP1_LUT_TRUTH_TABLE_AND_COMPLETE_CONNECTIVITY_PASS}; flush $report
+    #|}
+  )+"\n"
+  let phash=hash(@utf8.encode(proof))
+  let original=@fs.read_file(root+"/route-v9.tcl").text()
+  let begin="if {![report_route_status -boolean_check ROUTED_FULLY]} {error {fully routed input required}}"
+  let end="write_checkpoint routed-candidate.dcp"
+  assert_eq(original.split(begin).count(),2);assert_eq(original.split(end).count(),2)
+  let head=original.split(begin).to_array()[0].to_owned()
+    .replace(old="bfb3c7c890025d8902a6a362dffdad62f5da4e474bab5861b51fbfbdcaff5685",new=digest)
+    .replace(old="At most 96 measured negative endpoint branches, constraint-driven local reroute; unchanged cells, drivers and clocks; preserve remaining completed routes.",new="One LUT6 physical input permutation I2:A5/I5:A2 to I2:A2/I5:A5; preserve I4 short local path; unchanged logical truth table, nets, state, clocks and timing constraints.")
+  let body=begin+"\nset proof {"+remote+"/check.tcl}\nif {[lindex [exec sha256sum $proof] 0] ne {"+phash+"}} {error {exact LUT proof required}}\nsource $proof\nfile copy $proof lut-remap-check.tcl\nset probe {"+remote+"/state.dat}\n"+(
+    #|if {[lindex [exec sha256sum $probe] 0] ne {86ea852819ba50423cbb5bae20cdf441c3bb9ce45b5c449619276dc2d641670c}} {error {read-only probe identity differs}}
+    #|set f [open $probe]; set observed [read $f]; close $f
+    #|set before [mfp1_lut_snapshot]
+    #|if {[dict get $before nets] ne [dict get $observed nets]} {error {probed logical nets differ}}
+    #|set cell [get_cells [mfp1_lut_name]]
+    #|if {[get_property LOCK_PINS $cell] ne {}} {error {unlocked original LUT required}}
+    #|foreach ref {I0 I1 I2 I3 I4 I5} {
+    #| if {[get_property NAME [get_bel_pins -of_objects [get_pins $cell/$ref]]] ne [dict get $observed mapping $ref]} {error {original mapping differs}}
+    #|}
+    #|set cells [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set names [get_property NAME $cells]; set types [get_property REF_NAME $cells]
+    #|set f [open lut-remap-state.dat {WRONLY CREAT EXCL}]
+    #|puts $f [dict create source_sha256 {8f9bba2847ece5a33d429931c2437e82c538b9edb93b407775cccf750fba4165} state $before]
+    #|close $f
+    #|puts $log [exec sha256sum $output/lut-remap-state.dat $output/lut-remap-check.tcl]; flush $log
+    #|route_design -unroute -pins [get_pins [list $cell/I2 $cell/I5]]
+    #|set_property LOCK_PINS [mfp1_lut_map] $cell
+    #|if {[mfp1_lut_snapshot] ne $before} {error {pin locking changed logical function}}
+    #|route_design -preserve -no_psir
+    #|set cells [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|if {[get_property NAME $cells] ne $names || [get_property REF_NAME $cells] ne $types} {error {physical-pin-only primitive inventory changed}}
+    #|mfp1_lut_check $output $log
+    #|set f [open remaining-negative.txt {WRONLY CREAT EXCL}]
+    #|foreach path [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 2048 -nworst 1] {puts $f [list NEGATIVE [get_property SLACK $path] [get_property STARTPOINT_PIN $path] [get_property ENDPOINT_PIN $path] [get_property LOGIC_LEVELS $path]]}
+    #|close $f
+  )+"\n"
+  let driver=head+body+end+original.split(end).to_array()[1].to_owned()
+  for gate in ["error \"$delay timing failed\"","error {incomplete final route}","pblaze_assert_transport_reset_boundary routed $log","physical_clock_guard $log"] {assert_true(driver.contains(gate))}
+  for forbidden in ["set_max_delay","set_multicycle_path","set_false_path","place_cell","phys_opt_design -","place_design -","connect_net","create_cell"] {assert_false(driver.contains(forbidden))}
+  let a=@fs.read_file(root+"/gates-v1/audit.tcl").text();let marker="puts $f \"MONITOR_PHYSICAL_PASS\""
+  assert_eq(a.split(marker).count(),2)
+  let audit=a.replace(old=marker,new="if {[lindex [exec sha256sum $image/lut-remap-check.tcl] 0] ne {"+phash+"}} {error {independent exact LUT proof required}}\n"+(
+    #|foreach leaf {lut-remap-check.tcl lut-remap-state.dat} {
+    #| if {[exec sha256sum $image/$leaf] ni [split [read_text $image/frequency.txt] "\n"]} {error {LUT proof not bound to accepted image}}
+    #|}
+    #|source $image/lut-remap-check.tcl
+    #|mfp1_lut_check $image $f
+    #|puts $f {MFP1_REOPENED_LUT_MAPPING_AND_LOGICAL_FUNCTION_PASS}
+  )+"\n"+marker)
+  let p=@fs.read_file(root+"/gates-v1/program.tcl").text();assert_eq(p.split("open_hw_manager").count(),2)
+  let program=p.replace(old="open_hw_manager",new=(
+    #|if {{MFP1_LUT_TRUTH_TABLE_AND_COMPLETE_CONNECTIVITY_PASS} ni [split [read_text $img/frequency.txt] "\n"] || {MFP1_REOPENED_LUT_MAPPING_AND_LOGICAL_FUNCTION_PASS} ni [split $physical "\n"]} {error {independent LUT equivalence required}}
+    #|open_hw_manager
+  ))
+  @fs.mkdir(evidence);@fs.mkdir(root+"/gates-v8")
+  for (name,text) in [("check.tcl",proof),("route.tcl",driver),("audit.tcl",audit),("program.tcl",program)] {@fs.write_file(evidence+"/"+name,text,create_mode=CreateNew)}
+  @fs.write_file(evidence+"/state.dat",@fs.read_file(probe).binary(),create_mode=CreateNew)
+  @fs.write_file(evidence+"/driver.mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-lut-remap.mbtx").binary(),create_mode=CreateNew)
+  @fs.write_file(root+"/route-v19.tcl",driver,create_mode=CreateNew)
+  for (name,text) in [("audit.tcl",audit),("program.tcl",program)] {@fs.write_file(root+"/gates-v8/"+name,text,create_mode=CreateNew)}
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1";let transport="ssh "+ssh.map(quote).join(" ")
+  @shell.Cmd("rsync",["-a","--checksum","-e",transport,evidence+"/",peer+":"+remote+"/"]).run()
+  @shell.Cmd("rsync",["-a","--checksum","-e",transport,root+"/route-v19.tcl",peer+":"+output+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",output+".tcl","-tclargs",root+"-board-v1",checkpoint,output]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(root+"/route-v19.console.log"),stderr=ToFile(root+"/route-v19.console.stderr")).status()
+  @fs.write_file(root+"/route-v19.exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","--exclude=.Xil","-e",transport,peer+":"+output+"/",root+"/local-route-v19/"]).run()
+  assert_eq(code,0,msg="all original physical gates plus exact LUT equivalence required")
+}

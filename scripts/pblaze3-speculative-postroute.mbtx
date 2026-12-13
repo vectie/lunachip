@@ -1,0 +1,119 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let (parent,tag,mode)=match @env.args()[1:] {
+    [parent,tag]=>(parent,tag,"replicate")
+    [parent,tag,"clock133"]=>(parent,tag,"clock133")
+    [parent,tag,"clock133-repair"]=>(parent,tag,"clock133-repair")
+    [parent,tag,"clock133mac291"]=>(parent,tag,"clock133mac291")
+    _=>fail("FAILED_ROUTE_TAG FRESH_TRIAL_TAG [clock133|clock133-repair|clock133mac291]")
+  }
+  assert_true(["v2","v3"].contains(parent) && !tag.contains("/"))
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  assert_eq(@fs.read_file(root+"/route-"+parent+".exit").text().trim(),"1")
+  assert_true(@fs.exists(root+"/digital-"+parent+"/PASS"))
+  let output=root+"/postroute-"+tag
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let checkpoint=root+"-route-"+parent+"/routed-candidate.dcp"
+  let identity=@shell.Cmd("ssh",ssh+[peer,"sha256sum "+quote(checkpoint)]).output();identity.check()
+  guard identity.stdout().trim().split_once("  ") is Some((sum,path)) && sum.length()==64 && path==checkpoint else {fail("exact parent checkpoint")}
+  @fs.write_file(output+"/parent.sha256",identity.stdout(),create_mode=CreateNew)
+  @fs.write_file(output+"/mode.txt",mode+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-speculative-postroute.mbtx").binary(),create_mode=CreateNew)
+  let tcl=
+    #|if {[version -short] ne "2026.1" || $argc!=4} {error {CHECKPOINT SHA256 BOARD FRESH_OUTPUT}}
+    #|lassign $argv checkpoint digest board output
+    #|foreach name {checkpoint board output} {set $name [file normalize [set $name]]}
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne $digest} {error {parent checkpoint changed}}
+    #|cd $board;exec sha256sum --quiet -c SHA256SUMS
+    #|file mkdir $output;cd $output
+    #|set log [open outcome.txt {WRONLY CREAT EXCL}]
+    #|puts $log [exec sha256sum $checkpoint $board/SHA256SUMS [info script]];flush $log
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $checkpoint
+    #|if {[get_property PART [current_design]] ne {xc7k325tffg900-2}} {error {part}}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {parent must already be fully routed}}
+    #|foreach {pin period} {pblaze3_i/clocks/clk_core 6.666666666666667 pblaze3_i/clocks/clk_mac 3.333333333333333 pblaze3_i/mig/ui_clk 5.000 pblaze3_i/xdma/axi_aclk 4.000} {
+    #| set c [get_clocks -of_objects [get_pins $pin]]
+    #| if {[llength $c]!=1 || abs([get_property PERIOD $c]-$period)>0.00051} {error {parent clock identity}}
+    #|}
+    #|foreach delay {max min} {set p [get_timing_paths -delay_type $delay -max_paths 1];puts $log "BEFORE $delay SLACK=[get_property SLACK $p] FROM=[get_property STARTPOINT_PIN $p] TO=[get_property ENDPOINT_PIN $p]"}
+    #|report_timing -max_paths 32 -file before-setup.rpt
+    #|report_timing -delay_type min -max_paths 16 -file before-hold.rpt
+    #|report_high_fanout_nets -max_nets 64 -file before-fanout.rpt
+    #|flush $log
+    #|# Normal post-route physical optimization; no incremental-compile feature,
+    #|# clock changes, timing exceptions, manual logic ECO, or resynthesis.
+    #|phys_opt_design -directive AlternateReplication
+    #|write_checkpoint candidate.dcp
+    #|report_timing -max_paths 64 -file after-setup.rpt
+    #|report_timing -delay_type min -max_paths 16 -file after-hold.rpt
+    #|report_utilization -hierarchical -file utilization.rpt
+    #|report_high_fanout_nets -max_nets 64 -file after-fanout.rpt
+    #|report_route_status -file route-status.rpt
+    #|report_clocks -file clocks.rpt
+    #|set ok [report_route_status -boolean_check ROUTED_FULLY]
+    #|foreach delay {max min} {
+    #| set p [get_timing_paths -delay_type $delay -max_paths 1]
+    #| if {[llength $p]!=1} {error {missing final timing}}
+    #| puts $log "AFTER $delay SLACK=[get_property SLACK $p] FROM=[get_property STARTPOINT_PIN $p] TO=[get_property ENDPOINT_PIN $p]"
+    #| if {[get_property SLACK $p]<0} {set ok 0}
+    #|}
+    #|puts $log "TIMING_AND_ROUTE_CANDIDATE_PASS=$ok"
+    #|puts $log {NOT_A_PROGRAMMABLE_IMAGE; SOURCE_BINDING_CDC_BUS_SKEW_FULL_REOPEN_AUDIT_REQUIRED}
+    #|puts $log [exec sha256sum candidate.dcp];close $log
+    #|puts "DUV1_POSTROUTE_TRIAL_COMPLETE candidate_pass=$ok"
+  let tcl=if mode!="replicate" {
+    let tcl=tcl.replace(old="# Normal post-route physical optimization; no incremental-compile feature,\n# clock changes, timing exceptions, manual logic ECO, or resynthesis.",new="# Clock-only in-memory feasibility probe. No timing exceptions, data logic ECO,\n# synthesis, placement, routing or hardware programming.")
+    let marker="phys_opt_design -directive AlternateReplication"
+    assert_eq(tcl.split(marker).count(),2)
+    let probe=
+      #|set mmcm [get_cells -quiet pblaze3_i/clocks/inst/mmcm_adv_inst]
+      #|if {[llength $mmcm]!=1 || [get_property REF_NAME $mmcm] ne {MMCME2_ADV}} {error {exact compute MMCM required}}
+      #|set source_clock [get_clocks -of_objects [get_pins $mmcm/CLKIN1]]
+      #|if {[llength $source_clock]!=1} {error {one MMCM source clock required}}
+      #|set vco [expr {1.0e9/[get_property PERIOD $source_clock]*[get_property CLKFBOUT_MULT_F $mmcm]/[get_property DIVCLK_DIVIDE $mmcm]}]
+      #|puts $log "CLOCK_PROBE_VCO=$vco";flush $log
+      #|if {abs($vco-1200000000.0)>1.0 || [get_property CLKOUT1_DIVIDE $mmcm]!=8 || [get_property CLKOUT0_DIVIDE_F $mmcm]!=4} {error {probe requires verified 1200 MHz VCO, /8 core and /4 MAC}}
+      #|set inventory [lsort [get_cells -hierarchical -filter {IS_PRIMITIVE == 1}]]
+      #|set_property CLKOUT1_DIVIDE 9 $mmcm
+      #|update_timing -full
+      #|foreach {pin period} {pblaze3_i/clocks/clk_core 7.500 pblaze3_i/clocks/clk_mac 3.333333333333333 pblaze3_i/clocks/clk_debug 10.000 pblaze3_i/clocks/clk_200M 5.000 pblaze3_i/mig/ui_clk 5.000 pblaze3_i/xdma/axi_aclk 4.000} {
+      #| set c [get_clocks -of_objects [get_pins $pin]]
+      #| if {[llength $c]!=1 || abs([get_property PERIOD $c]-$period)>0.00051} {error "auto-derived clock mismatch $pin"}
+      #| puts $log "CLOCK_PROBE $pin PERIOD=[get_property PERIOD $c]"
+      #|}
+      #|if {[lsort [get_cells -hierarchical -filter {IS_PRIMITIVE == 1}]] ne $inventory} {error {clock-only probe changed cell inventory}}
+      #|puts $log {CLOCK_ONLY_PROBE_NOT_SOURCE_QUALIFIED; MAC=300MHz MIG=200MHz CORE=400MHz/3}
+      #|report_timing_summary -max_paths 16 -file timing-summary.rpt
+      #|flush $log
+    let probe=if mode=="clock133mac291" {
+      let probe=probe.replace(old="set_property CLKOUT1_DIVIDE 9 $mmcm",new="set_property CLKOUT1_DIVIDE 9 $mmcm\nset_property CLKOUT0_DIVIDE_F 4.125 $mmcm")
+      let probe=probe.replace(old="pblaze3_i/clocks/clk_mac 3.333333333333333",new="pblaze3_i/clocks/clk_mac 3.4375")
+      probe.replace(old="MAC=300MHz MIG=200MHz CORE=400MHz/3",new="MAC=3200MHz/11 MIG=200MHz CORE=400MHz/3")
+    } else {probe}
+    let probe=if mode=="clock133-repair" {
+      probe+"\nphys_opt_design -directive AggressiveExplore\nreport_timing_summary -max_paths 16 -file repaired-timing-summary.rpt\n"
+    } else {probe}
+    let tcl=tcl.replace(old=marker,new=probe)
+    if mode=="clock133-repair" {
+      tcl.replace(old="# synthesis, placement, routing or hardware programming.",new="# synthesis or hardware programming. A normal post-route physical repair follows\n# the clock-only probe; this remains an unqualified candidate.")
+    } else {tcl}
+  } else {tcl}
+  let script=output+"/repair.tcl";@fs.write_file(script,tcl,create_mode=CreateNew)
+  let remote_script=root+"-postroute-"+tag+".tcl"
+  let remote_output=root+"-postroute-"+tag
+  let transport="ssh "+ssh.map(quote).join(" ")
+  @shell.Cmd("rsync",["-a","--checksum","-e",transport,script,peer+":"+remote_script]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",remote_script,"-tclargs",checkpoint,sum.to_owned(),root+"-board-"+parent,remote_output]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(output+"/console.log"),stderr=ToFile(output+"/console.stderr")).status()
+  @fs.write_file(output+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","--exclude=*.dcp","--exclude=.Xil","-e",transport,peer+":"+remote_output+"/",output+"/reports/"]).run()
+  assert_eq(code,0,msg="post-route trial command")
+  println(@fs.read_file(output+"/reports/outcome.txt").text())
+}

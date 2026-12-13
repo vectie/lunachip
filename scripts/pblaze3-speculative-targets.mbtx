@@ -1,0 +1,20 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/json"}
+----
+async fn main {
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  guard @json.parse(@fs.read_file(root+"/prompts.json").text()) is {"generation":Number(count,..),"prompts":Array(prompts),..} else {fail("fixed prompts")}
+  let exe="/work/src/moonbit1-migration-20261128/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe"
+  let dest=root+"/targets-v1";assert_false(@fs.exists(dest));@fs.mkdir(dest)
+  @fs.write_file(dest+"/driver.mbtx",@fs.read_file("scripts/pblaze3-speculative-targets.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("sha256sum",[exe,"/work/models/qwen3-0.6b-c1899de/config.json","/work/models/qwen3-0.6b-c1899de/tokenizer.json"],stdout=ToFile(dest+"/inputs.sha256")).run()
+  for i,prompt in prompts {
+    guard prompt is String(text) else {fail("prompt string")}
+    let output=dest+"/case\{i}"
+    let code=@shell.Cmd(exe,["simulate-fast","/work/builds/pblaze3-resident-20261030-a1/model-inputs/device-contract.json","/work/models/qwen3-0.6b-c1899de","f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",output,text,count.to_int().to_string()],env={"PBLAZE3_BF16_INPUT":"1","PBLAZE3_FUSED_SWIGLU":"1"},stdout=ToFile(dest+"/case\{i}.log"),stderr=ToFile(dest+"/case\{i}.stderr")).status()
+    @fs.write_file(dest+"/case\{i}.exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg="exact ISA and independent equations case\{i}")
+    println("TARGET_PASS case\{i}")
+  }
+  @fs.write_file(dest+"/PASS","Independent exact ISA continuations plus equation-reference gates; not a new physical result.\n",create_mode=CreateNew)
+}

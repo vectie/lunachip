@@ -1,0 +1,68 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json" }
+----
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && !tag.contains("/") else {fail("MODE FRESH_TAG")}
+  let campaign="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let root="/work/src/moonbit1-migration-20261128/"
+  async fn run(label : String,repo : String,args : Array[String]) -> Unit {
+    let log=campaign+"/"+label+"-"+tag
+    assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd("moon",args,cwd=root+repo,stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label+" see "+log+".stderr")
+    println("PASS "+label)
+  }
+  match mode {
+    "tooling" => for name in ["twenty-work","twenty-prepare","twenty-testbench","twenty-launch","twenty-route","twenty-fixture","twenty-plan","twenty-phase","twenty-identity","twenty-measured","twenty-diagnostic","twenty-qualify","twenty-residency","twenty-flux-finish","twenty-retire","adaptive-proof-scope","context16-cycles","context16-performance","context16-board","credit-benchmark","mig-profile-report","context16-receipt","store-observer-gates","store-observer-archive","program-fetch4-pcie"] {
+      run(name+"-check","lunachip",["check","--deny-warn","--no-mbti","scripts/pblaze3-"+name+".mbtx"])
+    }
+    "targeted" => for file in ["validation/pblaze3_axi/adaptive_ownership_wbtest.mbt","validation/pblaze3_axi/adaptive_bridge_wbtest.mbt","validation/pblaze3_axi/adaptive_wbtest.mbt","validation/pblaze3_axi/adaptive_metadata_wbtest.mbt",
+      "designs/qwen_layer/context16_test.mbt","designs/qwen_layer/subtile_ready_test.mbt","targets/pblaze3_layer/controller_test.mbt"] {
+      run(file.split("/").last().unwrap().to_owned(),"lunachip",["test","--target","native","--release","--deny-warn",file])
+    }
+    "flux-targeted" => for file in ["adaptive_weights_wbtest.mbt","adaptive_plan_wbtest.mbt"] {
+      run(file,"lunaflux",["test","--target","native","--release","--deny-warn","integration/lunachip_qwen/"+file])
+    }
+    "check" => for repo in ["lunachip","lunaflux"] {run(repo+"-check",repo,["check","--target","native","--deny-warn"])}
+    "export" | "legacy" => run(mode,"lunachip",["run","--target","native","--release","cmd/pblaze3","--",
+      "export-inference-ordered-array-fast-scheduler",campaign+"/"+mode+"-"+tag,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4"+(if mode=="export" {"-adaptive"} else {"-e13"})])
+    "bridge-replay" | "request-formal" | "request-negative" | "bridge-formal" | "bridge-negative" | "e13-bridge-formal" | "e14-bridge-formal" => {
+      let input=campaign+"/"+mode+"-input-"+tag
+      run(mode+"-export","lunachip",["run","--target","native","--release","cmd/pblaze3_axi","--","adaptive-"+mode,input])
+      let actual=if mode.contains("bridge") {campaign+"/"+mode+"-actual-input-"+tag} else {input}
+      if mode.contains("bridge") {run(mode+"-bind","lunachip",["run","scripts/pblaze3-compact-proof-inputs.mbtx","--",campaign+"/export-v4",input,actual])}
+      let scoped=if mode.contains("bridge") && !mode.has_suffix("replay") {campaign+"/"+mode+"-trace-input-"+tag} else {actual}
+      if scoped!=actual {run(mode+"-trace-scope","lunachip",["run","scripts/pblaze3-adaptive-proof-scope.mbtx","--",actual,scoped])}
+      run(mode+"-gate","lunachip",["run","scripts/pblaze3-e14-gate.mbtx","--",
+        if mode.has_suffix("negative") {"negative"} else if mode.has_suffix("formal") {"formal"} else {"replay"},
+        scoped,"/work/cache/pblaze3-adaptive-"+mode,campaign+"/"+mode+"-"+tag])
+    }
+    "actual-bridge-replay" | "actual-bridge-formal" | "actual-bridge-negative" => {
+      let original=mode.strip_prefix("actual-").unwrap().to_owned()
+      let canonical=campaign+"/"+original+"-input-"+(if original=="bridge-replay" {"v3"} else {"v1"})
+      let actual=campaign+"/"+mode+"-input-"+tag
+      run(mode+"-bind","lunachip",["run","scripts/pblaze3-compact-proof-inputs.mbtx","--",campaign+"/export-v2",canonical,actual])
+      run(mode+"-gate","lunachip",["run","scripts/pblaze3-e14-gate.mbtx","--",
+        if mode.has_suffix("negative") {"negative"} else if mode.has_suffix("formal") {"formal"} else {"replay"},
+        actual,"/work/cache/pblaze3-adaptive-"+mode,campaign+"/"+mode+"-"+tag])
+    }
+    "flux" => run("flux-build","lunaflux",["build","--target","native","--release","cmd/lunachip_qwen"])
+    "model-proof" => run("model-proof","lunaflux",["run","--target","native","--release","cmd/lunachip_qwen","--","adaptive-proof",
+      "/work/models/qwen3-0.6b-c1899de",campaign+"/model-proof-"+tag+".json"])
+    "prepare" => {
+      guard @json.parse(@fs.read_file(campaign+"/baseline-run-v1/warm1/benchmark/manifest.json").text()) is {"association_label":String(label),..} else {fail("association")}
+      assert_false(@fs.exists(campaign+"/flux-prepare-"+tag))
+      @shell.Cmd(root+"lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe",[
+        "prepare-fast","/work/builds/pblaze3-resident-20261030-a1/model-inputs/device-contract.json",
+        "/work/models/qwen3-0.6b-c1899de",label,campaign+"/flux-prepare-"+tag,"Hello","4"],
+        env={"PBLAZE3_CONTEXT16":"1","PBLAZE3_CONTIGUOUS_WEIGHTS":"1","PBLAZE3_SUBTILE_WEIGHTS":"1",
+          "PBLAZE3_PAIRED_E13":"0","PBLAZE3_ADAPTIVE_WEIGHTS":"1","PBLAZE3_LOSSLESS_E14":"1","PBLAZE3_FUSED_SWIGLU":"1",
+          "PBLAZE3_ALIGN_MATRIX_1K":"1","PBLAZE3_TOKEN_QUEUE":"1","PBLAZE3_GREEDY_QUEUE":"1"},
+        stdout=ToFile(campaign+"/flux-prepare-"+tag+".log"),stderr=ToFile(campaign+"/flux-prepare-"+tag+".stderr")).run()
+      println("PASS adaptive full-model plans prepared")
+    }
+    _ => fail("unsupported mode")
+  }
+}

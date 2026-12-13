@@ -1,0 +1,44 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [audit, program, board, output] && !@fs.exists(output) else {
+    fail("ACCEPTED150_AUDIT ACCEPTED150_PROGRAM ROW4_BOARD FRESH_DRIVERS")
+  }
+  guard @json.parse(@fs.read_file(board + "/job.json").text()) is {
+    "jtag_inference_core_hz": 150000000, "row_write4": true, "elementwise_lanes": 4,
+    "matrix_write_lanes": 4, "pipeline_scheduler_memory": true, ..
+  } else { fail("profile") }
+  let a = @fs.read_file(audit).text()
+  let p = @fs.read_file(program).text()
+  for marker in ["SCHEDULER_HZ=150000000", "ROUTED_FULLY", "get_property SLACK $p]<0",
+    "MONITOR_PHYSICAL_PASS", "REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS",
+    "E142_REOPENED_FRESH_MEMORY_NO_ENABLE_ECO_PASS", "pblaze_assert_transport_reset_boundary routed $f"] {
+    assert_true(a.contains(marker), msg=marker)
+  }
+  for marker in ["SCHEDULER_HZ=150000000", "NATIVE_PHASE_BOTH_REPOSITORIES_PASS",
+    "E142_VECTOR4_EXACT_BANKS_PIPELINES_REPLAY_PASS", "E142_REOPENED_FRESH_MEMORY_NO_ENABLE_ECO_PASS",
+    "PARAM.FREQUENCY 30000000", "wrong FPGA", "configuration CRC error"] {
+    assert_true(p.contains(marker), msg=marker)
+  }
+  let marker = "set img [file normalize [lindex $argv 0]]"
+  assert_eq(p.split(marker).count(), 2)
+  let p = p.replace(old=marker, new=(
+    #|if {{E142_ROW_WRITE4_EXACT_CONTEXTS_BANKS_REPLAY_PASS} ni [split $receipt "\n"]} {error {exact four-row qualification required}}
+  ) + "\n" + marker)
+  @fs.mkdir(output)
+  @fs.write_file(output + "/audit.tcl", a, create_mode=CreateNew)
+  @fs.write_file(output + "/program.tcl", p, create_mode=CreateNew)
+  let hashes = StringBuilder()
+  for path in [audit, program, board + "/SHA256SUMS"] {
+    hashes.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary())) + "  " + path + "\n")
+  }
+  @fs.write_file(output + "/inputs.sha256", hashes.to_string(), create_mode=CreateNew)
+  println("ROW4_150MHZ_INHERITED_PHYSICAL_GATES_AND_STRICT_PROGRAM_GATE")
+}

@@ -1,0 +1,58 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn once(s : String, old : String, next : String) -> String raise {
+  assert_eq(s.split(old).count(),2,msg=old); s.replace(old~,new=next)
+}
+async fn inventory(root : String) -> Map[String,Bytes] {
+  let files : Map[String,Bytes]=Map([])
+  for line in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+    guard line.split_once("  ") is Some((sum,name)) && !name.contains("/") && name!="." && name!=".." else {fail("inventory")}
+    let bytes=@fs.read_file(root+"/"+name.to_owned()).binary(); assert_eq(hash(bytes),sum.to_owned())
+    files[name.to_owned()]=bytes
+  }; files
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("FRESH_TAG")}
+  let root="/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+  let previous="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let output=root+"/board-"+tag; assert_false(@fs.exists(output))
+  assert_true(@fs.read_file(previous+"/digital-receipt-v1/SIMULATION_COMPLETE").text().contains("METADATA_PREFETCH_PROTOCOL_CLASSIFIER_MODE_FULL_REPLAY_PASS"))
+  let base=inventory(previous+"/board-v1")
+  let old=inventory(root+"/legacy-"+tag)
+  let candidate=inventory(root+"/export-"+tag)
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] {
+    assert_eq(base[name],old[name],msg="disabled option "+name)
+    if name.has_prefix("bridge.") { assert_eq(base[name],candidate[name],msg="actual production AXI bridge unchanged") }
+  }
+  // Appended canonical arithmetic modules and the full array/CDC shell are
+  // independently emitted; compare their entire suffix, not selected lines.
+  let marker="module lc_m0_b71_b77_b65_b6e_b5f_b6f_b72_b64_b65_b72_b65_b64_b5f_b62_b66_b31_b36_b5f_b6d_b61_b63_b5f_b6c_b61_b6e_b65 ("
+  let before=@utf8.decode(base["core.sv"]).split(marker).to_array()
+  let after=@utf8.decode(candidate["core.sv"]).split(marker).to_array()
+  assert_eq(before.length(),2);assert_eq(after.length(),2)
+  assert_eq(before[1],after[1],msg="ordered MAC, separate rounding, array and CDC exact")
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir"] {base[name]=candidate[name]}
+  let wrapper=once(@utf8.decode(candidate["pblaze3_layer_system.sv"]),"FREQ_HZ 33333333","FREQ_HZ 150000000")
+  let wrapper=once(wrapper,"(s_axi_awaddr - 32'h40000000)","(s_axi_awaddr - 32'h80100000)")
+  let wrapper=once(wrapper,"(s_axi_araddr - 32'h40000000)","(s_axi_araddr - 32'h80100000)")
+  base["pblaze3_layer_system.sv"]=@utf8.encode(wrapper)
+  guard @json.parse(@utf8.decode(base["job.json"])) is Object(job) &&
+    @json.parse(@utf8.decode(base["board.json"])) is Object(board) &&
+    @json.parse(@utf8.decode(candidate["job.json"])) is {"descriptor_prefetch":true,..} else {fail("DPF1 metadata")}
+  for fields in [job,board] {
+    fields["descriptor_prefetch"]=true;fields["descriptor_prefetch_abi"]="DPF1"
+    fields["descriptor_prefetch_capability_offset"]=712
+    fields["descriptor_prefetch_max_future_stripes"]=1
+    fields["descriptor_prefetch_qualification"]="REQUIRES_FRESH_SCHEDULER_ADMISSION_BANK_OWNERSHIP_FULL_REPLAY"
+  }
+  job["sources"]=Json(["core.sv","controller.sv","bridge.sv","pblaze3_layer_system.sv"].map(name=>({"path":name,"sha256":hash(base[name])}:Json)))
+  base["job.json"]=@utf8.encode(Json(job).stringify(indent=2)+"\n")
+  base["board.json"]=@utf8.encode(Json(board).stringify(indent=2)+"\n")
+  base["descriptor-prefetch-source-identity.json"]=@utf8.encode(({"status":"PREPARED_NOT_QUALIFIED","baseline":previous+"/board-v1","disabled_rtl_ir_exact":true,"bridge_exact":true,"ordered_mac_array_cdc_exact":true,"scope":"Bounded adjacent-descriptor scheduling only. New core admission/fill/tag ownership requires fresh validation; no new physical or model performance result."}:Json).stringify(indent=2)+"\n")
+  @fs.mkdir(output);let names=base.keys().to_array();names.sort();let sums=StringBuilder()
+  for name in names {@fs.write_file(output+"/"+name,base[name],create_mode=CreateNew);sums.write_string(hash(base[name])+"  "+name+"\n")}
+  @fs.write_file(output+"/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+  println("DPF1_BOARD_PREPARED_BRIDGE_ORDERED_ARRAY_CDC_EXACT_NOT_QUALIFIED")
+}

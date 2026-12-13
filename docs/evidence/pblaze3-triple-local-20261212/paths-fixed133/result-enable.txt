@@ -1,0 +1,2 @@
+matching_nets=1
+net=pblaze3_i/accelerator/inst/matrix_i/results/storage/gnuram_async_fifo.xpm_fifo_base_inst/rst_d1_inst/E[0] pins=1 violations=0 worst=0.326

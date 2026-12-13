@@ -1,0 +1,24 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  async fn run(name : String,args : Array[String]) -> Unit {
+    let log=root+"/revision-v4-"+name
+    assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd("moon",args,stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=name);println("PASS "+name)
+  }
+  assert_true(@fs.read_file(root+"/final-beat-canonical-before-v2.log").text().contains("FAILED: good physical RLAST must retire the last owned transaction"))
+  assert_true(@fs.read_file(root+"/final-beat-probe-v4/probe.log").text().contains("UNOWNED_RESPONSE_AFTER_FINAL_R_CALIBRATION_LOSS"))
+  run("fmt",["fmt"])
+  run("scope-check",["check","--deny-warn","--no-mbti","scripts/pblaze3-adaptive-proof-scope.mbtx"])
+  run("ownership-after",["test","--target","native","--release","--deny-warn","validation/pblaze3_axi/adaptive_ownership_wbtest.mbt"])
+  run("export",["run","scripts/pblaze3-twenty-work.mbtx","--","export","v4"])
+  run("legacy",["run","scripts/pblaze3-twenty-work.mbtx","--","legacy","v2"])
+  run("board",["run","scripts/pblaze3-twenty-prepare.mbtx","--",root+"/export-v4",root+"/legacy-v2",root+"/board-v3"])
+  @fs.write_file(root+"/e13-tb-v3.sv",@fs.read_file(root+"/e13-tb-v2.sv").binary(),create_mode=CreateNew)
+  run("upload",["run","scripts/pblaze3-twenty-launch.mbtx","--","board",root,"v3"])
+  println("FRESH_REVISION_V3_READY_FOR_ALL_GATES")
+}

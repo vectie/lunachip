@@ -1,0 +1,71 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [mode] else {fail("prepare|physical|validation|phase")}
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let previous="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  async fn run(name : String,args : Array[String]) -> Unit {
+    assert_false(@fs.exists(root+"/"+name+".log"))
+    let code=@shell.Cmd("moon",args,stdout=ToFile(root+"/"+name+".log"),stderr=ToFile(root+"/"+name+".stderr")).status()
+    @fs.write_file(root+"/"+name+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=name);println("PASS "+name)
+  }
+  match mode {
+    "prepare" => {
+      assert_true(@fs.read_file(root+"/reduction-targeted-v2.log").text().trim().has_suffix("Total tests: 2, passed: 2, failed: 0."))
+      assert_true(@fs.read_file(root+"/reduction-targeted-v2.log").text().contains("REDUCTION_ACCUMULATOR_WRITEBACK_II2_EXACT_BITS_SAME_CONTROL_EDGES_PASS"))
+      run("fmt-v1",["fmt"]);run("info-v1",["info","--target","native"])
+      let profile="fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-adaptive"
+      for (tag,suffix) in [("export","-writeback"),("legacy","")] {
+        run(tag+"-v1",["run","--target","native","--release","cmd/pblaze3","--","export-inference-ordered-array-fast-scheduler",root+"/"+tag+"-v1",profile+suffix])
+      }
+      run("board-v1",["run","scripts/pblaze3-writeback-prepare.mbtx",root+"/export-v1",root+"/legacy-v1",root+"/board-v1"])
+      @fs.write_file(root+"/e13-tb-v1.sv",@fs.read_file(previous+"/e13-tb-v1.sv").binary(),create_mode=CreateNew)
+      // Preserve the existing physical/validation orchestration verbatim apart
+      // from the new exact campaign and helper names; no gate is weakened.
+      for name in ["launch","route"] {
+        let path="scripts/pblaze3-comm-"+name+".mbtx"
+        let original=@fs.read_file(path).text()
+        assert_true(original.contains(previous))
+        let output="scripts/pblaze3-writeback-"+name+".mbtx"
+        assert_false(@fs.exists(output))
+        let next=original.replace_all(old=previous,new=root).replace_all(old="scripts/pblaze3-comm-",new="scripts/pblaze3-writeback-")
+        @fs.write_file(output,next,create_mode=CreateNew)
+        @fs.write_file(root+"/"+name+"-driver-template.sha256",@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))+"  "+path+"\n",create_mode=CreateNew)
+      }
+      run("source-v1",["run","scripts/pblaze3-prefetch-source.mbtx",source+"/lunachip",source+"/lunaflux",previous+"/source-final-v1",previous+"/source-final-v1",root+"/source-v1"])
+      @fs.write_file(root+"/PREPARED","REDUCTION_WRITEBACK_ONLY_BRIDGE_CONTROLLER_ARRAY_CDC_EXACT\n",create_mode=CreateNew)
+    }
+    "physical" => {
+      assert_true(@fs.exists(root+"/PREPARED"))
+      for step in ["board","opt","route"] {run("physical-"+step+"-v1",["run","scripts/pblaze3-writeback-launch.mbtx",step,root,"v1"])}
+    }
+    "validation" => {
+      assert_true(@fs.exists(root+"/PREPARED"))
+      for step in ["replay","yosys","xsim"] {run("validation-"+step+"-v1",["run","scripts/pblaze3-writeback-launch.mbtx",step,root,"v1"])}
+      run("native-driver-v1",["run","scripts/pblaze3-writeback-work.mbtx","phase"])
+    }
+    "phase" => {
+      // Close the flock FD in the child; fixed-FD FFI tests must see their
+      // normal descriptor allocation. The parent still owns the lock.
+      @shell.Cmd("flock",["-o","-x",root+"/native-phase-v1.lock","moon","run","scripts/pblaze3-writeback-work.mbtx","phase-locked"]).run()
+    }
+    "phase-locked" => {
+      if @fs.exists(root+"/NATIVE_PHASE_COMPLETE") {
+        for command in ["info","fmt","check","test"] {assert_eq(@fs.read_file(root+"/chip-phase-v1/"+command+".exit").text().trim(),"0")}
+        run("chip-reuse-v1",["run","scripts/pblaze3-source-freeze-receipt.mbtx",source+"/lunachip",root+"/source-v1/lunachip/CURRENT_SOURCE_SHA256SUMS",root+"/chip-phase-v1/test.log",root+"/chip-source-reuse-v1"])
+        run("flux-reuse-v1",["run","scripts/pblaze3-source-freeze-receipt.mbtx",source+"/lunaflux",previous+"/source-final-v1/lunaflux/CURRENT_SOURCE_SHA256SUMS",previous+"/flux-phase-v2/test.log",root+"/flux-source-reuse-v1"])
+        println("REUSED_COMPLETED_PHASE_AFTER_EXACT_SOURCE_CHECK")
+        return
+      }
+      run("chip-phase-v1",["run","scripts/pblaze3-context16-phase.mbtx",source+"/lunachip",root+"/chip-phase-v1","release","jobs4"])
+      run("chip-freeze-v1",["run","scripts/pblaze3-source-freeze-receipt.mbtx",source+"/lunachip",root+"/source-v1/lunachip/CURRENT_SOURCE_SHA256SUMS",root+"/chip-phase-v1/test.log",root+"/chip-source-freeze-v1"])
+      // No LunaFlux functionality changed. Reuse the complete retained phase
+      // only after checking every current functional source against its freeze.
+      run("flux-freeze-v1",["run","scripts/pblaze3-source-freeze-receipt.mbtx",source+"/lunaflux",previous+"/source-final-v1/lunaflux/CURRENT_SOURCE_SHA256SUMS",previous+"/flux-phase-v2/test.log",root+"/flux-source-freeze-v1"])
+      @fs.write_file(root+"/NATIVE_PHASE_COMPLETE","FRESH_CHIP_NATIVE_AND_UNCHANGED_FLUX_RECHECK_PASS\n",create_mode=CreateNew)
+    }
+    _=>fail("unknown mode")
+  }
+}

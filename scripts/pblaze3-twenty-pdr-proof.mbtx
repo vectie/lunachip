@@ -1,0 +1,30 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [profile] && ["e14","e13","negative"].contains(profile) else {fail("e14|e13|negative")}
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let source=root+(if profile=="negative" {"/bridge-negative-trace-input-v3"} else {"/"+profile+"-partition-input-v1-0"})
+  let input=root+"/pdr-"+profile+"-input-v1"
+  let output=root+"/pdr-"+profile+"-v1"
+  assert_false(@fs.exists(input) || @fs.exists(output))
+  @fs.mkdir(input)
+  let inventory=StringBuilder()
+  for name in @fs.readdir(source,sort=true) {
+    let bytes=@fs.read_file(source+"/"+name).binary()
+    inventory.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(bytes))+"  "+source+"/"+name+"\n")
+    if name=="job.sby" {
+      let job=@fs.read_file(source+"/"+name).text()
+      assert_eq(job.split("mode bmc\n").count(),2)
+      assert_eq(job.split("smtbmc bitwuzla\n").count(),2)
+      assert_true(job.contains("depth 40\n"))
+      @fs.write_file(input+"/"+name,job.replace(old="mode bmc\n",new="mode prove\n").replace(old="smtbmc bitwuzla\n",new="abc pdr\n"),create_mode=CreateNew)
+    } else {@fs.write_file(input+"/"+name,bytes,create_mode=CreateNew)}
+  }
+  @fs.write_file(input+"/original-inputs.sha256",inventory.to_string(),create_mode=CreateNew)
+  @fs.write_file(input+"/solver-change.txt","Exact production DUT and complete parent control assertions, assumptions, reset, clocks and non-job inputs. Only job mode changes from bounded checking to unbounded proof and backend to ABC PDR within the pinned toolchain image; depth40 option retained. PASS requires a completed proof, never an unfinished depth. Independent full negative control required before qualification. No invariant is assumed or added.\n",create_mode=CreateNew)
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx","--",if profile=="negative" {"negative"} else {"formal"},input,"/work/cache/pblaze3-adaptive-pdr-"+profile,output],stdout=ToFile(root+"/pdr-"+profile+"-gate-v1.log"),stderr=ToFile(root+"/pdr-"+profile+"-gate-v1.stderr")).status()
+  @fs.write_file(root+"/pdr-"+profile+"-gate-v1.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  println("PASS independent PDR "+profile)
+}

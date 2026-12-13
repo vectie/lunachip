@@ -1,0 +1,57 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env" }
+----
+fn quote(s : String) -> String { "'"+s.replace_all(old="'",new="'\\''")+"'" }
+async fn main {
+  guard @env.args()[1:] is [mode,campaign] && campaign=="/work/builds/pblaze3-program-fetch4-20261202-a1" else { fail("MODE EXACT_CAMPAIGN") }
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  async fn vm(args : Array[String],label : String) -> Unit {
+    assert_false(@fs.exists(campaign+"/"+label+".console.log"))
+    let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],
+      stdout=ToFile(campaign+"/"+label+".console.log"),stderr=ToFile(campaign+"/"+label+".console.stderr")).status()
+    @fs.write_file(campaign+"/"+label+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label)
+  }
+  async fn upload(from : String,to : String) -> Unit {
+    @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),from,peer+":"+to]).run()
+  }
+  async fn moon(args : Array[String],label : String) -> Unit {
+    assert_false(@fs.exists(campaign+"/"+label+".log"))
+    let code=@shell.Cmd("moon",args,stdout=ToFile(campaign+"/"+label+".log"),stderr=ToFile(campaign+"/"+label+".stderr")).status()
+    @fs.write_file(campaign+"/"+label+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label)
+  }
+  let vivado="/tools/amd-2026.1/2026.1/Vivado/bin/vivado"
+  match mode {
+    "board" => {
+      moon(["run","scripts/pblaze3-program-fetch4-prepare.mbtx","--",campaign+"/export-v3",campaign+"/legacy-v3",campaign+"/board-v1",campaign+"/fetch4-tb-v1.sv"],"board-work-v1")
+      upload(campaign+"/board-v1/",campaign+"-board-v1/")
+      upload(campaign+"/fetch4-tb-v1.sv",campaign+"-tb-v1.sv")
+    }
+    "opt" => vm([vivado,"-mode","batch","-nojournal","-nolog","-source",campaign+"-board-v1/build.tcl","-tclargs",campaign+"-opt-v1","optimize","/work/builds/pblaze3-subtile-ready-20261202-a1-opt-v1"],"opt-v1")
+    "route" => {
+      assert_eq(@fs.read_file(campaign+"/opt-v1.exit").text().trim(),"0")
+      let result=@shell.Cmd("ssh",ssh+[peer,"cat "+quote(campaign+"-opt-v1/OPTIMIZE_COMPLETE")]).output()
+      result.check()
+      let rows=result.stdout().trim().split("\n").to_array()
+      assert_eq(rows.length(),2)
+      guard rows[0].split_once("  ") is Some((_,checkpoint)) && checkpoint.has_prefix(campaign+"-opt-v1/") && checkpoint.has_suffix("/pblaze3_wrapper_opt.dcp") else { fail("completed optimized checkpoint") }
+      @fs.write_file(campaign+"/OPTIMIZE_COMPLETE",result.stdout(),create_mode=CreateNew)
+      @fs.write_file(campaign+"/optimized.sha256",rows[0]+"\n",create_mode=CreateNew)
+      @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),peer+":"+checkpoint.to_owned(),campaign+"/optimized-input.dcp"]).run()
+      moon(["run","scripts/pblaze3-program-fetch4-route.mbtx","--",campaign+"/optimized.sha256",campaign+"/route-v1.tcl"],"route-driver-v1")
+      upload(campaign+"/route-v1.tcl",campaign+"-route-v1.tcl")
+      vm([vivado,"-mode","batch","-nojournal","-nolog","-source",campaign+"-route-v1.tcl","-tclargs",campaign+"-board-v1",checkpoint.to_owned(),campaign+"-route-v1"],"route-v1")
+    }
+    "replay" | "yosys" => moon(["run","scripts/pblaze3-context16-validate.mbtx","--",mode,campaign+"/board-v1",campaign+"/fetch4-tb-v1.sv",campaign+"/"+mode+"-v1"],mode+"-work-v1")
+    "xsim" => {
+      moon(["run","scripts/pblaze3-context16-xsim.mbtx","--",campaign+"/xsim-v1.tcl","150"],"xsim-driver-v1")
+      upload(campaign+"/xsim-v1.tcl",campaign+"-xsim-v1.tcl")
+      vm([vivado,"-mode","batch","-nojournal","-nolog","-source",campaign+"-xsim-v1.tcl","-tclargs",campaign+"-board-v1",campaign+"-tb-v1.sv","/work/cache/pblaze3-fused-xsim-focused","/work/cache/pblaze3-context16-xsim",campaign+"-xsim-v1"],"xsim-v1")
+      @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),peer+":"+campaign+"-xsim-v1/",campaign+"/xsim-v1/"]).run()
+    }
+    _ => fail("unsupported mode")
+  }
+  println("PASS "+mode)
+}

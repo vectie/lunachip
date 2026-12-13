@@ -1,0 +1,59 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("E144_ROUTE_RECIPE FRESH_EXACT_PCIE_DATA_SINK_REPAIR")
+  }
+  let original=@fs.read_file(template).text()
+  guard original.split_once("set base {pblaze3_i/weight_width/") is Some((head,_)) &&
+    original.split_once("write_checkpoint routed-candidate.dcp\n") is Some((_,tail)) else { fail("qualified route structure") }
+  let old="a648c4ab703b021a3f3feae7bc736929732f7244ba7e0c838aa860c2ddefadcf"
+  let checkpoint="411e0af17687f41527a687e008c8e9dce440cfc5a2ef2547588cd261e7bec807"
+  assert_eq(head.split(old).count(),2)
+  for marker in ["get_property SLACK $p]<0", "ROUTED_FULLY", "physical_clock_guard $log",
+    "pblaze_assert_transport_reset_boundary routed $log", "SCHEDULER_HZ=150000000", "write_checkpoint accepted.dcp"] {
+    assert_true(tail.contains(marker),msg=marker)
+  }
+  let prefix=head.to_owned().replace(old~,new=checkpoint)
+    .replace(old="exact E144 optimized checkpoint required",new="exact E144 routed checkpoint required")
+    .replace(old="Ordinary placement from completed synthesis/optimization; no incremental-license feature.",new="Exact PCIe MIMTXWDATA17 to TX BRAM parity sink reroute; unchanged logic, clocks and full acceptance gates.")
+  let repair=
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {complete input route required}}
+    #|physical_clock_guard $log
+    #|set base {pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/pcie_top_i/pcie_7x_i}
+    #|set endpoint [string cat $base {/pcie_bram_top/pcie_brams_tx/brams[0].ram/use_sdp.ramb36sdp/genblk3_0.bram36_dp_bl.bram36_tdp_bl/DIPBDIP[1]}]
+    #|set expected_driver [string cat $base {/pcie_block_i/MIMTXWDATA[17]}]
+    #|set worst [get_timing_paths -delay_type max -max_paths 1]
+    #|if {[llength $worst]!=1 || [get_property SLACK $worst]<-0.100 || [get_property SLACK $worst]>=0 || [get_property ENDPOINT_PIN $worst] ne $endpoint || [get_property STARTPOINT_PIN $worst] ne "$base/pcie_block_i/USERCLK"} {error {unexpected input critical path}}
+    #|set pin [get_pins -quiet $endpoint]
+    #|set cell [get_cells -of_objects $pin]
+    #|if {[llength $pin]!=1 || [get_property NAME $pin] ne $endpoint || [get_property DIRECTION $pin] ne {IN} || [get_property REF_NAME $cell] ne {RAMB36E1} || [get_property LOC $cell] ne {RAMB36_X4Y31}} {error {exact TX RAMB36 parity sink required}}
+    #|set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]] || [llength [get_clocks -quiet -of_objects $pin]]} {error {one nonclock data net required}}
+    #|set drivers [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #|set sinks [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]
+    #|if {[llength $drivers]!=1 || [get_property NAME $drivers] ne $expected_driver || [get_property REF_NAME [get_cells -of_objects $drivers]] ne {PCIE_2_1} || [get_property LOC [get_cells -of_objects $drivers]] ne {PCIE_X0Y0} || $sinks ne $pin} {error {exact single-sink PCIe data connection required}}
+    #|set primitive_inventory [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set original_net [get_property NAME $net]
+    #|puts $log "E144_PCIE_DATA_ROUTE endpoint=$endpoint net=$net driver=$drivers setup=[get_property SLACK $worst]"; flush $log
+    #|report_timing -through $pin -max_paths 16 -file selected-setup-before.rpt
+    #|report_property $net -file selected-net-before.rpt
+    #|route_design -unroute -pins $pin
+    #|route_design -preserve
+    #|if {[lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]] ne $primitive_inventory} {error {route-only primitive inventory changed}}
+    #|set net_after [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|set driver_after [get_pins -leaf -of_objects [get_nets -segments $net_after] -filter {DIRECTION == OUT}]
+    #|set sinks_after [get_pins -leaf -of_objects [get_nets -segments $net_after] -filter {DIRECTION == IN}]
+    #|if {[get_property NAME $net_after] ne $original_net || [get_property NAME $driver_after] ne $expected_driver || $sinks_after ne $pin} {error {route-only logical connectivity changed}}
+    #|puts $log {E144_PCIE_SINGLE_DATA_SINK_ROUTE_ONLY_IDENTITY_PASS}; flush $log
+    #|write_checkpoint routed-candidate.dcp
+  @fs.write_file(output,prefix+repair+"\n"+tail.to_owned(),create_mode=CreateNew)
+  let sums=StringBuilder()
+  for path in [template,"scripts/pblaze3-subtile-pcie-route.mbtx"] {
+    sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))+"  "+path+"\n")
+  }
+  @fs.write_file(output+".inputs.sha256",sums.to_string(),create_mode=CreateNew)
+  println("E144_EXACT_PCIE_SINGLE_DATA_SINK_REPAIR_DRIVER_CREATED")
+}

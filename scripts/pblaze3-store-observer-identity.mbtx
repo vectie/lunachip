@@ -1,0 +1,99 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto" }
+----
+
+fn hash(data : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(data)) }
+
+async fn main {
+  guard @env.args()[1:] is [base, candidate, previous, proof, core_log, output, .. normalize_proofs] && normalize_proofs.length() <= 1 && !@fs.exists(output) else {
+    fail("ROW4_BOARD STORE1_BOARD PREVIOUS_IDENTITY OBSERVER_PROOF CORE_TEST_LOG FRESH_IDENTITY [ADDITION_DISTANCE_PROOF]")
+  }
+  let sums = StringBuilder()
+  async fn retain(path : String) -> Bytes {
+    let bytes = @fs.read_file(path).binary()
+    sums.write_string(hash(bytes) + "  " + path + "\n")
+    bytes
+  }
+  for root in [base, candidate] {
+    ignore(retain(root + "/SHA256SUMS"))
+    for row in @fs.read_file(root + "/SHA256SUMS").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest, name)) && !name.contains("/") else { fail("inventory") }
+      assert_eq(hash(@fs.read_file(root + "/" + name.to_owned()).binary()), digest.to_owned())
+    }
+  }
+  guard @json.parse(@fs.read_file(candidate + "/job.json").text())
+    is { "store_observer": true, "row_write4": true, "vector4": true, "jtag_inference_core_hz": 150000000, .. } else { fail("profile") }
+  guard @json.parse(@fs.read_file(previous + "/identity.json").text())
+    is { "status": "PASS", "row_write4": true, "compact_bridge": true, .. } else { fail("prior bridge evidence") }
+  ignore(retain(previous + "/identity.json"))
+  let historical_inputs = retain(previous + "/inputs.sha256")
+  let recoveries : Array[Json] = []
+  for row in @fs.read_file(previous + "/inputs.sha256").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, path)) else { fail("previous inputs") }
+    // These historical proofs bind the old source bytes. Retain their exact
+    // archived versions without changing the old manifest or live source.
+    let recovery = match (path.to_owned(), digest.to_owned()) {
+      ("/work/src/moonbit1-migration-20261128/lunachip/designs/qwen_layer/add.mbt", "bcbaad81f3f0c09e9228231e0641b308be449023e61f68b95d9b54cf8166cbb7") =>
+        Some(("/work/builds/pblaze3-issue-clock-20261201-a1/source-memory-v6/lunachip", "designs/qwen_layer/add.mbt", "d0b2fda6c9759ab707f4df17c4aaf31649b7eeeb10e8104d19c2ac09a33f307e"))
+      ("/work/src/moonbit1-migration-20261128/lunachip/designs/qwen_layer/ordered_reduction.mbt", "7c77b682941c7a2eb402e2af3ed2f1d47221a2d8a1ee6bca31ce5d7f838c4e2d") =>
+        Some(("/work/builds/pblaze3-credit-flow-20261201-a1/source-v1/lunachip", "designs/qwen_layer/ordered_reduction.mbt", "2e778ef89bcf256c010ab9ee3bbada7d1560d6372f8e1fe37aac436a1f6c6c1f"))
+      _ => None
+    }
+    if recovery is Some((root, name, inventory_hash)) {
+      assert_eq(hash(historical_inputs), "fac0822909db006493a63a1c92ad06ce67f1d257929bdd82a9a984d6d4794faa")
+      assert_eq(hash(retain(root + "/SHA256SUMS")), inventory_hash)
+      assert_true(@fs.read_file(root + "/SHA256SUMS").text().split("\n").any(line => line == digest + "  " + name))
+      assert_eq(hash(retain(root + "/" + name)), digest.to_owned())
+      let record : Json = { "original": path.to_owned(), "retained": root + "/" + name,
+        "sha256": digest.to_owned(), "retained_inventory_sha256": inventory_hash }
+      if !recoveries.contains(record) { recoveries.push(record) }
+    } else {
+      assert_eq(hash(retain(path.to_owned())), digest.to_owned())
+    }
+  }
+  for name in ["bridge.sv", "bridge.lcir"] { assert_eq(retain(base + "/" + name), retain(candidate + "/" + name)) }
+  let a = @fs.read_file(base + "/core.sv").text().split("module ordered_packet_fifo ").to_array()
+  let b = @fs.read_file(candidate + "/core.sv").text().split("module ordered_packet_fifo ").to_array()
+  assert_eq(a.length(), 2)
+  assert_eq(b.length(), 2)
+  assert_eq(a[1], b[1])
+  for path in [base + "/core.sv", candidate + "/core.sv", candidate + "/controller.sv",
+    proof + "/PASS", proof + "/inputs.sha256", proof + "/bounded.log", proof + "/negative.log", proof + "/replay.log", core_log] {
+    ignore(retain(path))
+  }
+  assert_true(@fs.read_file(proof + "/PASS").text().has_prefix("STORE_OBSERVER_BMC34_SYMBOLIC_WORDS_SUCCESS_ROLLBACK_ORDER_FINITE_NEGATIVE_AND_DIFFERENTIAL_PASS"))
+  assert_true(@fs.read_file(core_log).text().trim().has_suffix("Total tests: 1, passed: 1, failed: 0."))
+  for row in @fs.read_file(proof + "/inputs.sha256").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, path)) else { fail("observer inputs") }
+    assert_eq(hash(retain(path.to_owned())), digest.to_owned())
+  }
+  let parallel_normalize = @json.parse(@fs.read_file(candidate + "/job.json").text()) is { "parallel_reduction_normalize": true, .. }
+  if parallel_normalize {
+    assert_eq(normalize_proofs.length(), 1)
+    let path = normalize_proofs[0]
+    assert_true(@fs.read_file(path + "/PASS").text().has_prefix("ADDITION_DISTANCE_ALL36_BITS_EQUIVALENT_PASS"))
+    ignore(retain(path + "/PASS"))
+    ignore(retain(path + "/inputs.sha256"))
+    for row in @fs.read_file(path + "/inputs.sha256").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest, file)) else { fail("normalization proof input") }
+      assert_eq(hash(retain(file.to_owned())), digest.to_owned())
+    }
+  } else { assert_true(normalize_proofs.is_empty()) }
+  @fs.mkdir(output)
+  @fs.write_file(output + "/historical-source-recovery.json", ({
+    "schema": "lunachip.exact-historical-source-recovery/v1", "status": "PASS",
+    "original_manifest": previous + "/inputs.sha256", "original_manifest_sha256": hash(historical_inputs),
+    "recoveries": recoveries,
+    "scope": "Only old proof input locations change; original expected SHA256 values and retained inventory membership are verified. No old evidence or current source is modified. New arithmetic is qualified separately." } : Json).stringify(indent=2) + "\n")
+  ignore(retain(output + "/historical-source-recovery.json"))
+  @fs.write_file(output + "/identity.json", ({ "status": "PASS", "row_write4": true,
+    "vector4": true, "compact_bridge": true, "ordered_array_cdc_byte_identical": true,
+    "bridge_sha256": hash(@fs.read_file(candidate + "/bridge.sv").binary()),
+    "store_observer": true, "store_observer_proof": proof,
+    "parallel_reduction_normalize": parallel_normalize,
+    "addition_distance_proof": normalize_proofs.get(0).unwrap_or(""),
+    "scope": "Bridge and complete ordered-array/CDC retain exact prior qualification. New STORE core/argmax controller receive separate canonical, differential and 34-edge symbolic transaction checks. Integrated RTL/vendor replay and physical acceptance are additional gates." } : Json).stringify(indent=2) + "\n")
+  @fs.write_file(output + "/inputs.sha256", sums.to_string())
+  println("STORE_OBSERVER_EXACT_SCOPE_IDENTITY_PASS")
+}

@@ -1,0 +1,273 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/crypto",
+}
+
+///|
+fn hash(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+fn node_name(s : StringView) -> Bool {
+  match s.strip_prefix("lc_n") {
+    Some(number) =>
+      !number.is_empty() && number.iter().all(c => c is ('0'..<='9'))
+    None => false
+  }
+}
+
+///|
+// Only the first canonical core module is changed. The separately qualified
+// ordered MAC, all memory wrappers, rounding and register statements stay exact.
+fn lower(source : String) -> (String, Int32) raise {
+  let output : Array[String] = []
+  let mut inside_core = true
+  let mut count = 0
+  for line in source.split("\n") {
+    if line == "endmodule" {
+      inside_core = false
+    }
+    if inside_core && line.contains(" ? 48'h0 : ({24'h0, ") {
+      guard line.split(" = ").to_array() is [assignment, expression] &&
+        assignment.strip_prefix("  assign ") is Some(destination) &&
+        node_name(destination) &&
+        expression.split(" ? 48'h0 : ").to_array() is [condition, product] &&
+        condition.strip_prefix("((") is Some(c) &&
+        c.strip_suffix(" == 24'h0))") is Some(c) &&
+        c.split(" == 24'h0) || (").to_array() is [a, b] &&
+        node_name(a) &&
+        node_name(b) else {
+        fail("unrecognized unsigned24 full product guard")
+      }
+      assert_eq(product.to_owned(), "({24'h0, \{a}} * {24'h0, \{b}});")
+      output.push("\{assignment} =")
+      output.push("`ifndef SYNTHESIS")
+      output.push("    \{condition} ? 48'h0 :")
+      output.push("`endif")
+      output.push("    \{product}")
+      count += 1
+    } else {
+      output.push(line.to_owned())
+    }
+  }
+  (output.join("\n"), count)
+}
+
+///|
+// Independent normal-branch reconstruction, checked against the entire old
+// file. This also prevents a changed register, valid token or MAC wrapper.
+fn restore_simulation(source : String) -> String raise {
+  let lines = source.split("\n").to_array()
+  let output : Array[String] = []
+  for i = 0; i < lines.length(); {
+    if i + 4 < lines.length() && lines[i + 1] == "`ifndef SYNTHESIS" {
+      assert_true(lines[i].has_prefix("  assign lc_n"))
+      assert_true(lines[i].has_suffix(" ="))
+      assert_eq(lines[i + 3], "`endif")
+      output.push(
+        lines[i].to_owned() +
+        " " +
+        lines[i + 2].trim().to_owned() +
+        " " +
+        lines[i + 4].trim().to_owned(),
+      )
+      continue i + 5
+    }
+    output.push(lines[i].to_owned())
+    continue i + 1
+  }
+  output.join("\n")
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [base, output, proof] &&
+    output.has_prefix("/work/builds/") &&
+    proof.has_prefix("/work/builds/") &&
+    !@fs.exists(output) &&
+    !@fs.exists(proof) else {
+    fail("QUALIFIED_FUNCTIONAL_PIPE240_BOARD FRESH_NATIVE_BOARD FRESH_PROOF")
+  }
+  let files : Map[String, Bytes] = Map([])
+  for row in @fs.read_file(base + "/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, file)) &&
+      !file.contains("/") &&
+      file != "." &&
+      file != ".." else {
+      fail("flat input inventory")
+    }
+    let bytes = @fs.read_file(base + "/" + file.to_owned()).binary()
+    assert_eq(hash(bytes), digest.to_owned())
+    files[file.to_owned()] = bytes
+  }
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) &&
+    @json.parse(@utf8.decode(files["board.json"])) is Object(board) else {
+    fail("board metadata")
+  }
+  assert_eq(job["jtag_inference_core_hz"], 240000000)
+  assert_eq(job["requested_mac_hz"], 300000000)
+  assert_eq(job["ordered_reduction_issue_interval"], 4)
+  assert_eq(job["capture_stream_header"], true)
+  assert_false(job.contains("native_multiply_synthesis"))
+  let original = @utf8.decode(files["core.sv"])
+  let (replacement, count) = lower(original)
+  assert_eq(count, 60, msg="observed scalar core multiplication inventory")
+  assert_eq(restore_simulation(replacement), original)
+  @fs.mkdir(proof)
+  let formal =
+    #|module proof(input wire [23:0] a,b,output wire equivalent,negative);
+    #|wire [47:0] product={24'b0,a}*{24'b0,b};
+    #|wire [47:0] guarded=((a==24'b0)||(b==24'b0)) ? 48'b0 : product;
+    #|assign equivalent=(guarded==product);
+    #|assign negative=(guarded==(product^48'b1));
+    #|endmodule
+  @fs.write_file(proof + "/proof.sv", formal + "\n", create_mode=CreateNew)
+  @fs.write_file(
+    proof + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-native-multiply-board.mbtx").binary(),
+    create_mode=CreateNew,
+  )
+  let image = "ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let identity = @shell.Cmd("podman", [
+    "--storage-driver=vfs", "image", "inspect", "--format", "{{.Id}}", image,
+  ]).output()
+  identity.check()
+  let expected = "5a4191a1b674e2ca9eff5af1929f0fd217c95cce45a641259ce09274ecdde44a"
+  assert_true(
+    identity.stdout().trim() == expected ||
+    identity.stdout().trim() == "sha256:" + expected,
+  )
+  @fs.write_file(
+    proof + "/image-config.txt",
+    identity.stdout(),
+    create_mode=CreateNew,
+  )
+  let run = [
+    "--storage-driver=vfs",
+    "run",
+    "--rm",
+    "--network=none",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "-v",
+    proof + ":/work:ro",
+    "-w",
+    "/work",
+    "--entrypoint=yosys",
+    image,
+  ]
+  let version = @shell.Cmd("podman", run + ["-V"]).output()
+  version.check()
+  assert_true(version.stdout().contains("Yosys 0.68"))
+  @fs.write_file(
+    proof + "/version.txt",
+    version.stdout(),
+    create_mode=CreateNew,
+  )
+  for
+    (name, command, marker) in [
+      (
+        "equivalence", "sat -timeout 300 -prove equivalent 1 -verify -show-inputs -show-outputs",
+        "SAT proof finished - no model found: SUCCESS!",
+      ),
+      (
+        "negative", "sat -timeout 300 -prove negative 1 -falsify -show-inputs -show-outputs",
+        "SAT proof finished - model found: FAIL!",
+      ),
+    ] {
+    let commands = "read_verilog -sv -noautowire proof.sv; hierarchy -check -top proof; proc; opt; check -assert; scc -expect 0; " +
+      command
+    @fs.write_file(
+      proof + "/" + name + ".ys",
+      commands + "\n",
+      create_mode=CreateNew,
+    )
+    let result = @shell.Cmd(
+      "podman",
+      run + ["-Q", "-T", "-e", ".*", "-p", commands],
+    ).output()
+    @fs.write_file(
+      proof + "/" + name + ".log",
+      result.stdout() + result.stderr(),
+      create_mode=CreateNew,
+    )
+    result.check()
+    assert_true(result.stdout().contains(marker))
+  }
+  files["core.sv"] = @utf8.encode(replacement)
+  for object in [job, board] {
+    object["native_multiply_synthesis"] = true
+    object["native_multiply_guard_count"] = Json(count)
+    object["native_multiply_extra_edges"] = 0
+    object["native_multiply_scope"] = "first-core-module unsigned24 full48; ordinary simulation unchanged; ordered MAC unchanged"
+  }
+  files["job.json"] = @utf8.encode(Json(job).stringify(indent=2) + "\n")
+  files["board.json"] = @utf8.encode(
+    Json(board).stringify(indent=2) + "\n",
+  )
+  files["native-multiply-base-inventory.txt"] = @fs.read_file(
+    base + "/SHA256SUMS",
+  ).binary()
+  files["pblaze3-native-multiply-board.mbtx"] = @fs.read_file(
+    "scripts/pblaze3-native-multiply-board.mbtx",
+  ).binary()
+  @fs.mkdir(output)
+  let inventory = StringBuilder()
+  let names = files.keys().to_array()
+  names.sort()
+  for name in names {
+    @fs.write_file(output + "/" + name, files[name], create_mode=CreateNew)
+    inventory.write_string(hash(files[name]) + "  " + name + "\n")
+  }
+  @fs.write_file(
+    output + "/SHA256SUMS",
+    inventory.to_string(),
+    create_mode=CreateNew,
+  )
+  let proof_inputs = StringBuilder()
+  for
+    path in [
+      base + "/SHA256SUMS",
+      base + "/core.sv",
+      output + "/SHA256SUMS",
+      output + "/core.sv",
+      proof + "/proof.sv",
+      proof + "/driver.mbtx",
+      proof + "/image-config.txt",
+      proof + "/version.txt",
+      proof + "/equivalence.ys",
+      proof + "/equivalence.log",
+      proof + "/negative.ys",
+      proof + "/negative.log",
+    ] {
+    proof_inputs.write_string(
+      hash(@fs.read_file(path).binary()) + "  " + path + "\n",
+    )
+  }
+  @fs.write_file(
+    proof + "/inputs.sha256",
+    proof_inputs.to_string(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    proof + "/core.sha256",
+    hash(files["core.sv"]) + "\n",
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    proof + "/PASS",
+    "NATIVE_MULTIPLY_UNSIGNED24_ALL48_GUARD_ONLY_MAPPING_PASS count60 all48_binary_input_bits no_assumptions negative_bit_flip_detected full_file_simulation_branch_restored_byte_for_byte no_register_or_order_changes\n",
+    create_mode=CreateNew,
+  )
+  println(
+    "NATIVE_MULTIPLY_BOARD_PREPARED count60 all48 proof; physical and complete synthesis-branch replay pending",
+  )
+}

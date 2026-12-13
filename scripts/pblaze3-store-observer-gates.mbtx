@@ -1,0 +1,88 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [audit, program, board, output] && !@fs.exists(output) else {
+    fail("ROW4_AUDIT ROW4_PROGRAM STORE1_BOARD FRESH_DRIVERS")
+  }
+  guard @json.parse(@fs.read_file(board + "/job.json").text()) is {
+    "jtag_inference_core_hz": 150000000, "store_observer": true,
+    "row_write4": true, "elementwise_lanes": 4, "matrix_write_lanes": 4, ..
+  } else { fail("profile") }
+  let a = @fs.read_file(audit).text()
+  let p = @fs.read_file(program).text()
+  for marker in ["SCHEDULER_HZ=150000000", "ROUTED_FULLY", "get_property SLACK $p]<0",
+    "MONITOR_PHYSICAL_PASS", "REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS",
+    "E142_REOPENED_FRESH_MEMORY_NO_ENABLE_ECO_PASS", "pblaze_assert_transport_reset_boundary routed $f"] {
+    assert_true(a.contains(marker), msg=marker)
+  }
+  for marker in ["SCHEDULER_HZ=150000000", "NATIVE_PHASE_BOTH_REPOSITORIES_PASS",
+    "E142_VECTOR4_EXACT_BANKS_PIPELINES_REPLAY_PASS", "E142_ROW_WRITE4_EXACT_CONTEXTS_BANKS_REPLAY_PASS",
+    "E142_REOPENED_FRESH_MEMORY_NO_ENABLE_ECO_PASS", "PARAM.FREQUENCY 30000000",
+    "wrong FPGA", "configuration CRC error"] { assert_true(p.contains(marker), msg=marker) }
+  let marker = "set img [file normalize [lindex $argv 0]]"
+  assert_eq(p.split(marker).count(), 2)
+  let p = p.replace(old=marker, new=(
+    #|if {{E142_STORE_SINGLE_PASS_EXACT_TRANSACTION_ROLLBACK_PASS} ni [split $receipt "\n"]} {error {exact transactional single-pass STORE qualification required}}
+  ) + "\n" + marker)
+  let p = if @json.parse(@fs.read_file(board + "/job.json").text()) is { "parallel_reduction_normalize": true, .. } {
+    p.replace(old=marker, new=(
+      #|if {{E142_PARALLEL_REDUCTION_NORMALIZE_ALL36_EXACT_II2_PASS} ni [split $receipt "\n"]} {error {exact parallel normalization qualification required}}
+    ) + "\n" + marker)
+  } else { p }
+  let p = if @json.parse(@fs.read_file(board + "/job.json").text()) is { "subtile_weights": true, "external_matrix_flags": 6, .. } {
+    p.replace(old=marker, new=(
+      #|if {{E144_SUBTILE_READY_EXACT_BITS_ORDERED_BANKS_FULL_REPLAY_PASS} ni [split $receipt "\n"]} {error {exact E144 subtile readiness qualification required}}
+    ) + "\n" + marker)
+  } else { p }
+  let p = if @json.parse(@fs.read_file(board + "/job.json").text()) is { "contiguous_weights": true, "external_matrix_flags": 5, .. } {
+    p.replace(old=marker, new=(
+      #|if {{E143_CONTIGUOUS_WEIGHTS_EXACT_FRESH_BRIDGE_FULL_REPLAY_PASS} ni [split $receipt "\n"]} {error {fresh contiguous-layout qualification required}}
+    ) + "\n" + marker)
+  } else { p }
+  @fs.mkdir(output)
+  let p = if @json.parse(@fs.read_file(board + "/job.json").text()) is { "program_fetch4": true, .. } {
+    p.replace(old=marker, new=(
+      #|if {{E144_FETCH4_EXACT_HOST_BITS_FETCH13_RESET_HEALTH_FULL_REPLAY_PASS} ni [split $receipt "\n"]} {error {fresh four-bank instruction fetch qualification required}}
+    ) + "\n" + marker)
+  } else { p }
+  @fs.write_file(output + "/audit.tcl", a, create_mode=CreateNew)
+  let p = if @json.parse(@fs.read_file(board+"/job.json").text()) is {"paired_e13":true,..} {
+    p.replace(old=marker,new=(
+      #|if {{E13_PAIRED_LOSSLESS_MIXED_FORMAT_FRESH_BRIDGE_CONTROLLER_FULL_REPLAY_PASS} ni [split $receipt "\n"]} {error {fresh paired E13 codec transport controller and complete model qualification required}}
+    )+"\n"+marker)
+  } else {p}
+  let p = if @json.parse(@fs.read_file(board+"/job.json").text()) is {"adaptive_weights":true,..} {
+    p.replace(old=marker,new=(
+      #|if {{ADAPTIVE_LOSSLESS_FRESH_BRIDGE_CONTROLLER_FULL_REPLAY_PASS} ni [split $receipt "\n"]} {error {fresh adaptive metadata codec transport controller and complete model qualification required}}
+    )+"\n"+marker)
+  } else {p}
+  let p = if @json.parse(@fs.read_file(board+"/job.json").text()) is {"reduction_writeback_from_accumulator":true,..} {
+    p.replace(old=marker,new=(
+      #|if {{REDUCTION_ACCUMULATOR_WRITEBACK_II2_EXACT_BITS_FULL_REPLAY_PASS} ni [split $receipt "\n"]} {error {fresh accumulator writeback and full-system qualification required}}
+    )+"\n"+marker)
+  } else {p}
+  let p = if @json.parse(@fs.read_file(board+"/job.json").text()) is {"metadata_prefetch":true,..} {
+    p.replace(old=marker,new=(
+      #|if {{METADATA_PREFETCH_PROTOCOL_CLASSIFIER_MODE_FULL_REPLAY_PASS} ni [split $receipt "\n"]} {error {fresh metadata prefetch protocol classifier and complete system qualification required}}
+    )+"\n"+marker)
+  } else {p}
+  let p = if @json.parse(@fs.read_file(board+"/job.json").text()) is {"descriptor_prefetch":true,..} {
+    p.replace(old=marker,new=(
+      #|if {{DESCRIPTOR_PREFETCH_BOUNDED_ADJACENT_EXACT_CONTROL_MODEL_FULL_REPLAY_PASS} ni [split $receipt "\n"]} {error {fresh DPF1 adjacent-prefetch control model and full-system qualification required}}
+    )+"\n"+marker)
+  } else {p}
+  @fs.write_file(output + "/program.tcl", p, create_mode=CreateNew)
+  let hashes = StringBuilder()
+  for path in [audit, program, board + "/SHA256SUMS"] {
+    hashes.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary())) + "  " + path + "\n")
+  }
+  @fs.write_file(output + "/inputs.sha256", hashes.to_string(), create_mode=CreateNew)
+  println("STORE1_150MHZ_INHERITED_PHYSICAL_GATES_AND_STRICT_PROGRAM_GATE")
+}

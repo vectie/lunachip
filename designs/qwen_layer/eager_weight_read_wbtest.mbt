@@ -1,11 +1,29 @@
 ///|
 // Exercise the production 64-bank network, including its actual row rotation,
 // synchronous ReadOld ports and registered half-word/valid selectors.
-fn eager_weight_fixture(eager_weight_reads : Bool) -> @ir.Module raise {
+fn eager_weight_fixture(
+  eager_weight_reads : Bool,
+  pipeline_weight_fill~ : Bool = false,
+  pipeline_matrix_ports~ : Bool = false,
+) -> @ir.Module raise {
   let b = @wire.ModuleBuilder::new("weight_read_fixture")
   let d = b.rising_edge(b.input("clock", @wire.clock()))
   let rs = b.input("reset", @wire.reset())
   let m : Machine = {
+    lossless_e14: false,
+    context16: false,
+    contiguous_weights: false,
+    subtile_weights: false,
+    paired_e13: false,
+    adaptive_weights: false,
+    triple_vector: false,
+    logits_overlap: false,
+    dual_vector: false,
+    adaptive_stream512: false,
+    shared_load: false,
+    gemv_rows2: false,
+    descriptor_prefetch: false,
+    eager_stripe_prefetch: false,
     b,
     d,
     rs,
@@ -26,7 +44,14 @@ fn eager_weight_fixture(eager_weight_reads : Bool) -> @ir.Module raise {
     prefetch256: true,
     interleaved: true,
     stream_unary: true,
+    fused_swiglu: false,
     staged_decode: true,
+    staged_weight_geometry: false,
+    pipeline_decode: false,
+    pipeline_pointer_check: false,
+    pipeline_program_read: false,
+    pipeline_weight_fill,
+    pipeline_matrix_ports,
     stream_reductions: true,
     paired_rows: true,
     full_rows: true,
@@ -43,7 +68,10 @@ fn eager_weight_fixture(eager_weight_reads : Bool) -> @ir.Module raise {
     staged_scalar_add: true,
     staged_scalar_alignment: true,
     deep_fp32_add: true,
+    short_reduction_feedback: false,
     compact_multiply_pack: true,
+    lookahead_multiply_pack: false,
+    staged_multiply_round: false,
     staged_multiply_product: true,
     incremental_row_address: true,
     registered_multiply_inputs: true,
@@ -88,6 +116,11 @@ fn eager_weight_fixture(eager_weight_reads : Bool) -> @ir.Module raise {
     b.connect(b.output("weight" + i.to_string(), word.signal_type()), word)
   }
   let valid = b.register_in(d, issue, reset=m.reset)
+  let valid = if pipeline_matrix_ports {
+    b.register_in(d, b.register_in(d, valid, reset=m.reset), reset=m.reset)
+  } else {
+    valid
+  }
   b.connect(b.output("valid", valid.signal_type()), valid)
   m.commit()
   b.finish()
@@ -95,7 +128,7 @@ fn eager_weight_fixture(eager_weight_reads : Bool) -> @ir.Module raise {
 
 ///|
 test "eager weight reads preserve valid words across stalls bank swaps collisions and reset" {
-  let modules = [false, true].map(eager_weight_fixture)
+  let modules = [false, true].map(eager => eager_weight_fixture(eager))
   let units = modules.map(m => @sim.Simulator::prepare(m))
   fn put(name : String, width : Int32, value : UInt64) -> Unit raise {
     for s in units {

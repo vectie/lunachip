@@ -1,0 +1,177 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn hash(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+async fn main {
+  guard @env.args()[1:]
+    is [
+      digital,
+      extent,
+      request,
+      request_negative,
+      bridge,
+      bridge_negative,
+      replay,
+      output,
+      .. legacy,
+    ] &&
+    legacy.length()<=1 && output.has_prefix("/work/builds/") &&
+    !@fs.exists(output) else {
+    fail(
+      "DIGITAL EXTENT_ALL73 REQUEST_ALL68 REQUEST_NEGATIVE BRIDGE_BMC40 BRIDGE_NEGATIVE BRIDGE_REPLAY FRESH_RECEIPT",
+    )
+  }
+  guard @json.parse(@fs.read_file(digital + "/job.json").text())
+    is { "compact_request_extent": true, .. } else {
+    fail("compact request extent profile required")
+  }
+  let inventory = StringBuilder()
+  async fn retain(path : String) -> Unit {
+    inventory.write_string(
+      hash(@fs.read_file(path).binary()) + "  " + path + "\n",
+    )
+  }
+  assert_true(
+    @fs.read_file(extent + "/PASS")
+    .text()
+    .has_prefix("REQUEST_EXTENT_ALL73_BITS_EQUIVALENT_PASS"),
+  )
+  for row in @fs.read_file(extent + "/inputs.sha256").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, path)) else {
+      fail("extent inventory")
+    }
+    assert_eq(hash(@fs.read_file(path.to_owned()).binary()), digest.to_owned())
+    retain(path.to_owned())
+  }
+  retain(extent + "/PASS")
+  retain(extent + "/inputs.sha256")
+  let actual = @fs.read_file(digital + "/bridge.sv").binary()
+  let paired=@json.parse(@fs.read_file(digital+"/job.json").text()) is {"paired_e13":true,..}
+  assert_eq(legacy.length(),if paired {1} else {0})
+  for
+    (directory, mode, exact, combinational) in [
+      (request, "formal", false, true),
+      (request_negative, "negative", false, true),
+      (bridge, "formal", true, false),
+      (bridge_negative, "negative", true, false),
+      (replay, "replay", true, false),
+    ] + legacy.map(path=>(path,"formal",true,false)) {
+    let receipt = directory + "/receipt.json"
+    guard @json.parse(@fs.read_file(receipt).text())
+      is {
+        "status": "PASS",
+        "mode": String(found),
+        "input": String(input),
+        "inputs_sha256": Object(hashes),
+        ..
+      } else {
+      fail("completed digital gate required: " + directory)
+    }
+    assert_eq(found, mode)
+    for file, digest in hashes {
+      let path = input + "/" + file
+      assert_eq(Json(hash(@fs.read_file(path).binary())), digest)
+      retain(path)
+    }
+    if exact {
+      assert_eq(
+        actual,
+        @fs.read_file(
+          input + (if mode == "replay" { "/bridge.sv" } else { "/dut.sv" }),
+        ).binary(),
+        msg="proof/replay must use the actual production bridge",
+      )
+    }
+    if mode == "replay" {
+      assert_eq(
+        @fs.read_file(input + "/expected.tsv").binary(),
+        @fs.read_file(directory + "/actual.tsv").binary(),
+      )
+      retain(directory + "/actual.tsv")
+      assert_true(
+        @fs.read_file(directory + "/version.stdout")
+        .text()
+        .contains("Verilator 5.050"),
+      )
+    } else {
+      let job = @fs.read_file(input + "/job.sby").text()
+      assert_true(
+        job.contains(
+          if combinational {
+            "mode bmc\ndepth 1\n"
+          } else {
+            "mode bmc\ndepth 40\n"
+          },
+        ),
+      )
+      if combinational {
+        assert_true(
+          @fs.read_file(input + "/claim.txt")
+          .text()
+          .contains("compact_extent=true"),
+        )
+        assert_false(
+          @fs.read_file(input + "/formal.sv").text().contains("assume("),
+        )
+      }
+      let status = @fs.read_file(directory + "/result/status")
+        .text()
+        .trim()
+        .split(" ")
+        .to_array()[0]
+      assert_eq(
+        status.to_owned(),
+        if mode == "negative" {
+          "FAIL"
+        } else {
+          "PASS"
+        },
+      )
+      retain(directory + "/result/status")
+      retain(directory + "/formal.stdout")
+      if mode == "negative" {
+        assert_true(@fs.exists(directory + "/result/engine_0/trace.vcd"))
+        retain(directory + "/result/engine_0/trace.vcd")
+      }
+    }
+    retain(receipt)
+    retain(directory + "/image.txt")
+    retain(directory + "/version.stdout")
+  }
+  retain(digital + "/SHA256SUMS")
+  retain(digital + "/bridge.sv")
+  retain(digital + "/bridge.lcir")
+  @fs.mkdir(output)
+  @fs.write_file(
+    output + "/inputs.sha256",
+    inventory.to_string(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/bridge.sha256",
+    hash(actual) + "\n",
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/PASS",
+    "COMPACT_EXTENT_ALL73_REQUEST_ALL68_EXACT_BRIDGE_BMC40_REPLAY_PASS\nDigital qualification only; no physical timing or inference claim.\n",
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-compact-bridge-receipt.mbtx").binary(),
+    create_mode=CreateNew,
+  )
+}

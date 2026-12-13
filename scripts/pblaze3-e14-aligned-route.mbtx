@@ -1,0 +1,46 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("QUALIFIED_ROUTE_TEMPLATE FRESH_DIAGNOSTIC_ROUTE_DRIVER")
+  }
+  let original = @fs.read_file(template).text()
+  let marker = "place_design -directive Explore"
+  assert_eq(original.split(marker).count(), 2)
+  let diagnostic =
+    #|# Read-only inspection before placement; never a timing acceptance gate.
+    #|set af [open alignment-netlist.txt {WRONLY CREAT EXCL}]
+    #|puts $af [exec sha256sum $checkpoint $bundle/SHA256SUMS]
+    #|foreach family {current_word next_word cmd_step cmd_mask} {
+    #| set cells [get_cells -quiet -hierarchical -filter "NAME =~ *weight_width*read_data_inst*$family*"]
+    #| puts $af "FAMILY name=$family count=[llength $cells]"
+    #| foreach c $cells {puts $af "CELL name=$c ref=[get_property REF_NAME $c]"}
+    #|}
+    #|for {set i 0} {$i<7} {incr i} {
+    #| set name [format {pblaze3_i/weight_width/inst/s_axi_araddr[%d]} $i]
+    #| set pin [get_pins -quiet $name]
+    #| puts $af "AR_BIT index=$i pin=$pin"
+    #| if {[llength $pin]!=1} {continue}
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| puts $af "AR_NET index=$i net=$net"
+    #| foreach driver [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}] {
+    #|  puts $af "AR_DRIVER index=$i pin=$driver ref=[get_property REF_NAME [get_cells -of_objects $driver]]"
+    #| }
+    #|}
+    #|puts $af {READ_ONLY_ALIGNMENT_NETLIST_INSPECTION}; close $af
+  let script = original.replace(old=marker, new=diagnostic + "\n" + marker)
+  for
+    gate in [
+      "physical_clock_guard $log", "pblaze_assert_transport_reset_boundary routed $log",
+      "ROUTED_FULLY", "get_property SLACK $p]<0", "write_checkpoint accepted.dcp",
+    ] {
+    assert_eq(script.split(gate).count(), original.split(gate).count())
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

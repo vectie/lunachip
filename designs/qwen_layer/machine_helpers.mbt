@@ -20,7 +20,14 @@ priv struct Machine {
   prefetch256 : Bool
   interleaved : Bool
   stream_unary : Bool
+  fused_swiglu : Bool
   staged_decode : Bool
+  staged_weight_geometry : Bool
+  pipeline_decode : Bool
+  pipeline_program_read : Bool
+  pipeline_pointer_check : Bool
+  pipeline_weight_fill : Bool
+  pipeline_matrix_ports : Bool
   stream_reductions : Bool
   paired_rows : Bool
   full_rows : Bool
@@ -37,7 +44,24 @@ priv struct Machine {
   staged_scalar_add : Bool
   staged_scalar_alignment : Bool
   deep_fp32_add : Bool
+  short_reduction_feedback : Bool
+  lossless_e14 : Bool
+  context16 : Bool
+  contiguous_weights : Bool
+  subtile_weights : Bool
+  paired_e13 : Bool
+  adaptive_weights : Bool
+  dual_vector : Bool
+  triple_vector : Bool
+  logits_overlap : Bool
+  adaptive_stream512 : Bool
+  shared_load : Bool
+  gemv_rows2 : Bool
+  descriptor_prefetch : Bool
+  eager_stripe_prefetch : Bool
   compact_multiply_pack : Bool
+  lookahead_multiply_pack : Bool
+  staged_multiply_round : Bool
   staged_multiply_product : Bool
   incremental_row_address : Bool
   registered_multiply_inputs : Bool

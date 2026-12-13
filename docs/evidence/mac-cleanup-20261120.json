@@ -1,0 +1,50 @@
+{
+  "schema": "lunachip.mac-cleanup/v1",
+  "date": "2026-11-20",
+  "authorization": "User requires Mac for coding only and requests old builds and old VM cleanup",
+  "native_cache_status": "both obsolete Mac native caches deleted after input backup and checksum comparison",
+  "removed_native_cache_paths": [
+    "/Users/kq/Workspace/lunachip/_build/native",
+    "/Users/kq/Workspace/lunaflux/_build/native"
+  ],
+  "native_cache_allocated_kib_before": [3112052, 7262876],
+  "retained_source_metadata": {
+    "host": "192.168.2.191",
+    "lunachip": "/mnt/lunachip-archive/mac-cleanup-20261120/lunachip-native-inputs",
+    "lunaflux": "/mnt/lunachip-archive/mac-cleanup-20261120/lunaflux-native-inputs",
+    "types": ["mbt", "mbti", "json", "rsp"],
+    "verification": "rsync -acni with identical include filters returned zero changes for both trees"
+  },
+  "cache_audit": "All other file extensions are compiler products: exe, core, mi, typechecked, ast, c, yml, plist, o, a. All generated C files include moonbit.h. No waveforms, RTL, solver inputs or scripts occur in these native trees. No local process uses either cache.",
+  "active_linux_caches_preserved": [
+    "/work/src/pblaze3-20261117-a1/lunachip/_build",
+    "/work/src/pblaze3-20261117-a1/lunaflux/_build",
+    "/work/cache/pblaze3-verilator"
+  ],
+  "vm_status": "Deleted by explicit user instruction: yep, just delete colima vm. No backup prerequisite. Colima delete --force --data lunachip-validation completed at 15:26:57 +0800.",
+  "vm_recovery": "No complete VM backup retained, as explicitly authorized by the user",
+  "removed_vm_paths": [
+    "/Users/kq/.colima/_lima/colima-lunachip-validation",
+    "/Users/kq/.colima/_lima/_disks/colima-lunachip-validation",
+    "/Users/kq/.colima/lunachip-validation"
+  ],
+  "stopped_and_removed_partial_transfers": [
+    "192.168.2.191:/mnt/lunachip-archive/mac-cleanup-20261120/colima",
+    "192.168.2.191:/mnt/lunachip-archive/mac-cleanup-20261120/colima-stream-v1"
+  ],
+  "transfer_note": "The openrsync candidate did not match the source datadisk SHA-256. The independent compressed tar stream was stopped before completion. Both temporary transfers were abandoned following the user's explicit direct-deletion instruction.",
+  "vm_allocated_kib_before": 21591760,
+  "mac_available_gib_after": 31,
+  "preserved_running_vm": {
+    "host": "192.168.2.191",
+    "name": "prx100-jammy",
+    "active_disk": "/data/lunachip-prx100/vm/host191/local-active.qcow2",
+    "backing_chain": [
+      "/data/lunachip-prx100/vm/fast-build-20261110/build-overlay.qcow2",
+      "/data/lunachip-prx100/vm/disk.qcow2",
+      "/data/lunachip-prx100/downloads/ubuntu-22.04-server-cloudimg-amd64.img"
+    ],
+    "note": "These dependent disk layers belong to one running VM; none were deleted"
+  },
+  "sealed_evidence_archives": "unchanged"
+}

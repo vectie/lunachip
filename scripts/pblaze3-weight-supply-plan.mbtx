@@ -1,0 +1,95 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn word(b : Bytes,at : Int) -> UInt64 {
+  b[at].to_uint64()|(b[at+1].to_uint64()<<8)|(b[at+2].to_uint64()<<16)|(b[at+3].to_uint64()<<24)
+}
+fn n(j : Json) -> UInt64 raise {
+  match j {String(s)=>@string.parse_uint64(s);Number(v,..)=>v.to_uint64();_=>fail("integer")}
+}
+async fn canonical(root : String, step : Json) -> Array[Array[UInt64]] {
+  guard step is {"programs":Array(programs),..} else {fail("programs")}
+  let result : Array[Array[UInt64]]=[]
+  for program in programs {
+    guard program is {"file":String(file),..} && !file.contains("/") else {fail("file")}
+    let bytes=@fs.read_file(root+"/"+file).binary()
+    assert_eq(bytes.length()%64,0)
+    for i in 0..<(bytes.length()/64) {
+      let op=Array::makei(16,k=>word(bytes,i*64+k*4))
+      if op[0]==0UL {continue}
+      if op[0]!=4UL {result.push(op);continue}
+      assert_true(op[4]>0UL && op[4]<=2048UL && op[4]%64UL==0UL)
+      let mut group=1024UL
+      while op[4]%group!=0UL {group/=2UL}
+      assert_true(group>=64UL && op[4]<=2048UL)
+      for g in 0..<(op[4]/group).to_uint().reinterpret_as_int() {
+        let part=op.copy()
+        part[1]+=g.to_uint64()*group
+        part[4]=group
+        part[8]+=g.to_uint64()*group*op[5]*2UL
+        result.push(part)
+      }
+    }
+  }
+  result
+}
+async fn main {
+  guard @env.args()[1:] is [root,output,..reference] && reference.length()<=1 && !@fs.exists(output) else {fail("PREPARED_PAIRED_ROOT FRESH_REPORT [UNMERGED_PREPARED_ROOT]")}
+  guard @json.parse(@fs.read_file(root+"/manifest.json").text()) is {"paired_e13":true,"steps":Array(steps),..} && steps.length()>=4 else {fail("four paired position plans")}
+  guard @json.parse(@fs.read_file(root+"/paired-weights.json").text()) is Array(groups) && groups.length()==487 else {fail("complete model groups")}
+  let expected : Map[UInt64,(UInt64,UInt64,UInt64)]=Map([])
+  for group in groups {
+    guard group is {"address":address,"rows":rows,"columns":columns,"encoding":String(encoding),..} else {fail("group")}
+    let flag=match encoding {"E13"=>7UL;"E14"=>6UL;_=>fail("encoding")}
+    assert_false(expected.contains(n(address)))
+    expected[n(address)]=(n(rows),n(columns),flag)
+  }
+  let results : Array[Json]=[]
+  let hashes : Map[String,String]=Map([])
+  let reference_steps = if reference.length()==1 {
+    guard @json.parse(@fs.read_file(reference[0]+"/manifest.json").text()) is {"paired_e13":true,"steps":Array(values),..} && values.length()>=4 else {fail("unmerged reference")}
+    assert_eq(@fs.read_file(root+"/paired-weights.json").binary(),@fs.read_file(reference[0]+"/paired-weights.json").binary())
+    values
+  } else {[]}
+  // Preparation retains the following position as well; the comparison emits
+  // four outputs and executes positions zero through three.
+  for position,step in steps[:4] {
+    guard step is {"programs":Array(programs),..} else {fail("programs")}
+    let seen : Map[UInt64,Bool]=Map([])
+    let mut e13=0;let mut e14=0;let mut physical=0UL;let mut logical=0UL;let mut descriptors=0;let mut matrix_descriptors=0
+    for program in programs {
+      guard program is {"file":String(file),..} && !file.contains("/") else {fail("file")}
+      let bytes=@fs.read_file(root+"/"+file).binary()
+      hashes[file]=@crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+      assert_eq(bytes.length()%64,0);assert_eq(word(bytes,bytes.length()-64),0UL)
+      descriptors+=bytes.length()/64
+      for i in 0..<(bytes.length()/64) {
+        if word(bytes,i*64)!=4UL {continue}
+        let address=word(bytes,i*64+32);let rows=word(bytes,i*64+16);let columns=word(bytes,i*64+20);let flag=word(bytes,i*64+40)
+        assert_true(rows>0UL && rows<=2048UL && rows%64UL==0UL)
+        if rows>1024UL {assert_eq((rows,flag),(2048UL,7UL))}
+        let mut group=1024UL
+        while rows%group!=0UL {group/=2UL}
+        for g in 0..<(rows/group).to_uint().reinterpret_as_int() {
+          let base=address+g.to_uint64()*group*columns*2UL
+          assert_false(seen.contains(base),msg="weight group read twice")
+          assert_eq(expected.get(base),Some((group,columns,flag)))
+          seen[base]=true
+          if flag==7UL {e13+=1} else {e14+=1}
+        }
+        matrix_descriptors+=1
+        logical+=rows*columns*2UL;physical+=rows*columns*(if flag==7UL {13UL} else {14UL})/8UL
+      }
+    }
+    assert_eq(seen.length(),expected.length());assert_eq((e13,e14),(480,7))
+    assert_eq(logical,1191968768UL);assert_eq(physical,970178560UL)
+    if !reference_steps.is_empty() {
+      assert_eq(canonical(root,step),canonical(reference[0],reference_steps[position]),msg="exact ordered instructions after expanding 2048-row descriptors")
+    }
+    results.push({"position":position,"descriptors_including_halts":descriptors,"matrix_descriptors":matrix_descriptors,"E13_groups":e13,"E14_groups":e14,"logical_bytes":logical,"physical_bytes":physical})
+  }
+  @fs.write_file(output,({"status":"PASS","schema":"lunachip.paired-e13-plan/v1","positions":Json(results),"program_sha256":Json(hashes),
+    "coalesced_programs_match_unmerged_order":!reference_steps.is_empty(),
+    "scope":"Every actual prepared matrix descriptor covers one admitted group or two adjacent E13 1024-row groups. Each group appears once per position. Optional unmerged comparison expands descriptors and checks every ordered word, including all non-matrix operations. Physical totals derive from actual flags/shapes; no physical performance claim."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("E13_ACTUAL_FOUR_POSITION_PROGRAMS_EXACT_GROUPS_NO_DUPLICATE_TRAFFIC_PASS")
+}

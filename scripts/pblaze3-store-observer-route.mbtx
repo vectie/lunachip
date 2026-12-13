@@ -1,0 +1,25 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [recipe, checkpoint_sha, output] &&
+    !@fs.exists(output) && checkpoint_sha.length() == 64 else {
+    fail("ROW4_ROUTE_RECIPE STORE1_OPTIMIZED_DCP_SHA256 FRESH_DRIVER")
+  }
+  assert_true(checkpoint_sha.iter().all(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')))
+  let original = @fs.read_file(recipe).text()
+  let prior = "f3d9cd29c09a2b9d54dfc597dc9e76bc67e344929fcd7de05204e61b75ceb32a"
+  assert_eq(original.split(prior).count(), 2)
+  let text = original.replace(old=prior, new=checkpoint_sha)
+  for marker in ["DDR_CARRY_REMAP_SCOPE_PASS", "physical_clock_guard $log",
+    "pblaze_assert_transport_reset_boundary routed $log", "ROUTED_FULLY",
+    "get_property SLACK $p]<0", "write_checkpoint accepted.dcp"] {
+    assert_true(original.contains(marker), msg=marker)
+    assert_eq(text.split(marker).count(), original.split(marker).count())
+  }
+  @fs.write_file(output, text, create_mode=CreateNew)
+}

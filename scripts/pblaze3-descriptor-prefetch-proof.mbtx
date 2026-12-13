@@ -1,0 +1,62 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("FRESH_TAG")}
+  let root="/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+  let output=root+"/control-proof-"+tag
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  let log=output+"/native.log"
+  @shell.Cmd("moon",["test","--target","native","--release","--deny-warn","designs/qwen_layer/descriptor_control_wbtest.mbt"],
+    env={"LUNACHIP_DPF_CONTROL_PRINT":"1"},stdout=ToFile(log),stderr=ToFile(output+"/native.stderr")).run()
+  let text=@fs.read_file(log).text();assert_true(text.contains("Total tests: 1, passed: 1, failed: 0."))
+  fn marker(text : String,prefix : String) -> String raise {
+    let rows=text.split("\n").filter(l=>l.has_prefix(prefix)).to_array();assert_eq(rows.length(),1)
+    let value=rows[0][prefix.length():].trim().to_owned()
+    assert_true(!value.is_empty() && value.to_array().all(c=>(c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || c=='_'))
+    value
+  }
+  let top=marker(text,"DPF-CONTROL-PROOF-TOP ");let port=marker(text,"DPF-CONTROL-PROOF-PORT ")
+  let parts=text.split("DPF-CONTROL-SV-BEGIN\n").to_array();assert_eq(parts.length(),2)
+  let ends=parts[1].split("DPF-CONTROL-SV-END").to_array();assert_eq(ends.length(),2)
+  @fs.write_file(output+"/proof.sv",ends[0],create_mode=CreateNew)
+  let image="ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let identity=@shell.Cmd("podman",["--storage-driver=vfs","image","inspect","--format","{{.Id}}",image]).output();identity.check()
+  assert_true(["5a4191a1b674e2ca9eff5af1929f0fd217c95cce45a641259ce09274ecdde44a","sha256:5a4191a1b674e2ca9eff5af1929f0fd217c95cce45a641259ce09274ecdde44a"].contains(identity.stdout().trim().to_owned()))
+  for mode in ["positive","negative"] {
+    let command="read_verilog -sv -noautowire proof.sv; hierarchy -check -top "+top+"; proc; opt; check -assert; sat -seq 1 "+
+      (if mode=="positive" {"-verify "} else {""})+"-prove "+port+(if mode=="positive" {" 1"} else {" 0"})+" -show-inputs -show-outputs"
+    @fs.write_file(output+"/"+mode+".ys",command+"\n",create_mode=CreateNew)
+    let result=@shell.Cmd("podman",["--storage-driver=vfs","run","--rm","--network=none","--read-only","--cap-drop=ALL","--security-opt=no-new-privileges",
+      "-v",output+":/work:ro","-w","/work","--entrypoint=yosys",image,"-Q","-T","-e",".*","-p",command]).output()
+    let result_text=result.stdout()+result.stderr();@fs.write_file(output+"/"+mode+".log",result_text,create_mode=CreateNew);result.check()
+    assert_true(result_text.contains(if mode=="positive" {"SAT proof finished - no model found: SUCCESS!"} else {"SAT proof finished - model found: FAIL!"}))
+  }
+  let tb_parts=text.split("DPF-CONTROL-TB-BEGIN\n").to_array();assert_eq(tb_parts.length(),2)
+  let tb_ends=tb_parts[1].split("DPF-CONTROL-TB-END").to_array();assert_eq(tb_ends.length(),2)
+  @fs.write_file(output+"/replay.sv",tb_ends[0],create_mode=CreateNew)
+  let cache="/work/cache/pblaze3-descriptor-control"
+  if !@fs.exists(cache) {@fs.mkdir(cache)}
+  for name in ["proof.sv","replay.sv"] {
+    if @fs.exists(cache+"/"+name) {@fs.write_file(output+"/prior-"+name,@fs.read_file(cache+"/"+name).binary(),create_mode=CreateNew)}
+    @fs.write_file(cache+"/"+name,@fs.read_file(output+"/"+name).binary())
+  }
+  let verilator="docker.io/verilator/verilator@sha256:c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299"
+  let prefix=["--storage-driver=vfs","run","--rm","--network=none","--read-only","--cap-drop=ALL","--security-opt=no-new-privileges","--tmpfs","/tmp:rw,nosuid,nodev,size=256m","-e","CCACHE_DIR=/work/ccache","-v",cache+":/work","-w","/work"]
+  @shell.Cmd("podman",prefix+["--entrypoint=verilator",verilator,"--binary","--timing","--assert","--top-module","dpf_control_tb","-Wno-fatal","-j","2","proof.sv","replay.sv"],
+    stdout=ToFile(output+"/replay-build.log"),stderr=ToFile(output+"/replay-build.stderr")).run()
+  let result=@shell.Cmd("podman",prefix+["--entrypoint=/work/obj_dir/Vdpf_control_tb",verilator]).output();result.check()
+  let replay=result.stdout()+result.stderr();assert_true(replay.contains("DPF1_CANONICAL_VERILATOR_ALL_CONTROL_BITS_128_EDGES_PASS"))
+  @fs.write_file(output+"/replay.log",replay,create_mode=CreateNew)
+  let sums=StringBuilder()
+  for name in ["descriptor_control_wbtest.mbt","descriptor_control_replay_wbtest.mbt","descriptor_prefetch.mbt","stripe_prefetch.mbt","machine_helpers.mbt"] {
+    let bytes=@fs.read_file("designs/qwen_layer/"+name).binary();@fs.write_file(output+"/"+name,bytes,create_mode=CreateNew)
+    sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(bytes))+"  "+name+"\n")
+  }
+  for name in ["proof.sv","native.log","positive.ys","negative.ys","positive.log","negative.log","replay.sv","replay.log","replay-build.log","replay-build.stderr"] {
+    sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(output+"/"+name).binary()))+"  "+name+"\n")
+  }
+  @fs.write_file(output+"/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","DPF1_PRODUCTION_HELPERS_ARBITRARY_STATE_ADMISSION_OWNERSHIP_ADOPTION_BOUND_AND_NEGATIVE_PASS\nCombinational transition cut using actual production helper functions with all old-state bits unconstrained. Does not prove whole-core reachability, arithmetic or liveness; full system replay and native sequences are separate required gates.\n",create_mode=CreateNew)
+  println("DPF1_CONTROL_PROOF_AND_NEGATIVE_PASS")
+}

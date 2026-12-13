@@ -1,0 +1,55 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [digest, output] && !@fs.exists(output) else {
+    fail("CHECKPOINT_SHA256 FRESH_READ_ONLY_TCL")
+  }
+  assert_eq(digest.length(), 64)
+  assert_true(digest.iter().all(c => c is ('0'..<='9' | 'a'..<='f')))
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {CHECKPOINT FRESH_OUTPUT}}
+    #|lassign $argv checkpoint output
+    #|set checkpoint [file normalize $checkpoint]; set output [file normalize $output]
+    #|if {[file exists $output]} {error {fresh evidence required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {@DIGEST@}} {error {checkpoint identity differs}}
+    #|file mkdir $output
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $checkpoint
+    #|set f [open $output/dsp-registers.tsv {WRONLY CREAT EXCL}]
+    #|puts $f "cell\tAREG\tBREG\tMREG\tPREG\tADREG\tACASCREG\tBCASCREG\tUSE_MULT\tUSE_SIMD"
+    #|foreach cell [lsort [get_cells -hier -filter {REF_NAME == DSP48E1}]] {
+    #| set row $cell
+    #| foreach field {AREG BREG MREG PREG ADREG ACASCREG BCASCREG USE_MULT USE_SIMD} {
+    #|  append row "\t[get_property $field $cell]"
+    #| }
+    #| puts $f $row
+    #|}
+    #|close $f
+    #|# Include real setup paths to operand pins. A zero AREG/BREG can also
+    #|# belong to a constant operand; the register count alone is not a fault.
+    #|set operands {}; set unregistered {}
+    #|foreach cell [get_cells -hier -filter {REF_NAME == DSP48E1}] {
+    #| foreach pin [get_pins -of_objects $cell -filter {DIRECTION == IN}] {
+    #|  set name [get_property REF_PIN_NAME $pin]
+    #|  if {![regexp {^[AB]\[[0-9]+\]$} $name]} {continue}
+    #|  lappend operands $pin
+    #|  set bank [string index $name 0]
+    #|  if {[get_property ${bank}REG $cell]==0} {lappend unregistered $pin}
+    #| }
+    #|}
+    #|if {![llength $operands]} {error {no DSP operand pins}}
+    #|report_timing -to $operands -max_paths 32 -file $output/dsp-operand-setup.rpt
+    #|if {[llength $unregistered]} {report_timing -to $unregistered -max_paths 16 -file $output/dsp-unregistered-setup.rpt}
+    #|set f [open $output/identity.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|puts $f {READ_ONLY_DSP_REGISTER_MAPPING_NOT_TIMING_OR_FUNCTIONAL_QUALIFICATION}
+    #|close $f
+    #|close_design
+  @fs.write_file(output, script.replace(old="@DIGEST@", new=digest), create_mode=CreateNew)
+}

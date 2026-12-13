@@ -5,6 +5,10 @@ pub fn ordered_clock_bridge_rtl(
   registered_payload~ : Bool = false,
   staged_broadcast~ : Bool = false,
   staged_issue~ : Bool = false,
+  free_running_ingress~ : Bool = false,
+  block_results~ : Bool = false,
+  context16~ : Bool = false,
+  expanded_command_credit~ : Bool = false,
 ) -> String {
   let original =
     #|module ordered_packet_fifo #(parameter WIDTH=1)(
@@ -131,7 +135,7 @@ pub fn ordered_clock_bridge_rtl(
   } else {
     text
   }
-  if staged_issue {
+  let text = if staged_issue {
     // Reserve the ring slot on capture; publish its command only on the
     // edge that commits the registered payload. Near-full at 16 leaves room
     // for this one pending packet in the 32-entry command FIFO.
@@ -162,6 +166,21 @@ pub fn ordered_clock_bridge_rtl(
       #|   end
       #|   if (push) payload[ingress[1071:1066]] <= ingress[1055:0];
       #| end
+    // Only ingress_valid owns a packet. Sampling invalid payload is harmless
+    // and removes the issue/credit enable from all 1072 data flops.
+    let after = if free_running_ingress {
+      after
+      .replace(
+        old="      ingress <= {write_addr,phase,slot,first,last_col,activation,weights};\n",
+        new="",
+      )
+      .replace(
+        old=" always @(posedge clock) begin\n",
+        new=" always @(posedge clock) begin\n   ingress <= {write_addr,phase,slot,first,last_col,activation,weights};\n",
+      )
+    } else {
+      after
+    }
     text
     .replace(old=before, new=after)
     .replace(
@@ -172,6 +191,32 @@ pub fn ordered_clock_bridge_rtl(
       old="else if(issue && (cmd_full || cmd_wr_busy))",
       new="else if((issue || ingress_valid) && (cmd_full || cmd_wr_busy))",
     )
+  } else {
+    text
+  }
+  let text = if block_results {
+    // The command FIFO stays distributed. Only the wide result FIFO moves
+    // to block memory; width, depth, FWFT protocol and busy/flush ownership
+    // remain unchanged. Vendor replay checks the resulting read latency.
+    text
+    .replace(
+      old="module ordered_packet_fifo #(parameter WIDTH=1)(",
+      new="module ordered_packet_fifo #(parameter WIDTH=1, parameter MEMORY=\"distributed\")(",
+    )
+    .replace(
+      old=".FIFO_MEMORY_TYPE(\"distributed\")",
+      new=".FIFO_MEMORY_TYPE(MEMORY)",
+    )
+    .replace(
+      old="ordered_packet_fifo #(.WIDTH(2051)) results",
+      new="ordered_packet_fifo #(.WIDTH(2051),.MEMORY(\"block\")) results",
+    )
+  } else {
+    text
+  }
+  let text = if context16 { context16_clock_bridge(text) } else { text }
+  if expanded_command_credit {
+    command_credit20_bridge(text, context16~)
   } else {
     text
   }

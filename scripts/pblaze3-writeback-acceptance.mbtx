@@ -1,0 +1,24 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  let old="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let next="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  assert_true(@fs.exists(next+"/PREPARED"))
+  for name in ["qualify","diagnostic"] {
+    let path="scripts/pblaze3-comm-"+name+".mbtx"
+    let original=@fs.read_file(path).text()
+    assert_true(original.contains(old))
+    let generated=original.replace_all(old~,new=next).replace_all(old="scripts/pblaze3-comm-",new="scripts/pblaze3-writeback-")
+    let generated=if name=="qualify" {
+      let marker="root+\"/flux-phase-v2\""
+      assert_eq(generated.split(marker).count(),2)
+      generated.replace(old=marker,new="\""+old+"/flux-phase-v2\"")
+    } else {generated}
+    let output="scripts/pblaze3-writeback-"+name+".mbtx"
+    assert_false(@fs.exists(output));@fs.write_file(output,generated,create_mode=CreateNew)
+    @fs.write_file(next+"/"+name+"-driver-template.sha256",@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))+"  "+path+"\n",create_mode=CreateNew)
+    @shell.Cmd("moon",["check","--deny-warn","--no-mbti",output]).run()
+  }
+  println("WRITEBACK_ACCEPTANCE_DRIVERS_CREATED_WITH_ALL_EXISTING_GATES")
+}

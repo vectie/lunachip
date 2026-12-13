@@ -1,0 +1,60 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+async fn main {
+  guard @env.args()[1:] is [campaign,board,output] && !@fs.exists(output) else { fail("CAMPAIGN BOARD FRESH_IDENTITY") }
+  let base="/work/builds/pblaze3-contiguous-weights-20261202-a1"
+  let sums=StringBuilder()
+  async fn retain(path : String) -> Bytes {
+    let bytes=@fs.read_file(path).binary();sums.write_string(hash(bytes)+"  "+path+"\n");bytes
+  }
+  for root in [base+"/board-v3",board] {
+    ignore(retain(root+"/SHA256SUMS"))
+    for row in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((sum,name)) && !name.contains("/") else { fail("board inventory") }
+      assert_eq(hash(@fs.read_file(root+"/"+name.to_owned()).binary()),sum.to_owned())
+    }
+  }
+  guard @json.parse(@fs.read_file(board+"/job.json").text()) is {
+    "subtile_weights":true,"external_matrix_flags":6,"weight_memory_encoding":"e14-context16-k256-subtile64/v1",..
+  } else { fail("candidate E144 contract") }
+  for name in ["bridge.sv","bridge.lcir"] { assert_eq(retain(base+"/board-v3/"+name),retain(board+"/"+name)) }
+  let old=@fs.read_file(base+"/board-v3/core.sv").text().split("module ordered_packet_fifo ").to_array()
+  let next=@fs.read_file(board+"/core.sv").text().split("module ordered_packet_fifo ").to_array()
+  assert_eq(old.length(),2);assert_eq(next.length(),2);assert_eq(old[1],next[1])
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir"] { ignore(retain(board+"/"+name)) }
+  ignore(retain(base+"/identity-v1/inputs.sha256"))
+  for row in @fs.read_file(base+"/identity-v1/inputs.sha256").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((sum,path)) else { fail("retained E143 qualification") }
+    assert_eq(hash(retain(path.to_owned())),sum.to_owned())
+  }
+  ignore(retain(base+"/identity-v1/identity.json"))
+  guard @json.parse(@fs.read_file(base+"/identity-v1/identity.json").text()) is Object(identity) && identity["status"]==Json("PASS") else { fail("E143 identity") }
+  for label in ["chip","flux"] {
+    assert_true(@fs.exists(campaign+"/"+label+"-phase-v1/PASS"))
+    ignore(retain(campaign+"/"+label+"-phase-v1/PASS"))
+    ignore(retain(campaign+"/"+label+"-phase-v1/test.log"))
+  }
+  assert_true(@fs.read_file(campaign+"/chip-phase-v1/test.log").text().contains("E144_PARTIAL_READY_ORDERED_BANK_READ_RESET_GAPS_AND_CREDIT_PASS"))
+  for (repo,paths) in [
+    ("lunachip",["designs/qwen_layer/subtile_ready.mbt","designs/qwen_layer/subtile_ready_test.mbt","designs/qwen_layer/banked_weights.mbt","designs/qwen_layer/overlap.mbt","targets/pblaze3_layer/profile.mbt","targets/pblaze3_layer/subtile_profile_test.mbt"]),
+    ("lunaflux",["integration/lunachip_qwen/subtile64.mbt","integration/lunachip_qwen/subtile64_wbtest.mbt","tests/lunachip_adapter/subtile_weights_wbtest.mbt"]),
+  ] {
+    let inventory=campaign+"/source-v1/"+repo+"/CURRENT_SOURCE_SHA256SUMS"
+    ignore(retain(inventory))
+    for path in paths {
+      let digest=hash(retain("/work/src/moonbit1-migration-20261128/"+repo+"/"+path))
+      assert_true(@fs.read_file(inventory).text().split("\n").any(row=>row==digest+"  "+path),msg=path)
+    }
+  }
+  identity["subtile_weights"]=true
+  identity["fresh_bridge_formal_and_replay"]=false
+  identity["bridge_identity_reused_from_E143"]=true
+  identity["subtile_readiness_test_pass"]=true
+  identity["scope"]="Exact E143 bridge formal/replay and unchanged ordered arithmetic/CDC reused. Changed bank mapping and partial readiness have fresh canonical tests, independent RTL/vendor full matrices and native phase gates; no unbounded formal proof of the changed scheduler is claimed."
+  @fs.mkdir(output)
+  @fs.write_file(output+"/identity.json",Json(identity).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/inputs.sha256",sums.to_string(),create_mode=CreateNew)
+  println("E144_EXACT_INHERITED_TRANSPORT_ARITHMETIC_AND_FRESH_READINESS_SCOPE_PASS")
+}

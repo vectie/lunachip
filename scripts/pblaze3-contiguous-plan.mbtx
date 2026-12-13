@@ -1,0 +1,38 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json" }
+----
+fn word(b : Bytes,i : Int) -> UInt {
+  let p=i*4
+  b[p].to_uint() | (b[p+1].to_uint()<<8) | (b[p+2].to_uint()<<16) | (b[p+3].to_uint()<<24)
+}
+async fn main {
+  guard @env.args()[1:] is [base,candidate,output] && !@fs.exists(output) else { fail("OLD_PREPARE NEW_PREPARE FRESH_RESULT") }
+  guard @json.parse(@fs.read_file(base+"/manifest.json").text()) is {"steps":Array(a),..} &&
+    @json.parse(@fs.read_file(candidate+"/manifest.json").text()) is {"steps":Array(b),..} else { fail("manifest") }
+  assert_eq(a.length(),5);assert_eq(b.length(),5)
+  let mut chunks=0
+  let mut matrices=0
+  for i,step in b {
+    guard step is {"programs":Array(programs),"constants_file":String(constants),"store_pass_plans":costs,..} &&
+      a[i] is {"programs":Array(old),"constants_file":String(old_constants),"store_pass_plans":old_costs,..} else { fail("step") }
+    assert_eq(programs.length(),old.length());assert_eq(costs,old_costs)
+    assert_eq(@fs.read_file(base+"/"+old_constants).binary(),@fs.read_file(candidate+"/"+constants).binary())
+    for j,p in programs {
+      guard p is {"file":String(file),..} && old[j] is {"file":String(old_file),..} &&
+        !file.contains("/") && !old_file.contains("/") else { fail("program") }
+      let x=@fs.read_file(base+"/"+old_file).binary();let y=@fs.read_file(candidate+"/"+file).binary()
+      assert_eq(x.length(),y.length());assert_eq(x.length()%64,0)
+      for inst in 0..<(x.length()/64) {
+        let matrix=word(x,16*inst)==4U
+        if matrix { matrices+=1;assert_eq(word(x,16*inst+10),4U) }
+        for field in 0..<16 { assert_eq(word(y,16*inst+field),if matrix && field==10 { 5U } else { word(x,16*inst+field) }) }
+      }
+      chunks+=1
+    }
+  }
+  assert_eq(matrices,890)
+  @fs.write_file(output,({"status":"PASS","prepared_positions":5,"program_chunks":chunks,"matrix_descriptors":matrices,
+    "only_changed_program_words":"matrix descriptor flags 4 -> 5","all_constants_and_store_plans_exact":true,
+    "scope":"Preparation before execution. Does not claim FPGA numerical or performance validation."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("E143_COMPLETE_LUNAFLUX_PROGRAM_FLAG_ONLY_CHANGE_PASS")
+}

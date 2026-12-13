@@ -1,0 +1,58 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {
+    fail("FRESH_VENDOR_DRIVER")
+  }
+  let script =
+    #|if {[version -short] ne "2026.1" || $argc!=5} {error {BUNDLE TB REFERENCE ACTIVE_CACHE FRESH_EVIDENCE}}
+    #|lassign $argv source bench reference cache output
+    #|foreach v {source bench reference cache output} {set $v [file normalize [set $v]]}
+    #|if {[file exists $output] || [string first {/work/cache/} $cache]!=0} {error {fresh evidence and mutable cache required}}
+    #|cd $source; exec sha256sum --quiet -c SHA256SUMS
+    #|file mkdir $output; file mkdir $cache
+    #|# Preserve old cache receipts/logs before tools overwrite regenerable files.
+    #|file mkdir $output/prior-cache-metadata
+    #|set history [open $output/prior-cache-inventory.txt {WRONLY CREAT EXCL}]
+    #|foreach old [glob -nocomplain -directory $cache *] {
+    #| if {[file type $old] ne {file}} {continue}
+    #| set saved $output/prior-cache-metadata/[file tail $old]
+    #| file copy $old $saved; exec cmp $old $saved
+    #| puts $history [exec sha256sum $old $saved]
+    #|}
+    #|close $history
+    #|cd $cache
+    #|set bin /tools/amd-2026.1/2026.1/Vivado/bin
+    #|set identity [open $output/inputs.sha256 {WRONLY CREAT EXCL}]
+    #|puts $identity [exec sha256sum $source/SHA256SUMS $bench]
+    #|foreach name {input-q-readback.bin prefill-t0-input-norm.bin prefill-t0-q-raw.bin} {
+    #| puts $identity [exec sha256sum $reference/$name]
+    #| if {[file exists $name]} {exec cmp $name $reference/$name} else {file link -symbolic $name $reference/$name}
+    #|}
+    #|close $identity
+    #|exec $bin/xvlog -sv $source/core.sv $source/controller.sv $source/bridge.sv $source/pblaze3_layer_system.sv $bench /tools/amd-2026.1/2026.1/Vivado/data/verilog/src/glbl.v >$output/compile.console 2>@1
+    #|exec $bin/xelab -O3 -mt 2 -L xpm ordered_system_tb glbl -s frequency120 >$output/elaborate.console 2>@1
+    #|exec $bin/xsim frequency120 -testplusarg core_half_ps=4167 -testplusarg mac_half_ps=1667 -testplusarg group32 -testplusarg stripe512 -testplusarg prefetch_rows -testplusarg scalar_add -testplusarg reduce -testplusarg unary -testplusarg fused -testplusarg vendor_focused -runall >$output/simulate.console 2>@1
+    #|exec $bin/xsim frequency120 -testplusarg core_half_ps=4167 -testplusarg mac_half_ps=1667 -testplusarg group32 -testplusarg stripe512 -testplusarg prefetch_rows -testplusarg e14_vendor -runall >$output/e14.console 2>@1
+    #|cd $output
+    #|set f [open simulate.console]; set result [read $f]; close $f
+    #|if {[string first {PASS SWG1 focused vendor replay} $result]<0 || [regexp {(FATAL|Fatal|ERROR:)} $result]} {error {vendor replay failed}}
+    #|foreach n {1 3 64 65} {if {[string first "PASS SWG1 n=$n " $result]<0} {error "missing SWG1 span $n"}}
+    #|foreach marker {{PASS SWG1 alias rejection, NaN fault, no late writes and in-flight reset} {PASS SWG1 shared unary transitions without reset}} {if {[string first $marker $result]<0} {error "missing $marker"}}
+    #|set f [open e14.console]; set e14 [read $f]; close $f
+    #|if {[regexp {(FATAL|Fatal|ERROR:)} $e14]} {error {E141 vendor replay failed}}
+    #|foreach marker {{PASS E141 focused vendor replay} {PASS in-flight reset with outstanding matrix work} {PASS N=64 K=1024 packed=2} {PASS N=384 K=1024 packed=2} {PASS N=512 K=1024 packed=2} {PASS N=64 K=1024 packed=0}} {if {[string first $marker $e14]<0} {error "missing $marker"}}
+    #|set f [open SIMULATION_COMPLETE {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum inputs.sha256 simulate.console e14.console]
+    #|puts $f {Vendor XPM replay at rounded 119.990/299.940 MHz; hardware target 120/300 MHz. Full reduction replay is independently required.}
+    #|close $f
+    #|puts {SWG1_FOCUSED_VENDOR_REPLAY_PASS}
+    #|puts {E141_XPM_VENDOR_REPLAY_PASS}
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

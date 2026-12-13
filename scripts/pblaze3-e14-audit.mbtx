@@ -1,0 +1,105 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("EXISTING_PHYSICAL_AUDIT FRESH_TCL_DRIVER")
+  }
+  let original = @fs.read_file(template).text()
+  let marker = "pblaze_assert_transport_reset_boundary routed $f"
+  assert_eq(original.split(marker).count(), 2)
+  assert_false(original.contains("REGISTER_CLONE_REOPENED_EQUIVALENCE_PASS"))
+  let checks =
+    #|puts $f [exec sha256sum [file normalize [info script]]]
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {reopened route incomplete}}
+    #|foreach {pin period} {pblaze3_i/clocks/clk_core 8.333333333333333 pblaze3_i/clocks/clk_mac 3.333333333333333 pblaze3_i/mig/ui_clk 5.000 pblaze3_i/xdma/axi_aclk 4.000} {
+    #| set c [get_clocks -of_objects [get_pins $pin]]
+    #| if {[llength $c]!=1 || abs([get_property PERIOD $c]-$period)>0.00051} {error {reopened fixed clock differs}}
+    #| puts $f "REOPENED_CLOCK pin=$pin clock=$c period=[get_property PERIOD $c]"
+    #|}
+    #|foreach delay {max min} {
+    #| set p [get_timing_paths -delay_type $delay -max_paths 1]
+    #| if {[llength $p]!=1} {error {reopened timing path missing}}
+    #| puts $f "REOPENED_TIMING delay=$delay slack=[get_property SLACK $p] from=[get_property STARTPOINT_PIN $p] to=[get_property ENDPOINT_PIN $p]"
+    #| flush $f
+    #| report_timing -delay_type $delay -max_paths 32 -file reopened-$delay.rpt
+    #| if {[get_property SLACK $p]<0} {error {reopened timing failed}}
+    #|}
+    #|report_timing_summary -file reopened-timing.rpt
+    #|set rc {pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_pcie_req/dma_pcie_rc}
+    #|set declared [expr {[string first {E141_PCIE_TAG_REGISTER_CLONE} [read_text $image/frequency.txt]]>=0}]
+    #|set clone [get_cells -quiet $rc/e14_pcie_tag_source_eco]
+    #|if {!$declared && [llength $clone]} {error {unrecorded PCIe replica}}
+    #|if {$declared} {
+    #| set original [get_cells -quiet $rc/tlp_stg3_hdr_tag_reg\[1\]]
+    #| foreach cell [list $original $clone] {
+    #|  if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {FDRE}} {error {reopened PCIe FDRE missing}}
+    #|  foreach property {INIT IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {
+    #|   set raw [get_property $property $cell]
+    #|   if {$raw eq {} && $property ne {INIT}} {continue}
+    #|   if {$raw ni {0 1'b0 false FALSE}} {error {reopened PCIe initial state or inversion differs}}
+    #|  }
+    #| }
+    #| foreach pin {C CE D R} {
+    #|  set a [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $original/$pin]]
+    #|  set b [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $clone/$pin]]
+    #|  if {[llength $a]!=1 || $a ne $b} {error {reopened PCIe next-state inputs differ}}
+    #|  if {[llength [get_pins -leaf -of_objects [get_nets -segments $a] -filter {DIRECTION == OUT}]]!=1} {error {one original PCIe input driver required}}
+    #|  puts $f "REOPENED_PCIE_CLONE_INPUT pin=$pin net=$a"
+    #| }
+    #| set clock [get_clocks -of_objects [get_pins $original/C]]
+    #| if {[llength $clock]!=1 || $clock ne [get_clocks -of_objects [get_pins $clone/C]] || abs([get_property PERIOD $clock]-4.000)>0.00051} {error {reopened PCIe clock differs}}
+    #| set nq [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $clone/Q]]
+    #| set oq [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $original/Q]]
+    #| if {[llength $nq]!=1 || [llength $oq]!=1 || $nq eq $oq} {error {separate parallel register outputs required}}
+    #| set sinks [get_pins -leaf -of_objects [get_nets -segments $nq] -filter {DIRECTION == IN}]
+    #| set moved [get_pins $rc/rclp_mem_addr\[5\]_i_44/I3]
+    #| if {[llength $sinks]!=1 || $sinks ne $moved || [llength [get_pins -leaf -of_objects [get_nets -segments $oq] -filter {DIRECTION == IN}]]!=32} {error {reopened PCIe 32/1 sink partition differs}}
+    #| foreach cell [list $original $clone] net [list $oq $nq] {
+    #|  if {[get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}] ne "$cell/Q"} {error {one exact PCIe register driver required}}
+    #| }
+    #| puts $f {PCIE_TAG_CLONE_REOPENED_EQUIVALENCE_PASS}
+    #|}
+    #|set base {pblaze3_i/accelerator/inst/core_i}
+    #|set declared [expr {[string first {E141_CORE_REQUEST_LUT_CLONE} [read_text $image/frequency.txt]]>=0}]
+    #|set clone [get_cells -quiet $base/e14_request_local_eco]
+    #|if {!$declared && [llength $clone]} {error {unrecorded request LUT duplicate}}
+    #|if {$declared} {
+    #| set original [get_cells -quiet $base/lc_n518_i_2_rewire]
+    #| foreach cell [list $original $clone] {
+    #|  if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {LUT3} || [get_property INIT $cell] ne {8'hEC}} {error {reopened request truth table differs}}
+    #| }
+    #| for {set i 0} {$i<3} {incr i} {
+    #|  set a [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $original/I$i]]
+    #|  set b [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $clone/I$i]]
+    #|  if {[llength $a]!=1 || $a ne $b || [llength [get_pins -leaf -of_objects [get_nets -segments $a] -filter {DIRECTION == OUT}]]!=1} {error {reopened request inputs differ}}
+    #|  puts $f "REOPENED_REQUEST_INPUT pin=I$i net=$a"
+    #| }
+    #| set a [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $original/O]]
+    #| set b [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $clone/O]]
+    #| if {[llength $a]!=1 || [llength $b]!=1 || $a eq $b} {error {separate request outputs required}}
+    #| set old_sinks [get_pins -leaf -of_objects [get_nets -segments $a] -filter {DIRECTION == IN}]
+    #| set new_sinks [get_pins -leaf -of_objects [get_nets -segments $b] -filter {DIRECTION == IN}]
+    #| if {[llength $old_sinks]!=5 || $new_sinks ne [get_pins $base/lc_n770\[0\]_i_15_rewire/I1]} {error {reopened request 5/1 partition differs}}
+    #| foreach net [list $a $b] cell [list $original $clone] {
+    #|  if {[get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}] ne "$cell/O"} {error {reopened request driver differs}}
+    #| }
+    #| puts $f {CORE_REQUEST_CLONE_REOPENED_EQUIVALENCE_PASS}
+    #|}
+    #|puts $f {REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS}
+    #|pblaze_assert_transport_reset_boundary routed $f
+  let script = original.replace(old=marker, new=checks)
+  for
+    gate in [
+      "source bundle identity", "REGISTERED_SCOPE_CDC3_PASS", "MONITOR_PHYSICAL_PASS",
+      "unsafe scope CDC", "synchronizer internal path is untimed or failing",
+    ] {
+    assert_true(script.contains(gate), msg="existing physical gates retained")
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

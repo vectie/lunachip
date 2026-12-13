@@ -1,0 +1,22 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env" }
+----
+async fn main {
+  guard @env.args()[1:] is [source,campaign] && campaign.has_prefix("/work/builds/pblaze3-program-fetch4-") && !@fs.exists(campaign+"/format-v1") else { fail("SOURCE_PARENT FRESH_CAMPAIGN_PHASE") }
+  let baseline="/work/builds/pblaze3-subtile-ready-20261202-a1"
+  @fs.mkdir(campaign+"/format-v1")
+  for repo in ["lunachip","lunaflux"] {
+    for action in ["info","fmt"] {
+      @shell.Cmd("moon",if action=="info" { [action,"--target","native"] } else { [action] },cwd=source+"/"+repo,
+        stdout=ToFile(campaign+"/format-v1/"+repo+"-"+action+".log"),stderr=ToFile(campaign+"/format-v1/"+repo+"-"+action+".stderr")).run()
+    }
+  }
+  @shell.Cmd("moon",["run","scripts/pblaze3-prefetch-source.mbtx","--",source+"/lunachip",source+"/lunaflux",baseline+"/source-v1",baseline+"/source-final-v1",campaign+"/source-v1"],cwd=source+"/lunachip").run()
+  for repo in ["lunachip","lunaflux"] {
+    let label=if repo=="lunachip" { "chip" } else { "flux" }
+    println("START "+label+" phase")
+    @shell.Cmd("moon",["run","scripts/pblaze3-context16-phase.mbtx","--",source+"/"+repo,campaign+"/"+label+"-phase-v1","release"],cwd=source+"/lunachip").run()
+    @shell.Cmd("moon",["run","scripts/pblaze3-source-freeze-receipt.mbtx","--",source+"/"+repo,campaign+"/source-v1/"+repo+"/CURRENT_SOURCE_SHA256SUMS",campaign+"/"+label+"-phase-v1/test.log",campaign+"/"+label+"-source-freeze-v1"],cwd=source+"/lunachip").run()
+    println("PASS "+label+" frozen phase")
+  }
+}

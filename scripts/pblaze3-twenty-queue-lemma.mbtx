@@ -1,0 +1,44 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env" }
+----
+async fn main {
+  guard @env.args()[1:] is [mode] && ["formal","negative"].contains(mode) else {fail("formal|negative")}
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let label="constant-queue-"+mode
+  let input=root+"/"+label+"-input-v1"
+  let output=root+"/"+label+"-v1"
+  assert_false(@fs.exists(input) || @fs.exists(output))
+  let formal=
+    #|module constant_length_queue(input wire clock, input wire push, input wire pop);
+    #|(* anyconst *) reg [3:0] expected_length;
+    #|reg [3:0] lengths [0:15];
+    #|reg [3:0] head=0,tail=0;
+    #|reg [4:0] count=0;
+    #|reg [1:0] boot=0;
+    #|always @(posedge clock) if(boot<2) boot<=boot+1;
+    #|wire reset=boot<2;
+    #|always @(posedge clock) begin
+    #| if(reset) begin head<=0;tail<=0;count<=0;end
+    #| else begin
+    #|  assume(!pop || count!=0);
+    #|  if(push) begin lengths[tail]<=expected_length;tail<=tail+1;end
+    #|  if(pop) head<=head+1;
+    #|  case({push,pop})
+    #|   2'b10:count<=count+1;
+    #|   2'b01:count<=count-1;
+    #|  endcase
+    #|  if(count!=0) assert(lengths[head]==expected_length);
+    #| end
+    #|end
+    #|endmodule
+  let formal=if mode=="negative" {formal.replace(old="lengths[tail]<=expected_length;",new="lengths[tail]<=(expected_length^4'd1);")} else {formal}
+  @fs.mkdir(input)
+  @fs.write_file(input+"/formal.sv",formal+"\n",create_mode=CreateNew)
+  @fs.write_file(input+"/dut.sv","// Pure verification-monitor lemma; no production DUT is replaced.\n",create_mode=CreateNew)
+  @fs.write_file(input+"/job.sby","[options]\nmode bmc\ndepth 40\ntimeout 7200\nexpect "+(if mode=="negative" {"fail"} else {"pass"})+"\n[engines]\nsmtbmc bitwuzla\n[script]\nread_verilog -formal -sv formal.sv\nprep -top constant_length_queue\n[files]\nformal.sv\n",create_mode=CreateNew)
+  @fs.write_file(input+"/scope.txt","BMC40 monitor lemma for every fixed four-bit length, 16 uninitialized length entries, modulo16 head/tail, modulo32 occupancy, exact two-cycle boot reset, arbitrary simultaneous pushes/pops. Only assume pop implies nonzero occupancy; NO capacity bound, NO initialized queue and NO restrictions on pushes. On every nonzero-occupancy cycle the head entry equals the fixed write length. Negative flips one written length bit. Applying to the production harness requires independent ARLEN and response-ownership proofs and exact monitor update binding; this alone proves no hardware property.\n",create_mode=CreateNew)
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx","--",mode,input,"/work/cache/pblaze3-"+label,output],stdout=ToFile(root+"/"+label+"-gate-v1.log"),stderr=ToFile(root+"/"+label+"-gate-v1.stderr")).status()
+  @fs.write_file(root+"/"+label+"-gate-v1.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  println("PASS fixed-length queue lemma "+mode)
+}

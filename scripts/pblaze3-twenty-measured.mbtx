@@ -1,0 +1,71 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json",
+  "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn number(j : Json) -> Double raise {
+  match j {Number(v,..)=>v;String(v)=>@string.parse_int64(v).to_double();_=>fail("number")}
+}
+async fn main {
+  guard @env.args()[1:] is [baseline,candidate,plan,output] && !@fs.exists(output) else {
+    fail("FRESH_BASELINE_PERFORMANCE PAIRED_PERFORMANCE ACTUAL_PROGRAM_PLAN FRESH_MEASURED_REPORT")
+  }
+  guard @json.parse(@fs.read_file(baseline).text()) is Object(a) &&
+    @json.parse(@fs.read_file(candidate).text()) is Object(b) &&
+    @json.parse(@fs.read_file(plan).text()) is {"status":"PASS","positions":Array(positions),"program_sha256":Object(program_hashes),..} && positions.length()==4 else {fail("qualified reports")}
+  for p in [a,b] {
+    for (key,value) in [("status",Json("PASS")),("tokens",Json(24)),("full_logits_checked",Json(24)),
+      ("full_logits_entries",Json(151936)),("scheduler_hz",Json(150000000)),("MIG_hz",Json(200000000)),
+      ("lossless_e14",Json(true)),("subtile_weights",Json(true)),("matrix_contexts",Json(16)),("matrix_stripe_columns",Json(256))] {
+      assert_eq(p[key],value,msg=key)
+    }
+  }
+  assert_eq(a["weight_layout"],Json("e13-e14-context16-k256-subtile64/v1"))
+  assert_eq(b["weight_layout"],Json("adaptive-12-13-14-context16-k256-subtile64/v1"));assert_eq(b["adaptive_weights"],Json(true))
+  assert_eq(a["reference"],b["reference"])
+  for p in [a,b] {assert_eq(number(p["logical_BF16_weight_bytes_per_output"]),1191968768.0)}
+  assert_eq(number(a["weight_bytes_per_output"]),970178560.0)
+  assert_eq(number(b["weight_bytes_per_output"]),900198400.0)
+  for position in positions {
+    guard position is {"tile_counts":[539657,42358,1],"encoded_payload_bytes":"899398656","metadata_read_bytes":"799744","physical_bytes":physical,..} else {fail("actual adaptive program coverage")}
+    assert_eq(number(physical),number(b["weight_bytes_per_output"]))
+  }
+  guard a["cycle_totals"] is Object(ac) && b["cycle_totals"] is Object(bc) else {fail("cycles")}
+  // Decoding and packing must preserve all useful logical weight packets.
+  assert_eq(ac["weight_packet"],bc["weight_packet"])
+  let compared : Map[String,Json]=Map([])
+  for key in ["generated_tokens_s","host_ms_per_output","mean_start_to_done_cycles","mean_start_to_done_ms",
+    "weight_wait_ms_per_output","weight_no_response_ms_per_output","matrix_weights_GB_s",
+    "matrix_weights_percent_of_MIG_peak","wall_weights_GB_s","wall_weights_percent_of_MIG_peak",
+    "matrix_logical_BF16_equivalent_GB_s","wall_logical_BF16_equivalent_GB_s"] {
+    compared[key]={"before":a[key],"after":b[key],"change":number(b[key])-number(a[key])}
+  }
+  let counters : Map[String,Json]=Map([])
+  for key in ["bank","handoff","bank_first_wait","bank_gap_wait","bank_packet","first_wait","gap_wait",
+    "weight_packet","packet_during_issue","issue","drain","advance","row_write","descriptor",
+    "data_request","data_response","unary","other","loader_request","loader_response","loader_launch"] {
+    counters[key]={"before_ms":number(ac[key])/3600000.0,"after_ms":number(bc[key])/3600000.0,"saved_ms":(number(ac[key])-number(bc[key]))/3600000.0}
+  }
+  let hashes : Map[String,String]=Map([])
+  for path in [baseline,candidate,plan] {hashes[path]=@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))}
+  guard candidate.strip_suffix("/performance.json") is Some(root) else {fail("complete candidate run")}
+  for warm in ["warm1","warm2"] {
+    for file,digest in program_hashes {
+      assert_false(file.contains("/"))
+      let path=root.to_owned()+"/"+warm+"/benchmark/"+file
+      let actual=@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))
+      assert_eq(Json(actual),digest,msg="timed actual program differs from unique-group proof: "+path)
+      hashes[path]=actual
+    }
+  }
+  @fs.write_file(output,({"schema":"lunachip.adaptive-measured/v1","status":"PASS",
+    "comparison":Json(compared),"counter_ms_per_output":Json(counters),"input_sha256":Json(hashes),
+    "physical_weight_bytes_saved_per_output":69980160,"ideal_payload_ms_saved":5.4672,
+    "actual_timed_programs_match_unique_group_plan":true,
+    "tokens_s_change_percent":(number(b["generated_tokens_s"])/number(a["generated_tokens_s"])-1.0)*100.0,
+    "target_20_tokens_s_measured":number(b["generated_tokens_s"])>=20.0,
+    "remaining_host_ms_to_20_tokens_s":number(b["host_ms_per_output"])-50.0,
+    "historical_baseline_tokens_s":10.13131168164438,
+    "scope":"Six resident four-output Hello trials for each image, same-session baseline before candidate programming, not randomized A/B. One START/output; no timed model upload; complete 151936 FP32 logits for every output checked outside timing. Same150/300/200 MHz and ordered arithmetic; candidate uses explicit adaptive lossless12/13/14-bit with separate mapped metadata. Physical bandwidth includes aligned/repeated metadata reads and uses12.8 GB/s peak. Logical BF16 equivalent throughput is distinct. Wait counters describe states, not independent causal DDR buckets."
+  }:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("ADAPTIVE_FULL_QWEN_MEASURED_PHYSICAL_TRAFFIC_AND_LOGITS_PASS")
+}

@@ -1,0 +1,96 @@
+----
+import { "moonbitlang/async@0.22.11", "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [mode] else {fail("gates|physical|audit|digital|baseline|program|off|on")}
+  let root="/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+  let prior="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let options : Map[String,String]=Map([])
+  async fn copy(from : String,to : String) -> Unit {
+    @shell.Cmd("rsync",["-a","--checksum","--mkpath","--exclude=.Xil","-e","ssh "+ssh.map(quote).join(" "),from,to]).run()
+  }
+  async fn run(label : String,args : Array[String]) -> Unit {
+    let log=root+"/qualify-"+label+"-v1";assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd("moon",args,env=options,stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=label);println("PASS "+label)
+  }
+  async fn vivado(label : String,script : String,args : Array[String]) -> Unit {
+    let log=root+"/"+label+"-v1";assert_false(@fs.exists(log+".console.log"))
+    let command=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",script,"-tclargs"]+args
+    let code=@shell.Cmd("ssh",ssh+[peer,command.map(quote).join(" ")],stdout=ToFile(log+".console.log"),stderr=ToFile(log+".console.stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=label)
+  }
+  async fn verify_gates() -> Unit {
+    copy(root+"/gates-v1/",peer+":"+root+"-gates-v1/")
+    for name in ["audit.tcl","program.tcl"] {
+      let result=@shell.Cmd("ssh",ssh+[peer,"sha256sum "+quote(root+"-gates-v1/"+name)]).output();result.check()
+      assert_eq(result.stdout().trim(),hash(@fs.read_file(root+"/gates-v1/"+name).binary())+"  "+root+"-gates-v1/"+name)
+    }
+  }
+  let bridge=prior+"/transport-v1/bridge.tcl"
+  let helper="/work/builds/pblaze3-mig-profile-20261119-b1/pblaze3_xdma"
+  let fixture="/work/builds/pblaze3-comm-writeback-20261206-a1/qualification-adaptive-v3.json"
+  let marker="DESCRIPTOR_PREFETCH_BOUNDED_ADJACENT_EXACT_CONTROL_MODEL_FULL_REPLAY_PASS"
+  if ["baseline","off","on"].contains(mode) {assert_eq(@env.get_env_var("PBLAZE3_MIG_PROFILE"),None)}
+  match mode {
+    "gates" => {
+      let base="/work/builds/pblaze3-program-fetch4-20261202-a1/gates-v1"
+      run("gates",["run","scripts/pblaze3-store-observer-gates.mbtx",base+"/audit.tcl",base+"/program.tcl",root+"/board-v1",root+"/gates-v1"])
+      verify_gates()
+    }
+    "physical" => {
+      assert_eq(@fs.read_file(root+"/route-v1.exit").text().trim(),"0");assert_false(@fs.exists(root+"/physical-v1"))
+      copy(peer+":"+root+"-route-v1/",root+"/physical-v1/")
+      assert_true(@fs.exists(root+"/physical-v1/BUILD_COMPLETE"))
+      @fs.write_file(root+"/physical-selection-v1.json",({"status":"PASS","route_tag":"v1","vm_output":root+"-route-v1","board":root+"/board-v1","route_tcl_sha256":hash(@fs.read_file(root+"/route-v1.tcl").binary())}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+    }
+    "audit" => {
+      assert_true(@fs.exists(root+"/physical-v1/BUILD_COMPLETE"));verify_gates()
+      vivado("audit",root+"-gates-v1/audit.tcl",[root+"-route-v1",root+"-board-v1",root+"-audit-v1"])
+      copy(peer+":"+root+"-audit-v1/",root+"/audit-v1/")
+    }
+    "digital" => {
+      run("identity",["run","scripts/pblaze3-descriptor-prefetch-identity.mbtx",root+"/identity-v1"])
+      run("digital",["run","scripts/pblaze3-context16-receipt.mbtx",root+"/board-v1",root+"/replay-v2",root+"/yosys-v1",root+"/xsim-v2",root+"/identity-v1","/work/builds/pblaze3-twenty-tps-20261206-a1/model-proof-v2.json",root+"/lunachip-phase-v1",root+"/lunaflux-phase-v1",root+"/lunachip-phase-v1/test.log",root+"/digital-receipt-v1","/work/builds/pblaze3-issue-clock-20261201-a1/multiply-proof-v1"])
+    }
+    "baseline" => {
+      options["PBLAZE3_METADATA_PREFETCH"]="1";options["PBLAZE3_DESCRIPTOR_PREFETCH"]="0"
+      assert_false(@fs.exists(root+"/pcie-v1"))
+      run("baseline",["run","scripts/pblaze3-credit-benchmark.mbtx","resident-baseline",prior+"/physical-v1",prior+"/audit-v1",prior+"/board-v1",prior+"/digital-receipt-v1",prior+"/on-run-v1/performance.json",root+"/baseline-run-v1",bridge,helper,fixture])
+    }
+    "program" => {
+      assert_true(@fs.exists(root+"/baseline-run-v1/PASS"));verify_gates()
+      assert_true(@fs.read_file(root+"/audit-v1/monitor-physical.txt").text().contains("MONITOR_PHYSICAL_PASS"))
+      let receipt=root+"/digital-receipt-v1";assert_true(@fs.read_file(receipt+"/SIMULATION_COMPLETE").text().contains(marker))
+      copy(receipt+"/",peer+":"+receipt+"/")
+      for name in ["SIMULATION_COMPLETE","inputs.sha256","simulate.console"] {
+        let result=@shell.Cmd("ssh",ssh+[peer,"sha256sum "+quote(receipt+"/"+name)]).output();result.check()
+        assert_eq(result.stdout().trim(),hash(@fs.read_file(receipt+"/"+name).binary())+"  "+receipt+"/"+name)
+      }
+      run("quiesce",["run","scripts/pblaze3-program-fetch4-pcie.mbtx","quiesce",root+"/pcie-v1"])
+      {
+        // Restore the removed PCIe function even when JTAG programming or
+        // its DONE/CRC gate fails. Preserve both logs and propagate failure.
+        errdefer @async.protect_from_cancel(() => run("restore",["run","scripts/pblaze3-program-fetch4-pcie.mbtx","restore",root+"/pcie-v1"]))
+        vivado("program",root+"-gates-v1/program.tcl",[root+"-route-v1",root+"-audit-v1",root+"-xsim-v2",receipt])
+      }
+      run("restore",["run","scripts/pblaze3-program-fetch4-pcie.mbtx","restore",root+"/pcie-v1"])
+      @fs.write_file(root+"/program-selection-v1.json",({"status":"PASS","bit_sha256":hash(@fs.read_file(root+"/physical-v1/pblaze3.bit").binary()),"scope":"Timing/full-route/reopened audit/digital gates passed; DONE/CRC checked; PCIe restored."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+    }
+    "off" | "on" => {
+      assert_true(@fs.exists(root+"/pcie-v1/RESTORED"))
+      guard @json.parse(@fs.read_file(root+"/program-selection-v1.json").text()) is {"status":"PASS","bit_sha256":String(bit),..} else {fail("programmed image")}
+      assert_eq(bit,hash(@fs.read_file(root+"/physical-v1/pblaze3.bit").binary()))
+      let on=mode=="on";if on {assert_true(@fs.exists(root+"/off-run-v1/PASS"))}
+      options["PBLAZE3_METADATA_PREFETCH"]="1";options["PBLAZE3_DESCRIPTOR_PREFETCH"]=if on {"1"} else {"0"}
+      let before=root+(if on {"/off-run-v1/performance.json"} else {"/baseline-run-v1/performance.json"})
+      run(mode,["run","scripts/pblaze3-credit-benchmark.mbtx",if on {"resident-baseline"} else {"new-image"},root+"/physical-v1",root+"/audit-v1",root+"/board-v1",root+"/digital-receipt-v1",before,root+"/"+mode+"-run-v1",bridge,helper,fixture])
+      guard @json.parse(@fs.read_file(root+"/"+mode+"-run-v1/performance.json").text()) is {"status":"PASS","metadata_prefetch_enabled":true,"descriptor_prefetch_enabled":enabled,..} && enabled==Json(on) else {fail("same-image DPF1 comparison")}
+    }
+    _=>fail("unsupported stage")
+  }
+}

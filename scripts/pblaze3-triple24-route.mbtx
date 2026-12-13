@@ -1,0 +1,108 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+// OOC timing fixture only. No bypasses or exceptions. The isolated ports in
+// v2 have no physical upstream source. v3 measures a register on each side.
+fn fixture() -> String {
+  (
+    #|module registered_core(input wire clock);
+    #| wire clk;
+    #| BUFG clock_buffer(.I(clock),.O(clk));
+    #| (* DONT_TOUCH="yes", SHREG_EXTRACT="no" *) reg [1130:0] launch;
+    #| (* DONT_TOUCH="yes", SHREG_EXTRACT="no" *) reg [2061:0] capture;
+    #| wire [2047:0] sums;
+    #| wire ready,issue,last,result_valid;
+    #| wire [4:0] slot,ring;
+    #| always @(posedge clk) begin
+    #|   launch <= {launch[1129:0],~launch[1130]};
+    #|   capture <= {result_valid,ring,slot,last,issue,ready,sums};
+    #| end
+    #| triple_core core(.clock(clk),.reset(launch[1130]),.clear(launch[1129]),
+    #|   .running(launch[1128]),.input_valid(launch[1127]),.input_first(launch[1126]),
+    #|   .input_last(launch[1125]),.input_row(launch[1124:1122]),.input_count(launch[1121:1120]),
+    #|   .packet(launch[1119:0]),.input_ready(ready),.issue(issue),.last(last),
+    #|   .slot(slot),.ring(ring),.sums(sums),.result_valid(result_valid));
+    #|endmodule
+  )
+}
+
+async fn main {
+  guard @env.args()[1:] is [tag] && ["v2","v3","v4"].contains(tag) else {fail("fresh route tag")}
+  let root="/work/builds/pblaze3-triple24-20261212-a1"
+  let array=root+"/array-v3"
+  @shell.Cmd("sha256sum",["--quiet","--check","PASS"],cwd=array).run()
+  let out=root+"/route-"+tag
+  let vm=root+"-route-"+tag
+  @fs.mkdir(out)
+  let registered=tag!="v2"
+  let sources=[array+"/design.sv",array+"/PASS",out+"/route.tcl"]
+  if registered {
+    @fs.write_file(out+"/fixture.sv",fixture(),create_mode=CreateNew)
+    sources.push(out+"/fixture.sv")
+  }
+  let script=
+    #|set_param general.maxThreads 4
+    #|if {[version -short] ne "2026.1"} {error "pinned Vivado required"}
+    #|cd [file dirname [file normalize [info script]]]
+    #|exec sha256sum --check PASS
+    #|read_verilog -sv design.sv
+    #|set top triple_core
+    #|if {[file exists fixture.sv]} { read_verilog -sv fixture.sv; set top registered_core }
+    #|synth_design -top $top -part xc7k325tffg900-2 -mode out_of_context -flatten_hierarchy rebuilt
+    #|create_clock -name mac -period 3.541666667 [get_ports clock]
+    #|if {$top eq "triple_core"} {
+    #| set_input_delay -clock mac 0 [get_ports -filter {DIRECTION == IN && NAME != clock}]
+    #| set_output_delay -clock mac 0 [all_outputs]
+    #|}
+    #|opt_design
+    #|place_design
+    #|phys_opt_design -directive AggressiveExplore
+    #|route_design -directive Explore
+    #|write_checkpoint initial.dcp
+    #|report_timing_summary -file initial.rpt
+    #|if {[get_property SLACK [get_timing_paths -max_paths 1]]<0} {phys_opt_design -directive AlternateFlowWithRetiming}
+    #|update_timing -full
+    #|report_route_status -file route.rpt
+    #|report_utilization -file utilization.rpt
+    #|report_timing_summary -report_unconstrained -file timing.rpt
+    #|report_timing -max_paths 10 -file paths.rpt
+    #|report_timing -delay_type min -max_paths 5 -file hold.rpt
+    #|write_checkpoint final.dcp
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error "incomplete routing"}
+    #|set f [open measured.txt {WRONLY CREAT EXCL}]
+    #|puts $f "OUT_OF_CONTEXT xc7k325tffg900-2, 64 MAC lanes and triple issuer, no MIG, PCIe, scratch or CDC"
+    #|puts $f "PERIOD_NS [get_property PERIOD [get_clocks mac]]"
+    #|set scopes {all internal}
+    #|if {$top eq "registered_core"} {
+    #| set launch [get_cells -hierarchical -filter {NAME =~ launch_reg* && IS_SEQUENTIAL}]
+    #| set capture [get_cells -hierarchical -filter {NAME =~ capture_reg* && IS_SEQUENTIAL}]
+    #| puts $f "FIXTURE launch [llength $launch] capture [llength $capture]"
+    #| if {[llength $launch]!=1131 || [llength $capture]!=2062} {error "missing boundary flops"}
+    #| set scopes {all ingress egress}
+    #|}
+    #|foreach delay {max min} {
+    #| foreach scope $scopes {
+    #|  if {$scope eq "internal"} {
+    #|   set p [get_timing_paths -delay_type $delay -from [all_registers] -to [all_registers] -max_paths 1]
+    #|  } elseif {$scope eq "ingress"} {
+    #|   set p [get_timing_paths -delay_type $delay -from $launch -to [get_cells -hierarchical -filter {NAME =~ core/* && IS_SEQUENTIAL}] -max_paths 1]
+    #|  } elseif {$scope eq "egress"} {
+    #|   set p [get_timing_paths -delay_type $delay -to $capture -max_paths 1]
+    #|  } else {set p [get_timing_paths -delay_type $delay -max_paths 1]}
+    #|  if {[llength $p]!=1} {error "missing path"}
+    #|  puts $f "$delay $scope [get_property SLACK $p] [get_property STARTPOINT_PIN $p] [get_property ENDPOINT_PIN $p]"
+    #| }
+    #|}
+    #|close $f
+  @fs.write_file(out+"/route.tcl",script,create_mode=CreateNew)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  @shell.Cmd("ssh",ssh+[peer,"mkdir "+vm]).run()
+  @shell.Cmd("rsync",["-a","-e","ssh "+ssh.join(" ")]+sources+[peer+":"+vm+"/"]).run()
+  let command="/tools/amd-2026.1/2026.1/Vivado/bin/vivado -mode batch -nojournal -nolog -source "+vm+"/route.tcl"
+  let code=@shell.Cmd("ssh",ssh+[peer,command],stdout=ToFile(out+"/vivado.log"),stderr=ToFile(out+"/vivado.stderr")).status()
+  @fs.write_file(out+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--include=*.rpt","--include=measured.txt","--exclude=*","-e","ssh "+ssh.join(" "),peer+":"+vm+"/",out+"/"]).run()
+  assert_eq(code,0)
+  println(@fs.read_file(out+"/measured.txt").text())
+}

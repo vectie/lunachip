@@ -1,0 +1,220 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn hash(b : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(b))
+}
+
+fn num(v : Json) -> Double raise {
+  guard v is Number(x, ..) else { fail("number required") }
+  x
+}
+
+async fn main {
+  guard @env.args()[1:] is [double, single] && double != single &&
+    !double.contains("/") && !single.contains("/") else {
+    fail("two distinct cohort labels required")
+  }
+  let root = "/work/builds/pblaze3-logits-overlap-20261213-a1"
+  let old = "/work/builds/pblaze3-triple-local-20261212-a1"
+  let output = root + "/closeout.json"
+  assert_false(@fs.exists(output))
+  let inputs : Map[String, String] = Map([])
+  async fn read(path : String) -> Json {
+    let f = @fs.read_file(path)
+    inputs[path] = hash(f.binary())
+    @json.parse(f.text())
+  }
+  let bit = hash(@fs.read_file(root + "/physical-v2/pblaze3.bit").binary())
+  assert_eq(@fs.read_file(root + "/PROGRAMMED-v2").text(), bit + "\n")
+  assert_true(@fs.exists(root + "/pcie-v2/RESTORED"))
+  for path in ["digital-v3", "clock274-digital"] {
+    guard read(root + "/" + path + "/receipt.json") is {"status":"PASS", ..} else {
+      fail("qualification")
+    }
+  }
+  assert_eq(read(old + "/result-v1.json"), read(root + "/result-baseline.json"))
+  let cases : Array[Array[Json]] = []
+  let data : Array[Map[String, Json]] = []
+  let overlap : Map[String,Double] = Map([])
+  let summaries : Map[String, Json] = Map([])
+  let groups = [(old, "v1", "TV31"), (root, single, "WB11-single-buffer"), (root, double, "WB11")]
+  for k, group in groups {
+    if k == 1 && single == "--baseline-only" {
+      println(summaries["TV31"].stringify())
+      return
+    }
+    let (dir, tag, name) = group
+    guard read(dir + "/result-" + tag + ".json") is {
+      "status":"PASS", "profile":profile, "Q8":Object(q), "totals":Object(t),
+      "case_results":Array(by_case), "committed_rows_compared_to_G2R1_serial":216,
+      "prefill_rows_compared_to_G2R1_serial":90, "additional_discarded_rows_validated_by_branch_replay":6, ..
+    } && profile == Json(name) && by_case.length() == 6 &&
+      read(dir + "/costs-" + tag + ".json") is {
+        "status":"PASS", "profile":other, "scheduler_hz":120000000, "array_hz":clock,
+        "outputs":216, "width_1_2_3":[0,3,72], "positions":222, "proposals":147, "accepted":141,
+        "nonmatrix_ms":nonmat, "host_outside_FPGA_ms":outside, "gap_to_20_ms":gap,
+        "minimum_nonmatrix_to_hide_at_zero_host_ms":minimum, ..
+      } && profile == other else { fail("cohort " + name) }
+    assert_eq(num(t["windows"]), 75.0)
+    assert_eq(num(t["bytes"]), 75.0 * 900413440.0)
+    assert_eq(num(t["hardware_launches"]), 96.0)
+    assert_true((num(q["wall_ms"]) - num(q["FPGA_ms"]) - num(outside)).abs() < 0.000001)
+    assert_true((num(clock) - (if k == 0 { 1200000000.0 / 4.25 } else { 1200000000.0 / 4.375 })).abs() < 1)
+    if k > 0 {
+      assert_eq(num(t["wb_b"]), 222.0 * 37 * 64)
+      assert_eq(num(t["wb_matrix_b"]) > 0.0, k == 2)
+      assert_eq(num(t["wb_matrix_words"]) > 0.0, k == 2)
+      assert_true(num(t["wb_fence"]) > 0.0)
+      if k == 2 {
+        // A two-position tail never passes wb_decode while the writer is
+        // active. For width three the last full block precedes a 128-row
+        // tile, so at most 36 x 3 blocks/window can overlap a 512-row tile.
+        let ceiling = 72.0 * 3 * 36 * 64
+        let responses = num(t["wb_matrix_b"])
+        let words = num(t["wb_matrix_words"])
+        assert_true(responses <= ceiling && words <= ceiling * 64)
+        overlap["all_b"] = num(t["wb_b"])
+        overlap["maximum_matrix_b_before_segment_fences"] = ceiling
+        overlap["upper_percent_all_b"] = ceiling * 100 / num(t["wb_b"])
+        overlap["matrix_b_percent_of_upper"] = responses * 100 / ceiling
+        overlap["matrix_words_percent_of_upper"] = words * 100 / (ceiling * 64)
+        overlap["outside_bound_two_position_b"] = 3.0 * 2 * 37 * 64
+        overlap["outside_bound_final_full_block_b"] = 72.0 * 3 * 64
+        overlap["other_nonoverlapping_b"] = ceiling - responses
+        overlap["weight_bytes_per_window"] = num(t["bytes"]) / 75
+      }
+    }
+    // Count execution states once. The writer is asynchronous and only
+    // the blocking decoder subset is visible as synchronous WB11 time.
+    let counters : Map[String, Double] = Map([])
+    for i in 0..<6 {
+      guard read(dir + "/physical-run-q8-c\{i}-" + tag + "/profile-report.json") is {
+        "status":"PASS", "results":{"speculative":{"core_counts":Object(core), "MIG_counts":Object(mig), ..}, ..}, ..
+      } else { fail("counters") }
+      for source in [core, mig] {
+        for key, raw in source {
+          guard raw is String(s) else { fail("counter string") }
+          counters[key] = counters.get(key).unwrap_or(0.0) + @string.parse_double(s)
+        }
+      }
+    }
+    let den = 216.0 * 120000
+    let mut scalar = 0.0
+    let op_ms = Array::makei(16, i => counters["op\{i}"] / den)
+    for i in 0..<16 { scalar += counters["op\{i}"] }
+    assert_eq(scalar, counters["data_request"] + counters["data_response"] + counters["unary"] + counters["other"])
+    let loader = counters["loader_request"] + counters["loader_response"] + counters["loader_launch"]
+    let residual = num(t["chain_cycles"]) - counters["core"] - loader
+    assert_true(residual >= 0.0)
+    let accounted = (scalar + counters["descriptor"] + loader + residual) / den
+    assert_true((accounted - num(q["non_matrix_ms"])).abs() < 0.000001)
+    let fence = if k == 0 { 0.0 } else { num(t["wb_fence"]) }
+    assert_true(fence <= counters["descriptor"])
+    assert_eq(counters["scope_beats"] * 64, num(t["bytes"]))
+    let breakdown : Json = {
+      "foreground_opcode_ms_0_to_15":op_ms,
+      "descriptor_excluding_WB11_fence_ms":(counters["descriptor"] - fence) / den,
+      "WB11_fence_ms":fence / den, "loader_ms":loader / den, "chain_boundary_ms":residual / den,
+      "nonmatrix_total_ms":accounted,
+      "MIG_weight_scope_duty_percent":100.0 * counters["scope_beats"] / counters["scope"],
+      "MIG_pending_gap_ms":counters["scope_pending_gap"] / 43200000.0,
+      "MIG_empty_gap_ms":counters["scope_empty_gap"] / 43200000.0,
+      "MIG_backpressure_ms":counters["scope_r_blocked"] / 43200000.0,
+    }
+    cases.push(by_case)
+    data.push(q)
+    summaries[name] = {
+      "counter_breakdown":breakdown, "array_hz":clock, "Q8":Json(q), "totals":Json(t), "nonmatrix_ms":nonmat,
+      "host_outside_FPGA_ms":outside, "gap_to_20_ms":gap,
+      "minimum_nonmatrix_to_hide_at_zero_host_ms":minimum,
+    }
+  }
+  let deltas : Map[String, Json] = Map([])
+  for index, comparison in ["vs_TV31", "vs_WB11_single_buffer"] {
+    let diff : Map[String, Double] = Map([])
+    for key, value in data[2] {
+      if data[index].get(key) is Some(prev) {
+        diff[key] = num(value) - num(prev)
+      }
+    }
+    diff["relative_speed_percent"] = 100 * (num(data[2]["tokens_per_second"]) / num(data[index]["tokens_per_second"]) - 1)
+    deltas[comparison] = Json(diff)
+  }
+  let mut rows = 0
+  let mut prefill = 0
+  let row_hashes = StringBuilder()
+  let by_prompt : Array[Json] = []
+  for i in 0..<6 {
+    let bases : Array[String] = []
+    let trials : Array[Array[Json]] = []
+    let tps : Array[Json] = []
+    for k, group in groups {
+      let (folder, tag, _) = group
+      let b = folder + "/physical-run-q8-c\{i}-" + tag + "/benchmark"
+      guard read(b + "/speculative-measurements.json") is {
+        "physical_execution":true, "draft_lookahead":true, "triple_vector_trials":Array(runs), ..
+      } && runs.length() == 3 && cases[k][i] is {"case":id, "tps":speed, ..} &&
+        id == Json(i) else { fail("trial metadata") }
+      bases.push(b)
+      trials.push(runs)
+      tps.push(speed)
+    }
+    let times : Array[Array[Double]] = []
+    for r in 0..<3 {
+      let paths = bases.map(b => b + "/validation-pair-\{r}")
+      let mut expected : Array[String] = []
+      let elapsed : Array[Double] = []
+      guard trials[0][r] is {"tokens":original, "samples":Array(events), ..} else { fail("reference") }
+      for k, dir in paths {
+        guard trials[k][r] is {"tokens":actual, "samples":Array(samples), "host_us":Number(us, ..), ..} &&
+          actual == original && samples.length() == events.length() else { fail("trial mismatch") }
+        elapsed.push(us / 12000.0)
+        for j, event in events {
+          guard event is Object(a) && samples[j] is Object(b) else { fail("event") }
+          for key in ["position", "proposal", "proposal2", "emitted", "target0", "target1", "target2", "committed_kv_end"] {
+            assert_eq(a.get(key), b.get(key), msg=key)
+          }
+        }
+        assert_true(@fs.exists(dir + "/PASS"))
+        let files = @fs.readdir(dir, sort=true).filter(f => f.has_suffix(".bin"))
+        if k == 0 { expected = files } else { assert_eq(files, expected) }
+      }
+      times.push(elapsed)
+      for file in expected {
+        let original = @fs.read_file(paths[0] + "/" + file).binary()
+        assert_eq(original.length(), 151936 * 4)
+        for k in 1..<3 {
+          let other = @fs.read_file(paths[k] + "/" + file).binary()
+          assert_true(original == other, msg=paths[k] + "/" + file)
+        }
+        row_hashes.write_string(hash(original) + "  c\{i}/trial\{r}/" + file + "\n")
+        rows += 1
+        if file.has_prefix("prefill-p") { prefill += 1 }
+      }
+    }
+    by_prompt.push({"case":i, "tokens_per_second":tps, "trial_ms_per_token":times})
+  }
+  assert_eq(rows, 312)
+  assert_eq(prefill, 90)
+  let list = root + "/verified-rows.sha256"
+  @fs.write_file(list, row_hashes.to_string(), create_mode=CreateNew)
+  inputs[list] = hash(@fs.read_file(list).binary())
+  let summary : Json = {
+    "status":"PASS", "programmed_image_sha256":bit, "physical_Q8":Json(summaries),
+    "double_minus_control":Json(deltas), "overlap_bound":Json(overlap), "row_sources_in_prompt_order":["TV31", "WB11-single-buffer", "WB11"],
+    "case_results":by_prompt, "speculative_rows_identical_across_all_three":rows, "words_per_row":151936,
+    "logits_per_cohort":rows * 151936, "committed":216, "rejected":6, "prefill":prefill,
+    "scope":"Six prompts x three runs x 12 generated tokens. Q8_0 CPU10 with lookahead. Wall includes draft, repair, launches and commit. Excludes prompt prefill, upload and validation. Each speculative FP32 row including every rejected prefix was byte-compared to the corresponding TV31 row. The two WB11 modes share one physical image. TV31 was a previous campaign with a faster array. Bandwidth percentages count matrix weights only against 12.8 GB/s. Fence is a subset of descriptor stall. MIG gaps overlap scheduler stages. The inherited Hello/four scope string in the raw profile is stale. The referenced TV31 baseline is the 216-output cohort, not the smoke test.",
+    "inputs_sha256":Json(inputs),
+  }
+  @fs.write_file(output, summary.stringify(indent=2) + "\n", create_mode=CreateNew)
+  println("WB11_THREE_WAY_EXACT_PASS rows=\{rows} logits=\{rows * 151936}")
+}

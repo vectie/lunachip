@@ -1,0 +1,58 @@
+----
+import { "moonbitlang/async@0.22.11", "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+
+async fn identity(root : String) -> Unit {
+  for (name,expected) in [("vendor","0x10ee"),("device","0x7024"),("subsystem_device","0x7a31")] {
+    assert_eq(@fs.read_file(root+"/"+name).text().trim().to_owned(),expected)
+  }
+}
+
+async fn privileged_write(path : String, value : String) -> Unit {
+  @shell.Cmd("sudo",["-n","tee",path],stdin=Text(value+"\n")).run()
+}
+
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else { fail("FRESH_SCOPED_PCIE_RECOVERY_EVIDENCE") }
+  let host=@shell.Cmd("hostname",[]).output();host.check()
+  assert_eq(host.stdout().trim().to_owned(),"QaQ")
+  let bdf="0000:b3:00.0"
+  let root="/sys/bus/pci/devices/"+bdf
+  identity(root)
+  let physical=@shell.Cmd("readlink",["-f",root]).output();physical.check()
+  assert_eq(physical.stdout().trim().to_owned(),"/sys/devices/pci0000:b2/0000:b2:00.0/0000:b3:00.0")
+  let driver=@shell.Cmd("readlink",["-f",root+"/driver"]).output();driver.check()
+  assert_eq(driver.stdout().trim().to_owned(),"/sys/bus/pci/drivers/xdma")
+  let devices=["/dev/xdma0_user","/dev/xdma0_h2c_0","/dev/xdma0_c2h_0"]
+  let handles=devices.copy()
+  if @fs.exists("/dev/xdma0_xvc") { handles.push("/dev/xdma0_xvc") }
+  for path in handles { assert_true(@fs.exists(path)) }
+  assert_eq(@shell.Cmd("sudo",["-n","fuser"]+handles).status(),1,msg="card users must be closed")
+  @fs.mkdir(output)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-subtile-pcie-rescan.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("sudo",["-n","lspci","-s",bdf,"-vv"],stdout=ToFile(output+"/before.txt")).run()
+  privileged_write(root+"/driver/unbind",bdf)
+  @shell.Cmd("sudo",["-n","setpci","-s",bdf,"COMMAND=0000:0004"]).run()
+  privileged_write(root+"/remove","1")
+  assert_false(@fs.exists(root))
+  // Rescan only the observed parent bridge; no global bus reset or host reboot.
+  privileged_write("/sys/bus/pci/devices/0000:b2:00.0/rescan","1")
+  @async.with_timeout(10000,()=>{
+    while true {
+      let mut ready=@fs.exists(root)
+      for path in devices { ready=@fs.exists(path) && ready }
+      if ready { break }
+      @async.sleep(100)
+    }
+  })
+  identity(root)
+  assert_eq(@fs.read_file(root+"/current_link_speed").text().trim().to_owned(),"5.0 GT/s PCIe")
+  assert_eq(@fs.read_file(root+"/current_link_width").text().trim().to_owned(),"8")
+  @shell.Cmd("sudo",["-n","chgrp","jiaanguo"]+devices).run()
+  @shell.Cmd("sudo",["-n","chmod","660"]+devices).run()
+  @shell.Cmd("sudo",["-n","lspci","-s",bdf,"-vv"],stdout=ToFile(output+"/after.txt")).run()
+  @fs.write_file(output+"/PASS","SCOPED_B3_ENDPOINT_RECOVERY_GEN2_X8_PASS\n"+
+    @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(output+"/driver.mbtx").binary()))+"  driver.mbtx\n",create_mode=CreateNew)
+  println("SCOPED_B3_ENDPOINT_RECOVERY_GEN2_X8_PASS")
+}

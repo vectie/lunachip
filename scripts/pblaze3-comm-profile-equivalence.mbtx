@@ -1,0 +1,42 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [profile,..options] && ["e13","e14","adaptive"].contains(profile) && (options.is_empty() || options==["negative"]) else {fail("e13|e14|adaptive [negative]")}
+  let mode=if options.is_empty() {"formal"} else {"negative"}
+  let tag=profile+(if mode=="formal" {""} else {"-negative"})
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let previous="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let parent=previous+(match profile {"e13"=>"/e13-bridge-formal-trace-input-v2";"e14"=>"/e14-bridge-formal-trace-input-v2";_=>"/bridge-formal-trace-input-v3"})
+  let source=root+"/equivalence-"+mode+"-input-v1"
+  let input=root+"/equivalence-"+tag+"-input-v1"
+  let output=root+"/equivalence-"+tag+"-v1"
+  assert_false(@fs.exists(input) || @fs.exists(output))
+  let original=@fs.read_file(parent+"/formal.sv").text()
+  let marker="always @* if(request_valid) begin\n"
+  assert_eq(original.split(marker).count(),2)
+  let block=marker+original.split(marker).to_array()[1].split("end\n").to_array()[0].to_owned()+"end\n"
+  assert_eq(block.split("assume(").count(),3)
+  let aliases=StringBuilder()
+  for name in ["request_valid","request_write","request_wide","request_line","request_burst","request_data"] {
+    let rows=original.split("\n").filter(line=>line.has_prefix(".lc_i") && line.contains("("+name+")")).to_array()
+    assert_eq(rows.length(),1)
+    let port=rows[0].split("(").to_array()[0].strip_prefix(".").unwrap().to_owned()
+    aliases.write_string("wire "+(if name=="request_data" {"[31:0] "} else {""})+name+"="+port+";\n")
+  }
+  let miter=@fs.read_file(source+"/formal.sv").text()
+  assert_eq(miter.split("endmodule\n").count(),2)
+  let formal=miter.replace(old="endmodule\n",new=aliases.to_string()+block+"endmodule\n")
+  @fs.mkdir(input)
+  for name in ["old.sv","new.sv"] {@fs.write_file(input+"/"+name,@fs.read_file(source+"/"+name).binary(),create_mode=CreateNew)}
+  @fs.write_file(input+"/formal.sv",formal,create_mode=CreateNew)
+  let job=@fs.read_file(source+"/job.sby").text().replace(old="prep -top bridge_equivalence\n",new="prep -top bridge_equivalence -flatten\nopt -full\n")
+  @fs.write_file(input+"/job.sby",job,create_mode=CreateNew)
+  let hashes : Map[String,String]=Map([])
+  for path in [parent+"/formal.sv",parent+"/dut.sv",source+"/old.sv",source+"/new.sv",source+"/formal.sv",source+"/job.sby"] {hashes[path]=hash(@fs.read_file(path).binary())}
+  @fs.write_file(input+"/binding.json",({"profile":profile,"parent":parent,"source":source,"parent_sha256":Json(hashes),"exact_original_assumption_block":block,"aliases":aliases.to_string(),"outputs":87,"depth":40,"scope":"All original 87 equality assertions unchanged. The only assumptions are copied verbatim from this already-proved original format protocol harness, connected by its exact input port map. Inputs remain otherwise arbitrary, including reset and malformed return traffic. All three profiles required for protocol transfer; does not establish arbitrary mixed-format equivalence."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx",mode,input,"/work/cache/pblaze3-comm-profile-"+tag,output],stdout=ToFile(root+"/equivalence-"+tag+"-gate-v1.log"),stderr=ToFile(root+"/equivalence-"+tag+"-gate-v1.stderr")).status()
+  @fs.write_file(root+"/equivalence-"+tag+"-gate-v1.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0);println("ALL87_OUTPUTS_ORIGINAL_PROFILE_ENVIRONMENT_EQUIVALENCE_BMC40_PASS "+tag)
+}

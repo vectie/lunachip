@@ -1,0 +1,113 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn once(s : String,a : String,b : String) -> String raise {
+  assert_eq(s.split(a).count(),2,msg=a);s.replace(old=a,new=b)
+}
+async fn inventory(root : String) -> Map[String,Bytes] {
+  let files : Map[String,Bytes]=Map([])
+  for row in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((sum,name)) && !name.contains("/") && name!="." && name!=".." && !files.contains(name.to_owned()) else { fail("inventory") }
+    let bytes=@fs.read_file(root+"/"+name.to_owned()).binary()
+    assert_eq(hash(bytes),sum.to_owned());files[name.to_owned()]=bytes
+  };files
+}
+async fn main {
+  guard @env.args()[1:] is [digital,legacy,output,bench] && !@fs.exists(output) && !@fs.exists(bench) else { fail("DIGITAL LEGACY FRESH_BOARD FRESH_TB") }
+  let campaign="/work/builds/pblaze3-subtile-ready-20261202-a1"
+  let base=campaign+"/board-v3"
+  assert_eq(hash(@fs.read_file(base+"/SHA256SUMS").binary()),"42da25037142fb67998258e62854841240f6169e9886882d66411a29f34f666f")
+  let files=inventory(base);let generated=inventory(digital);let old=inventory(legacy)
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] { assert_eq(files[name],old[name],msg="E144 default byte identity "+name) }
+  for name in ["controller.sv","controller.lcir","bridge.sv","bridge.lcir"] { assert_eq(files[name],generated[name],msg="unchanged E144 controller/transport "+name) }
+  let marker="module ordered_packet_fifo "
+  let a=@utf8.decode(files["core.sv"]).split(marker).to_array()
+  let b=@utf8.decode(generated["core.sv"]).split(marker).to_array()
+  assert_eq(a.length(),2);assert_eq(b.length(),2);assert_eq(a[1],b[1],msg="ordered arithmetic/CDC exact")
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) && @json.parse(@utf8.decode(files["board.json"])) is Object(board) && @json.parse(@utf8.decode(generated["job.json"])) is Object(candidate) else { fail("metadata") }
+  assert_eq(candidate["program_fetch4"],Json(true));assert_eq(candidate["subtile_weights"],Json(true))
+  assert_eq(candidate["matrix_descriptor_flags"],Json(6))
+  assert_eq(candidate["weight_memory_encoding"],Json("e14-context16-k256-subtile64/v1"))
+  for name in ["core.sv","core.lcir"] { files[name]=generated[name] }
+  let wrapper=once(@utf8.decode(generated["pblaze3_layer_system.sv"]),"FREQ_HZ 33333333","FREQ_HZ 150000000")
+  let wrapper=once(wrapper,"(s_axi_awaddr - 32'h40000000)","(s_axi_awaddr - 32'h80100000)")
+  let wrapper=once(wrapper,"(s_axi_araddr - 32'h40000000)","(s_axi_araddr - 32'h80100000)")
+  files["pblaze3_layer_system.sv"]=@utf8.encode(wrapper)
+  for fields in [job,board] {
+    for key in ["program_fetch4","program_fetch_words","program_fetch_edges_per_descriptor","program_fetch_final_settle_edges"] {
+      guard candidate.get(key) is Some(value) else { fail(key) };fields[key]=value
+    }
+  }
+  job["sources"]=Json(["core.sv","controller.sv","bridge.sv","pblaze3_layer_system.sv"].map(name=>({"path":name,"sha256":hash(files[name])}:Json)))
+  files["job.json"]=@utf8.encode(Json(job).stringify(indent=2)+"\n")
+  files["board.json"]=@utf8.encode(Json(board).stringify(indent=2)+"\n")
+  files["program-fetch4-source-identity.json"]=@utf8.encode(({
+    "status":"PREPARED_NOT_QUALIFIED","baseline":base,"digital":digital,"legacy":legacy,
+    "legacy_rtl_and_ir_exact":true,"controller_bridge_rtl_and_ir_exact":true,"ordered_array_and_cdc_exact":true,
+    "scope":"Only core instruction memory/fetch and regenerated port bindings change. Exact inherited sources do not qualify new instruction fetch."
+  }:Json).stringify(indent=2)+"\n")
+  @fs.mkdir(output)
+  let names=files.keys().to_array();names.sort();let sums=StringBuilder()
+  for name in names { @fs.write_file(output+"/"+name,files[name],create_mode=CreateNew);sums.write_string(hash(files[name])+"  "+name+"\n") }
+  @fs.write_file(output+"/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+  let additions=
+    #|int fetch4_edges=0;
+    #|always @(posedge clock) if(!reset && (dut.d_state==1 || dut.d_state==2)) fetch4_edges++;
+    #|task automatic fetch4_suite;
+    #| logic [31:0] v,words[4]; int start_fetch;
+    #| words[0]=0;words[1]=32'h80000000;words[2]=32'h3f810001;words[3]=32'h7fc12345;
+    #| for(int i=32760;i<32768;i++) wr('h20000+4*i,32'h12340000+i);
+    #| for(int i=32760;i<32768;i++) begin
+    #|   read_word('h20000+4*i,v);if(v!==(32'h12340000+i)) $fatal(1,"FETCH4 high program bank boundary %0d",i);
+    #| end
+    #| for(int i=0;i<4;i++) wr('h40000+4*i,words[i]);
+    #| instruction(0,1,64,0,0,4); instruction(1,1,128,64,0,4); instruction(2,0,0,0,0,0);
+    #| for(int i=0;i<48;i++) begin
+    #|   logic [31:0] expected_word;
+    #|   case(i%16)
+    #|     0:expected_word=i<32 ? 1:0;
+    #|     1:expected_word=i<16 ? 64 : i<32 ? 128 : 0;
+    #|     2:expected_word=i>=16 && i<32 ? 64 : 0;
+    #|     4:expected_word=i<32 ? 4:0;
+    #|     6:expected_word=1;
+    #|     default:expected_word=0;
+    #|   endcase
+    #|   read_word('h20000+4*i,v);if(v!==expected_word) $fatal(1,"FETCH4 exact host word %0d",i);
+    #| end
+    #| start_fetch=fetch4_edges;finish_program(3);
+    #| if(fetch4_edges-start_fetch!=39) $fatal(1,"FETCH4 expected39 fetch edges got %0d",fetch4_edges-start_fetch);
+    #| for(int i=0;i<4;i++) begin
+    #|   read_word('h40000+4*(64+i),v);if(v!==words[i]) $fatal(1,"FETCH4 dependent copy1");
+    #|   read_word('h40000+4*(128+i),v);if(v!==words[i]) $fatal(1,"FETCH4 dependent copy2");
+    #| end
+    #| for(int tail=12;tail<16;tail++) begin
+    #|   instruction(0,1,64,0,0,4);wr('h20000+4*tail,1);
+    #|   start_fetch=fetch4_edges;finish_program(1,1);
+    #|   if(fetch4_edges-start_fetch!=13) $fatal(1,"FETCH4 reserved tail timing");
+    #|   reset=1;repeat(24) @(negedge clock);reset=0;repeat(24) @(negedge clock);
+    #| end
+    #| for(int health=0;health<2;health++) for(int edge_offset=0;edge_offset<13;edge_offset++) begin
+    #|   instruction(0,14,128,0,0,64);wr('h20000+4*8,32'h40000000);wr('h14,1);
+    #|   fork
+    #|     begin wr('h10,1); end
+    #|     begin
+    #|       wait(dut.d_state==1);@(negedge clock);
+    #|       repeat(edge_offset) @(negedge clock);
+    #|       if(health) memory_healthy=0;else reset=1;
+    #|     end
+    #|   join
+    #|   repeat(24) begin @(negedge clock);if(arvalid || mem_awvalid || mem_wvalid) $fatal(1,"FETCH4 late side effect after cancellation");end
+    #|   reset=1;memory_healthy=1;repeat(24) @(negedge clock);reset=0;repeat(24) @(negedge clock);
+    #| end
+    #| $display("PASS FETCH4 exact_host_four_banks_boundaries dependent_bits fetch13 reserved_tail reset_health_all13");
+    #|endtask
+    #|
+  let text=@fs.read_file(campaign+"/subtile-tb-v3.sv").text()
+  let text=once(text,"task automatic vector4_suite;",additions+"task automatic vector4_suite;")
+  // Both full and vendor-focused paths invoke this suite after reset.
+  assert_eq(text.split("vector4_suite();").count(),3)
+  let text=text.replace_all(old="vector4_suite();",new="fetch4_suite();\nvector4_suite();")
+  @fs.write_file(bench,text,create_mode=CreateNew)
+  println("E144_FETCH4_EXACT_LEGACY_AND_NEW_BOARD_PREPARED_NOT_QUALIFIED")
+}

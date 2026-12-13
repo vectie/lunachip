@@ -1,0 +1,61 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn extract(rtl : String, start : String, stop : String) -> String raise {
+  assert_eq(rtl.split(start).count(),2,msg=start)
+  guard rtl.split_once(start) is Some((_,tail)) && tail.split_once(stop) is Some((part,_)) else {fail(stop)}
+  start+part.to_owned()
+}
+async fn main {
+  guard @env.args()[1:] is [dest] && !@fs.exists(dest) else {fail("fresh output")}
+  let root="/work/builds/pblaze3-triple-local-20261212-a1"
+  let core=@fs.read_file(root+"/board-v3/core.sv")
+  assert_eq(hash(core.binary()),"eaea4a3da779badbb6f4fdda63da26ff385916ccb6da0c1c046ab96969fbb552")
+  let rtl=core.text()
+  let head=extract(rtl," reg [1126:0] cmd;"," assign credit = !(").replace(old=" wire ready;",new="")
+  let resets=extract(rtl," (* dont_touch = \"yes\" *) reg mac_clear"," xpm_cdc_sync_rst")
+  let lanes=extract(rtl,"(* dont_touch = \"yes\" *) reg [7:0] lane_clear","(* dont_touch = \"yes\" *) reg [31:0] activation_group")
+  let source=(
+    #|module elastic(input wire mac_clock, clear_sync, ready, cmd_empty, cmd_rd_busy, input wire [1126:0] fifo_word);
+    #|wire clock=mac_clock;
+    #|wire reset=clear_sync;
+    #|
+  )+resets+lanes+head+(
+    #|reg history = 1'b0;
+    #|always @(posedge mac_clock)begin
+    #| history<=1'b1;
+    #| assert(pop==(!cmd_empty && !cmd_rd_busy && !mac_clear && (!head_valid || ready)));
+    #| if(history) begin
+    #|   assert(lane_clear=={8{$past(clear_sync)}});
+    #|   assert(result_clear==$past(clear_sync));
+    #|   assert(mac_clear==$past(clear_sync));
+    #|   if($past(mac_clear || cmd_rd_busy)) assert(!head_valid);
+    #|   else if($past(head_valid && !ready)) begin
+    #|     assert(head_valid);
+    #|     assert(cmd==$past(cmd));
+    #|   end else begin
+    #|     assert(head_valid==!$past(cmd_empty));
+    #|     if(head_valid) assert(cmd==$past(fifo_word));
+    #|   end
+    #| end
+    #|end
+    #|endmodule
+  )+"\n"
+  @fs.mkdir(dest)
+  let image="ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  for negative in [true,false] {
+    let name=if negative {"overwrite"} else {"head"}
+    let variant=if negative {source.replace(old="if(pop) cmd",new="if(!cmd_empty) cmd")} else {source}
+    assert_false(negative && source==variant)
+    @fs.write_file(dest+"/"+name+".sv",variant,create_mode=CreateNew)
+    // No initialization assumed for payload or occupancy. One arbitrary
+    // transition plus an inductive step, including simultaneous replacement.
+    let ys="read_verilog -formal -sv -noautowire "+name+".sv; prep -top elastic; async2sync; chformal -lower; opt_clean; check -assert; sat "+(if negative {"-seq 6"} else {"-seq 2"})+" -timeout 180 -prove-asserts "+(if negative {"-falsify -show ready -show cmd_rd_busy -show cmd_empty -show head_valid -show pop -show mac_clear -dump_vcd overwrite.vcd"} else {"-tempinduct -maxsteps 4 -verify"})
+    @fs.write_file(dest+"/"+name+".ys",ys)
+    let code=@shell.Cmd("podman",["--storage-driver=vfs","run","--rm","--network=none","-v",dest+":/work","--user","0:0","--workdir","/work","--entrypoint","yosys",image,"-Q","-T","-e",".*","-s",name+".ys"],stdout=ToFile(dest+"/"+name+".log"),stderr=ToFile(dest+"/"+name+".stderr")).status()
+    assert_eq(code,0,msg=name)
+    assert_true(@fs.read_file(dest+"/"+name+".log").text().contains(if negative {"SAT proof finished - model found: FAIL!"} else {"Induction step proven: SUCCESS!"}))
+  }
+  @fs.write_file(dest+"/PASS","1127-bit head occupancy, stalled payload, pop, refill and equal-phase sync replicas. Negative overwrite witness. Excludes XPM internals and analog CDC. Core SHA256 "+hash(core.binary())+"\n",create_mode=CreateNew)
+}

@@ -1,0 +1,11 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  assert_true(@fs.exists(root+"/PREPARED"))
+  assert_false(@fs.exists(root+"/opt-v1.console.log") || @fs.exists(root+"/route-v1.console.log"))
+  for mode in ["board","opt","route"] {
+    @shell.Cmd("moon",["run","scripts/pblaze3-comm-launch.mbtx",mode,root,"v1"]).run()
+  }
+}

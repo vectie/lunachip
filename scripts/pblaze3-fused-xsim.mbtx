@@ -1,0 +1,57 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  let (baseline, output, focused) = match @env.args()[1:] {
+    [baseline, output] => (baseline, output, false)
+    [baseline, output, "vendor-focused"] => (baseline, output, true)
+    _ => fail("QUALIFIED_120MHZ_XSIM_DRIVER NEW_DRIVER [vendor-focused]")
+  }
+  assert_false(@fs.exists(output))
+  let text = @fs.read_file(baseline).text()
+  assert_eq(text.split("-testplusarg unary -runall").count(), 2)
+  let anchor = "set f [open SIMULATION_COMPLETE {WRONLY CREAT EXCL}]"
+  assert_eq(text.split(anchor).count(), 2)
+  let gate =
+    #|foreach n {1 3 64 65 3072 4096} {
+    #| if {[string first "PASS SWG1 n=$n " $result]<0} {error "missing SWG1 span $n"}
+    #|}
+    #|if {[string first {PASS SWG1 alias rejection, NaN fault, no late writes and in-flight reset} $result]<0} {error {missing SWG1 fault/reset checks}}
+    #|if {[string first {PASS SWG1 shared unary transitions without reset} $result]<0} {error {missing shared unary transitions}}
+  let text = text
+    .replace(
+      old="-testplusarg unary -runall",
+      new="-testplusarg unary -testplusarg fused -runall",
+    )
+    .replace(old=anchor, new=gate + "\n" + anchor)
+  let text = if focused {
+    let lines = text
+      .split("\n")
+      .filter(l => !l.has_prefix("foreach op {9 10 11}"))
+      .map(l => l.to_owned())
+      .to_array()
+      .join("\n")
+    lines
+    .replace(
+      old="-testplusarg fused -runall",
+      new="-testplusarg fused -testplusarg vendor_focused -runall",
+    )
+    .replace(
+      old="PASS complete ordered system replay",
+      new="PASS SWG1 focused vendor replay",
+    )
+    .replace(old="foreach n {1 3 64 65 3072 4096}", new="foreach n {1 3 64 65}")
+    .replace(
+      old="TIMING_STAGES_SYSTEM_REPLAY_PASS",
+      new="SWG1_FOCUSED_VENDOR_REPLAY_PASS",
+    )
+  } else {
+    text
+  }
+  @fs.write_file(output, text, create_mode=CreateNew)
+}

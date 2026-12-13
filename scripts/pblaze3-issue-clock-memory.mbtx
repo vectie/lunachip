@@ -1,0 +1,266 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn hash(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+async fn inventory(root : String) -> Map[String, Bytes] {
+  let files : Map[String, Bytes] = Map([])
+  for row in @fs.read_file(root + "/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, name)) &&
+      !name.contains("/") &&
+      name != "." &&
+      name != ".." &&
+      !files.contains(name.to_owned()) else {
+      fail("flat inventory")
+    }
+    let bytes = @fs.read_file(root + "/" + name.to_owned()).binary()
+    assert_eq(hash(bytes), digest.to_owned())
+    files[name.to_owned()] = bytes
+  }
+  files
+}
+
+///|
+fn modules(source : String) -> Map[String, String] raise {
+  let found : Map[String, String] = Map([])
+  let mut name = ""
+  let mut lines : Array[String] = []
+  for line in source.split("\n") {
+    if line.has_prefix("module ") {
+      assert_eq(name, "")
+      name = line[7:].split("(").to_array()[0]
+      .trim()
+      .to_owned()
+      .split(" ")
+      .to_array()[0].to_owned()
+      lines = []
+    }
+    if name != "" {
+      lines.push(line.to_owned())
+    }
+    if line == "endmodule" {
+      assert_false(found.contains(name))
+      found[name] = lines.join("\n")
+      name = ""
+    }
+  }
+  assert_eq(name, "")
+  found
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [clock_board, digital, output, .. proof] &&
+    proof.length() <= 1 &&
+    !@fs.exists(output) else {
+    fail(
+      "CLOCK_ONLY_BOARD MEMORY_PORTS_EXPORT FRESH_BOARD [EXACT_COMPACT_BRIDGE_RECEIPT]",
+    )
+  }
+  let files = inventory(clock_board)
+  let source = inventory(digital)
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) &&
+    @json.parse(@utf8.decode(files["board.json"])) is Object(board) &&
+    @json.parse(@utf8.decode(source["job.json"])) is Object(candidate) else {
+    fail("metadata")
+  }
+  assert_eq(job["scheduler_clock_only_experiment"], Json(true))
+  for
+    (key, value) in [
+      ("context16", Json(true)),
+      ("eager_stripe_prefetch", Json(true)),
+      ("ordered_reduction_issue_interval", Json(2)),
+      ("scheduler_multiply_edges", Json(5)),
+      ("scheduler_scalar_execute_phase", Json(6)),
+      ("scheduler_reduction_retire_edges", Json(7)),
+    ] {
+    assert_eq(job[key], value, msg=key)
+    assert_eq(candidate[key], value, msg=key)
+  }
+  let controller_ports = candidate.get("pipeline_scheduler_controller") ==
+    Some(Json(true))
+  let compact = candidate.get("compact_request_extent") == Some(Json(true))
+  if compact {
+    // Assembly and synthesis may overlap formal qualification. Programming
+    // still requires an exact-bridge identity receipt in the complete gate.
+    if proof is [root] {
+      let pass = @fs.read_file(root + "/PASS").text()
+      assert_true(
+        pass.has_prefix(
+          "COMPACT_EXTENT_ALL73_REQUEST_ALL68_EXACT_BRIDGE_BMC40_REPLAY_PASS",
+        ),
+      )
+      assert_eq(
+        hash(source["bridge.sv"]),
+        @fs.read_file(root + "/bridge.sha256").text().trim().to_owned(),
+      )
+      for
+        row in @fs.read_file(root + "/inputs.sha256").text().trim().split("\n") {
+        guard row.split_once("  ") is Some((digest, path)) else {
+          fail("bridge proof inventory")
+        }
+        assert_eq(
+          hash(@fs.read_file(path.to_owned()).binary()),
+          digest.to_owned(),
+        )
+      }
+      for name in ["PASS", "bridge.sha256", "inputs.sha256"] {
+        files["compact-bridge-" + name] = @fs.read_file(root + "/" + name).binary()
+      }
+    }
+    job["compact_bridge_proof_embedded"] = Json(!proof.is_empty())
+    board["compact_bridge_proof_embedded"] = Json(!proof.is_empty())
+    job["compact_bridge_requires_exact_formal_receipt_before_programming"] = true
+    board["compact_bridge_requires_exact_formal_receipt_before_programming"] = true
+    for name in ["bridge.sv", "bridge.lcir"] {
+      files[name] = source[name]
+    }
+    for
+      key in [
+        "compact_request_extent", "parallel_request_bounds", "request_bounds_extra_edges",
+        "capture_stream_header", "stream_header_authorization_extra_edges",
+      ] {
+      job[key] = candidate[key]
+      board[key] = candidate[key]
+    }
+  } else {
+    assert_true(proof.is_empty())
+    for name in ["bridge.sv", "bridge.lcir"] {
+      assert_eq(files[name], source[name], msg=name)
+    }
+  }
+  for name in ["controller.sv", "controller.lcir"] {
+    if controller_ports {
+      files[name] = source[name]
+    } else {
+      assert_eq(files[name], source[name], msg=name)
+    }
+  }
+  let before = modules(@utf8.decode(files["core.sv"]))
+  let after = modules(@utf8.decode(source["core.sv"]))
+  assert_eq(before.length(), after.length())
+  let changed : Array[String] = []
+  for name, text in after {
+    if before.get(name) != Some(text) {
+      changed.push(name)
+    }
+  }
+  assert_eq(changed, [
+    "lc_m0_b71_b77_b65_b6e_b5f_b6c_b61_b79_b65_b72_b5f_b6d_b61_b63_b68_b69_b6e_b65",
+  ])
+  for name in ["core.sv", "core.lcir"] {
+    files[name] = source[name]
+  }
+  // Canonical node IDs in instance pin names move when the core changes.
+  // Preserve the generated wiring, then apply only the established board
+  // clock annotation and PCIe address translation.
+  guard job["jtag_inference_core_hz"] is Number(hz, ..) else { fail("clock") }
+  let mut wrapper = @utf8.decode(source["pblaze3_layer_system.sv"])
+  assert_eq(wrapper.split("FREQ_HZ 33333333").count(), 2)
+  wrapper = wrapper.replace(
+    old="FREQ_HZ 33333333",
+    new="FREQ_HZ " + hz.to_int().to_string(),
+  )
+  for channel in ["aw", "ar"] {
+    let old = "(s_axi_" + channel + "addr - 32'h40000000)"
+    assert_eq(wrapper.split(old).count(), 2)
+    wrapper = wrapper.replace(
+      old~,
+      new="(s_axi_" + channel + "addr - 32'h80100000)",
+    )
+  }
+  files["pblaze3_layer_system.sv"] = @utf8.encode(wrapper)
+  for
+    key in [
+      "pipeline_scheduler_memory", "staged_weight_geometry", "pipeline_decode", "prefetched_descriptor_route",
+      "short_reduction_speculative_alignment", "short_reduction_exponent_lookahead",
+      "lookahead_multiply_pack", "parallel_product_normalization", "product_normalization_extra_edges",
+      "multiply_round_extra_edges", "prefetched_descriptor_bounds", "descriptor_bounds_extra_admission_edges",
+      "descriptor_route_extra_edges", "descriptor_admission_extra_edges", "pipeline_pointer_check",
+      "pointer_check_extra_edges", "pipeline_program_read", "program_fetch_extra_edges_per_descriptor",
+      "pipeline_weight_fill", "weight_fill_extra_edges", "weight_ready_extra_edges",
+      "weight_fill_issue_interval", "pipeline_matrix_ports", "matrix_issue_extra_edges",
+      "matrix_bank_output_extra_edges", "matrix_result_prime_extra_edges", "matrix_result_write_interval",
+    ] {
+    job[key] = candidate[key]
+    board[key] = candidate[key]
+  }
+  assert_eq(job["pipeline_scheduler_memory"], Json(true))
+  if controller_ports {
+    for
+      key in [
+        "pipeline_scheduler_controller", "pipeline_argmax", "argmax_commit_pipeline_edges",
+        "argmax_issue_interval", "argmax_completion_drains_pipeline", "pipeline_core_commands",
+        "core_command_extra_edges", "pipeline_host_admission", "host_write_admission_extra_edges",
+        "pipeline_core_returns", "core_return_extra_edges", "pipeline_csr_reads",
+        "csr_read_extra_edges", "pipeline_memory_requests", "core_request_capture_extra_edges",
+        "bridge_request_prepare_extra_edges", "store_fill_packet_extra_edges", "store_fill_packet_issue_interval",
+        "pipeline_chain_statistics", "chain_statistics_extra_edges", "chain_counter_carry_select",
+        "chain_elapsed_includes_statistics_drain", "loader_counter_private_clear",
+        "loader_counter_visible_extra_edges", "unissued_request_authorization_factored",
+      ] {
+      job[key] = candidate[key]
+      board[key] = candidate[key]
+    }
+  }
+  job["scheduler_clock_only_experiment"] = false
+  board["scheduler_clock_only_experiment"] = false
+  job["arithmetic_and_issue_edges_unchanged"] = false
+  job["arithmetic_and_issue_intervals_unchanged"] = true
+  job["sources"] = Json(
+    ["core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv"].map(name => {
+      ({ "path": name, "sha256": hash(files[name]) } : Json)
+    }),
+  )
+  files["job.json"] = @utf8.encode(Json(job).stringify(indent=2) + "\n")
+  files["board.json"] = @utf8.encode(Json(board).stringify(indent=2) + "\n")
+  files["memory-ports-inputs.json"] = @utf8.encode(
+    (
+      {
+        "status": "PREPARED",
+        "clock_board": clock_board,
+        "digital_export": digital,
+        "clock_inventory_sha256": hash(
+          @fs.read_file(clock_board + "/SHA256SUMS").binary(),
+        ),
+        "digital_inventory_sha256": hash(
+          @fs.read_file(digital + "/SHA256SUMS").binary(),
+        ),
+        "changed_modules": Json(changed),
+        "controller_pipeline_enabled": controller_ports,
+        "compact_bridge_qualification": Json(proof),
+        "scope": "Scheduler descriptor/memory pipeline and optional controller interface cuts. MAC lane/array and clock bridge byte-identical. Changed compact DDR bridge requires exact formal/replay receipt before programming, whether embedded now or supplied to the complete digital gate later. Scalar II2, matrix issue II1 and numerical arithmetic unchanged. Memory/interface latency increased; fresh replay and physical gates required.",
+      } : Json).stringify(indent=2) +
+    "\n",
+  )
+  @fs.mkdir(output)
+  let names = files.keys().to_array()
+  names.sort()
+  let sums = StringBuilder()
+  for name in names {
+    @fs.write_file(output + "/" + name, files[name], create_mode=CreateNew)
+    sums.write_string(hash(files[name]) + "  " + name + "\n")
+  }
+  @fs.write_file(
+    output + "/SHA256SUMS",
+    sums.to_string(),
+    create_mode=CreateNew,
+  )
+  println(
+    "E142_MEMORY_PORTS_PREPARED_ARITHMETIC_II2 controller_pipeline=" +
+    controller_ports.to_string() +
+    " compact_bridge=" +
+    compact.to_string(),
+  )
+}

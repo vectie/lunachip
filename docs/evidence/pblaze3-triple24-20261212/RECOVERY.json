@@ -1,0 +1,12 @@
+{
+  "status": "VERIFIED_SELECTED_RECOVERY_ARCHIVE",
+  "files": 289,
+  "sha256_inventory": "cba53de514f54497327f0e8d4e586ed1261ad083b5a4ce513c93f79b20ceba8c",
+  "original": "/work/builds/pblaze3-triple24-20261212-a1",
+  "omitted_paths": [
+    "clock-v1/.Xil",
+    "finish-v1/_build"
+  ],
+  "removed_paths": [],
+  "scope": "Selected evidence has matching SHA256 and byte-for-byte cmp. Includes triple-issuer and array attempts, CPU draft traces, address checks, reports and proofs. No triple hardware execution or new full logits. Installed tools/compiler outputs and regenerable DCPs stay on NVMe/VM. Frozen CPU drafts, original model and older proofs are referenced by pinned paths/hashes in the verified prior recovery archives without copying old regression archives. No existing file was removed. Physical outcome is closeout.json; this archive does not upgrade failed timing or unmeasured performance."
+}

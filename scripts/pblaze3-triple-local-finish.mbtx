@@ -1,0 +1,81 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(bytes : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(bytes))}
+fn n(q : Map[String, Json], key : String) -> Double raise {
+  guard q[key] is Number(x,..) else {fail(key)}
+  x
+}
+async fn main {
+  guard @env.args()[1:] is [mode] && ["prepare","finish","retain"].contains(mode) else {fail("prepare|finish|retain")}
+  let name="pblaze3-triple-local-20261212-a1"
+  let root="/work/builds/"+name
+  if mode=="retain" {
+    let old=@fs.read_file("scripts/pblaze3-triple-system-retain.mbtx").text()
+    let source=old.replace(old="pblaze3-triple-system-20261212-a1",new=name)
+      .replace(old="deps-v4.json",new="deps-v3.json")
+      .replace(old="PBLAZE3_TRIPLE_SYSTEM.md",new="PBLAZE3_TRIPLE_LOCAL.md")
+      .replace(old="Includes TV31 attempts",new="Includes TV31 local transport, XPM crossing audits, accepted bitstream, TV31 attempts")
+    for key in [name,"deps-v3.json","PBLAZE3_TRIPLE_LOCAL.md","XPM crossing audits"] {assert_true(source.contains(key))}
+    let dest=root+"/drivers/retain-local.mbtx"
+    if @fs.exists(dest) {assert_eq(@fs.read_file(dest).text(),source)} else {@fs.write_file(dest,source,create_mode=CreateNew)}
+    @shell.Cmd("moon",["run","--deny-warn",dest,"v1"]).run()
+    return
+  }
+  let inputs : Map[String,String]=Map([])
+  async fn text(path : String) -> String {
+    let f=@fs.read_file(root+"/"+path);inputs[path]=hash(f.binary());f.text()
+  }
+  async fn read(path : String) -> Json {@json.parse(text(path))}
+  async fn require(path : String,part : String) -> Unit {assert_true(text(path).contains(part),msg=path)}
+  @shell.Cmd("sha256sum",["--quiet","-c","image-c120.sha256"],cwd=root).run()
+  @shell.Cmd("sha256sum",["--quiet","-c",root+"/source-v4.sha256"]).run()
+  @shell.Cmd("sha256sum",["--quiet","-c",root+"/triple-simulation-v3/executable.sha256"]).run()
+  let image=hash(@fs.read_file(root+"/physical-v3/pblaze3.bit").binary())
+  let dcp=hash(@fs.read_file(root+"/physical-v3/accepted.dcp").binary())
+  require("physical-v3/diagnostic-routed.txt","CORE_MMCM_HZ 120000000\n")
+  require("physical-v3/frequency.txt","ACCEPT MAC_HZ=282352941 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000")
+  require("audit-v3/monitor-physical.txt","MONITOR_PHYSICAL_PASS")
+  require("digital-v3/PASS","TV31_CURRENT_NATIVE_CANONICAL_PINNED_RTL_FORMAL_MODEL_PASS")
+  require("chip-phase-v4/test.log","Total tests: 1532, passed: 1532, failed: 0.")
+  require("head-proof/PASS","1127-bit head occupancy")
+  require("paths-fixed133/complete.txt","negative_setup_paths=2849 unique_endpoint_pins=2849")
+  let original=read("route-report-v3/timing-result.json")
+  let adjusted=read("route-report-v3-final/timing-result.json")
+  let last_route=read("route-report-c120/timing-result.json")
+  guard original is {"status":"BLOCKED_TIMING",..} && adjusted is {"status":"BLOCKED_TIMING",..} &&
+    last_route is {"status":"TIMING_PASSED","setup":{"slack_ns":Number(wns,..),..},"hold":{"slack_ns":Number(whs,..),..},"resources":resources,..} &&
+    wns>=0 && whs>=0 else {fail("timing")}
+  guard read("audit-v3/tv31-cdc-check.json") is {"status":"PASS","report_sha256":String(cdc_hash),"checkpoint_sha256":String(a),"inherited_critical_paths":Array(inherited),..} &&
+    read("audit-v3/tv31-bus-skew-check.json") is {"status":"PASS","report_sha256":String(skew_hash),"checkpoint_sha256":String(b),"constraint_count":36,"minimum_slack_ns":Number(skew,..),..} &&
+    a==dcp && b==dcp && skew>=0 else {fail("audit")}
+  assert_eq(cdc_hash,hash(@fs.read_file(root+"/audit-v3/cdc.rpt").binary()))
+  assert_eq(skew_hash,hash(@fs.read_file(root+"/bus-skew-v3/reports/bus-skew.rpt").binary()))
+  guard read("result-baseline.json") is {"status":"PASS","profile":"G2R1","Q8":Object(old),..} &&
+    read("deps-v3.json") is {"physical_execution":false,"generated_logit_words_checked":9571968,..} else {fail("comparison")}
+  if mode=="prepare" {println("TV31_PHYSICAL_INPUTS_PASS");return}
+  require("clock120-digital/PASS","TV31_120_REPLAY_PASS")
+  require("PROGRAMMED-v3",image)
+  require("pcie-v3/RESTORED","EXACT_B3_PCIE_RESTORED_GEN2_X8_NO_GLOBAL_RESCAN")
+  require("qualify-program-v3.log","done=1 crc_error=0")
+  require("campaign-v1/PASS","TV31 measured")
+  guard read("result-v1.json") is {"profile":"TV31","status":"PASS","Q8":Object(current),"totals":Object(t),"committed_rows_compared_to_G2R1_serial":216,"prefill_rows_compared_to_G2R1_serial":Number(prefill,..),"additional_discarded_rows_validated_by_branch_replay":Number(discarded,..),"words_per_row":151936,..} &&
+    read("costs-v1.json") is {"status":"PASS","outputs":216,"positions":Number(positions,..),"discarded_positions":Number(rejected,..),"observed_tps":Number(tps,..),..} else {fail("full model")}
+  assert_eq(discarded,rejected);assert_eq(216.0+rejected,positions)
+  assert_eq(n(t,"tokens"),216.0);assert_true((tps-n(current,"tokens_per_second")).abs()<0.000001)
+  let delta : Map[String,Double]=Map([])
+  for key,_ in current {delta[key]=n(current,key)-n(old,key)}
+  let result : Json={"status":"TV31_LOCAL_TIMING_REOPENED_XPM_AND_PHYSICAL_Q8_PASS","physical_execution":true,"programmed":true,
+    "prior_image_scheduler_hz":133333333,"TV31_scheduler_hz":120000000,"mac_hz":282352941,"MIG_hz":200000000,
+    "clock_change":"Only scheduler MMCM /9 to /10. One PCIe receive BRAM sink rerouted. STA exceptions unchanged.",
+    "image_sha256":image,"accepted_dcp_sha256":dcp,"setup_ns":wns,"hold_ns":whs,"min_bus_skew_ns":skew,
+    "inherited_critical_cdc":inherited.length(),"xpm_cdc15_data_and_enable_bits_reviewed":3180,"routed":resources,
+    "G2R1":old,"TV31":current,"TV31_minus_G2R1":delta,"speed_delta_percent":100.0*(tps/n(old,"tokens_per_second")-1),
+    "goal_met":tps>=20,"gap_ms_per_committed_token":1000.0/tps-50,
+    "logits":{"words_per_row":151936,"committed_rows":216,"discarded_branch_rows":discarded,"prefill_rows":prefill,
+      "generated_words_including_rejections":positions*151936,"speculative_words_including_prefill":(positions+prefill)*151936},
+    "scope":"Historical G2R1 vs new TV31. Six prompts, three repetitions, twelve outputs each. Q8_0 CPU10 drafts, lookahead, repairs, all PCIe launches and commit inside wall time. Full logits in separate replay. Nonidentical scheduler clocks, no isolated causal speed claim.",
+    "inputs":inputs}
+  @fs.write_file(root+"/closeout.json",result.stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("TV31_LOCAL_CLOSEOUT_PASS tps=\{tps}")
+}

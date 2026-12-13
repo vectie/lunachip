@@ -4,12 +4,24 @@ pub fn ordered_array_rtl(
   e : @sv.EmittedDesign,
   lane_rtl : String,
   staged_broadcast~ : Bool = false,
+  local_reset~ : Bool = false,
 ) -> String raise {
   let sb = StringBuilder()
   sb.write_string(lane_rtl)
   sb.write_string(
     "\nmodule mac_array(input wire clock, reset, valid, first, input wire [31:0] activation, input wire [1023:0] weights, output wire [2047:0] sums, output wire result_valid);\n",
   )
+  if local_reset {
+    assert_true(staged_broadcast)
+    // Preserve one post-synchronizer register per eight lanes.
+    sb.write_string(
+      (
+        #|(* dont_touch = "yes" *) reg [7:0] lane_clear = 8'hff;
+        #|always @(posedge clock) lane_clear <= {8{reset}};
+        #|
+      ),
+    )
+  }
   if staged_broadcast {
     // One common edge for data and control. Eight preserved activation
     // replicas each drive eight adjacent logical lanes instead of all 64.
@@ -35,7 +47,7 @@ pub fn ordered_array_rtl(
   for
     i, (name, pin) in [
       ("clock", "clock"),
-      ("reset", "reset"),
+      ("reset", if local_reset { "lane_clear[i/8]" } else { "reset" }),
       ("first", if staged_broadcast { "first_stage" } else { "first" }),
       ("valid", if staged_broadcast { "valid_stage" } else { "valid" }),
       (
@@ -77,5 +89,11 @@ pub fn ordered_array_rtl(
     )
   }
   sb.write_string(");\nif(i==0) assign result_valid=retired;\nend\nendmodule\n")
-  sb.to_string()
+  if local_reset {
+    sb
+    .to_string()
+    .replace(old="valid && !reset;", new="valid && !lane_clear[0];")
+  } else {
+    sb.to_string()
+  }
 }

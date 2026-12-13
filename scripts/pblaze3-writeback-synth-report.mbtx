@@ -1,0 +1,28 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn metric(text : String,label : String) -> Double raise {
+  let rows=text.split("\n").filter(line=>line.has_prefix("| "+label+" ")).to_array();assert_eq(rows.length(),1)
+  guard @json.parse(rows[0].split("|").to_array()[2].trim().to_owned()) is Number(value,..) else {fail("numeric utilization")};value
+}
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let previous="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let output=root+"/synth-resource-v1"
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  let source=root+"-opt-v1/project/pblaze3.runs/pblaze3_accelerator_0_synth_1/pblaze3_accelerator_0_utilization_synth.rpt"
+  let ssh="ssh -i /data/lunachip-prx100/vm/id_ed25519 -o UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts -p 22240"
+  @shell.Cmd("rsync",["-a","--checksum","-e",ssh,"builder@127.0.0.1:"+source,output+"/new.rpt"]).run()
+  let old=@fs.read_file(previous+"/synth-resource-v1/new.rpt").text();let next=@fs.read_file(output+"/new.rpt").text()
+  for t in [old,next] {assert_true(t.contains("Design State : Synthesized"));assert_true(t.contains("Design       : pblaze3_accelerator_0"))}
+  let rows : Map[String,Json]=Map([])
+  for label in ["Slice LUTs*","Slice Registers","Block RAM Tile","DSPs"] {
+    let a=metric(old,label);let b=metric(next,label);rows[label]={"before":a,"after":b,"change":b-a}
+  }
+  let identities : Map[String,String]=Map([])
+  identities[source]=hash(@fs.read_file(output+"/new.rpt").binary())
+  for path in [previous+"/board-v1/SHA256SUMS",previous+"/synth-resource-v1/new.rpt",root+"/board-v1/SHA256SUMS","scripts/pblaze3-writeback-synth-report.mbtx"] {identities[path]=hash(@fs.read_file(path).binary())}
+  @fs.write_file(output+"/comparison.json",({"status":"PASS","scope":"Vivado 2026.1 synthesized accelerator submodule only; excludes surrounding PCIe/MIG. No extra synthesis was run. Not final placed/routed utilization or a timing/performance claim.","resources":Json(rows),"input_sha256":Json(identities)}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("WRITEBACK_ACCELERATOR_SYNTH_RESOURCE_COMPARISON_PASS")
+}

@@ -1,0 +1,57 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [optimized_hash,output] && !@fs.exists(output) else { fail("FETCH4_OPTIMIZED_DCP_SHA256SUM FRESH_ROUTE") }
+  // Reuse the placement recipe that already produced a legal complete route,
+  // with a new exact synthesized checkpoint for the shared-decoder RTL.
+  let template="/work/builds/pblaze3-twenty-tps-20261206-a1/route-v6.tcl"
+  let original=@fs.read_file(template).text()
+  let old="c5b20ec2a3cf5699b13a19ce7c1a27c2640e022f857972cf7d5b47a9b78a27ae"
+  assert_eq(original.split(old).count(),2)
+  guard @fs.read_file(optimized_hash).text().trim().split_once("  ") is Some((sum,path)) &&
+    sum.length()==64 && path.has_prefix("/work/builds/pblaze3-speculative-20261210-a1-opt-") && path.has_suffix("/pblaze3_wrapper_opt.dcp") else { fail("fresh optimized checkpoint identity") }
+  for marker in ["ROUTED_FULLY","get_property SLACK $p]<0","physical_clock_guard $log",
+    "pblaze_assert_transport_reset_boundary routed $log","SCHEDULER_HZ=150000000",
+    "write_checkpoint accepted.dcp","DDR_CARRY_REMAP_SCOPE_PASS"] { assert_true(original.contains(marker),msg=marker) }
+  assert_true(original.contains("place_design -directive AltSpreadLogic_high"))
+  let next=original.replace(old~,new=sum.to_owned()).replace(old="exact adaptive optimized checkpoint required",new="exact shared-decoder optimized checkpoint required")
+  let next=if path.contains("-opt-v3/") {
+    // route-v2 ended at -0.249 ns on p_index[5] -> weight BRAM address:
+    // 137 loads, zero logic levels, 6.490 ns routing. Place local copies of
+    // the existing register drivers; this adds no hardware pipeline edge.
+    // FORCE_MAX_FANOUT is a placement property, supported on all architectures:
+    // https://docs.amd.com/r/2026.1-English/ug912-vivado-properties/FORCE_MAX_FANOUT
+    let fanout=
+      #|set ff_scope {}
+      #|foreach {base bits} {lc_n105_reg {1 2 3 4 5 6 7}} {
+      #| foreach bit $bits {
+      #|  set name pblaze3_i/accelerator/inst/core_i/$base
+      #|  if {$bit>=0} {append name [format {[%d]} $bit]}
+      #|  set cell [get_cells -quiet -hierarchical -filter "NAME == $name"]
+      #|  if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {FDRE}} {error "exact DUV1 address register missing: $name"}
+      #|  set q [get_pins -of_objects $cell -filter {REF_PIN_NAME == Q}]
+      #|  set net [get_nets -of_objects $q]
+      #|  if {[llength $net]!=1 || [get_property DONT_TOUCH $cell] ni {{} 0 false FALSE}} {error {address driver replication blocked}}
+      #|  set sinks [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN && REF_PIN_NAME =~ ADDRBWRADDR*}]
+      #|  if {[llength $sinks]<64} {error "not the shared weight address fanout: $name"}
+      #|  puts $log "DUV1_ADDRESS_LOCALITY source=$name net=$net bram_loads=[llength $sinks] force_max_fanout=16"
+      #|  set_property FORCE_MAX_FANOUT 16 $net
+      #|  lappend ff_scope $cell
+      #| }
+      #|}
+      #|if {[llength $ff_scope]!=7} {error {exact seven column address drivers required}}
+      #|puts $log {DUV1_ADDRESS_LOCALITY_SCOPE_PASS};flush $log
+      #|place_design -directive AltSpreadLogic_high
+    let marker="place_design -directive AltSpreadLogic_high"
+    assert_eq(next.split(marker).count(),2)
+    next.replace(old=marker,new=fanout)
+  } else {next}
+  @fs.write_file(output,next,create_mode=CreateNew)
+  let sums=StringBuilder()
+  for input in [template,optimized_hash,"scripts/pblaze3-speculative-route.mbtx"] {
+    sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(input).binary()))+"  "+input+"\n")
+  }
+  @fs.write_file(output+".inputs.sha256",sums.to_string(),create_mode=CreateNew)
+  println("E144_FETCH4_FRESH_OPTIMIZED_CHECKPOINT_BOUND_COMPLETE_PHYSICAL_GATES")
+}

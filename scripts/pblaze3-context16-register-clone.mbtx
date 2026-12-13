@@ -1,0 +1,158 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+fn once(text : String, before : String, after : String) -> String raise {
+  assert_eq(text.split(before).count(),2,msg=before)
+  text.replace(old=before,new=after)
+}
+
+async fn main {
+  guard @env.args()[1:] is [route, audit, program, prefix] else {
+    fail("RETIME_TEMPLATE AUDIT_TEMPLATE E142_PROGRAM_TEMPLATE FRESH_PREFIX")
+  }
+  for suffix in [".tcl","-check.tcl","-audit.tcl","-program.tcl"] {
+    assert_false(@fs.exists(prefix+suffix))
+  }
+  let helper =
+    #|proc ctx16_topnet {pin} {
+    #| set n [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $n]!=1} {error {one canonical net required}}
+    #| return [get_property NAME $n]
+    #|}
+    #|proc ctx16_zero_fdre {cell} {
+    #| if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {FDRE}} {error {FDRE required}}
+    #| foreach property {INIT IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {
+    #|  if {$property ni [list_property $cell]} {error {FDRE parameter unavailable}}
+    #|  set raw [get_property $property $cell]
+    #|  if {$raw eq {} && $property ne {INIT}} {continue}
+    #|  if {$raw ni {0 1'b0 false FALSE}} {error {zero FDRE initial state/inversion required}}
+    #| }
+    #|}
+    #|proc ctx16_specs {} {
+    #| set w {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_addr_inst/cmd_queue/inst}
+    #| set h {pblaze3_i/memory/s00_couplers/auto_us/inst/gen_upsizer.gen_full_upsizer.axi_upsizer_inst/USE_READ.read_addr_inst/GEN_CMD_QUEUE.cmd_queue}
+    #| return [list [list weight $w/fifo_gen_inst/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg\[29\] $w/ctx16_weight_source_eco $w/next_word0_carry_i_7__0/I0 {SLICE_X102Y78/CFF SLICE_X104Y74/CFF SLICE_X107Y79/CFF SLICE_X108Y77/CFF SLICE_X102Y73/CFF SLICE_X99Y81/CFF SLICE_X99Y82/CFF} SLICE_X107Y78 4] [list host $h/USE_FF_OUT.USE_RTL_OUTPUT_PIPELINE.M_MESG_Q_reg\[41\] $h/ctx16_host_source_eco $h/s_axi_rdata\[127\]_INST_0_i_10/I3 {SLICE_X95Y86/DFF SLICE_X91Y85/DFF SLICE_X93Y82/DFF SLICE_X95Y87/DFF SLICE_X94Y82/DFF SLICE_X95Y82/DFF SLICE_X90Y84/DFF SLICE_X89Y85/DFF SLICE_X95Y81/DFF SLICE_X97Y89/DFF SLICE_X88Y84/DFF SLICE_X89Y84/DFF SLICE_X91Y90/DFF SLICE_X98Y81/DFF SLICE_X98Y82/DFF} SLICE_X98Y103 7]]
+    #|}
+    #|proc ctx16_check_clones {record_file channel} {
+    #| set r [open $record_file]; set data [read $r]; close $r
+    #| set lines [split [string trim $data] "\n"]
+    #| if {[llength $lines]!=3} {error {two-clone inventory required}}
+    #| lassign [lindex $lines 0] before_count before_seq
+    #| if {[llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$before_count+2 || [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]!=$before_seq+2} {error {exactly two parallel FDREs required}}
+    #| set old_sinks [dict create]; set chosen_bels [dict create]
+    #| foreach line [lrange $lines 1 end] {lassign $line key sinks bel; dict set old_sinks $key $sinks; dict set chosen_bels $key $bel}
+    #| foreach spec [ctx16_specs] {
+    #|  lassign $spec key original clone moved candidates original_loc old_fanout
+    #|  set bel [dict get $chosen_bels $key]
+    #|  if {$bel ni $candidates} {error {measured candidate BEL required}}
+    #|  set a [get_cells -quiet $original]; set b [get_cells -quiet $clone]
+    #|  ctx16_zero_fdre $a; ctx16_zero_fdre $b
+    #|  if {[get_property LOC $a] ne $original_loc || [get_bels -of_objects $b] ne $bel} {error {observed register placement differs}}
+    #|  foreach pin {C CE D R} {
+    #|   set an [ctx16_topnet [get_pins $original/$pin]]
+    #|   set bn [ctx16_topnet [get_pins $clone/$pin]]
+    #|   if {$an ne $bn || [llength [get_pins -leaf -of_objects [get_nets -segments [get_nets $an]] -filter {DIRECTION == OUT}]]!=1} {error {identical next-state inputs required}}
+    #|   puts $channel "E142_CLONE_INPUT key=$key pin=$pin net=$an"
+    #|  }
+    #|  set ac [get_clocks -of_objects [get_pins $original/C]]
+    #|  if {[llength $ac]!=1 || $ac ne [get_clocks -of_objects [get_pins $clone/C]] || abs([get_property PERIOD $ac]-5.0)>0.0001} {error {identical 200 MHz clock required}}
+    #|  set an [get_nets [ctx16_topnet [get_pins $original/Q]]]
+    #|  set bn [get_nets [ctx16_topnet [get_pins $clone/Q]]]
+    #|  if {$an eq $bn} {error {separate parallel outputs required}}
+    #|  set as [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $an] -filter {DIRECTION == IN}]]]
+    #|  set bs [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $bn] -filter {DIRECTION == IN}]]]
+    #|  if {[llength $as]!=$old_fanout-1 || $bs ne [list $moved] || [lsort [concat $as $bs]] ne [dict get $old_sinks $key]} {error {exact original sink partition required}}
+    #|  foreach cell [list $original $clone] net [list $an $bn] {
+    #|   if {[get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}] ne "$cell/Q"} {error {one exact output driver required}}
+    #|  }
+    #| }
+    #| puts $channel {E142_PARALLEL_REGISTER_CLONES_PASS equal_initial_state_equal_clock_equal_next_state_inputs_exact_sink_partition_no_added_pipeline_edge}; flush $channel
+    #|}
+  let filename = prefix.split("/").to_array().last().unwrap().to_owned()+"-check.tcl"
+  let replacement = "set helper [file join [file dirname [info script]] {"+filename+"}]\n"+
+    (
+    #|set model {/tools/amd-2026.1/2026.1/Vivado/data/verilog/src/unisims/FDRE.v}
+    #|set model_text [contents $model]
+    #|foreach property {IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {if {[string first "$property = 1'b0" $model_text]<0} {error {FDRE default inversion model differs}}}
+    #|puts $log [exec sha256sum $model $helper]
+    #|source $helper
+    #|file copy $helper clone-check.tcl
+    #|set record [open clone-sinks.txt {WRONLY CREAT EXCL}]
+    #|puts $record [list [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]] [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]]
+    #|foreach spec [ctx16_specs] {
+    #| lassign $spec key original clone_name moved_name candidates original_loc old_fanout
+    #| set original_cell [get_cells -quiet $original]; ctx16_zero_fdre $original_cell
+    #| if {[get_property LOC $original_cell] ne $original_loc} {error {original source differs}}
+    #| set moved [get_pins -quiet $moved_name]
+    #| if {[llength $moved]!=1} {error {measured input missing}}
+    #| set original_net [get_nets [ctx16_topnet $moved]]
+    #| if {[get_pins -leaf -of_objects [get_nets -segments $original_net] -filter {DIRECTION == OUT}] ne "$original/Q"} {error {measured source driver differs}}
+    #| set sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $original_net] -filter {DIRECTION == IN}]]]
+    #| if {[llength $sinks]!=$old_fanout || [llength [get_cells -quiet $clone_name]] || [llength [get_nets -quiet ${clone_name}_net]]} {error {source fanout or fresh clone differs}}
+    #| set inputs [dict create]
+    #| foreach pin {C CE D R} {dict set inputs $pin [ctx16_topnet [get_pins $original/$pin]]}
+    #| route_design -unroute -pins $moved
+    #| set clone [create_cell -reference FDRE $clone_name]
+    #| set_property INIT 1'b0 $clone
+    #| foreach property {IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {set_property $property 0 $clone}
+    #| dict for {pin net} $inputs {connect_net -hierarchical -net [get_nets $net] -objects [get_pins $clone_name/$pin]}
+    #| set net [create_net ${clone_name}_net]
+    #| connect_net -net $net -objects [get_pins $clone_name/Q]
+    #| disconnect_net -net [get_nets -of_objects $moved] -pinlist $moved
+    #| connect_net -net $net -objects $moved
+    #| set selected {}
+    #| foreach bel_name $candidates {
+    #|  set bel [get_bels -quiet $bel_name]
+    #|  if {[llength $bel]!=1 || [llength [get_cells -quiet -of_objects $bel]] || [get_property IS_USED $bel] ni {0 false FALSE}} {continue}
+    #|  if {[catch {place_cell [list $clone $bel]} reason]} {
+    #|   puts $log "E142_INCOMPATIBLE_BEL key=$key bel=$bel reason=$reason"; flush $log
+    #|   if {[llength [get_bels -quiet -of_objects $clone]]} {unplace_cell $clone}
+    #|   reset_property LOC $clone; reset_property BEL $clone
+    #|   continue
+    #|  }
+    #|  set selected $bel_name; break
+    #| }
+    #| if {$selected eq {}} {error {no control-set-compatible measured BEL}}
+    #| puts $record [list $key $sinks $selected]
+    #| puts $log "E142_CLONE_CREATED key=$key original=$original clone=$clone bel=$bel moved=$moved_name"
+    #|}
+    #|close $record
+    #|ctx16_check_clones clone-sinks.txt $log
+    #|puts $log [exec sha256sum clone-check.tcl clone-sinks.txt]; flush $log
+    #|route_design -preserve
+    #|ctx16_check_clones clone-sinks.txt $log
+    #|write_checkpoint refined.dcp
+    )
+  let original = @fs.read_file(route).text()
+  let driver = once(original,"phys_opt_design -directive AlternateFlowWithRetiming\nwrite_checkpoint refined.dcp",replacement)
+  let driver = once(driver,"open_checkpoint $checkpoint",(
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {c7c1c975cdca189d27aca9d5afe23ea96c55833d9177d89b875300a85ec33970}} {error {observed fanout-v2 checkpoint required}}
+    #|open_checkpoint $checkpoint
+  ))
+  let driver = driver.replace(old="Mode=post-route-retime Directive=AlternateFlowWithRetiming; preserve completed route.",new="Mode=two-parallel-control-register-replicas; identical initial/next state, exact sink partition, no added pipeline edge; preserve remaining route.")
+  let audit_text = once(@fs.read_file(audit).text(),"puts $f \"MONITOR_PHYSICAL_PASS\"",(
+    #|foreach name {clone-check.tcl clone-sinks.txt} {
+    #| cd $image
+    #| if {[exec sha256sum $name] ni [split [read_text $image/frequency.txt] "\n"]} {error {clone proof input identity differs}}
+    #|}
+    #|source $image/clone-check.tcl
+    #|ctx16_check_clones $image/clone-sinks.txt $f
+    #|puts $f {E142_REOPENED_PARALLEL_CLONES_PASS}
+    #|puts $f "MONITOR_PHYSICAL_PASS"
+  ))
+  let program_text = once(@fs.read_file(program).text(),"open_hw_manager",(
+    #|if {[string first {E142_PARALLEL_REGISTER_CLONES_PASS} [read_text $img/frequency.txt]]<0 || {E142_REOPENED_PARALLEL_CLONES_PASS} ni [split $physical "\n"]} {error {independent parallel clone equivalence required}}
+    #|open_hw_manager
+  ))
+  for gate in ["error \"$delay timing failed\"","error {incomplete final route}","pblaze_assert_transport_reset_boundary routed $log","ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000"] {
+    assert_eq(driver.split(gate).count(),original.split(gate).count())
+  }
+  @fs.write_file(prefix+".tcl",driver,create_mode=CreateNew)
+  @fs.write_file(prefix+"-check.tcl",helper,create_mode=CreateNew)
+  @fs.write_file(prefix+"-audit.tcl",audit_text,create_mode=CreateNew)
+  @fs.write_file(prefix+"-program.tcl",program_text,create_mode=CreateNew)
+}

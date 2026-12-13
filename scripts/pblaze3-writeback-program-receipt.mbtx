@@ -1,0 +1,47 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let output=root+"/program-receipt-v1"
+  assert_false(@fs.exists(output))
+  assert_eq(@fs.read_file(root+"/program-v1.exit").text().trim(),"1")
+  let rejected=@fs.read_file(root+"/program-v1.console.log").text()
+  assert_true(rejected.contains("full replay receipt differs: inputs.sha256"))
+  assert_false(rejected.contains("\n# open_hw_manager"))
+  let receipt=root+"/digital-receipt-v1"
+  let source=root+"/gates-v2/program.tcl"
+  let gate=@fs.read_file(source).text()
+  assert_eq(gate.split("\nopen_hw_manager\n").count(),2)
+  let prefix=gate.split_once("\nopen_hw_manager\n").unwrap().0.to_owned()
+  let preflight=prefix+"\nputs {WRITEBACK_PROGRAM_ALL_GATES_PREFLIGHT_PASS}\nexit\n"
+  assert_false(preflight.contains("program_hw_devices") || preflight.contains("connect_hw_server"))
+  @fs.mkdir(output)
+  @fs.write_file(output+"/preflight.tcl",preflight,create_mode=CreateNew)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-writeback-program-receipt.mbtx").binary(),create_mode=CreateNew)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  @shell.Cmd("ssh",ssh+[peer,"test ! -e "+quote(receipt)]).run()
+  @shell.Cmd("rsync",["-a","--checksum","--mkpath","-e","ssh "+ssh.map(quote).join(" "),receipt+"/",peer+":"+receipt+"/"]).run()
+  let copied : Map[String,String]=Map([])
+  for name in @fs.readdir(receipt,sort=true) {
+    assert_true(@fs.kind(receipt+"/"+name,follow_symlink=false) is Regular)
+    let expected=hash(@fs.read_file(receipt+"/"+name).binary())
+    let result=@shell.Cmd("ssh",ssh+[peer,"sha256sum "+quote(receipt+"/"+name)]).output()
+    result.check();assert_eq(result.stdout().trim(),expected+"  "+receipt+"/"+name)
+    copied[receipt+"/"+name]=expected
+  }
+  let script=root+"-program-preflight-v1.tcl"
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),output+"/preflight.tcl",peer+":"+script]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",script,"-tclargs",root+"-route-v2",root+"-audit-v1",root+"-xsim-v1",receipt]
+  @fs.write_file(output+"/command.json",Json(args).stringify(indent=2)+"\n",create_mode=CreateNew)
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(output+"/preflight.console"),stderr=ToFile(output+"/preflight.stderr")).status()
+  @fs.write_file(output+"/preflight.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  assert_true(@fs.read_file(output+"/preflight.console").text().contains("WRITEBACK_PROGRAM_ALL_GATES_PREFLIGHT_PASS"))
+  @fs.write_file(output+"/receipt.json",({"status":"PASS","program_gate_sha256":hash(@fs.read_file(source).binary()),"preflight_sha256":hash(@fs.read_file(output+"/preflight.tcl").binary()),"vm_full_receipt":receipt,"files_sha256":Json(copied),"scope":"Current complete digital evidence copied byte-identically to the exact absolute directory named by its receipt. No receipt text or programming guard changed. The unchanged complete gate prefix passes before any hardware-manager command. Original full gate must run again at programming. First rejected invocation did not open hardware manager or program FPGA; PCIe remains quiesced for this controlled retry."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","CANONICAL_VM_RECEIPT_AND_UNCHANGED_ALL_PROGRAM_GATES_PREFLIGHT_PASS\n",create_mode=CreateNew)
+  println("CANONICAL_VM_RECEIPT_AND_ALL_PROGRAM_GATES_PREFLIGHT_PASS")
+}

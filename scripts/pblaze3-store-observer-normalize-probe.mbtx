@@ -1,0 +1,52 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else { fail("FRESH_READ_ONLY_NORMALIZER_PROBE_TCL") }
+  let script =
+    #|if {[version -short] ne "2026.1" || $argc!=2} {error {EXACT_ROUTED_CHECKPOINT FRESH_REPORT_DIRECTORY}}
+    #|lassign $argv checkpoint output
+    #|foreach name {checkpoint output} {set $name [file normalize [set $name]]}
+    #|if {[file exists $output] || [lindex [exec sha256sum $checkpoint] 0] ne {e516eaa30860e63bd0cf6b71691bc956f0e2b5dea4ed8621d44d760fd0e7e801}} {error {exact source and fresh output required}}
+    #|file mkdir $output; cd $output
+    #|set_param general.maxThreads 4
+    #|open_checkpoint $checkpoint
+    #|set f [open probe.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|foreach name {
+    #| pblaze3_i/accelerator/inst/core_i/lc_n10522[22]_i_12
+    #| pblaze3_i/accelerator/inst/core_i/lc_n10522[30]_i_41
+    #| pblaze3_i/accelerator/inst/core_i/lc_n10522[30]_i_15
+    #|} {
+    #| set cell [get_cells -quiet $name]
+    #| if {[llength $cell]!=1} {error {one exact LUT required}}
+    #| puts $f "CELL name=$cell type=[get_property REF_NAME $cell] init=[get_property INIT $cell] bel=[get_bels -of_objects $cell] lock=[get_property LOCK_PINS $cell] pblock=[get_pblocks -of_objects $cell]"
+    #| foreach pin [get_pins -of_objects $cell -filter {DIRECTION == IN}] {
+    #|  set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|  set p [get_timing_paths -through $pin -max_paths 1]
+    #|  puts $f "INPUT pin=$pin bel=[get_bel_pins -of_objects $pin] net=$net slack=[get_property SLACK $p] start=[get_property STARTPOINT_PIN $p]"
+    #| }
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $cell/O]]
+    #| puts $f "OUTPUT net=$net sinks=[lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]]"
+    #| flush $f
+    #|}
+    #|foreach site [get_sites -filter {SITE_TYPE =~ SLICE*}] {
+    #| if {![regexp {^SLICE_X([0-9]+)Y([0-9]+)$} [get_property NAME $site] all x y] || $x<71 || $x>75 || $y<160 || $y>164} {continue}
+    #| foreach letter {A B C D} {
+    #|  set bel [get_bels -quiet $site/${letter}6LUT]
+    #|  set half [get_bels -quiet $site/${letter}5LUT]
+    #|  if {[llength $bel]!=1 || [llength $half]!=1} {continue}
+    #|  set free 1
+    #|  foreach resource [list $bel $half] {
+    #|   if {[get_property IS_USED $resource] || [get_property IS_RESERVED $resource] || [get_property PROHIBIT $resource] || [llength [get_cells -quiet -of_objects $resource]]} {set free 0}
+    #|  }
+    #|  if {$free} {puts $f "FREE_BEL $bel"}
+    #| }
+    #|}
+    #|puts $f {READ_ONLY_NORMALIZER_PROBE_COMPLETE}; close $f
+  @fs.write_file(output, script + "\n", create_mode=CreateNew)
+}

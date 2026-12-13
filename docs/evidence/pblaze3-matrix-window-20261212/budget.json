@@ -1,0 +1,159 @@
+{
+  "results": [
+    {
+      "draft": "q4",
+      "tokens": 216,
+      "windows": 120,
+      "measured_matrix_ms": 46.63022018601999,
+      "exclusive_matrix_parts_ms": {
+        "packet_issue": 38.80106676366933,
+        "command_credit": 2.3864000754104446,
+        "exclusive_weight_wait": 3.37868962650228,
+        "handoff": 0.018983333380791667,
+        "drain": 1.0145512178141558,
+        "advance": 0.023029166724239585,
+        "row_write": 1.00750000251875
+      },
+      "matrix_bandwidth_percent": 83.80926422509364,
+      "measured_wall_ms": 87.54421022685185,
+      "measured_draft_wait_ms": 9.205131847222223,
+      "same_bytes_faster_issue_max_saving_ms": 7.549775741575544,
+      "widths": [
+        {
+          "width": 2,
+          "windows": 120,
+          "positions": 234,
+          "proposals": 114,
+          "committed": 216,
+          "request_ms_per_output": 7.898479749999999,
+          "MB_weights_per_output": 500.2296888888889,
+          "memory_floor_ms": 39.080444444444446,
+          "scheduler_ingress_floor_ms": 38.80106676366934,
+          "MAC_floor_ms_ideal_packing": 35.72931557788638,
+          "matrix_lower_bound_ms": 39.080444444444446,
+          "matrix_max_possible_saving_ms": 7.549775741575544
+        },
+        {
+          "width": 3,
+          "windows": 90,
+          "positions": 258,
+          "proposals": 168,
+          "committed": 216,
+          "request_ms_per_output": 10.393553120370372,
+          "MB_weights_per_output": 375.1722666666667,
+          "memory_floor_ms": 29.310333333333336,
+          "scheduler_ingress_floor_ms": 29.100800072752,
+          "MAC_floor_ms_ideal_packing": 39.3938607653619,
+          "matrix_lower_bound_ms": 39.3938607653619,
+          "matrix_max_possible_saving_ms": 7.23635942065809
+        },
+        {
+          "width": 4,
+          "windows": 78,
+          "positions": 282,
+          "proposals": 204,
+          "committed": 216,
+          "request_ms_per_output": 12.07570374074074,
+          "MB_weights_per_output": 325.1492977777778,
+          "memory_floor_ms": 25.40228888888889,
+          "scheduler_ingress_floor_ms": 25.220693396385066,
+          "MAC_floor_ms_ideal_packing": 43.058405952837425,
+          "matrix_lower_bound_ms": 43.058405952837425,
+          "matrix_max_possible_saving_ms": 3.5718142331825646
+        }
+      ]
+    },
+    {
+      "draft": "q8",
+      "tokens": 216,
+      "windows": 114,
+      "measured_matrix_ms": 44.29713028435394,
+      "exclusive_matrix_parts_ms": {
+        "packet_issue": 36.861013425485865,
+        "command_credit": 2.2668909431672275,
+        "exclusive_weight_wait": 3.2100153899694828,
+        "handoff": 0.018034166711752085,
+        "drain": 0.9634653149086633,
+        "advance": 0.021877708388027606,
+        "row_write": 0.9558333357229167
+      },
+      "matrix_bandwidth_percent": 83.81225145714583,
+      "measured_wall_ms": 86.57597877777779,
+      "measured_draft_wait_ms": 12.093083629629628,
+      "same_bytes_faster_issue_max_saving_ms": 7.170708062131723,
+      "widths": [
+        {
+          "width": 2,
+          "windows": 114,
+          "positions": 222,
+          "proposals": 108,
+          "committed": 216,
+          "request_ms_per_output": 13.446979740740742,
+          "MB_weights_per_output": 475.2182044444445,
+          "memory_floor_ms": 37.126422222222224,
+          "scheduler_ingress_floor_ms": 36.861013425485865,
+          "MAC_floor_ms_ideal_packing": 33.89704298414862,
+          "matrix_lower_bound_ms": 37.126422222222224,
+          "matrix_max_possible_saving_ms": 7.170708062131716
+        },
+        {
+          "width": 3,
+          "windows": 75,
+          "positions": 222,
+          "proposals": 147,
+          "committed": 216,
+          "request_ms_per_output": 19.01303841203703,
+          "MB_weights_per_output": 312.64355555555557,
+          "memory_floor_ms": 24.425277777777776,
+          "scheduler_ingress_floor_ms": 24.250666727293332,
+          "MAC_floor_ms_ideal_packing": 33.89704298414862,
+          "matrix_lower_bound_ms": 33.89704298414862,
+          "matrix_max_possible_saving_ms": 10.400087300205321
+        },
+        {
+          "width": 4,
+          "windows": 60,
+          "positions": 228,
+          "proposals": 168,
+          "committed": 216,
+          "request_ms_per_output": 21.80912780555555,
+          "MB_weights_per_output": 250.11484444444446,
+          "memory_floor_ms": 19.540222222222223,
+          "scheduler_ingress_floor_ms": 19.40053338183467,
+          "MAC_floor_ms_ideal_packing": 34.8131792810175,
+          "matrix_lower_bound_ms": 34.8131792810175,
+          "matrix_max_possible_saving_ms": 9.483951003336443
+        }
+      ]
+    }
+  ],
+  "input_sha256": {
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c0-v1/profile-report.json": "4069d5f101cf3ef5cbe18e7afbf85796c73038fb41fadc1d33eaeb7a1b807760",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c0-v1/benchmark/speculative-result.json": "2c68b6cb5675ad0358c41b0201f39300ee4818e224d7241e617b08f21960546f",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c1-v1/profile-report.json": "f63051a8273158f4a1603e9045e1cf5633281508a831aaf748483bdc2c35c146",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c1-v1/benchmark/speculative-result.json": "9c43dafe1971d00717f759c096568a44b26acacc3986ef5ec7536f6f8d2e94ee",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c2-v1/profile-report.json": "dbda94f2ca08abdc5b322cdfec830065bee66944c4f8342dcbe1429949dd7498",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c2-v1/benchmark/speculative-result.json": "66698587b34d178d59ca80c67505227ac387f7ac27bb51f30a819acbf81ebc8d",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c3-v1/profile-report.json": "072a1a05c75f30db380e82898a53011dea4ef6761b6146a31fa7578979d88075",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c3-v1/benchmark/speculative-result.json": "bedd6eb6c52c1e1189a61f2927c7317a14c2b355c0159d8b90b3d1ef1c2bc6b0",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c4-v1/profile-report.json": "70aeb1321d05975e5104cc69f0027b6c29a1c686ad248393b4a8aa19216d2771",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c4-v1/benchmark/speculative-result.json": "4b92416dc03da1ab70dd18feb4ddc42a0303046f7a5a100cb58243675a2034a7",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c5-v1/profile-report.json": "d444d0e66ea4f1d560cbf7913ca2d242a2506c3183e2df2fa974b353324614f9",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c5-v1/benchmark/speculative-result.json": "7941ac8a24a9c2ef854c08395867a9a90403dc44ce74fcf8a9b6ea67b88392d7",
+    "/work/builds/pblaze3-matrix-window-20261212-a1/draft-Q4_K_M-t10-v1/result.json": "d32548601fa1453a5abb5444b7340f98b95a5da4ad9838437d1edd8494f17366",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q8-c0-v1/profile-report.json": "bfc1c934b4f23259ee0d3825691048b181d8f4525b5c3ff1ce8c9284186e562b",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q8-c0-v1/benchmark/speculative-result.json": "f87d06cf0a58705bc5ea40f95e276839b0a6d3396363dd214268dc808bc5e9a3",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q8-c1-v1/profile-report.json": "d67d750b69fb3089b43b2f06f4738be0d6f2d97fe5ad38e7323e25280a083645",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q8-c1-v1/benchmark/speculative-result.json": "90a5cdfab93681e70490d05f3b838cdeea7efc6d7ee16c25b64fa0a32950121c",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q8-c2-v1/profile-report.json": "7e58973435c6b960cbbb70918426774133f738558a284b9fd7cb6d980d23fb0c",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q8-c2-v1/benchmark/speculative-result.json": "872ce5368ef23d979192c0d7e0053d1ee7caf5a8bff9981794e8998a1d83a6f4",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q8-c3-v1/profile-report.json": "5c3ec99a14665bf9f6e006ac2c3ad759ecbea05675d8fdf333671e2b8bdd4593",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q8-c3-v1/benchmark/speculative-result.json": "e639ecdee389a40f6b14b8b88a48af7306ff32d08eaa21c1a73e84d7b143eeae",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q8-c4-v1/profile-report.json": "2d29579ebf93ddc8096894cc8e93781932d31235ff05346d8d653a984ada4765",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q8-c4-v1/benchmark/speculative-result.json": "986ded7205be38963a2092b04f63a0fdd8640ac38d3e0482ce32f992cb6fd31b",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q8-c5-v1/profile-report.json": "84a04bf72f8bd415d2378846c411ee3aefe91307719d8ba92bfd58f8de4997a8",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q8-c5-v1/benchmark/speculative-result.json": "4530f6462da393ec6bcee6d3d4f4b183ecfcee8d18acb31161bbe06b45fd35f5",
+    "/work/builds/pblaze3-matrix-window-20261212-a1/draft-Q8_0-t10-v1/result.json": "8c5bc4b53bf715be813606d7b9537bbf2e14f06b7380df9118f0a81a13add6dd"
+  },
+  "scope": "Six held-out prompts, 12 outputs, three trials. Width 2 physical matrix counter decomposition. Widths 2–4 measured CPU requests, serial target greedy oracle. Wide hardware bounds allow perfect 64-lane packing, full 12.8 GB/s, simultaneous transfer and arithmetic, one 128-byte decoded packet per scheduler edge; exclude drain, tails, vector ops, host work and draft cost. They are optimistic lower bounds on matrix time, not throughput predictions."
+}

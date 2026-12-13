@@ -1,7 +1,9 @@
 ///|
 priv struct ScratchMirror {
-  ram : @wire.Memory
+  rams : Array[@wire.Memory]
   word : @wire.Signal
+  words : Array[@wire.Signal]
+  third : @wire.Signal?
 }
 
 ///|
@@ -20,33 +22,74 @@ fn Machine::word_ram(m : Machine, name : String) -> @wire.Memory raise {
 // Give each operand its own 1R1W block-RAM leaf. Both observe the same
 // committed host, DMA, matrix and vector writes. The complementary address
 // mapping preserves separate physical write-address nets for the two leaves.
-fn scratch_mirror(m : Machine) -> ScratchMirror? raise {
+fn scratch_mirror(m : Machine, vector4~ : Bool = false) -> ScratchMirror? raise {
   if !m.dual_read {
     return None
   }
   let b = m.b
-  let ram = m.word_ram("scratch_b")
-  let word = b.memory_read(
-    ram,
-    "b",
-    b.bit_not(b.truncate(m.v("bi"), 15)),
-    enable=b.bit_and(m.is_state(29UL), b.bit_not(b.reset_asserted(m.rs))),
-    enable_behavior=HoldLast,
+  Some(
+    scratch_read_banks(
+      m,
+      "scratch_b",
+      b.truncate(
+        if m.dual_vector {
+          b.mux(
+            dual_vector_selected(m),
+            b.add(
+              m.v("a"),
+              b.add(m.v("p_chunk"), b.zero_extend(m.v("p_index"), 32)),
+            ),
+            m.v("bi"),
+          )
+        } else {
+          m.v("bi")
+        },
+        15,
+      ),
+      b.bit_and(
+        if m.dual_vector {
+          either(b, [
+            m.is_state(29UL),
+            b.bit_and(m.is_state(24UL), fused_swiglu_op(m)),
+            b.bit_and(m.is_state(20UL), dual_vector_selected(m)),
+          ])
+        } else if m.fused_swiglu {
+          b.bit_or(
+            m.is_state(29UL),
+            b.bit_and(m.is_state(24UL), fused_swiglu_op(m)),
+          )
+        } else {
+          m.is_state(29UL)
+        },
+        b.bit_not(b.reset_asserted(m.rs)),
+      ),
+      vector4~,
+      complementary=true,
+    ),
   )
-  Some({ ram, word, })
 }
 
 ///|
 fn write_scratch(
   m : Machine,
-  ram : @wire.Memory,
+  scratch : ScratchMirror,
   mirror : ScratchMirror?,
   address : @wire.Signal,
   data : @wire.Signal,
   enable : @wire.Signal,
+  vector~ : VectorWrite? = None,
 ) -> Unit raise {
-  m.b.memory_write(ram, "write", address, data, enable~)
-  if mirror is Some(other) {
-    m.b.memory_write(other.ram, "write", m.b.bit_not(address), data, enable~)
+  for (storage, complementary) in [(Some(scratch), false), (mirror, true)] {
+    if storage is Some(other) {
+      scratch_write_banks(
+        m,
+        other,
+        address,
+        data,
+        enable,
+        complementary~,
+        vector~,
+      )
+    }
   }
 }

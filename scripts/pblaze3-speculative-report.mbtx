@@ -1,0 +1,115 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string"}
+----
+fn integer(j : Json) -> Int64 raise {
+  match j {Number(n,..)=>n.to_int64();String(s)=>@string.parse_int64(s);_=>fail("integer")}
+}
+async fn table(path : String,key_columns : Int) -> (Array[String],Map[String,Map[String,Int64]]) {
+  let lines=@fs.read_file(path).text().trim().split("\n").to_array()
+  let names=lines[0].split("\t").map(x=>x.to_owned()).to_array()
+  let rows : Map[String,Map[String,Int64]]=Map([])
+  for line in lines[1:] {
+    let v=line.split("\t").map(x=>x.to_owned()).to_array();assert_eq(v.length(),names.length())
+    let key=v[0]+(if key_columns==3 {"/"+v[2]} else {""})
+    assert_false(rows.contains(key));let fields : Map[String,Int64]=Map([])
+    for i in key_columns..<names.length() {fields[names[i]]=@string.parse_int64(v[i])}
+    rows[key]=fields
+  };(names,rows)
+}
+fn delta(before : Map[String,Int64],after : Map[String,Int64]) -> Map[String,Int64] {
+  let out : Map[String,Int64]=Map([])
+  for key,value in after {out[key]=(value-before[key]+4294967296L)%4294967296L};out
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("PHYSICAL_RUN_TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1/physical-run-"+tag
+  assert_true(@fs.exists(root+"/PASS"))
+  let output=root+"/profile-report.json";assert_false(@fs.exists(output))
+  guard @json.parse(@fs.read_file(root+"/benchmark/speculative-result.json").text()) is Object(result) && result["status"]==Json("PASS") else {fail("validated result")}
+  guard @json.parse(@fs.read_file(root+"/benchmark/speculative-measurements.json").text()) is {"core_clock_hz":Number(hz,..),"single_vector_controls":Array(serial),"dual_vector_trials":Array(pairs),..} else {fail("measurements")}
+  let (_,core)=table(root+"/transport/profile.tsv",2)
+  let (_,mig)=table(root+"/transport/mig-profile.tsv",3)
+  let (_,classes)=table(root+"/transport/mig-class-profile.tsv",2)
+  let reports : Map[String,Json]=Map([])
+  for (mode,trials,key) in [("serial",serial,"same_image_single_vector"),("speculative",pairs,"speculative")] {
+    let totals : Map[String,Int64]=Map([]);let mig_totals : Map[String,Int64]=Map([])
+    let class_totals : Map[String,Int64]=Map([])
+    let mut windows=0L;let mut tokens=0L;let mut chain=0L;let mut host_us=0.0
+    for trial in trials {
+      guard trial is {"profile_before_request":a,"profile_after_request":z,"samples":Array(samples),"host_us":Number(us,..),..} else {fail("trial")}
+      let a=integer(a).to_string();let z=integer(z).to_string()
+      let c=delta(core[a],core[z]);let m=delta(mig[a+"/mig"],mig[z+"/mig"]);let mc=delta(classes[a],classes[z])
+      for bound in [a,z] {
+        assert_eq(mig[bound+"/mig"]["pending"],0L);assert_eq(mig[bound+"/mig"]["error"],0L)
+        assert_eq(classes[bound]["error"],0L)
+      }
+      assert_eq(m["ar"],m["last"])
+      assert_eq(m["scope"],m["scope_beats"]+m["scope_r_blocked"]+m["scope_pending_gap"]+m["scope_empty_gap"]+m["scope_other_id"])
+      assert_eq(mc["meta_beats"]+mc["payload_beats"],m["scope_beats"])
+      assert_eq(mc["pending_meta_gap"]+mc["pending_payload_gap"],m["scope_pending_gap"])
+      assert_eq(mc["empty_offered_meta"]+mc["empty_offered_payload"]+mc["empty_after_meta"]+mc["empty_after_payload"]+mc["empty_unclassified"],m["scope_empty_gap"])
+      assert_eq(mc["meta_ar"]+mc["payload_ar"],m["scope_ar"])
+      assert_eq(mc["meta_last"]+mc["payload_last"],m["scope_last"])
+      assert_eq(mc["meta_ar_stall"]+mc["payload_ar_stall"],m["scope_ar_blocked"])
+      let mut measured_core=0L;let mut measured_loader=0L;let mut launch_count=0L
+      for sample in samples {
+        guard sample is Object(fields) else {fail("sample")}
+        let snapshot=fields.get("cycles").unwrap_or_else(()=>fields["snapshot"])
+        guard sample is {"emitted":emitted,..} && snapshot is {"core_cycles":cc,"loader_cycles":lc,"chain_cycles":ct,..} else {fail("snapshot")}
+        let launches=match fields.get("launches") {Some(Array(xs))=>xs;None=>[snapshot];_=>fail("launches")}
+        let mut core_sum=0L;let mut loader_sum=0L;let mut chain_sum=0L
+        for launch in launches {
+          guard launch is {"core_cycles":a,"loader_cycles":b,"chain_cycles":c,..} else {fail("raw launch")}
+          core_sum+=integer(a);loader_sum+=integer(b);chain_sum+=integer(c)
+        }
+        assert_eq(core_sum,integer(cc));assert_eq(loader_sum,integer(lc));assert_eq(chain_sum,integer(ct))
+        launch_count+=launches.length().to_int64()
+        tokens+=integer(emitted);measured_core+=integer(cc);measured_loader+=integer(lc);chain+=integer(ct)
+      }
+      assert_eq(c["core"],measured_core)
+      assert_eq(c["launch"],launch_count)
+      assert_eq(c["loader_request"]+c["loader_response"]+c["loader_launch"],measured_loader)
+      let mut sum=0L
+      for name in ["bank","issue","drain","advance","row_write","descriptor","data_request","data_response","unary","other"] {sum+=c[name]}
+      assert_eq(sum,measured_core)
+      assert_eq(c["weight_packet"]*128L,samples.length().to_int64()*1191968768L,msg="one complete shared BF16 weight pass per window")
+      for (target,source) in [(totals,c),(mig_totals,m),(class_totals,mc)] {
+        for name,value in source {if name!="peak" {target[name]=target.get(name).unwrap_or(0L)+value}}
+      }
+      windows+=samples.length().to_int64();host_us+=us
+    }
+    guard result[key] is {"planned_physical_weight_bytes":planned,..} else {fail("plan bytes")}
+    let physical=mig_totals["scope_beats"]*64L
+    assert_eq(physical,integer(planned),msg="actual MIG weight bytes vs row512 plan")
+    let matrix=totals["bank"]+totals["issue"]+totals["drain"]+totals["advance"]+totals["row_write"]
+    assert_true(totals["bank"]>=totals["handoff"])
+    let wait=totals["bank"]-totals["handoff"]
+    let expected_issue=windows*9312256L
+    assert_true(totals["issue"]>=expected_issue)
+    let core_ms_divisor=hz*tokens.to_double()/1000.0
+    let ui_ms_divisor=200000.0*tokens.to_double()
+    reports[mode]={
+      "committed_tokens":tokens,"target_windows":windows,"tokens_per_second":tokens.to_double()*1000000.0/host_us,
+      "host_ms_per_token":host_us/tokens.to_double()/1000.0,
+      "fpga_cycles_per_token":chain.to_double()/tokens.to_double(),
+      "fpga_ms_per_token":chain.to_double()/core_ms_divisor,
+      "exclusive_weight_wait_ms_per_token":wait.to_double()/core_ms_divisor,
+      "matrix_stage_ms_per_token":matrix.to_double()/core_ms_divisor,
+      "matrix_scheduler_packet_issue_ms_per_token":expected_issue.to_double()/core_ms_divisor,
+      "matrix_command_credit_wait_ms_per_token":(totals["issue"]-expected_issue).to_double()/core_ms_divisor,
+      "actual_MIG_weight_bytes":physical,
+      "actual_MIG_weight_bytes_per_token":physical.to_double()/tokens.to_double(),
+      "matrix_weight_GB_s":physical.to_double()/matrix.to_double()*hz/1000000000.0,
+      "matrix_weight_percent_MIG_peak":physical.to_double()/matrix.to_double()*hz/12800000000.0*100.0,
+      "wall_weight_GB_s":physical.to_double()/host_us/1000.0,
+      "wall_weight_percent_MIG_peak":physical.to_double()/host_us/128.0,
+      "MIG_owned_payload_duty_percent":100.0*mig_totals["scope_beats"].to_double()/mig_totals["scope"].to_double(),
+      "MIG_pending_gap_ms_per_token":mig_totals["scope_pending_gap"].to_double()/ui_ms_divisor,
+      "MIG_empty_gap_ms_per_token":mig_totals["scope_empty_gap"].to_double()/ui_ms_divisor,
+      "core_counts":Json(totals),"MIG_counts":Json(mig_totals),"MIG_metadata_class_counts":Json(class_totals),
+    }
+  }
+  @fs.write_file(output,({"status":"PASS","core_clock_hz":hz,"ui_clock_hz":200000000,
+    "historical_baseline_tokens_per_second":10.825801405299446,"results":Json(reports),
+    "scope":"Real CPU draft/repair and PCIe target wall time, one shared weight pass per pair verified against decoded packet and actual MIG byte counters. Counters at idle boundaries outside timer. Historical baseline is Hello/four-generated-output wall time including first output; compare that workload separately from the six held-out prompts. Same-image serial control uses identical generation interval. Scoped MIG gaps overlap core categories; do not add them."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+}

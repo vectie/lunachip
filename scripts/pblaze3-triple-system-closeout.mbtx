@@ -1,0 +1,97 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn family(pin : String) -> String raise {
+  guard pin.strip_prefix("pblaze3_i/") is Some(tail) else {fail("top pin")}
+  let parts=tail.to_owned().replace(old="accelerator/inst/",new="").split("/").map(x=>x.to_owned()).to_array()
+  if parts[0]=="matrix_i" {return parts[0]+"/"+parts[1].split("[").to_array()[0].to_owned()}
+  if parts[0]=="core_i" && parts[1].strip_prefix("layer_memory_") is Some(index) {
+    let n=@string.parse_int(index)
+    if n>=29 && n<=92 {return "weight_bank"}
+    if (n>=4 && n<=15) || (n>=17 && n<=28) {return "scratch"}
+  }
+  parts[0]
+}
+async fn main {
+  guard @env.args()[1:] is ["v3-final"] else {fail("v3-final")}
+  let root="/work/builds/pblaze3-triple-system-20261212-a1"
+  let files : Map[String,String]=Map([])
+  async fn load(name : String) -> String {
+    let f=@fs.read_file(root+"/"+name)
+    files[name]=hash(f.binary());f.text()
+  }
+  assert_false(@fs.exists(root+"/PROGRAMMED-v3") || @fs.exists(root+"/qualify-program-v3.log"))
+  @shell.Cmd("sha256sum",["--quiet","-c",root+"/source-v4.sha256"]).run()
+  for file in ["chip-phase-v4/PASS","flux-phase-v2/PASS","digital-v3/PASS","digital-v3/receipt.json","xsim-v3/SIMULATION_COMPLETE","proof-v1/PASS","triple-simulation-v3/PASS","source-v3.sha256","source-v4.sha256","board-v3/SHA256SUMS","paths-v1/reopened.rpt","paths-v1/complete.txt","route-v3-final.tcl","route-v3.tcl"] {ignore(load(file))}
+  let raw=load("paths-v1/violations.tsv")
+  for path in ["paths-v1/reopened.rpt","paths-v1/violations.tsv"] {assert_true(load("paths-v1/complete.txt").contains(files[path]))}
+  for line in load("board-v3/core.lcir").split("\n") {
+    if line.has_prefix("MEMORY ") {
+      let v=line.split(" ").to_array();let n=@string.parse_int(v[1])
+      if n>=29 && n<=92 {assert_true(v[2].has_prefix("6d61747269785f62616e6b5f"))}
+      if (n>=4 && n<=15) || (n>=17 && n<=28) {assert_true(v[2].has_prefix("736372617463685f"))}
+    }
+  }
+  let tags : Map[String,Json]=Map([])
+  for tag in ["v3","v3-final"] {
+    let dir="route-report-"+tag+"/"
+    assert_false(@fs.exists(root+"/"+dir+"BUILD_COMPLETE"))
+    assert_eq(load("route-"+tag+".exit").trim(),"1")
+    assert_true(load("route-"+tag+".log").contains("max timing failed"))
+    let timing=@json.parse(load(dir+"timing-result.json"))
+    guard timing is {"status":"BLOCKED_TIMING","checkpoint_sha256":String(snapshot),"report_sha256":Object(reports),"setup":{"slack_ns":Number(wns,..),..},"hold":{"slack_ns":Number(whs,..),..},..} && wns<0 && whs>=0 else {fail("outcome")}
+    for name,sha in reports {ignore(load(dir+name));assert_eq(Json(files[dir+name]),sha)}
+    if tag=="v3-final" {assert_true(load("paths-v1/complete.txt").contains(snapshot))}
+    tags[tag]={"WNS_ns":wns,"WHS_ns":whs,"report":dir+"timing-result.json"}
+  }
+  let keys : Array[String]=[]
+  let endpoints : Map[String,Bool]=Map([])
+  let counts : Map[String,Int]=Map([])
+  let debt : Map[String,Double]=Map([])
+  let logic : Map[String,Double]=Map([])
+  let wire : Map[String,Double]=Map([])
+  let worst : Map[String,Double]=Map([])
+  let lines=raw.trim().split("\n").to_array()
+  assert_eq(lines[0],"GROUP\tSLACK\tSTARTPOINT_PIN\tENDPOINT_PIN\tLOGIC_LEVELS\tDATAPATH_DELAY\tDATAPATH_LOGIC_DELAY\tDATAPATH_NET_DELAY\tSTARTPOINT_CLOCK\tENDPOINT_CLOCK")
+  for line in lines[1:] {
+    let v=line.split("\t").map(x=>x.to_owned()).to_array()
+    let s=@string.parse_double(v[1])
+    assert_true(s<0 && v[0]==v[8] && v[8]==v[9] && !endpoints.contains(v[3]))
+    endpoints[v[3]]=true
+    let group=family(v[2])+" -> "+family(v[3])
+    for key in ["all",v[0],"source "+family(v[2]),group] {
+      if !counts.contains(key) {keys.push(key)}
+      counts[key]=counts.get(key).unwrap_or(0)+1
+      debt[key]=debt.get(key).unwrap_or(0.0)+s
+      worst[key]=worst.get(key).unwrap_or(0.0).min(s)
+      logic[key]=logic.get(key).unwrap_or(0.0)+@string.parse_double(v[6])
+      wire[key]=wire.get(key).unwrap_or(0.0)+@string.parse_double(v[7])
+    }
+  }
+  assert_eq(endpoints.length(),574)
+  assert_eq(counts["all"],574)
+  assert_eq(counts["source matrix_i/fast_reset"],149)
+  let parts : Map[String,Json]=Map([])
+  for key in keys {
+    parts[key]={"endpoints":counts[key],"sum_rounded_slack_ns":debt[key],"worst_ns":worst[key],"net_delay_percent":100.0*wire[key]/(logic[key]+wire[key])}
+  }
+  guard @json.parse(load("result-baseline.json")) is {"profile":"G2R1","status":"PASS","Q8":baseline,..} &&
+    @json.parse(load("deps-v4.json")) is {"status":"PASS","generated_logit_words_checked":9571968,"physical_execution":false,..} else {fail("baseline or reference")}
+  let next=root+"/final-scripts"
+  assert_false(@fs.exists(next));@fs.mkdir(next)
+  for name in ["closeout","postroute","timing","paths"] {
+    let script="pblaze3-triple-system-"+name+".mbtx"
+    @fs.write_file(next+"/"+script,@fs.read_file("scripts/"+script).binary(),create_mode=CreateNew)
+    ignore(load("final-scripts/"+script))
+  }
+  let outcome : Json={
+    "status":"TV31_DIGITAL_PASS_PHYSICAL_SETUP_BLOCKED","physical_execution":false,"programmed":false,
+    "TV31_measured_tokens_per_second":Json::null(),"G2R1_historical_board_Q8":baseline,
+    "digital":"digital-v3/receipt.json","attempts":Json(tags),"negative_setup_endpoints":endpoints.length(),
+    "paths":Json(parts),"full_path_list":"paths-v1/violations.tsv","inputs_sha256":Json(files),
+    "scope":"Frozen TV31 candidate at 133.333/282.353/200 MHz with 250 MHz PCIe. Full target software and digital tests passed. Two physical optimization attempts failed setup. Each endpoint appears in one source-destination group. Clock and source subtotals overlap these groups. Rounded path slacks differ slightly from Vivado's global TNS. Negative slack is a timing constraint violation, not inference time.",
+  }
+  @fs.write_file(root+"/closeout.json",outcome.stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("TV31_CLOSEOUT_DIGITAL_PASS_SETUP_BLOCKED")
+}

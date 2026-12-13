@@ -1,0 +1,83 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn n(j : Json) -> Double raise {
+  match j {
+    Number(x, ..) => x
+    String(s) => @string.parse_int64(s).to_double()
+    _ => fail("numeric metric")
+  }
+}
+
+async fn main {
+  guard @env.args()[1:] is [before, after, before_detail, after_detail, plan, output] && !@fs.exists(output) else {
+    fail("ROW4_BEFORE STORE1_AFTER BEFORE_DETAIL AFTER_DETAIL LUNAFLUX_PLAN FRESH_REPORT")
+  }
+  let hashes : Map[String, String] = Map([])
+  let objects : Array[Map[String, Json]] = []
+  for path in [before, after, before_detail, after_detail, plan] {
+    hashes[path] = @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))
+    guard @json.parse(@fs.read_file(path).text()) is Object(o) && o["status"] == "PASS" else { fail("qualified object") }
+    objects.push(o)
+  }
+  let a = objects[0]
+  let b = objects[1]
+  for value in [a, b] {
+    assert_eq(value["tokens"], 24)
+    assert_eq(value["full_logits_checked"], 24)
+    assert_eq(value["full_logits_entries"], 151936)
+    assert_eq(value["scheduler_hz"], 150000000)
+  }
+  for key in ["reference", "weight_bytes_per_output", "logical_BF16_weight_bytes_per_output"] { assert_eq(a[key], b[key]) }
+  guard objects[2]["detail_ms"] is Object(ad) && objects[3]["detail_ms"] is Object(bd) else { fail("complete detail") }
+  let words = n(objects[4]["replay_words_per_output"])
+  assert_eq(n(ad["store_staging"]), 2.0 * words / 150000.0)
+  assert_eq(n(bd["store_staging"]), words / 150000.0)
+  let staging_saved = n(ad["store_staging"]) - n(bd["store_staging"])
+  let fpga_saved = n(a["mean_start_to_done_ms"]) - n(b["mean_start_to_done_ms"])
+  let host_saved = n(a["host_ms_per_output"]) - n(b["host_ms_per_output"])
+  let matrix_ms = n(b["weight_bytes_per_output"]) / n(b["matrix_weights_GB_s"]) / 1000000.0
+  let gap_ms = n(b["host_ms_per_output"]) - 100.0
+  let required_matrix_ms = matrix_ms - gap_ms
+  assert_true(required_matrix_ms > 0.0)
+  @fs.write_file(output, ({
+    "status": "PASS", "schema": "lunachip.store-observer-measured/v1",
+    "tokens_s_before": a["generated_tokens_s"], "tokens_s_after": b["generated_tokens_s"],
+    "tokens_s_improvement_percent": (n(b["generated_tokens_s"]) / n(a["generated_tokens_s"]) - 1.0) * 100.0,
+    "host_ms_before": a["host_ms_per_output"], "host_ms_after": b["host_ms_per_output"],
+    "cycles_before": a["mean_start_to_done_cycles"], "cycles_after": b["mean_start_to_done_cycles"],
+    "scheduler_hz": 150000000,
+    "store_staging_ms_before": ad["store_staging"], "store_staging_ms_after": bd["store_staging"],
+    "measured_replay_cycles_removed": words,
+    "predicted_core_cycles_removed_including_priming": objects[4]["predicted_cycles_saved_per_output"],
+    "measured_store_staging_saved_ms": staging_saved,
+    "exact_preparation_replay_plan_reconciled": true,
+    "fpga_saved_ms": fpga_saved, "host_saved_ms": host_saved,
+    "other_fpga_saved_ms": fpga_saved - staging_saved,
+    "host_gap_saved_ms": host_saved - fpga_saved,
+    "weight_wait_ms_before": a["weight_wait_ms_per_output"], "weight_wait_ms_after": b["weight_wait_ms_per_output"],
+    "matrix_weight_GB_s_before": a["matrix_weights_GB_s"], "matrix_weight_GB_s_after": b["matrix_weights_GB_s"],
+    "matrix_weight_percent_of_MIG_peak_before": a["matrix_weights_percent_of_MIG_peak"],
+    "matrix_weight_percent_of_MIG_peak_after": b["matrix_weights_percent_of_MIG_peak"],
+    "wall_weight_percent_of_MIG_peak_before": a["wall_weights_percent_of_MIG_peak"],
+    "wall_weight_percent_of_MIG_peak_after": b["wall_weights_percent_of_MIG_peak"],
+    "remaining_host_ms_to_10_tokens_s": n(b["host_ms_per_output"]) - 100.0,
+    "matrix_ms_after": matrix_ms,
+    "ideal_physical_payload_floor_ms": b["ideal_continuous_MIG_payload_ms_per_output"],
+    "matrix_phase_above_payload_floor_ms": matrix_ms - n(b["ideal_continuous_MIG_payload_ms_per_output"]),
+    "matrix_only_target_required_GB_s": n(b["weight_bytes_per_output"]) / required_matrix_ms / 1000000.0,
+    "matrix_only_target_required_percent_of_MIG_peak": n(b["weight_bytes_per_output"]) / required_matrix_ms / 128000.0,
+    "matrix_only_target_assumption": "Arithmetic scenario holding every nonmatrix and host duration fixed. Useful weight throughput is not total DDR bus occupancy, and peak payload bandwidth is not a guarantee of achievable DDR efficiency.",
+    "full_logits_checked": 24, "full_logits_entries_each": 151936,
+    "source_sha256": ToJson::to_json(hashes),
+    "scope": "Same optimized PCIe policy, resident model/programs, 150/300/200 MHz, one START/output, six four-output Hello trials including one-token prefill. Complete logits outside timing. STORE staging reconciles with the preparation plan. Other differences include DDR arbitration/prefetch phase and host variation; subtraction alone is not causal attribution.",
+  } : Json).stringify(indent=2) + "\n", create_mode=CreateNew)
+  println("STORE1_FULL_LOGITS_MEASURED_REPLAY_RECONCILIATION_PASS")
+}

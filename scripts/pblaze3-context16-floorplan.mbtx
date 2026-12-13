@@ -1,0 +1,52 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [route_template, output] && !@fs.exists(output) else {
+    fail("E142_ORDINARY_ROUTE_TEMPLATE FRESH_TCL")
+  }
+  let source = @fs.read_file(route_template).text()
+  let marker = "place_design -directive Explore"
+  assert_eq(source.split(marker).count(), 2)
+  assert_true(source.contains("2267c0d4396fceba2b0d8f4e19fbeda7a93619981be8df8311a634dd3c2448d8"))
+  let placement =
+    #|# The routed violations are dominated by wire delay between the AXI
+    #|# command queue and width-converter data enables. Keep each complete
+    #|# interface together during ordinary placement. No logic or clocks change.
+    #|set inventory_before [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|foreach {name hierarchy region minimum_sites} {
+    #| ctx16_weight {pblaze3_i/weight_width} {SLICE_X75Y50:SLICE_X104Y99} 1000
+    #| ctx16_host {pblaze3_i/memory/s00_couplers/auto_us pblaze3_i/host_clock} {SLICE_X44Y0:SLICE_X78Y49} 1200
+    #|} {
+    #| set cells {}
+    #| foreach path $hierarchy {
+    #|  set c [get_cells -quiet $path]
+    #|  if {[llength $c]!=1 || [get_property IS_PRIMITIVE $c]} {error "missing exact interface $path"}
+    #|  lappend cells $c
+    #| }
+    #| set pb [create_pblock $name]
+    #| resize_pblock $pb -add $region
+    #| set_property IS_SOFT false $pb
+    #| add_cells_to_pblock $pb $cells
+    #| set sites [get_sites -of_objects $pb -filter {SITE_TYPE =~ SLIC*}]
+    #| if {[llength $sites]<$minimum_sites} {error "insufficient observed sites for $name"}
+    #| puts $log "INTERFACE_FLOORPLAN name=$name hierarchy=$hierarchy region=$region slice_sites=[llength $sites]"
+    #|}
+    #|if {[lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]] ne $inventory_before} {error {floorplan changed logical inventory}}
+    #|foreach pb [get_pblocks ctx16_*] {
+    #| report_utilization -pblocks $pb -file $pb-capacity.rpt
+    #|}
+    #|flush $log
+    #|place_design -directive Explore
+  let result = source.replace(old=marker, new=placement)
+  for gate in ["physical_clock_guard $log", "pblaze_assert_transport_reset_boundary routed $log",
+    "ROUTED_FULLY", "get_property SLACK $p]<0", "write_checkpoint accepted.dcp"] {
+    assert_eq(result.split(gate).count(), source.split(gate).count())
+  }
+  @fs.write_file(output, result, create_mode=CreateNew)
+}

@@ -1,0 +1,42 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [mode] && ["formal","negative"].contains(mode) else {fail("formal|negative")}
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let source=root+"/constant-queue-"+mode+"-input-v1"
+  let input=root+"/constant-queue-"+mode+"-input-v2"
+  let output=root+"/constant-queue-"+mode+"-v2"
+  assert_false(@fs.exists(input) || @fs.exists(output))
+  let invariants=
+    #|wire [3:0] pointer_distance=tail-head;
+    #|always @(posedge clock) if(!reset) assert(count[3:0]==pointer_distance);
+    #|genvar slot_index;
+    #|generate for(slot_index=0;slot_index<16;slot_index=slot_index+1) begin: initialized_slots
+    #| localparam [3:0] slot=slot_index;
+    #| wire [3:0] slot_distance=slot-head;
+    #| always @(posedge clock) if(!reset && {1'b0,slot_distance}<count)
+    #|  assert(lengths[slot_index]==expected_length);
+    #|end endgenerate
+  @fs.mkdir(input)
+  let inventory=StringBuilder()
+  for name in @fs.readdir(source,sort=true) {
+    let bytes=@fs.read_file(source+"/"+name).binary()
+    inventory.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(bytes))+"  "+source+"/"+name+"\n")
+    if name=="formal.sv" {
+      let text=@fs.read_file(source+"/"+name).text()
+      assert_eq(text.split("endmodule").count(),2)
+      @fs.write_file(input+"/"+name,text.replace(old="endmodule",new=invariants+"\nendmodule"),create_mode=CreateNew)
+    } else if name=="job.sby" {
+      let text=@fs.read_file(source+"/"+name).text()
+      assert_eq(text.split("mode bmc\n").count(),2)
+      @fs.write_file(input+"/"+name,text.replace(old="mode bmc\n",new="mode prove\n"),create_mode=CreateNew)
+    } else {@fs.write_file(input+"/"+name,bytes,create_mode=CreateNew)}
+  }
+  @fs.write_file(input+"/original-inputs.sha256",inventory.to_string(),create_mode=CreateNew)
+  @fs.write_file(input+"/induction-scope.txt","Add ASSERTIONS, not assumptions: low occupancy bits equal modulo16 tail-head; every slot whose modulo16 distance from head is less than the five-bit occupancy contains the fixed length. This covers occupancy16..31 without a capacity assumption and permits modulo32 wrap. Original queue, original head-value assertion and sole nonempty-pop assumption unchanged. Prove all assertions jointly by base checking plus induction, original pinned SMT backend. Complete PASS is required, not induction-only success.\n",create_mode=CreateNew)
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx","--",mode,input,"/work/cache/pblaze3-constant-queue-"+mode+"-v2",output],stdout=ToFile(root+"/constant-queue-"+mode+"-gate-v2.log"),stderr=ToFile(root+"/constant-queue-"+mode+"-gate-v2.stderr")).status()
+  @fs.write_file(root+"/constant-queue-"+mode+"-gate-v2.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  println("PASS fixed-length queue induction "+mode)
+}

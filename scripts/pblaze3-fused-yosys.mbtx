@@ -1,0 +1,103 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [bundle, output] && !@fs.exists(output) else {
+    fail("FUSED_BOARD_BUNDLE NEW_EVIDENCE_DIRECTORY")
+  }
+  let image = "ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let config = "sha256:5a4191a1b674e2ca9eff5af1929f0fd217c95cce45a641259ce09274ecdde44a"
+  let provider = ["--storage-driver=vfs"]
+  let identity = @shell.Cmd(
+    "podman",
+    provider + ["image", "inspect", "--format", "{{.Id}}", image],
+  ).output()
+  identity.check()
+  let actual = identity.stdout().trim().to_owned()
+  assert_true(actual == config || "sha256:" + actual == config)
+  @fs.mkdir(output)
+  @fs.write_file(
+    output + "/image-config.txt",
+    actual + "\n",
+    create_mode=CreateNew,
+  )
+  let run = provider +
+    [
+      "run",
+      "--rm",
+      "--network=none",
+      "--read-only",
+      "--cap-drop=ALL",
+      "--security-opt=no-new-privileges",
+      "--pids-limit=512",
+      "-v",
+      bundle + ":/work:ro",
+      "-w",
+      "/work",
+      "--entrypoint=yosys",
+      image,
+    ]
+  let version = @shell.Cmd("podman", run + ["-V"]).output()
+  version.check()
+  assert_true(version.stdout().has_prefix("Yosys 0.68"))
+  @fs.write_file(
+    output + "/version.txt",
+    version.stdout(),
+    create_mode=CreateNew,
+  )
+  for name in ["core", "controller"] {
+    let source = @fs.read_file(bundle + "/" + name + ".sv").text()
+    let top = source
+      .split("\n")
+      .iter()
+      .find_first(l => l.has_prefix("module "))
+      .unwrap()[7:]
+      .split("(")
+      .to_array()[0]
+      .trim()
+      .to_owned()
+    // The file also carries unused physical MAC/XPM wrapper modules. Defer
+    // elaboration until hierarchy selects the canonical core under test;
+    // keep its exact source and the strict warning policy unchanged.
+    let command = "read_verilog -sv -noautowire -defer " +
+      name +
+      ".sv; hierarchy -check -top " +
+      top +
+      "; proc; opt; memory_dff; memory_collect; opt; check -assert; scc -expect 0; stat"
+    @fs.write_file(
+      output + "/" + name + ".ys",
+      command + "\n",
+      create_mode=CreateNew,
+    )
+    let result = @shell.Cmd(
+      "podman",
+      run + ["-Q", "-T", "-e", ".*", "-p", command],
+    ).output()
+    let log = result.stdout() + result.stderr()
+    @fs.write_file(output + "/" + name + ".log", log, create_mode=CreateNew)
+    result.check()
+    assert_true(log.contains("Found and reported 0 problems."))
+    @fs.write_file(
+      output + "/" + name + ".sha256",
+      @crypto.bytes_to_hex_string(
+        @crypto.sha256(@fs.read_file(bundle + "/" + name + ".sv").binary()),
+      ) +
+      "  " +
+      name +
+      ".sv\n",
+      create_mode=CreateNew,
+    )
+  }
+  @fs.write_file(
+    output + "/PASS",
+    "SWG1 core/controller process lowering, memory collection, zero SCCs and check -assert\n",
+    create_mode=CreateNew,
+  )
+}

@@ -1,0 +1,37 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(bytes : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(bytes))}
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && !tag.contains("/") else {fail("snapshot|verify TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  let snapshot=root+"/source-"+tag
+  async fn run(label : String,args : Array[String]) -> Unit {
+    let log=root+"/"+label+"-"+tag
+    assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd("moon",args,stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label)
+  }
+  match mode {
+    "snapshot"=>{
+      let prior="/work/builds/pblaze3-dual-vector-20261210-a1/source-v1"
+      run("source-snapshot",["run","scripts/pblaze3-prefetch-source.mbtx",source+"/lunachip",source+"/lunaflux",prior,prior,snapshot])
+      @fs.write_file(snapshot+"/driver.mbtx",@fs.read_file("scripts/pblaze3-speculative-freeze.mbtx").binary(),create_mode=CreateNew)
+      let client=source+"/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe"
+      @fs.write_file(snapshot+"/client.sha256",hash(@fs.read_file(client).binary())+"  "+client+"\n",create_mode=CreateNew)
+      println("DUV1_SOURCE_SNAPSHOT_CAPTURED_NOT_A_PHASE_RECEIPT")
+    }
+    "verify"=>{
+      let chip_phase=match tag {"v1"=>"v1";"v2" | "v3"=>"v2";_=>fail("explicit source/phase version required")}
+      for (repo,phase) in [("lunachip",chip_phase),("lunaflux",if tag=="v3" {"v4"} else {"v3"})] {
+        assert_true(@fs.exists(root+"/"+repo+"-phase-"+phase+"/PASS"))
+        run(repo+"-source-receipt",["run","scripts/pblaze3-source-freeze-receipt.mbtx",source+"/"+repo,snapshot+"/"+repo+"/CURRENT_SOURCE_SHA256SUMS",root+"/"+repo+"-phase-"+phase+"/test.log",root+"/"+repo+"-source-receipt-"+tag])
+      }
+      @shell.Cmd("sha256sum",["--check",snapshot+"/client.sha256"]).run()
+      @fs.write_file(snapshot+"/SOURCE_PHASE_PASS","Final functional source matches snapshot; both recorded native phases passed.\n",create_mode=CreateNew)
+    }
+    _=>fail("mode")
+  }
+}

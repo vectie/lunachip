@@ -1,0 +1,15 @@
+{
+  "schema": "lunachip.mac-cache-cleanup/v1",
+  "date": "2026-11-22",
+  "reason": "Mac free space reached 116 MiB and documentation writes failed. Continue the user's existing authorization to remove obsolete local build products; all current validation remains on .191.",
+  "scope": "/Users/kq/Workspace/lunachip/_build/verilator/**/*.o, **/*.a and **/*.gch only",
+  "removed_path_inventories": [
+    "/Users/kq/Workspace/lunachip/artifacts/pblaze3-e14-closure-20261122-a1/mac-obsolete-object-paths-v1.txt",
+    "/Users/kq/Workspace/lunachip/artifacts/pblaze3-e14-closure-20261122-a1/mac-obsolete-pch-paths-v1.txt"
+  ],
+  "retained_inventory_directory": "192.168.2.191:/work/builds/pblaze3-e14-closure-20261122-a1/",
+  "inspection": "Every selected .o is an ARM aarch64 Linux ELF relocatable object; every .a is an ar archive; every .gch is a GCC C++ precompiled header. lsof +D on the obsolete cache returned no open files. No source, RTL, solver input, script, trace or log was selected.",
+  "recovery": "Only regenerable compiled products were deleted. Existing neighboring C++/headers, makefiles, RTL, harnesses, metadata and traces remain in the same cache; source evidence archives and active .191 caches were unchanged.",
+  "free_mib_before": 116,
+  "limitation": "Narrow cleanup to unblock editing, not a complete Mac disk cleanup. No local compiler, simulator or validation VM was started."
+}

@@ -1,0 +1,12 @@
+----
+import { "moonbitlang/async@0.22.11", "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  assert_false(@fs.exists(root+"/route-v3.console.log"))
+  @async.with_timeout(7200000,()=>{
+    while !@fs.exists(root+"/opt-v3.exit") {@async.sleep(30000)}
+  })
+  assert_eq(@fs.read_file(root+"/opt-v3.exit").text().trim(),"0")
+  @shell.Cmd("moon",["run","scripts/pblaze3-twenty-launch.mbtx","--","route",root,"v3"]).run()
+}

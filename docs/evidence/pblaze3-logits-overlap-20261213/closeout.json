@@ -1,0 +1,517 @@
+{
+  "status": "PASS",
+  "programmed_image_sha256": "a478fe8e484a15ac5e973a03be89363655996b0d83833d8b322e704e7001e092",
+  "physical_Q8": {
+    "TV31": {
+      "counter_breakdown": {
+        "foreground_opcode_ms_0_to_15": [
+          0,
+          0.013309722222222223,
+          2.1217337962962963,
+          2.822164351851852,
+          0,
+          6.597785185185185,
+          0.11511111111111111,
+          2.5169506944444446,
+          0.4450962962962963,
+          0.08537407407407407,
+          0.22492916666666668,
+          0.07002592592592592,
+          0,
+          0.7793981481481481,
+          5.5979378086419755,
+          2.688876273148148
+        ],
+        "descriptor_excluding_WB11_fence_ms": 2.663949074074074,
+        "WB11_fence_ms": 0,
+        "loader_ms": 2.9493126929012345,
+        "chain_boundary_ms": 0.00016944444444444445,
+        "nonmatrix_total_ms": 29.6921237654321,
+        "MIG_weight_scope_duty_percent": 86.28530870923619,
+        "MIG_pending_gap_ms": 1.2460024305555555,
+        "MIG_empty_gap_ms": 0.7081219212962963,
+        "MIG_backpressure_ms": 1.9281720601851853
+      },
+      "array_hz": 282352941,
+      "Q8": {
+        "tokens_per_second": 13.467343793049196,
+        "wall_ms": 74.25369214351852,
+        "chain_cycles": 8122099.240740741,
+        "FPGA_ms": 67.68416033950618,
+        "matrix_ms": 37.99203657407408,
+        "credit_ms": 7.425660300925926,
+        "non_matrix_ms": 29.6921237654321,
+        "weight_wait_ms": 1.7036484182098766,
+        "weight_MB": 312.64355555555557,
+        "matrix_bandwidth_percent": 64.29051975183053,
+        "wall_bandwidth_percent": 32.8943613074058,
+        "synchronous_draft_ms": 5.678493537037036,
+        "join_ms": 0.0003296898148148148
+      },
+      "totals": {
+        "windows": 75,
+        "tokens": 216,
+        "bytes": 67531008000,
+        "wall": 16038.797503000002,
+        "chain_cycles": 1754373436,
+        "fpga_ms": 14619.778633333335,
+        "wait_ms": 367.98805833333336,
+        "matrix_ms": 8206.279900000001,
+        "credit_ms": 1603.942625,
+        "draft_wall_us": 1226554.6039999998,
+        "lookahead_join_us": 71.213,
+        "lookahead_request_us": 2832637.498,
+        "accepted_proposals": 72,
+        "draft_rounds": 75,
+        "second_proposals": 72,
+        "accepted_second_proposals": 69,
+        "lookahead_hits": 51,
+        "lookahead_requests": 57,
+        "hardware_launches": 96
+      },
+      "nonmatrix_ms": {
+        "load": 5.5979378086419755,
+        "store": 2.688876273148148,
+        "scratch_gemv": 6.597785185185185,
+        "loader": 2.9493126929012345,
+        "descriptor": 2.663949074074074,
+        "remaining": 9.194262731481489
+      },
+      "host_outside_FPGA_ms": 6.5695318040123425,
+      "gap_to_20_ms": 24.25369214351852,
+      "minimum_nonmatrix_to_hide_at_zero_host_ms": 13.750837860119276
+    },
+    "WB11-single-buffer": {
+      "counter_breakdown": {
+        "foreground_opcode_ms_0_to_15": [
+          0,
+          0.013309722222222223,
+          2.1217337962962963,
+          2.822164351851852,
+          0,
+          6.597785185185185,
+          0.11511111111111111,
+          2.5169506944444446,
+          0.4450962962962963,
+          0.08537407407407407,
+          0.22492916666666668,
+          0.07002592592592592,
+          0,
+          0.7793981481481481,
+          5.600549652777778,
+          0.7417831018518518
+        ],
+        "descriptor_excluding_WB11_fence_ms": 2.663949074074074,
+        "WB11_fence_ms": 1.9227515432098765,
+        "loader_ms": 2.94958649691358,
+        "chain_boundary_ms": 0.00016944444444444445,
+        "nonmatrix_total_ms": 29.670667785493826,
+        "MIG_weight_scope_duty_percent": 86.29106534106029,
+        "MIG_pending_gap_ms": 1.244651412037037,
+        "MIG_empty_gap_ms": 0.7076336805555555,
+        "MIG_backpressure_ms": 1.9281228703703703
+      },
+      "array_hz": 274285714.28571427,
+      "Q8": {
+        "tokens_per_second": 13.266421995810559,
+        "wall_ms": 75.37827458796296,
+        "chain_cycles": 8242887.416666667,
+        "FPGA_ms": 68.69072847222223,
+        "matrix_ms": 39.0200606867284,
+        "credit_ms": 8.451590393518519,
+        "non_matrix_ms": 29.670667785493833,
+        "weight_wait_ms": 1.7012689429012349,
+        "weight_MB": 312.64355555555557,
+        "matrix_bandwidth_percent": 62.5967190924574,
+        "wall_bandwidth_percent": 32.4036042364894,
+        "wb_matrix_b_percent": 0,
+        "wb_matrix_fill_percent": 0,
+        "wb_fence_ms": 1.9227515432098767,
+        "synchronous_draft_ms": 5.736451175925926,
+        "join_ms": 0.00039201851851851854
+      },
+      "totals": {
+        "windows": 75,
+        "tokens": 216,
+        "bytes": 67531008000,
+        "wall": 16281.707311,
+        "chain_cycles": 1780463682,
+        "fpga_ms": 14837.197350000002,
+        "wait_ms": 367.4740916666667,
+        "matrix_ms": 8428.333108333334,
+        "credit_ms": 1825.543525,
+        "draft_wall_us": 1239073.454,
+        "lookahead_join_us": 84.676,
+        "lookahead_request_us": 2875304.813,
+        "accepted_proposals": 72,
+        "draft_rounds": 75,
+        "second_proposals": 72,
+        "accepted_second_proposals": 69,
+        "lookahead_hits": 51,
+        "lookahead_requests": 57,
+        "hardware_launches": 96,
+        "wb_b": 525696,
+        "wb_matrix_b": 0,
+        "wb_matrix_words": 0,
+        "wb_fence": 49837720
+      },
+      "nonmatrix_ms": {
+        "load": 5.600549652777778,
+        "store": 0.7417831018518518,
+        "scratch_gemv": 6.597785185185185,
+        "loader": 2.94958649691358,
+        "descriptor": 4.586700617283951,
+        "remaining": 9.194262731481473
+      },
+      "host_outside_FPGA_ms": 6.68754611574073,
+      "gap_to_20_ms": 25.37827458796295,
+      "minimum_nonmatrix_to_hide_at_zero_host_ms": 14.699408526234535
+    },
+    "WB11": {
+      "counter_breakdown": {
+        "foreground_opcode_ms_0_to_15": [
+          0,
+          0.013309722222222223,
+          2.1217337962962963,
+          2.822164351851852,
+          0,
+          6.597785185185185,
+          0.11511111111111111,
+          2.5169506944444446,
+          0.4450962962962963,
+          0.08537407407407407,
+          0.22492916666666668,
+          0.07002592592592592,
+          0,
+          0.7793981481481481,
+          5.600469714506173,
+          0.7417774691358024
+        ],
+        "descriptor_excluding_WB11_fence_ms": 2.663949074074074,
+        "WB11_fence_ms": 0.10253125,
+        "loader_ms": 2.949529552469136,
+        "chain_boundary_ms": 0.00016944444444444445,
+        "nonmatrix_total_ms": 27.850304976851852,
+        "MIG_weight_scope_duty_percent": 86.25143204513766,
+        "MIG_pending_gap_ms": 1.3152756481481482,
+        "MIG_empty_gap_ms": 0.7074979398148148,
+        "MIG_backpressure_ms": 1.870641087962963
+      },
+      "array_hz": 274285714.28571427,
+      "Q8": {
+        "tokens_per_second": 13.580040429826168,
+        "wall_ms": 73.63748327314815,
+        "chain_cycles": 8024601.657407408,
+        "FPGA_ms": 66.87168047839506,
+        "matrix_ms": 39.02137550154321,
+        "credit_ms": 8.45228599537037,
+        "non_matrix_ms": 27.850304976851845,
+        "weight_wait_ms": 1.7022952932098765,
+        "weight_MB": 312.64355555555557,
+        "matrix_bandwidth_percent": 62.594609912743365,
+        "wall_bandwidth_percent": 33.169625973195686,
+        "wb_matrix_b_percent": 94.52972820793767,
+        "wb_matrix_fill_percent": 94.1026099209429,
+        "wb_fence_ms": 0.10253125,
+        "synchronous_draft_ms": 5.835751819444444,
+        "join_ms": 0.00033010648148148146
+      },
+      "totals": {
+        "windows": 75,
+        "tokens": 216,
+        "bytes": 67531008000,
+        "wall": 15905.696387,
+        "chain_cycles": 1733313958,
+        "fpga_ms": 14444.282983333333,
+        "wait_ms": 367.69578333333334,
+        "matrix_ms": 8428.617108333334,
+        "credit_ms": 1825.6937750000002,
+        "draft_wall_us": 1260522.393,
+        "lookahead_join_us": 71.303,
+        "lookahead_request_us": 2857487.739,
+        "accepted_proposals": 72,
+        "draft_rounds": 75,
+        "second_proposals": 72,
+        "accepted_second_proposals": 69,
+        "lookahead_hits": 51,
+        "lookahead_requests": 57,
+        "hardware_launches": 96,
+        "wb_b": 525696,
+        "wb_matrix_b": 496939,
+        "wb_matrix_words": 31660394,
+        "wb_fence": 2657610
+      },
+      "nonmatrix_ms": {
+        "load": 5.600469714506173,
+        "store": 0.7417774691358024,
+        "scratch_gemv": 6.597785185185185,
+        "loader": 2.949529552469136,
+        "descriptor": 2.7664803240740743,
+        "remaining": 9.194262731481485
+      },
+      "host_outside_FPGA_ms": 6.765802794753085,
+      "gap_to_20_ms": 23.63748327314815,
+      "minimum_nonmatrix_to_hide_at_zero_host_ms": 12.879045717592568
+    }
+  },
+  "double_minus_control": {
+    "vs_TV31": {
+      "tokens_per_second": 0.11269663677697217,
+      "wall_ms": -0.6162088703703716,
+      "chain_cycles": -97497.58333333302,
+      "FPGA_ms": -0.8124798611111146,
+      "matrix_ms": 1.0293389274691336,
+      "credit_ms": 1.0266256944444452,
+      "non_matrix_ms": -1.8418187885802553,
+      "weight_wait_ms": -0.001353125000000066,
+      "weight_MB": 0,
+      "matrix_bandwidth_percent": -1.6959098390871645,
+      "wall_bandwidth_percent": 0.2752646657898836,
+      "synchronous_draft_ms": 0.15725828240740825,
+      "join_ms": 4.1666666666668583e-7,
+      "relative_speed_percent": 0.8368141372847138
+    },
+    "vs_WB11_single_buffer": {
+      "tokens_per_second": 0.3136184340156092,
+      "wall_ms": -1.740791314814814,
+      "chain_cycles": -218285.75925925933,
+      "FPGA_ms": -1.8190479938271693,
+      "matrix_ms": 0.0013148148148118821,
+      "credit_ms": 0.0006956018518522455,
+      "non_matrix_ms": -1.8203628086419883,
+      "weight_wait_ms": 0.0010263503086416215,
+      "weight_MB": 0,
+      "matrix_bandwidth_percent": -0.002109179714032905,
+      "wall_bandwidth_percent": 0.7660217367062856,
+      "wb_matrix_b_percent": 94.52972820793767,
+      "wb_matrix_fill_percent": 94.1026099209429,
+      "wb_fence_ms": -1.8202202932098768,
+      "synchronous_draft_ms": 0.09930064351851797,
+      "join_ms": -0.00006191203703703708,
+      "relative_speed_percent": 2.364001643507563
+    }
+  },
+  "overlap_bound": {
+    "all_b": 525696,
+    "maximum_matrix_b_before_segment_fences": 497664,
+    "upper_percent_all_b": 94.66764061358656,
+    "matrix_b_percent_of_upper": 99.85431938014403,
+    "matrix_words_percent_of_upper": 99.40314273284787,
+    "outside_bound_two_position_b": 14208,
+    "outside_bound_final_full_block_b": 13824,
+    "other_nonoverlapping_b": 725,
+    "weight_bytes_per_window": 900413440
+  },
+  "row_sources_in_prompt_order": [
+    "TV31",
+    "WB11-single-buffer",
+    "WB11"
+  ],
+  "case_results": [
+    {
+      "case": 0,
+      "tokens_per_second": [
+        14.468834978896641,
+        14.253010154383672,
+        14.611638490377171
+      ],
+      "trial_ms_per_token": [
+        [
+          69.19153741666666,
+          69.99236841666666,
+          68.397869
+        ],
+        [
+          69.16524633333333,
+          70.06256225,
+          68.60607808333333
+        ],
+        [
+          68.985411,
+          70.42692316666667,
+          68.31183608333333
+        ]
+      ]
+    },
+    {
+      "case": 1,
+      "tokens_per_second": [
+        12.601815700480573,
+        12.36591963526709,
+        12.650449600844228
+      ],
+      "trial_ms_per_token": [
+        [
+          79.31114416666667,
+          80.96698141666667,
+          79.16410375
+        ],
+        [
+          79.43428083333333,
+          80.85389758333334,
+          79.065668
+        ],
+        [
+          79.31550775,
+          80.78137691666667,
+          78.91594991666666
+        ]
+      ]
+    },
+    {
+      "case": 2,
+      "tokens_per_second": [
+        14.082336042994498,
+        13.891690406584793,
+        14.314631949684573
+      ],
+      "trial_ms_per_token": [
+        [
+          71.06431366666666,
+          72.38188316666667,
+          69.82067225
+        ],
+        [
+          71.09887508333333,
+          71.78903725,
+          69.920673
+        ],
+        [
+          70.86964833333333,
+          71.78551916666666,
+          69.83442383333333
+        ]
+      ]
+    },
+    {
+      "case": 3,
+      "tokens_per_second": [
+        13.868632194557946,
+        13.683769438410256,
+        13.868841547989502
+      ],
+      "trial_ms_per_token": [
+        [
+          72.14648558333333,
+          72.87160341666667,
+          71.91797441666667
+        ],
+        [
+          72.09009458333334,
+          73.11275308333333,
+          71.52446591666667
+        ],
+        [
+          72.07891208333334,
+          73.25347950000001,
+          72.86978658333334
+        ]
+      ]
+    },
+    {
+      "case": 4,
+      "tokens_per_second": [
+        14.435518952383209,
+        14.245181227939495,
+        14.624287027618651
+      ],
+      "trial_ms_per_token": [
+        [
+          69.21522383333333,
+          70.16010208333333,
+          68.49469866666666
+        ],
+        [
+          69.23679891666667,
+          70.13774391666666,
+          68.299716
+        ],
+        [
+          69.36870125,
+          70.29968533333333,
+          68.343791
+        ]
+      ]
+    },
+    {
+      "case": 5,
+      "tokens_per_second": [
+        11.81128971319906,
+        11.630926242726451,
+        11.905376429269914
+      ],
+      "trial_ms_per_token": [
+        [
+          84.66368183333334,
+          85.92567116666666,
+          84.00828041666666
+        ],
+        [
+          84.65549158333333,
+          85.91876608333332,
+          84.08002083333334
+        ],
+        [
+          84.67510433333334,
+          86.08858866666667,
+          83.89869116666667
+        ]
+      ]
+    }
+  ],
+  "speculative_rows_identical_across_all_three": 312,
+  "words_per_row": 151936,
+  "logits_per_cohort": 47404032,
+  "committed": 216,
+  "rejected": 6,
+  "prefill": 90,
+  "scope": "Six prompts x three runs x 12 generated tokens. Q8_0 CPU10 with lookahead. Wall includes draft, repair, launches and commit. Excludes prompt prefill, upload and validation. Each speculative FP32 row including every rejected prefix was byte-compared to the corresponding TV31 row. The two WB11 modes share one physical image. TV31 was a previous campaign with a faster array. Bandwidth percentages count matrix weights only against 12.8 GB/s. Fence is a subset of descriptor stall. MIG gaps overlap scheduler stages. The inherited Hello/four scope string in the raw profile is stale. The referenced TV31 baseline is the 216-output cohort, not the smoke test.",
+  "inputs_sha256": {
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/digital-v3/receipt.json": "ea6f533fc6f54ad0f7f05cf9fd31b86f9ed3423ef1ca78ea305eaf5659e01056",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/clock274-digital/receipt.json": "8562cc41d9ab6347f9d468b88e8879210e577ebfbaff1a5131f55c1b57afaf9b",
+    "/work/builds/pblaze3-triple-local-20261212-a1/result-v1.json": "58856a72360507e2f60dbb816290c1724ceb70b9ad9be1ea30d2febb40ed62ec",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/result-baseline.json": "58856a72360507e2f60dbb816290c1724ceb70b9ad9be1ea30d2febb40ed62ec",
+    "/work/builds/pblaze3-triple-local-20261212-a1/costs-v1.json": "2907681f6e44dcc02f993236fe6d8fcba7d29606b285d642fb56e04837f43757",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c0-v1/profile-report.json": "063cebc94469b9b92d86a8405bc676504dbe46ddd220c277f30075d371f5e9d7",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c1-v1/profile-report.json": "7e7fb9d223387256dae148c3b501870ea5268f62ea121723bfba0d22e5acbc7e",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c2-v1/profile-report.json": "23cef161cc602419e165a1403e09045a2cc8ad12f4197a2bf45ee98706decd13",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c3-v1/profile-report.json": "f49a83a469ae41e960bfe81daaa3e7d8b2a425c8a5b295b9eb9be19d9b03bc00",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c4-v1/profile-report.json": "484f934fa54d010a951e53cc93460497a552562d2f44424373673dba1cbb936b",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c5-v1/profile-report.json": "81e7b5adc57035b1a51f02e54d78885950c428eac9537c411c518abb06721434",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/result-one.json": "19a92a326f6109c6fea8c2e7aa6d6cbf74672131ab03e98dc80ebea165a060bd",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/costs-one.json": "42f4d510e16cfd86ba4500b00319e5bcf9f542fc29e783b5fb1e2bd483e9690d",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c0-one/profile-report.json": "1dc448216a2f0c2331137fa470c4f923f363c1ef6d0ef82ec5c63f85c6d90963",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c1-one/profile-report.json": "5b2cc5ab3f6b7a5eaf6fca823b5059776c937afc81a487fd56650553e886dfca",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c2-one/profile-report.json": "11086ce27466044bd1251569b31f74427726a39a0e192e013360c9c15b051b59",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c3-one/profile-report.json": "eaa7aee8e4ec178c03548814e5d5df5165dc6f7ef8a8d99180e2006e9205423c",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c4-one/profile-report.json": "ac2ec355e360203ee38e3aad5463fab954bad1fd766240ab93b56860593736ae",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c5-one/profile-report.json": "a0ea03f798001f599a0a3b63217b69689cdbdb823e5ea86f43a63689ab9e8c75",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/result-v1.json": "e690ccee25effbc9aa2e42b5e4cb49c86e02b59835ef67e6b12e22c89c38a0ab",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/costs-v1.json": "d00197365366b7fd5921b2b6a5b2e206837f3fdb1ecc29790e9665dce1c427f4",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c0-v1/profile-report.json": "1e1bf0df924d1dfe730b0af0a2a407a44a4bb12c7d3e4aabcf7e6fae46c74859",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c1-v1/profile-report.json": "fac144f93fc11171f9b5b2d7bd2d2a9d69ea5904ce8ae0b5ce517d686937c159",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c2-v1/profile-report.json": "10fc62894e601f493d55831b34d6c3272880ac2f37eddec7557c3f82b1f0b9fc",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c3-v1/profile-report.json": "39d96b8c1835da9575ab50e112dc4d517d1c08eda56b8a247579884705c4dc07",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c4-v1/profile-report.json": "29fce443903a359007d8ea24138a2dcf1e5c491941e29b2e8d18eac1ff4a4ed2",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c5-v1/profile-report.json": "4be53c71a229af6e91c125e93ceacaa53572c54fd11aee7631118b4b0bab471f",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c0-v1/benchmark/speculative-measurements.json": "2120659845ce37fa6c0113430af564f74804a424f045abec1a3fe4899ac52bad",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c0-one/benchmark/speculative-measurements.json": "4807bbae4a72353db77df2a0be6541ab95c7386f9f241d9b29fad945f45cf2ca",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c0-v1/benchmark/speculative-measurements.json": "0ecf23e8e27d24f4a7ad0e3029322c9517f05a2736778e983639c4f69f771c09",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c1-v1/benchmark/speculative-measurements.json": "ef32b72765fbdb27b2918202373e57259c15a82200a7ae8c19bcac148bc226f4",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c1-one/benchmark/speculative-measurements.json": "3aea89df2a5d91a22533ed16bdd6a2e763f563b9cd087b2e7ef9f7787bd6bcce",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c1-v1/benchmark/speculative-measurements.json": "18634a8bbfdaf0e48838f68133ee8d128ace321d0875346dbfc8b4be53f476c0",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c2-v1/benchmark/speculative-measurements.json": "5e4c2f61a6a1c475032d1e7ef645ac651f6fcbdf7d31c3985d6015981ea17198",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c2-one/benchmark/speculative-measurements.json": "97be545d6c565cdebdea25ed899bbf4d53dae425fd4ee6ad48a8986849b45406",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c2-v1/benchmark/speculative-measurements.json": "1eddbcca865eb5e5134499d1df6f5e7ff223d0975142358c3ccd0bfcf9bc4046",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c3-v1/benchmark/speculative-measurements.json": "8513be8bf1c885877ffb614e9c26f83b01cf711a231e3f80659395dee294f22a",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c3-one/benchmark/speculative-measurements.json": "667d4dd2cf74d0db7e99c6283eafc0e8f5c608bfa837576713fea5c043f796cf",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c3-v1/benchmark/speculative-measurements.json": "0cbc978408eb37b9de223ef24f74b9e595eb6ea65f79ce7b4240b5b0a7e3f900",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c4-v1/benchmark/speculative-measurements.json": "2c7b37457ff1086754bc1a2a9769cab473cff6fac498b244a5bc0679eb9ec6a7",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c4-one/benchmark/speculative-measurements.json": "80dc63aa963b4891b6750aa91005357278a666b2fc13c72d5d27cf19c769e703",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c4-v1/benchmark/speculative-measurements.json": "77f2cf8f858cd982a34e70c85b6e8fd66b18702c15c75f6be1395e6ee6c51688",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c5-v1/benchmark/speculative-measurements.json": "c2da6caa11489660fe7a2a5659306f78fae677e5a527b7ae0ff17f5a53a50774",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c5-one/benchmark/speculative-measurements.json": "27a8e50424eebb594a241b438260eec01e283cedd09d713428c88d271670f33e",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c5-v1/benchmark/speculative-measurements.json": "31601403671e2ff0238de8e09419284daa96f8ee9f40c4c21e24f4aeec76cf1d",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/verified-rows.sha256": "42b2996523e196165d5aaec53012bfb1a9dc52afc00f8f1cada1219922d13d73"
+  }
+}

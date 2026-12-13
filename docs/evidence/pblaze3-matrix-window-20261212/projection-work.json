@@ -1,0 +1,14 @@
+{
+  "packets_per_window": {
+    "lm_head": "2430976",
+    "q_proj": "917504",
+    "k_proj": "458752",
+    "v_proj": "458752",
+    "o_proj": "917504",
+    "gate_proj": "1376256",
+    "up_proj": "1376256",
+    "down_proj": "1376256"
+  },
+  "total": "9312256",
+  "source": "Full tensor shapes checked against actual emitted 971-descriptor S512 geometry. Each packet carries 64 BF16 coefficients. Counts attribute productive issue only; wait, credit, drain and write cycles have no per-projection counters."
+}

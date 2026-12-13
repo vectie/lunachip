@@ -1,0 +1,312 @@
+{
+  "status": "TV31_DIGITAL_PASS_PHYSICAL_SETUP_BLOCKED",
+  "physical_execution": false,
+  "programmed": false,
+  "TV31_measured_tokens_per_second": null,
+  "G2R1_historical_board_Q8": {
+    "tokens_per_second": 12.756984117078218,
+    "wall_ms": 78.38843341203703,
+    "chain_cycles": 9804750.268518519,
+    "FPGA_ms": 73.53562719772796,
+    "matrix_ms": 44.29703379129814,
+    "credit_ms": 2.267051915389852,
+    "non_matrix_ms": 29.238593406429818,
+    "weight_wait_ms": 3.209795285802266,
+    "weight_MB": 475.21820444444444,
+    "matrix_bandwidth_percent": 83.81243402693808,
+    "wall_bandwidth_percent": 47.362117861282876,
+    "synchronous_draft_ms": 3.8503459444444443,
+    "join_ms": 0.0005752083333333334
+  },
+  "digital": "digital-v3/receipt.json",
+  "attempts": {
+    "v3": {
+      "WNS_ns": -0.207,
+      "WHS_ns": 0.021,
+      "report": "route-report-v3/timing-result.json"
+    },
+    "v3-final": {
+      "WNS_ns": -0.207,
+      "WHS_ns": 0.021,
+      "report": "route-report-v3-final/timing-result.json"
+    }
+  },
+  "negative_setup_endpoints": 574,
+  "paths": {
+    "all": {
+      "endpoints": 574,
+      "sum_rounded_slack_ns": -34.981000000000115,
+      "worst_ns": -0.207,
+      "net_delay_percent": 89.09472757657603
+    },
+    "clk_mac_pblaze3_clocks_0": {
+      "endpoints": 338,
+      "sum_rounded_slack_ns": -20.608999999999998,
+      "worst_ns": -0.207,
+      "net_delay_percent": 90.81275721109897
+    },
+    "source matrix_i/commands": {
+      "endpoints": 4,
+      "sum_rounded_slack_ns": -0.507,
+      "worst_ns": -0.207,
+      "net_delay_percent": 77.796942375539
+    },
+    "matrix_i/commands -> matrix_i/commands": {
+      "endpoints": 4,
+      "sum_rounded_slack_ns": -0.507,
+      "worst_ns": -0.207,
+      "net_delay_percent": 77.796942375539
+    },
+    "source matrix_i/array_i": {
+      "endpoints": 136,
+      "sum_rounded_slack_ns": -5.917999999999995,
+      "worst_ns": -0.204,
+      "net_delay_percent": 91.36777883869694
+    },
+    "matrix_i/array_i -> matrix_i/array_i": {
+      "endpoints": 136,
+      "sum_rounded_slack_ns": -5.917999999999995,
+      "worst_ns": -0.204,
+      "net_delay_percent": 91.36777883869694
+    },
+    "source matrix_i/fast_reset": {
+      "endpoints": 149,
+      "sum_rounded_slack_ns": -11.15499999999999,
+      "worst_ns": -0.198,
+      "net_delay_percent": 91.44581242222715
+    },
+    "matrix_i/fast_reset -> matrix_i/results": {
+      "endpoints": 89,
+      "sum_rounded_slack_ns": -7.860999999999997,
+      "worst_ns": -0.198,
+      "net_delay_percent": 89.69668179738906
+    },
+    "clk_core_pblaze3_clocks_0": {
+      "endpoints": 193,
+      "sum_rounded_slack_ns": -12.57800000000001,
+      "worst_ns": -0.191,
+      "net_delay_percent": 89.28665334916101
+    },
+    "source core_i": {
+      "endpoints": 58,
+      "sum_rounded_slack_ns": -5.125000000000001,
+      "worst_ns": -0.191,
+      "net_delay_percent": 94.4886034146671
+    },
+    "core_i -> weight_bank": {
+      "endpoints": 36,
+      "sum_rounded_slack_ns": -3.2639999999999993,
+      "worst_ns": -0.191,
+      "net_delay_percent": 97.0323962476772
+    },
+    "source control_i": {
+      "endpoints": 101,
+      "sum_rounded_slack_ns": -5.825999999999999,
+      "worst_ns": -0.188,
+      "net_delay_percent": 87.67608124393603
+    },
+    "control_i -> bridge_i": {
+      "endpoints": 60,
+      "sum_rounded_slack_ns": -3.457999999999997,
+      "worst_ns": -0.188,
+      "net_delay_percent": 86.93552917259244
+    },
+    "core_i -> core_i": {
+      "endpoints": 16,
+      "sum_rounded_slack_ns": -1.415,
+      "worst_ns": -0.175,
+      "net_delay_percent": 89.39745369586564
+    },
+    "control_i -> control_i": {
+      "endpoints": 18,
+      "sum_rounded_slack_ns": -1.2169999999999996,
+      "worst_ns": -0.169,
+      "net_delay_percent": 90.23138240129028
+    },
+    "source scratch": {
+      "endpoints": 12,
+      "sum_rounded_slack_ns": -0.8580000000000001,
+      "worst_ns": -0.159,
+      "net_delay_percent": 71.5287778139081
+    },
+    "scratch -> core_i": {
+      "endpoints": 12,
+      "sum_rounded_slack_ns": -0.8580000000000001,
+      "worst_ns": -0.159,
+      "net_delay_percent": 71.5287778139081
+    },
+    "source matrix_i/result_packet_reg": {
+      "endpoints": 22,
+      "sum_rounded_slack_ns": -1.3869999999999991,
+      "worst_ns": -0.154,
+      "net_delay_percent": 90.96385542168674
+    },
+    "matrix_i/result_packet_reg -> matrix_i/results": {
+      "endpoints": 22,
+      "sum_rounded_slack_ns": -1.3869999999999991,
+      "worst_ns": -0.154,
+      "net_delay_percent": 90.96385542168674
+    },
+    "source matrix_i/expander_i": {
+      "endpoints": 27,
+      "sum_rounded_slack_ns": -1.6419999999999992,
+      "worst_ns": -0.152,
+      "net_delay_percent": 86.25927962606544
+    },
+    "matrix_i/expander_i -> matrix_i/commands": {
+      "endpoints": 6,
+      "sum_rounded_slack_ns": -0.637,
+      "worst_ns": -0.152,
+      "net_delay_percent": 86.42513067541252
+    },
+    "core_i -> scratch": {
+      "endpoints": 6,
+      "sum_rounded_slack_ns": -0.446,
+      "worst_ns": -0.136,
+      "net_delay_percent": 92.63240631574081
+    },
+    "matrix_i/fast_reset -> matrix_i/array_i": {
+      "endpoints": 60,
+      "sum_rounded_slack_ns": -3.2939999999999965,
+      "worst_ns": -0.131,
+      "net_delay_percent": 93.91644052127755
+    },
+    "userclk2": {
+      "endpoints": 21,
+      "sum_rounded_slack_ns": -1.314,
+      "worst_ns": -0.125,
+      "net_delay_percent": 63.188163329325036
+    },
+    "source xdma": {
+      "endpoints": 21,
+      "sum_rounded_slack_ns": -1.314,
+      "worst_ns": -0.125,
+      "net_delay_percent": 63.188163329325036
+    },
+    "xdma -> xdma": {
+      "endpoints": 21,
+      "sum_rounded_slack_ns": -1.314,
+      "worst_ns": -0.125,
+      "net_delay_percent": 63.188163329325036
+    },
+    "source reset_core": {
+      "endpoints": 2,
+      "sum_rounded_slack_ns": -0.119,
+      "worst_ns": -0.118,
+      "net_delay_percent": 97.06906749030689
+    },
+    "reset_core -> reset_core": {
+      "endpoints": 2,
+      "sum_rounded_slack_ns": -0.119,
+      "worst_ns": -0.118,
+      "net_delay_percent": 97.06906749030689
+    },
+    "matrix_i/expander_i -> matrix_i/expander_i": {
+      "endpoints": 21,
+      "sum_rounded_slack_ns": -1.0049999999999997,
+      "worst_ns": -0.105,
+      "net_delay_percent": 86.21152654410245
+    },
+    "control_i -> weight_clock": {
+      "endpoints": 23,
+      "sum_rounded_slack_ns": -1.1510000000000005,
+      "worst_ns": -0.104,
+      "net_delay_percent": 87.6916537102062
+    },
+    "source bridge_i": {
+      "endpoints": 2,
+      "sum_rounded_slack_ns": -0.127,
+      "worst_ns": -0.102,
+      "net_delay_percent": 82.77511961722487
+    },
+    "bridge_i -> bridge_i": {
+      "endpoints": 2,
+      "sum_rounded_slack_ns": -0.127,
+      "worst_ns": -0.102,
+      "net_delay_percent": 82.77511961722487
+    },
+    "source weight_clock": {
+      "endpoints": 16,
+      "sum_rounded_slack_ns": -0.4110000000000001,
+      "worst_ns": -0.08,
+      "net_delay_percent": 95.18975493533014
+    },
+    "weight_clock -> bridge_i": {
+      "endpoints": 16,
+      "sum_rounded_slack_ns": -0.4110000000000001,
+      "worst_ns": -0.08,
+      "net_delay_percent": 95.18975493533014
+    },
+    "source weight_bank": {
+      "endpoints": 2,
+      "sum_rounded_slack_ns": -0.11199999999999999,
+      "worst_ns": -0.071,
+      "net_delay_percent": 74.12425412425412
+    },
+    "weight_bank -> core_i": {
+      "endpoints": 2,
+      "sum_rounded_slack_ns": -0.11199999999999999,
+      "worst_ns": -0.071,
+      "net_delay_percent": 74.12425412425412
+    },
+    "clk_pll_i": {
+      "endpoints": 22,
+      "sum_rounded_slack_ns": -0.4800000000000002,
+      "worst_ns": -0.035,
+      "net_delay_percent": 87.60288588558073
+    },
+    "source mig_profile": {
+      "endpoints": 22,
+      "sum_rounded_slack_ns": -0.4800000000000002,
+      "worst_ns": -0.035,
+      "net_delay_percent": 87.60288588558073
+    },
+    "mig_profile -> mig_profile": {
+      "endpoints": 22,
+      "sum_rounded_slack_ns": -0.4800000000000002,
+      "worst_ns": -0.035,
+      "net_delay_percent": 87.60288588558073
+    }
+  },
+  "full_path_list": "paths-v1/violations.tsv",
+  "inputs_sha256": {
+    "chip-phase-v4/PASS": "6369b103a1afe29db2fe5d4ee68636dfff31835b8c608137570ede6dddb8ba94",
+    "flux-phase-v2/PASS": "6369b103a1afe29db2fe5d4ee68636dfff31835b8c608137570ede6dddb8ba94",
+    "digital-v3/PASS": "a6ce78bf8811bdace3498126912b98a9a987ca2ec7287c8d8ceaed025b838501",
+    "digital-v3/receipt.json": "08263f9a0ace2ca3b573d2466626e03641bb93d17295ad55655ba0d3c8336a7c",
+    "xsim-v3/SIMULATION_COMPLETE": "14156b7e7fac6685fe61dbea87259413f7aa887cd8fa4093ead1eeeb12812006",
+    "proof-v1/PASS": "e3993c68fecef60318542ae77d91f13e7680a2bace2fa73d7792882088e31f24",
+    "triple-simulation-v3/PASS": "2a2914e74b25a1bc84775d7602914dbe4d8968992b40272e797cd18a5b1fabe1",
+    "source-v3.sha256": "5a09fc9719ce892b28e472ec04fd06bf2d944666657d0b15e829fcf99de63025",
+    "source-v4.sha256": "8f73e303ee3c5396ceb8ae1dcffb56ee8a9acda9c84efa62c7c82f49acf7dbb7",
+    "board-v3/SHA256SUMS": "93aebdda1fab3b232ceae9318fc7d65c57cc7fb1184f3c3c433d7577b48f255b",
+    "paths-v1/reopened.rpt": "b460d28ae6e2b2a237a061816ab835b9c83bfbe3747e0deed4ecf701e11cd499",
+    "paths-v1/complete.txt": "bb14e539fba496b4860d948eb26eaa3baecbafd6accd77cb40584601d2477b88",
+    "route-v3-final.tcl": "9aea73729ed5d2639fd95d19b046e9be286a9a238df3727815af5e0cce625c39",
+    "route-v3.tcl": "cf072ce066ef2b91d3676f1ee2aa33823a25650ddfef991934ebfb837c2cec67",
+    "paths-v1/violations.tsv": "55f1e20ca5ef4c3e009820ba80c32b0475af159bbebb0445ce951e0e1d1f809f",
+    "board-v3/core.lcir": "26719afbd5848704014afd232bf64329e56b170ca5e06d74c5c570d0f309d83f",
+    "route-v3.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "route-v3.log": "08acfc5b26c352de40bfa44815f8e3c8f42e6309cf1c8d9801189b5878019b39",
+    "route-report-v3/timing-result.json": "758f1a2917c70b5b38c6544cc2e3bfafb8396e46f667a9ad48fcb2832ebfe740",
+    "route-report-v3/worst-setup.rpt": "7f82c44f34157fb92ae29ae40a364ec48a6955cf4fdcc1215b10bdc4c6122ee0",
+    "route-report-v3/worst-hold.rpt": "26bcd204949cdfa23000b8efa57594d421a6ab582aa28c44233f4cd9dabf5a04",
+    "route-report-v3/utilization.rpt": "b0209a9789a44819456d64304cbba155eb6e6dc7261f6eab3935fbcf00dd0661",
+    "route-report-v3/first-routed-timing.rpt": "4b72a582de5c7e9c01d59811b055b1ee2be933b9e0a20d093c3245471250126a",
+    "route-v3-final.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "route-v3-final.log": "461b065b9e668e47f5a5b7b2ae7525791234e89570720b35845d5cf7529b62a2",
+    "route-report-v3-final/timing-result.json": "8c99e093565223488bdad0d761d7c707712816d19b1666caa409c957574c7b0c",
+    "route-report-v3-final/worst-setup.rpt": "f79deb02c7bc454cbfce0fb441906afe44fef936162a287679cc38fe9792239d",
+    "route-report-v3-final/worst-hold.rpt": "242d612b6ecdf70a8c7d32383d9a9b817a7eb9bd020b0520b738af938eed2dbb",
+    "route-report-v3-final/utilization.rpt": "31c14b701757499745713d26c84a12b89b7768aaaec72753082d397a57228000",
+    "route-report-v3-final/before-summary.rpt": "ff9f90f3b6c86f694ef989f5e121616c2dca371f3b8092b22ba2384aad7b9eaa",
+    "route-report-v3-final/after-summary.rpt": "21c6d6187aa491e95c60142ee885ecb09d81e0c3765a8bf08f655886881563dd",
+    "result-baseline.json": "f51cf2a7cfd8d832e778546651ff0311072da8fb141643d849ea06d15fef3c9e",
+    "deps-v4.json": "b7ee4e6887dbe562f072672928819cc4923fdb5c2b51a4f3f5077a2a5b486cc0",
+    "final-scripts/pblaze3-triple-system-closeout.mbtx": "16d66414d7e89263a486a748593b7cf8495d4b624ca03006ddb6cd73e34e96f8",
+    "final-scripts/pblaze3-triple-system-postroute.mbtx": "ae9e04ed8ee9f8b72dc5ee7a232f5f3f2eebba3a263cc5d9d93ff715d2c2dfe9",
+    "final-scripts/pblaze3-triple-system-timing.mbtx": "0f57312a64fea0b60ba3fc4e52a486374dc8f7475562a6e9855b5381caa4625f",
+    "final-scripts/pblaze3-triple-system-paths.mbtx": "acae1712b78ead201fd66a567cded719e4653f2949ff1fcc76e264169c318d4c"
+  },
+  "scope": "Frozen TV31 candidate at 133.333/282.353/200 MHz with 250 MHz PCIe. Full target software and digital tests passed. Two physical optimization attempts failed setup. Each endpoint appears in one source-destination group. Clock and source subtotals overlap these groups. Rounded path slacks differ slightly from Vivado's global TNS. Negative slack is a timing constraint violation, not inference time."
+}

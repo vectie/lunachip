@@ -1,0 +1,116 @@
+----
+import {"moonbitlang/async@0.22.11","moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is [mode] else {fail("gates|digital|physical|audit|skew|review|program")}
+  let tag="v3"
+  let root="/work/builds/pblaze3-triple-system-20261212-a1"
+  let old="/work/builds/pblaze3-gemv2-20261212-a1"
+  let board=root+"/board-"+tag
+  let route=tag+(if @fs.exists(root+"/route-"+tag+"-final.exit") {"-final"} else {""})
+  let gates=root+"-gates-"+tag+(if @fs.exists(root+"/gates-"+tag+"-reset") {"-reset"} else {""})
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  async fn copy(from : String,to : String) -> Unit {@shell.Cmd("rsync",["-a","--checksum","--mkpath","--exclude=.Xil","-e","ssh "+ssh.map(quote).join(" "),from,to]).run()}
+  async fn run(label : String,program : String,args : Array[String]) -> Unit {
+    let stem=root+"/qualify-"+label+"-"+tag;assert_false(@fs.exists(stem+".log"))
+    let code=@shell.Cmd(program,args,stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+    @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=label)
+  }
+  async fn vivado(label : String,script : String,args : Array[String]) -> Unit {
+    run(label,"ssh",ssh+[peer,(["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",script,"-tclargs"]+args).map(quote).join(" ")])
+  }
+  match mode {
+    "gates"=>{
+      let dest=root+"/gates-"+tag;assert_false(@fs.exists(dest));@fs.mkdir(dest)
+      for name in ["audit.tcl","program.tcl"] {
+        let s=@fs.read_file(old+"/gates-v1/"+name).text()
+        assert_true(s.contains("ACCEPT MAC_HZ=282352941 SCHEDULER_HZ=133333333 MIG_UI_HZ=200000000"))
+        let s=if name=="program.tcl" {
+          let anchor="set inventory [lindex";assert_eq(s.split(anchor).count(),2)
+          s.replace(old=anchor,new="foreach marker {{PASS TV31 n=512 shared=0} {PASS TV31 n=512 shared=1} {PASS TV31 n=128 shared=0} {PASS TV31 cancellation mode=1} {PASS TV31 cancellation mode=2} {PASS TV31 cancellation mode=3}} {if {[string first $marker $simlog]<0} {error {TV31 vendor replay required}}}\n"+anchor)
+            .replace(old="DUV1_CURRENT_NATIVE_CANONICAL_PINNED_RTL_FORMAL_MODEL_PASS",new="TV31_CURRENT_NATIVE_CANONICAL_PINNED_RTL_FORMAL_MODEL_PASS")
+        } else {s}
+        @fs.write_file(dest+"/"+name,s,create_mode=CreateNew)
+      };copy(dest+"/",peer+":"+root+"-gates-"+tag+"/")
+    }
+    "digital"=>{
+      let dest=root+"/digital-"+tag;assert_false(@fs.exists(dest))
+      let inputs : Map[String,String]=Map([])
+      for name in ["chip-phase-v4/PASS","flux-phase-v2/PASS","replay-v3/PASS","yosys-v3/PASS","xsim-v3/SIMULATION_COMPLETE","proof-v1/PASS","proof-v1/negative.vcd","triple-simulation-v3/PASS","deps-v3.json","source-v3.sha256","source-v4.sha256"] {
+        inputs[name]=hash(@fs.read_file(root+"/"+name).binary())
+      }
+      // Phase v4 changes only the TV31 test fixture and campaign scripts.
+      // Check the frozen v3 copies and require every compiled design and
+      // application source to match the v4 native test identity as well.
+      let prefix="/work/src/moonbit1-migration-20261128/"
+      let now=@fs.read_file(root+"/source-v4.sha256").text()
+      for line in @fs.read_file(root+"/source-v3.sha256").text().trim().split("\n") {
+        guard line.split_once("  "+prefix) is Some((sum,file)) else {fail("source manifest")}
+        let path=file.to_owned()
+        assert_eq(hash(@fs.read_file(root+"/source-v3/"+path).binary()),sum.to_owned(),msg=path)
+        if path!="lunachip/designs/qwen_layer/dual_vector_core_test.mbt" && !path.has_prefix("lunachip/scripts/") {
+          assert_true(now.contains(line.to_owned()+"\n"),msg=path)
+        }
+      }
+      @shell.Cmd("sha256sum",["--quiet","-c",root+"/source-v4.sha256"]).run()
+      @shell.Cmd("sha256sum",["--quiet","-c",root+"/triple-simulation-v3/executable.sha256"]).run()
+      @shell.Cmd("sha256sum",["--quiet","-c","SHA256SUMS"],cwd=board).run()
+      @shell.Cmd("sha256sum",["--quiet","-c","SHA256SUMS"],cwd=root+"/export-v3").run()
+      for path in [root+"/replay-v3/replay.log",root+"/xsim-v3/simulate.console"] {
+        let s=@fs.read_file(path).text()
+        for marker in ["PASS TV31 n=512 shared=0","PASS TV31 n=512 shared=1","PASS TV31 n=128 shared=0","PASS TV31 cancellation mode=1","PASS TV31 cancellation mode=2","PASS TV31 cancellation mode=3","G2R1_ROW_ORDER_BITS_FAULT_RECOVERY_AND_THROUGHPUT_PASS","G2R1_UNSAFE_ALIAS_REJECT_PASS","SLD1_SHARED_LOAD_EXACT_PASS n=64","SLD1_SHARED_LOAD_EXACT_PASS n=512","S512_LONG_STREAM_METADATA_WEIGHT_COUNTS_EXACT_PASS","DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS","DUV1_CREDIT_BACKPRESSURE_PASS"] {assert_true(s.contains(marker),msg=path+marker)}
+        inputs[path]=hash(@fs.read_file(path).binary())
+      }
+      let inventory=hash(@fs.read_file(board+"/SHA256SUMS").binary())
+      for path in ["replay-v3/inputs.sha256","xsim-v3/inputs.sha256"] {
+        let text=@fs.read_file(root+"/"+path).text()
+        assert_true(text.contains(inventory+"  "))
+        assert_true(text.contains(hash(@fs.read_file(root+"/tb-v3.sv").binary())+"  "))
+      }
+      for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir","triple-issue.lcir","ordered-lane.lcir"] {assert_eq(@fs.read_file(board+"/"+name).binary(),@fs.read_file(root+"/export-v3/"+name).binary())}
+      for name in ["bridge.sv","bridge.lcir"] {assert_eq(@fs.read_file(board+"/"+name).binary(),@fs.read_file(old+"/board-v1/"+name).binary())}
+      guard @json.parse(@fs.read_file(board+"/job.json").text()) is {"triple_vector_abi":"TV31","triple_vector":true,"gemv_rows2":true,"shared_load":true,"jtag_inference_core_hz":133333333,"ordered_array_hz":282352941,"matrix_contexts":24,..} else {fail("TV31 profile")}
+      guard @json.parse(@fs.read_file(root+"/deps-v3.json").text()) is {"status":"PASS","generated_logit_words_checked":9571968,"triple_windows":18,..} else {fail("logits")}
+      assert_true(@fs.read_file(root+"/proof-v1/PASS").text().contains(hash(@fs.read_file(board+"/core.sv").binary())))
+      @fs.mkdir(dest)
+      @fs.write_file(dest+"/receipt.json",({"status":"PASS","inputs_sha256":inputs,"board_sha256":inventory,"scope":"TV31 full native phases, RTL and XPM replay, Yosys, combinational control cones, serial-versus-window ordered logits with forced branches. Does not establish timing, analog CDC, on-board correctness or throughput."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+      @fs.write_file(dest+"/board.sha256",hash(@fs.read_file(board+"/SHA256SUMS").binary())+"  "+root+"-board-"+tag+"/SHA256SUMS\n",create_mode=CreateNew)
+      @fs.write_file(dest+"/PASS","TV31_CURRENT_NATIVE_CANONICAL_PINNED_RTL_FORMAL_MODEL_PASS\n"+hash(@fs.read_file(dest+"/receipt.json").binary())+"  "+dest+"/receipt.json\n",create_mode=CreateNew)
+      copy(dest+"/",peer+":"+dest+"/")
+    }
+    "physical"=>{
+      assert_eq(@fs.read_file(root+"/route-"+route+".exit").text().trim(),"0")
+      assert_false(@fs.exists(root+"/physical-"+tag));copy(peer+":"+root+"-route-"+route+"/",root+"/physical-"+tag+"/")
+      assert_true(@fs.exists(root+"/physical-"+tag+"/BUILD_COMPLETE"))
+    }
+    "audit"=>{
+      vivado("audit",gates+"/audit.tcl",[root+"-route-"+route,root+"-board-"+tag,root+"-audit-"+tag])
+      copy(peer+":"+root+"-audit-"+tag+"/",root+"/audit-"+tag+"/")
+    }
+    "skew"=>run("skew","moon",["run","scripts/pblaze3-triple-system-bus-skew.mbtx",route,"accepted.dcp",tag])
+    "review"=>{
+      run("cdc-review","moon",["run","scripts/pblaze3-triple-system-cdc-check.mbtx",root+"/audit-"+tag+"/cdc.rpt",root+"/audit-"+tag+"/tv31-cdc-check.json"])
+      run("skew-review","moon",["run","scripts/pblaze3-speculative-bus-skew-check.mbtx",root+"/bus-skew-"+tag+"/reports/bus-skew.rpt",root+"/bus-skew-"+tag+"/reports/inputs.sha256",root+"/audit-"+tag+"/tv31-bus-skew-check.json"])
+    }
+    "program"=>{
+      assert_true(@fs.exists(root+"/digital-"+tag+"/PASS"))
+      guard @json.parse(@fs.read_file(root+"/audit-"+tag+"/tv31-cdc-check.json").text()) is {"status":"PASS","report_sha256":String(cdc),..} else {fail("CDC")}
+      assert_eq(cdc,hash(@fs.read_file(root+"/audit-"+tag+"/cdc.rpt").binary()))
+      guard @json.parse(@fs.read_file(root+"/audit-"+tag+"/tv31-bus-skew-check.json").text()) is {"status":"PASS","checkpoint_sha256":String(skew),..} else {fail("skew")}
+      assert_eq(skew,hash(@fs.read_file(root+"/physical-"+tag+"/accepted.dcp").binary()))
+      assert_false(@fs.exists(root+"/PROGRAMMED-"+tag))
+      run("quiesce","moon",["run","scripts/pblaze3-triple-system-pcie.mbtx","quiesce",root+"/pcie-"+tag])
+      {
+        errdefer @async.protect_from_cancel(()=>run("restore","moon",["run","scripts/pblaze3-triple-system-pcie.mbtx","restore",root+"/pcie-"+tag]))
+        vivado("program",gates+"/program.tcl",[root+"-route-"+route,root+"-audit-"+tag,root+"-xsim-v3",root+"/digital-"+tag])
+      }
+      run("restore","moon",["run","scripts/pblaze3-triple-system-pcie.mbtx","restore",root+"/pcie-"+tag])
+      @fs.write_file(root+"/PROGRAMMED-"+tag,hash(@fs.read_file(root+"/physical-"+tag+"/pblaze3.bit").binary())+"\n",create_mode=CreateNew)
+    }
+    _=>fail("mode")
+  }
+  println("TV31_QUALIFY_"+mode+"_PASS")
+}

@@ -1,0 +1,59 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("STORE1_ROUTE_RECIPE FRESH_NORMALIZER_SINK_ROUTE_DRIVER")
+  }
+  let original = @fs.read_file(template).text()
+  guard original.split_once("set base {pblaze3_i/weight_width/") is Some((head, _)) &&
+    original.split_once("write_checkpoint routed-candidate.dcp\n") is Some((_, tail)) else {
+    fail("exact qualified physical recipe")
+  }
+  let source_sha = "cbd01fa711649b06de485ba7fa7ea09d66bb5a7ff46add947af987bcdd781a6b"
+  assert_eq(head.split(source_sha).count(), 2)
+  for marker in ["get_property SLACK $p]<0", "ROUTED_FULLY", "physical_clock_guard $log",
+    "pblaze_assert_transport_reset_boundary routed $log", "SCHEDULER_HZ=150000000"] {
+    assert_true(tail.contains(marker), msg=marker)
+  }
+  let prefix = head.to_owned()
+    .replace(old=source_sha, new="e516eaa30860e63bd0cf6b71691bc956f0e2b5dea4ed8621d44d760fd0e7e801")
+    .replace(old="exact E142 optimized checkpoint required", new="exact STORE1 failed routed checkpoint required")
+    .replace(old="Ordinary placement from completed synthesis/optimization; no incremental-license feature.",
+      new="Measured normalizer single-sink route repair; logical connectivity, clocks and acceptance gates unchanged.")
+  let repair =
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {complete input route required}}
+    #|physical_clock_guard $log
+    #|set worst [get_timing_paths -delay_type max -max_paths 1]
+    #|set start [get_property STARTPOINT_PIN $worst]
+    #|if {[llength $worst]!=1 || [get_property SLACK $worst]<-0.150 || [get_property SLACK $worst]>=0 || $start ne {pblaze3_i/accelerator/inst/core_i/lc_n10784_reg[11]/C}} {error {unexpected input critical path}}
+    #|set endpoint {pblaze3_i/accelerator/inst/core_i/lc_n10522[30]_i_15/I1}
+    #|set pin [get_pins -quiet $endpoint]
+    #|if {[llength $pin]!=1 || [get_property NAME $pin] ne $endpoint || [get_property DIRECTION $pin] ne {IN} || [get_property REF_NAME [get_cells -of_objects $pin]] ne {LUT6}} {error {exact LUT6 data sink required}}
+    #|set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]] || [llength [get_clocks -quiet -of_objects $pin]]} {error {one nonclock data net required}}
+    #|set drivers [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #|set sinks [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]
+    #|if {[llength $drivers]!=1 || [get_property NAME $drivers] ne {pblaze3_i/accelerator/inst/core_i/lc_n10522[30]_i_41/O} || [get_property REF_NAME [get_cells -of_objects $drivers]] ne {LUT5} || $sinks ne $pin} {error {exact single-sink LUT5 to LUT6 connection required}}
+    #|set primitive_inventory [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set original_net [get_property NAME $net]
+    #|set original_driver [get_property NAME $drivers]
+    #|puts $log "NORMALIZER_DATA_ROUTE endpoint=$endpoint net=$net driver=$drivers setup=[get_property SLACK $worst]"; flush $log
+    #|report_timing -through $pin -max_paths 16 -file selected-setup-before.rpt
+    #|report_property $net -file selected-net-before.rpt
+    #|route_design -unroute -pins $pin
+    #|route_design -preserve
+    #|if {[lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]] ne $primitive_inventory} {error {route-only primitive inventory changed}}
+    #|set net_after [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|set driver_after [get_pins -leaf -of_objects [get_nets -segments $net_after] -filter {DIRECTION == OUT}]
+    #|set sinks_after [get_pins -leaf -of_objects [get_nets -segments $net_after] -filter {DIRECTION == IN}]
+    #|if {[get_property NAME $net_after] ne $original_net || [get_property NAME $driver_after] ne $original_driver || $sinks_after ne $pin} {error {route-only logical connectivity changed}}
+    #|puts $log {NORMALIZER_SINGLE_DATA_SINK_ROUTE_ONLY_IDENTITY_PASS}; flush $log
+    #|write_checkpoint routed-candidate.dcp
+  @fs.write_file(output, prefix + repair + "\n" + tail.to_owned(), create_mode=CreateNew)
+  println("STORE1_NORMALIZER_EXACT_SINGLE_SINK_ROUTE_DRIVER_CREATED")
+}

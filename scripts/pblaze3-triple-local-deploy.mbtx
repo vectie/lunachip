@@ -1,0 +1,96 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env"}
+----
+fn once(s : String,a : String,b : String) -> String raise {
+  assert_eq(s.split(a).count(),2,msg=a)
+  s.replace(old=a,new=b)
+}
+async fn main {
+  guard @env.args()[1:] is [mode] else {fail("replay|host|gates|profiles|xpm")}
+  let root="/work/builds/pblaze3-triple-local-20261212-a1"
+  let drivers=root+"/drivers/"
+  async fn read(n : String) -> String {@fs.read_file(drivers+n+".mbtx").text()}
+  async fn save(n : String,s : String) -> Unit {@fs.write_file(drivers+n+".mbtx",s,create_mode=CreateNew)}
+  match mode {
+    "replay"=>{
+      let src="scripts/pblaze3-triple-system-validate.mbtx"
+      let s=once(@fs.read_file(src).text(),"let hz = nominal_hz","let hz = 120000000")
+      save("validate120",once(s,src,drivers+"validate120.mbtx"))
+    }
+    "host"=>{
+      let s=once(read("benchmark"),"133.333/282.353","120/282.353")
+      let s=once(s,"drivers/benchmark.mbtx","drivers/benchmark120.mbtx")
+      save("benchmark120",once(s,"for name in [\"chip-phase-v4/PASS\"","for name in [\"clock120-digital/PASS\",\"chip-phase-v4/PASS\""))
+      save("results120",once(read("results"),"\"core_clock_hz\":133333333","\"core_clock_hz\":120000000"))
+      save("campaign120",once(once(read("campaign"),"drivers/results.mbtx","drivers/results120.mbtx"),"drivers/benchmark.mbtx","drivers/benchmark120.mbtx"))
+    }
+    "gates"=>{
+      let dest=root+"/gates-c120"
+      @fs.mkdir(dest)
+      for name in ["audit.tcl","program.tcl"] {
+        let s=once(@fs.read_file(root+"/gates-v3/"+name).text(),"SCHEDULER_HZ=133333333","SCHEDULER_HZ=120000000")
+        let updated=if name=="audit.tcl" {
+          assert_eq(s.split("clk_core 7.500").count(),3)
+          once(s.replace_all(old="clk_core 7.500",new="clk_core 8.333333333333334"),"open_checkpoint $image/accepted.dcp",(
+            #|open_checkpoint $image/accepted.dcp
+            #|set cell [get_cells -quiet pblaze3_i/clocks/inst/mmcm_adv_inst]
+            #|if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne "MMCME2_ADV" || [get_property CLKOUT1_DIVIDE $cell]!=10 || [get_property CLKOUT0_DIVIDE_F $cell]!=4.25} {error {wrong physical dividers}}
+            #|if {{PCIE_SINGLE_DATA_SINK_ROUTE_ONLY_IDENTITY_PASS} ni [split [read_text $image/frequency.txt] "\n"]} {error {PCIe identity}}
+          ))
+        } else {
+          once(s,"open_hw_manager",(
+            #|set extra [file join [file dirname $digital] clock120-digital]
+            #|set ok [read_text $extra/PASS]
+            #|if {[exec sha256sum $extra/receipt.json] ni [split $ok "\n"] || {TV31_120_REPLAY_PASS} ni [split $ok "\n"]} {error {120 MHz receipt required}}
+            #|if {[string first [lindex [exec sha256sum $simulation/SIMULATION_COMPLETE] 0] [read_text $extra/receipt.json]]<0} {error {120 MHz simulation mismatch}}
+            #|open_hw_manager
+          ))
+        }
+        @fs.write_file(dest+"/"+name,updated,create_mode=CreateNew)
+      }
+      let s=read("qualify")
+      guard s.split_once("  let route=") is Some((first,_)) && s.split_once("  let ssh=") is Some((_,last)) else {fail("gates driver")}
+      guard first.split_once("  let old=") is Some((preamble,_)) else {fail("parent bindings")}
+      let s=preamble.to_owned()+"  let route=\"c120\"\n  let gates=root+\"-gates-c120\"\n  let ssh="+last.to_owned()
+      guard s.split_once("    \"gates\"=>") is Some((first,_)) && s.split_once("    \"physical\"=>") is Some((_,last)) else {fail("physical driver")}
+      let s=first.to_owned()+"    \"physical\"=>"+last.to_owned()
+      let s=once(s,"root+\"-xsim-v3\"","root+\"-xsim-c120\"")
+      let s=once(s,"    \"program\"=>{",(
+        #|    "program"=>{
+        #|      @shell.Cmd("moon",["run","--deny-warn","scripts/pblaze3-triple-local-ratio.mbtx","check"]).run()
+        #|      @shell.Cmd("sha256sum",["--quiet","-c",root+"/source-v4.sha256"]).run()
+        #|      @shell.Cmd("sha256sum",["--quiet","-c",root+"/triple-simulation-v3/executable.sha256"]).run()
+        #|      for name in ["digital-v3","clock120-digital"] {copy(root+"/"+name+"/",peer+":"+root+"/"+name+"/")}
+      ))
+      let s=once(s,"gates|digital|physical","install|physical")
+      save("qualify120",once(s,"    \"physical\"=>{","    \"install\"=>copy(root+\"/gates-c120/\",peer+\":\"+gates+\"/\")\n    \"physical\"=>{"))
+      let s=once(read("timing"),"[\"v3\",\"v3-final\"]","[\"c120\"]")
+      save("timing120",once(s,"\"clk_pll_i\",\"userclk2\"","\"clk_pll_i\",\"userclk1\",\"userclk2\"").replace(old="assert_eq(rows.length(),4)",new="assert_eq(rows.length(),5)"))
+    }
+    "profiles"=>{
+      let s=once(read("report"),"one shared weight pass per pair","one shared weight pass per target window (one to three causal positions)")
+      let s=once(s,"let (_,core)=table","assert_eq(hz,120000000.0,msg=\"MMCM-matched trial expected\")\n  let (_,core)=table")
+      save("report120",s)
+      save("trial120",once(read("campaign120"),"drivers/report.mbtx","drivers/report120.mbtx"))
+    }
+    "xpm"=>{
+      let original=read("qualify120")
+      let lines=original.split("\n").map(x=>x.to_owned()).to_array()
+      let old=lines.filter(x=>x.contains("run(\"cdc-review\""))
+      assert_eq(old.length(),1)
+      let s=once(original,old[0],(
+        #|      run("xpm-review","moon",["run","--deny-warn","scripts/pblaze3-triple-local-cdc.mbtx","v1","check"])
+      ))
+      let s=once(s,"    \"program\"=>{",(
+        #|    "program"=>{
+        #|      @shell.Cmd("moon",["run","--deny-warn","scripts/pblaze3-triple-local-cdc.mbtx","v1","check"]).run()
+        #|      guard @json.parse(@fs.read_file(root+"/audit-"+tag+"/tv31-bus-skew-check.json").text()) is {"status":"PASS","report_sha256":String(skew_report),"constraint_count":36,..} else {fail("skew report")}
+        #|      assert_eq(skew_report,hash(@fs.read_file(root+"/bus-skew-"+tag+"/reports/bus-skew.rpt").binary()))
+        #|      assert_eq(@fs.read_file(root+"/physical-"+tag+"/diagnostic-routed.txt").text().split("CORE_MMCM_HZ 120000000\n").count(),2)
+        #|      @shell.Cmd("sudo",["-n","true"]).run()
+      ))
+      save("checked120",s)
+    }
+    _=>fail("unknown mode")
+  }
+}

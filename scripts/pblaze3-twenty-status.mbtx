@@ -1,0 +1,32 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  async fn tail(path : String,n : Int) -> Unit {
+    if @fs.exists(path) {
+      let rows=@fs.read_file(path).text().trim_end().split("\n").to_array()
+      println(path)
+      for row in rows[(rows.length()-n).max(0):] {println(row)}
+    }
+  }
+  for profile in ["e14","e13","adaptive","negative"] {
+    let mut completed=0
+    let groups=if profile=="negative" {1} else {9}
+    for group in 0..<groups {
+      let dir=root+"/"+profile+"-partition-v1-"+group.to_string()
+      if @fs.exists(dir+"/receipt.json") {completed+=1}
+      else if @fs.exists(dir) {tail(dir+"/formal.stdout",2)}
+    }
+    println(profile+" partition receipts "+completed.to_string()+"/"+groups.to_string())
+  }
+  for worker in 0..<4 {tail(root+"/partition-worker-"+worker.to_string()+"-v1.log",2)}
+  for worker in 0..<4 {tail(root+"/control-worker-"+worker.to_string()+"-v1.log",2)}
+  for worker in 0..<2 {tail(root+"/partition-fill-"+worker.to_string()+"-v1.log",2)}
+  for name in ["bridge-formal-v3","e13-bridge-formal-v2","e14-bridge-formal-v2","abc-adaptive-v1","abc-e14-v1"] {tail(root+"/"+name+"/formal.stdout",2)}
+  for profile in ["e14","e13","adaptive","negative"] {tail(root+"/yices-"+profile+"-v1/formal.stdout",2)}
+  for profile in ["e14","e13","negative"] {tail(root+"/pdr-"+profile+"-v1/formal.stdout",3)}
+  for profile in ["e14","e13"] {for part in ["credit","rest"] {tail(root+"/credit-split-"+profile+"-"+part+"-v1/formal.stdout",2)}}
+  for name in ["route-v3.console.log","route-v3.exit","xsim-v3.exit"] {tail(root+"/"+name,5)}
+  @shell.Cmd("ssh",["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240","builder@127.0.0.1","tail -n 6 /work/builds/pblaze3-twenty-tps-20261206-a1-xsim-v3/e142.console"]).run()
+}

@@ -1,0 +1,83 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(x : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(x)) }
+fn number(j : Json) -> Double raise {
+  match j { Number(n, ..) => n; String(s) => @string.parse_double(s); _ => fail("number") }
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else { fail("COMPLETE_CAMPAIGN_TAG") }
+  let root = "/work/builds/pblaze3-scratch-20261211-a1"
+  let old = "/work/builds/pblaze3-stream512-20261211-a1"
+  assert_true(@fs.exists(root + "/campaign-" + tag + "/PASS"))
+  let output = root + "/baseline-comparison-" + tag + ".json"
+  assert_false(@fs.exists(output))
+  let rows : Array[Json] = []
+  let exact : Array[Json] = []
+  for draft in ["q4", "q8"] {
+    let aggregate : Map[String, Double] = Map([])
+    for case_id in ["hello", "c0", "c1", "c2", "c3", "c4", "c5"] {
+      let before = old + "/physical-run-" + draft + "-" + case_id + "-v1"
+      let after = root + "/physical-run-" + draft + "-" + case_id + "-" + tag
+      let reports : Array[Json] = []
+      for (name, path) in [("before", before), ("after", after)] {
+        assert_true(@fs.exists(path + "/PASS"))
+        guard @json.parse(@fs.read_file(path + "/profile-report.json").text()) is {"status": "PASS", "core_clock_hz": 133333333, "results": {"speculative": Object(fields), ..}, ..} else { fail("qualified matching clocks") }
+        let meta = fields["MIG_metadata_class_counts"]
+        guard meta is {"meta_ar": ar, "meta_beats": beats, "payload_beats": payload, ..} else { fail("MIG classification") }
+        let tokens = number(fields["committed_tokens"])
+        fields["metadata_requests_per_output"] = ToJson::to_json(number(ar) / tokens)
+        fields["metadata_bytes_per_output"] = ToJson::to_json(number(beats) * 64.0 / tokens)
+        fields["payload_bytes_per_output"] = ToJson::to_json(number(payload) * 64.0 / tokens)
+        reports.push(Json(fields))
+        if case_id != "hello" {
+          for (key, value) in [("tokens", tokens), ("wall_ms", number(fields["host_ms_per_token"]) * tokens), ("cycles", number(fields["fpga_cycles_per_token"]) * tokens), ("wait_ms", number(fields["exclusive_weight_wait_ms_per_token"]) * tokens), ("bytes", number(fields["actual_MIG_weight_bytes"])), ("matrix_ms", number(fields["matrix_stage_ms_per_token"]) * tokens)] {
+            let k = name + "_" + key
+            aggregate[k] = aggregate.get(k).unwrap_or(0.0) + value
+          }
+        }
+      }
+      let prior_result = @json.parse(@fs.read_file(before + "/benchmark/speculative-result.json").text())
+      let next_result = @json.parse(@fs.read_file(after + "/benchmark/speculative-result.json").text())
+      guard prior_result is {"tokens": a, ..} && next_result is {"tokens": b, ..} else { fail("tokens") }
+      assert_eq(a, b, msg="full accepted greedy token path")
+      guard @json.parse(@fs.read_file(before + "/benchmark/speculative-measurements.json").text()) is {"single_vector_controls": Array([{"samples": Array(prior_samples), ..}, ..]), ..} else { fail("old serial control") }
+      let baseline : Map[Int, String] = Map([])
+      for i, sample in prior_samples {
+        guard sample is {"position": Number(p, ..), ..} else { fail("position") }
+        assert_false(baseline.contains(p.to_int()))
+        baseline[p.to_int()] = before + "/benchmark/validation-serial-0/round\{i}-lane0.bin"
+      }
+      guard @json.parse(@fs.read_file(after + "/benchmark/speculative-measurements.json").text()) is {"single_vector_controls": Array(serial), "dual_vector_trials": Array(pairs), ..} else { fail("new trials") }
+      let mut checked = 0
+      for (mode, trials) in [("serial", serial), ("pair", pairs)] {
+        assert_eq(trials.length(), 3)
+        for trial, value in trials {
+          guard value is {"samples": Array(samples), ..} else { fail("samples") }
+          for round, sample in samples {
+            guard sample is {"position": Number(p, ..), "emitted": Number(n, ..), ..} else { fail("sample") }
+            for lane in 0..<n.to_int() {
+              let path = after + "/benchmark/validation-" + mode + "-\{trial}/round\{round}-lane\{lane}.bin"
+              let bytes = @fs.read_file(path).binary()
+              assert_eq(bytes.length(), 151936 * 4)
+              let prior = baseline[p.to_int() + lane]
+              assert_eq(bytes, @fs.read_file(prior).binary(), msg="physical full logits vs current dual-vector baseline")
+              exact.push({"before": prior, "after": path, "sha256": hash(bytes), "words": 151936})
+              checked += 1
+            }
+          }
+        }
+      }
+      assert_eq(checked, (if case_id == "hello" { 4 } else { 12 }) * 6)
+      rows.push({"draft": draft, "case": case_id, "before": reports[0], "after": reports[1], "accepted_path_full_logit_rows": checked})
+    }
+    let result : Map[String, Json] = Map([])
+    for name in ["before", "after"] {
+      let tokens = aggregate[name + "_tokens"]
+      result[name] = {"tokens": tokens, "tokens_per_second": tokens * 1000.0 / aggregate[name + "_wall_ms"], "cycles_per_output": aggregate[name + "_cycles"] / tokens, "weight_wait_ms_per_output": aggregate[name + "_wait_ms"] / tokens, "weight_bytes_per_output": aggregate[name + "_bytes"] / tokens, "matrix_bandwidth_percent": aggregate[name + "_bytes"] / aggregate[name + "_matrix_ms"] / 128000.0, "wall_bandwidth_percent": aggregate[name + "_bytes"] / aggregate[name + "_wall_ms"] / 128000.0}
+    }
+    rows.push({"draft": draft, "case": "six_prompt_aggregate", "results": Json(result)})
+  }
+  @fs.write_file(output, ({"status": "PASS", "rows": rows, "full_logits": exact, "clocks_hz": {"scheduler": 133333333, "mig": 200000000, "mac_before": 282352941, "mac_after": 282352941}, "scope": "Same prompts, limits and pinned drafts as current dual-vector baseline. Same 133.333/282.353/200 MHz clocks; only SLD1 shared LOAD and split scratch are new. All committed outputs compared word-for-word to its physical serial control; rejected lane1 additionally uses each campaign's full ordered ISA oracle. Draft and rollback are in wall time, logits reference is outside. Sum outputs/sum time; no average of rates."} : Json).stringify(indent=2) + "\n", create_mode=CreateNew)
+  println("S512_BASELINE_PHYSICAL_LOGITS_COUNTERS_RECORDED")
+}

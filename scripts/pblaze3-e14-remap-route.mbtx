@@ -1,0 +1,71 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("FULL_GATE_POSTROUTE_TEMPLATE FRESH_LOCAL_REMAP_ROUTE_TCL")
+  }
+  let original = @fs.read_file(template).text()
+  let marker = "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp"
+  assert_eq(original.split(marker).count(), 2)
+  let repair =
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {fc7341fe8378a38331fb72626a9d7691bfd1cd3c3eeb08f62139ec37f1d5d3b2}} {error {exact remapped checkpoint required}}
+    #|set base {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst}
+    #|set count [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set sequential [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]
+    #|set pairs {
+    #| next_word0_carry_MUXCY SLICE_X98Y148/A6LUT
+    #| next_word0_carry_MUXCY_1 SLICE_X98Y148/B6LUT
+    #| next_word0_carry_MUXCY_2 SLICE_X98Y148/D6LUT
+    #| next_word0_carry_MUXCY_3 SLICE_X99Y148/A6LUT
+    #| next_word0_carry__0_MUXCY SLICE_X99Y149/B6LUT
+    #| next_word0_carry__0_XORCY SLICE_X99Y150/D6LUT
+    #| next_word0_carry__0_XORCY_1 SLICE_X99Y149/D6LUT
+    #| next_word0_carry_XORCY_1 SLICE_X97Y148/D6LUT
+    #| next_word0_carry_XORCY_2 SLICE_X96Y149/B6LUT
+    #| next_word0_carry_XORCY_3 SLICE_X97Y147/D6LUT
+    #| next_word0_carry__0_XORCY_2_LOPT_REMAP SLICE_X98Y151/D6LUT
+    #|}
+    #|set unplaced [get_cells -quiet -hier -filter {REF_NAME =~ LUT* && LOC == ""}]
+    #|set expected {}; foreach {name target} $pairs {lappend expected $base/$name}
+    #|if {[lsort $unplaced] ne [lsort $expected]} {error {exact eleven unplaced remapped LUTs required}}
+    #|foreach {name target} $pairs {
+    #| set cell [get_cells $base/$name]; set bel [get_bels $target]
+    #| set partner [get_bels [string map {6LUT 5LUT} $target]]
+    #| if {[llength $bel]!=1 || [get_property IS_USED $bel] || [get_property PROHIBIT $bel] || [get_property IS_USED $partner]} {error {measured vacant LUT no longer free}}
+    #| puts $log "LOCAL_REMAP_PLACE cell=$cell ref=[get_property REF_NAME $cell] init=[get_property INIT $cell] bel=$bel"
+    #| place_cell [list $cell $bel]
+    #|}
+    #|if {[llength [get_cells -quiet -hier -filter {REF_NAME =~ LUT* && LOC == ""}]] || [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$count || [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]!=$sequential} {error {local placement changed inventory or left unplaced LUTs}}
+    #|puts $log {LOCAL_REMAP_ELEVEN_LUT_PLACEMENT_PASS}; flush $log
+    #|route_design -preserve
+    #|route_design -finalize
+    #|write_checkpoint refined.dcp
+    #|close_design
+    #|open_checkpoint refined.dcp
+    #|puts $log {REOPENED_FINALIZED_LOCAL_REMAP_CHECKPOINT}; flush $log
+  let script = original.replace(old=marker, new=repair)
+  let description = "Post-route repair from the failed candidate; no source, clock or timing-exception changes. Mode=post-route-preserve Directive=AggressiveExplore; preserve completed route."
+  assert_eq(script.split(description).count(), 2)
+  let script = script.replace(
+    old=description,
+    new="Place exactly eleven vendor-remapped LUTs into measured free nearby BELs, preserving existing cells and routes. Canonical RTL and timing constraints unchanged; finalize and reopen for all original gates.",
+  )
+  let script = script.replace(
+    old="set_param general.maxThreads 8",
+    new="set_param general.maxThreads 4",
+  )
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate))
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

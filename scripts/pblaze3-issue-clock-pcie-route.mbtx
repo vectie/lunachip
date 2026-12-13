@@ -1,0 +1,85 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, mode, output] &&
+    ["inspect", "repair", "repair-auto"].contains(mode) &&
+    !@fs.exists(output) else {
+    fail("QUALIFIED_150_ROUTE inspect|repair|repair-auto FRESH_TCL")
+  }
+  let original = @fs.read_file(template).text()
+  guard original.split_once("set base {pblaze3_i/weight_width/")
+    is Some((head, _)) &&
+    original.split_once("write_checkpoint routed-candidate.dcp\n")
+    is Some((_, tail)) else {
+    fail("exact qualified route structure")
+  }
+  assert_true(tail.contains("SCHEDULER_HZ=150000000"))
+  assert_true(tail.contains("get_property SLACK $p]<0"))
+  let prefix = head
+    .to_owned()
+    .replace(
+      old="6d404eb16a427b5c43a815ed0df16114526a4eaa7acb9eb2cb6896105ab0da9d",
+      new="0cfe33d13e7eb0baa8880e8cd2d896196342382050ab52402927a441b2035e2c",
+    )
+    .replace(
+      old="Ordinary placement from completed synthesis/optimization; no incremental-license feature.",
+      new="Measured PCIe data-sink route repair; unchanged logical netlist and clocks.",
+    )
+    .replace(
+      old="exact E142 optimized checkpoint required",
+      new="exact E142 routed checkpoint required",
+    )
+  let inspect =
+    #|puts [help route_design]
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input must be fully routed}}
+    #|physical_clock_guard $log
+    #|set paths [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 32 -nworst 1]
+    #|if {[llength $paths]!=1} {error {exactly one failing endpoint required}}
+    #|set path [lindex $paths 0]
+    #|set endpoint [get_property ENDPOINT_PIN $path]
+    #|if {![string match {*pcie_brams_tx/*/DIBDI\[16\]} $endpoint] || [get_property SLACK $path]<-0.030} {error {unexpected setup failure}}
+    #|set pin [get_pins -quiet $endpoint]
+    #|if {[llength $pin]!=1 || [get_property NAME $pin] ne $endpoint || [get_property DIRECTION $pin] ne {IN}} {error {exact input sink required}}
+    #|if {[get_property REF_NAME [get_cells -of_objects $pin]] ne {RAMB36E1}} {error {RAMB36 sink required}}
+    #|set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]] || [llength [get_clocks -quiet -of_objects $pin]]} {error {one nonclock data net required}}
+    #|set drivers [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #|if {[llength $drivers]!=1 || [get_property REF_NAME [get_cells -of_objects $drivers]] ne {PCIE_2_1}} {error {PCIe hard block data driver required}}
+    #|puts $log "PCIE_DATA_ROUTE endpoint=$endpoint net=$net driver=$drivers setup=[get_property SLACK $path]"
+    #|report_timing -to $pin -max_paths 8 -file selected-setup-before.rpt
+    #|report_timing -to $pin -delay_type min -max_paths 8 -file selected-hold-before.rpt
+    #|report_property $net -file selected-net.rpt
+    #|flush $log
+  let action = if mode == "inspect" {
+    "close $log\nputs {READ_ONLY_PCIE_ROUTE_INSPECTION_COMPLETE}\n"
+  } else {
+    (
+      #|# Only the measured data sink route changes; all logical and timing gates remain.
+      #|route_design -unroute -pins $pin
+      #|route_design -delay -pins $pin
+      #|write_checkpoint routed-candidate.dcp
+    ) +
+    "\n" +
+    tail.to_owned()
+  }
+  let action = if mode == "repair-auto" {
+    action.replace(
+      old="route_design -delay -pins $pin",
+      new="route_design -auto_delay -pins $pin",
+    )
+  } else {
+    action
+  }
+  @fs.write_file(
+    output,
+    prefix + inspect + "\n" + action,
+    create_mode=CreateNew,
+  )
+  println("PCIE_PHYSICAL_ROUTE_DRIVER " + mode)
+}

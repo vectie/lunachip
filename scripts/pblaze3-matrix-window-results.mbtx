@@ -1,0 +1,69 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn number(value : Json) -> Double raise {
+  match value {Number(n,..)=>n;String(s)=>@string.parse_double(s);_=>fail("number")}
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("cohort")}
+  let root="/work/builds/pblaze3-matrix-window-20261212-a1"
+  let parent="/work/builds/pblaze3-gemv2-20261212-a1"
+  assert_true(@fs.exists(root+"/campaign-"+tag+"/PASS"))
+  let receipts : Map[String,String]=Map([])
+  async fn read(path : String) -> Json {
+    let file=@fs.read_file(path)
+    receipts[path]=@crypto.bytes_to_hex_string(@crypto.sha256(file.binary()))
+    @json.parse(file.text())
+  }
+  guard read(root+"/baseline-comparison-"+tag+".json") is {"status":"PASS","full_logits":Array(rows),..} else {fail("full logit comparison")}
+  assert_eq(rows.length(),912)
+  let report : Array[Json]=[]
+  let paired_cases : Array[Json]=[]
+  for draft in ["q4","q8"] {
+    for (name,path,suffix) in [("before",parent,"v1"),("after",root,tag)] {
+      let totals : Map[String,Double]=Map([])
+      fn add(key : String,x : Double) -> Unit {totals[key]=totals.get(key).unwrap_or(0.0)+x}
+      for i in 0..<6 {
+        let run=path+"/physical-run-"+draft+"-c\{i}-"+suffix
+        guard read(run+"/profile-report.json") is {"status":"PASS","core_clock_hz":133333333,"results":{"speculative":Object(p),..},..} &&
+          read(run+"/benchmark/speculative-result.json") is {"status":"PASS","speculative":Object(s),..} &&
+          read(run+"/benchmark/speculative-measurements.json") is {"dual_vector_trials":Array(trials),..} && trials.length()==3 else {fail("physical cohort")}
+        let n=number(p["committed_tokens"]); assert_eq(n,36.0)
+        let w=number(p["target_windows"]);add("windows",w);add("tokens",n)
+        add("wall",number(s["host_us"])/1000.0);add("bytes",number(p["actual_MIG_weight_bytes"]))
+        for (dest,src) in [("cycles","fpga_cycles_per_token"),("matrix","matrix_stage_ms_per_token"),("credit","matrix_command_credit_wait_ms_per_token"),("wait","exclusive_weight_wait_ms_per_token"),("fpga","fpga_ms_per_token")] {add(dest,number(p[src])*n)}
+        add("draft",number(s["draft_wall_us"])/1000.0)
+        add("hits",number(s.get("lookahead_hits").unwrap_or(0)))
+        add("requests",number(s.get("lookahead_requests").unwrap_or(0)))
+        add("ahead_ms",number(s.get("lookahead_request_us").unwrap_or(0))/1000.0)
+        add("join_ms",number(s.get("lookahead_join_us").unwrap_or(0))/1000.0)
+        add("proposals",number(s["draft_rounds"]));add("accepted",number(s["accepted_proposals"]))
+        for t in trials {
+          guard t is {"samples":Array(samples), ..} else {fail("samples")}
+          let mut hits=0
+          for j,sample in samples {
+            guard sample is Object(v) else {fail("sample")}
+            if v.get("used_lookahead")==Some(Json(true)) {
+              assert_true(j>0)
+              guard samples[j-1] is {"emitted":2,"lookahead_request_us":Number(us,..),..} && us>0 else {fail("unearned cache hit")}
+              hits+=1
+            }
+          }
+          if name=="after" {add("sample_hits",hits.to_double())}
+        }
+        paired_cases.push({"variant":name,"draft":draft,"case":i,"tps":s["tokens_per_second"],"windows":w,"hits":s.get("lookahead_hits").unwrap_or(0)})
+      }
+      let n=totals["tokens"];assert_eq(n,216.0)
+      if name=="after" {assert_eq(totals["hits"],totals["sample_hits"]);assert_true(totals["hits"]>0)}
+      report.push({"variant":name,"draft":draft,"outputs":n,"windows":totals["windows"],"tokens_per_second":n*1000.0/totals["wall"],
+        "wall_ms":totals["wall"]/n,"chain_cycles":totals["cycles"]/n,"FPGA_ms":totals["fpga"]/n,
+        "matrix_ms":totals["matrix"]/n,"credit_ms":totals["credit"]/n,"weight_wait_ms":totals["wait"]/n,
+        "weight_MB":totals["bytes"]/n/1000000.0,"matrix_bandwidth_percent":totals["bytes"]/totals["matrix"]/128000.0,
+        "wall_bandwidth_percent":totals["bytes"]/totals["wall"]/128000.0,"synchronous_draft_ms":totals["draft"]/n,
+        "extra_CPU_request_wall_ms":totals["ahead_ms"]/n,"extra_unhidden_join_ms":totals["join_ms"]/n,
+        "lookahead_requests":totals["requests"],"lookahead_hits":totals["hits"],"draft_proposals":totals["proposals"],"accepted":totals["accepted"]})
+    }
+  }
+  @fs.write_file(root+"/result-"+tag+".json",({"status":"PASS","metrics":report,"case_results":paired_cases,"cross_campaign_full_151936_word_rows":rows.length(),
+    "inputs_sha256":Json(receipts),"scope":"Three repetitions of six prompts with 12 outputs each per draft. Generated wall time includes CPU draft, speculative lookahead, joining unused work, all target launches, correction and commit. FPGA prompt prefill and logit replay measured separately. Lookahead CPU elapsed overlaps FPGA time. Percent denominator 12.8 decimal GB/s. Full prefill and rejected candidate logits additionally validated independently in each physical run."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+}

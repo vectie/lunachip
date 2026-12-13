@@ -1,0 +1,16 @@
+{
+  "schema": "lunachip.mac-cache-cleanup/v1",
+  "date": "2026-12-01",
+  "authorization": "Existing user instruction: Mac for coding only; clean obsolete local builds",
+  "reason": "Free space fell to 114 MiB and creating a small analysis script failed; remote implementation continued unaffected",
+  "source_root": "/Users/kq/Workspace/lunachip",
+  "scope": "Only .exe, matching dSYM DWARF binaries, and .wasm files under the obsolete _build/automation cache",
+  "removed_path_inventory": "192.168.2.191:/mnt/lunachip-archive/mac-cleanup-20261201-credit/obsolete-automation-binaries-v1.paths",
+  "file_type_inventory": "192.168.2.191:/mnt/lunachip-archive/mac-cleanup-20261201-credit/obsolete-automation-binaries-v1.types",
+  "inspection": "Every selected file was identified as a WebAssembly binary module, Mach-O arm64 executable or Mach-O arm64 dSYM companion. lsof +D _build/automation found no open files. This historical cache predates the Mac editing-only instruction.",
+  "retained_recovery_inputs": "/Users/kq/Workspace/lunachip/_build/automation: neighboring generated code, formatting snapshots, metadata, sources, scripts and evidence remain; no trace, solver input or evidence archive was selected",
+  "recovery": "Regenerate compiled binaries from retained inputs on .191 when needed. Do not recreate Mac compiler caches. Regenerable binary products are deliberately not copied into evidence archives.",
+  "status": "OBSOLETE_COMPILED_BINARIES_REMOVED_ONLY",
+  "free_mib_before": 114,
+  "free_mib_after": 648
+}

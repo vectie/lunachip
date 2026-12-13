@@ -1,0 +1,14 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("TAG")}
+  let root="/work/builds/pblaze3-dual-vector-20261210-a1"
+  for repo in ["lunachip","lunaflux"] {
+    let output=root+"/"+repo+"-phase-"+tag
+    assert_false(@fs.exists(output))
+    @shell.Cmd("moon",["run","scripts/pblaze3-context16-phase.mbtx","/work/src/moonbit1-migration-20261128/"+repo,output,"release","jobs4"],
+      stdout=ToFile(root+"/"+repo+"-phase-"+tag+".log"),stderr=ToFile(root+"/"+repo+"-phase-"+tag+".stderr")).run()
+  }
+  println("DUAL_VECTOR_EXPERIMENTAL_PHASE_PASS")
+}

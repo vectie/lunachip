@@ -1,0 +1,91 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard args is [template, output, ..] &&
+    (args.length() == 2 || (args.length() == 3 && args[2] == "tree")) &&
+    !@fs.exists(output) else {
+    fail("FULL_GATE_POSTROUTE_TEMPLATE FRESH_TCL_DRIVER [tree]")
+  }
+  let original = @fs.read_file(template).text()
+  let marker = "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp"
+  assert_eq(original.split(marker).count(), 2)
+  // The measured upstream branch is 2113 ps. Preserve its other four loads
+  // and the 1024-load downstream tree; this budget is not an STA exception.
+  let repair =
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {4a0bbc6d1e0e7bedcee0acb23bc2135eb43ddb8f7fdc3f099a4667105a373734}} {error {measured lookahead retimed checkpoint required}}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|set base {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_addr_inst/cmd_queue/inst}
+    #|set name $base/WORD_LANE\[0\].S_AXI_RDATA_II\[511\]_i_1/I1
+    #|set pin [get_pins -quiet $name]
+    #|if {[llength $pin]!=1 || [get_property DIRECTION $pin] ne {IN} || [get_property REF_NAME [get_cells -of_objects $pin]] ne {LUT6}} {error {measured DDR input differs}}
+    #|set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|if {[llength $net]!=1 || [get_property NAME $net] ne "$base/m_axi_rready_INST_0_i_1_n_0" || [llength [get_clocks -quiet -of_objects $net]]!=0 || [get_property IS_ROUTE_FIXED $net]} {error {measured nonclock net differs}}
+    #|set sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]]
+    #|set driver [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #|if {[llength $sinks]!=5 || [llength $driver]!=1 || $driver ne "$base/m_axi_rready_INST_0_i_1/O"} {error {measured fanout or driver differs}}
+    #|set oldnet [get_property NAME $net]
+    #|set olddriver [get_property NAME $driver]
+    #|set count [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set p [get_timing_paths -delay_type max -through $pin -max_paths 1]
+    #|if {[llength $p]!=1 || [get_property SLACK $p]>=0 || [get_property SLACK $p]<-0.1 || abs([get_property REQUIREMENT $p]-5.0)>0.00051} {error {bounded 200MHz path differs}}
+    #|puts $log "DDR_BRANCH_BEFORE pin=$pin net=$net slack=[get_property SLACK $p] data_delay=[get_property DATAPATH_DELAY $p] router_budget_ps=2000"; flush $log
+    #|route_design -unroute -pins $pin
+    #|route_design -pins $pin -max_delay 2000
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {branch route incomplete}}
+    #|if {[llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$count} {error {primitive count changed}}
+    #|set net [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $name]]
+    #|set now_sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]]
+    #|set now_driver [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]]
+    #|if {[get_property NAME $net] ne $oldnet || $now_sinks ne $sinks || $now_driver ne $olddriver} {error {logical connectivity changed}}
+    #|set p [get_timing_paths -delay_type max -through [get_pins $name] -max_paths 1]
+    #|puts $log "DDR_BRANCH_AFTER slack=[get_property SLACK $p] data_delay=[get_property DATAPATH_DELAY $p]"
+    #|puts $log {DDR_BRANCH_CONNECTIVITY_PASS}; flush $log
+    #|route_design -finalize
+    #|write_checkpoint refined.dcp
+    #|close_design
+    #|open_checkpoint refined.dcp
+    #|puts $log {REOPENED_FINALIZED_CHECKPOINT_FOR_ALL_ACCEPTANCE_GATES}; flush $log
+  let repair = if args.length() == 3 {
+    let before = "route_design -unroute -pins $pin\nroute_design -pins $pin -max_delay 2000"
+    assert_eq(repair.split(before).count(), 2)
+    repair.replace(
+      old=before,
+      new=(
+        #|route_design -unroute -nets $net
+        #|route_design -pins $pin -max_delay 2000
+        #|set critical_tree [get_property ROUTE $net]
+        #|if {$critical_tree eq {}} {error {critical branch route missing}}
+        #|puts $log "DDR_CRITICAL_TREE net=$net route=$critical_tree"; flush $log
+        #|set_property FIXED_ROUTE $critical_tree $net
+        #|route_design -preserve
+        #|set_property IS_ROUTE_FIXED false $net
+        #|reset_property FIXED_ROUTE $net
+        #|if {[get_property IS_ROUTE_FIXED $net]} {error {temporary routing lock remains}}
+      ),
+    )
+  } else {
+    repair
+  }
+  let script = original.replace(old=marker, new=repair)
+  let description = "Post-route repair from the failed candidate; no source, clock or timing-exception changes. Mode=post-route-preserve Directive=AggressiveExplore; preserve completed route."
+  assert_eq(script.split(description).count(), 2)
+  let script = script.replace(
+    old=description,
+    new="Route the measured five-load DDR upstream network with a 2000 ps router budget. Full tree mode=\{args.length() == 3}; preserve all logical connectivity, clocks and STA gates. Finalize and reopen before acceptance.",
+  )
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate))
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

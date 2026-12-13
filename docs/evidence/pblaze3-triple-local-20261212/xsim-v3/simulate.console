@@ -1,0 +1,146 @@
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:01:26 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Sat Dec 12 11:35:00 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/dual_vector_133_mac282/xsim_script.tcl
+# xsim {dual_vector_133_mac282} -testplusarg core_half_ps=3750 -testplusarg mac_half_ps=1771 -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+TV31 request data=f5000400 state=18 cycles=8423
+TV31 request data=f5000400 state=20 cycles=10738
+TV31 request data=f5000400 state=20 cycles=13051
+TV31 request data=f5000400 state=20 cycles=15364
+PASS TV31 n=512 shared=0 warm=0 weight_beats=6674 metadata=4 load=64 outputs=1536
+TV31 request data=f9000400 state=18 cycles=31562
+TV31 request data=f9000400 state=20 cycles=31859
+TV31 request data=f9000400 state=20 cycles=32158
+TV31 request data=f9000400 state=20 cycles=32453
+TV31 request data=f9000400 state=21 cycles=34525
+TV31 request data=f9000400 state=20 cycles=34820
+TV31 request data=f9000400 state=21 cycles=37471
+TV31 request data=f9000400 state=20 cycles=37763
+PASS TV31 n=128 shared=0 warm=1 weight_beats=1669 metadata=8 load=64 outputs=384
+TV31 request data=f5000400 state=18 cycles=51169
+TV31 request data=f5000400 state=20 cycles=53479
+TV31 request data=f5000400 state=20 cycles=55792
+TV31 request data=f5000400 state=20 cycles=58105
+PASS TV31 n=512 shared=1 warm=1 weight_beats=6674 metadata=4 load=32 outputs=1536
+TV31 request data=f9000400 state=18 cycles=74299
+TV31 request data=f9000400 state=20 cycles=74593
+TV31 request data=f9000400 state=21 cycles=77062
+TV31 request data=f9000400 state=21 cycles=79998
+PASS TV31 n=64 shared=0 warm=1 weight_beats=834 metadata=4 load=64 outputs=192
+TV31 request data=f5000400 state=18 cycles=94954
+PASS TV31 cancellation mode=1 no output
+TV31 request data=f5000400 state=18 cycles=104161
+PASS TV31 cancellation mode=2 no output
+TV31 request data=f5000400 state=18 cycles=113372
+PASS TV31 cancellation mode=3 no output
+TV31 request data=f5000400 state=18 cycles=122530
+TV31 request data=f5000400 state=20 cycles=124841
+TV31 request data=f5000400 state=20 cycles=127153
+TV31 request data=f5000400 state=20 cycles=129466
+PASS TV31 n=512 shared=0 warm=1 weight_beats=6674 metadata=4 load=64 outputs=1536
+TV31 request data=f9000400 state=18 cycles=144265
+TV31 request data=f9000400 state=20 cycles=144559
+TV31 request data=f9000400 state=21 cycles=147021
+TV31 request data=f9000400 state=21 cycles=149956
+PASS DUV1 n=64 paired=1 warm=0 exact both output streams no repeated weights
+TV31 request data=f9000400 state=18 cycles=163565
+TV31 request data=f9000400 state=20 cycles=163862
+TV31 request data=f9000400 state=20 cycles=164161
+TV31 request data=f9000400 state=20 cycles=164456
+TV31 request data=f9000400 state=21 cycles=166527
+TV31 request data=f9000400 state=20 cycles=166823
+TV31 request data=f9000400 state=21 cycles=169472
+TV31 request data=f9000400 state=20 cycles=169766
+PASS DUV1 n=128 paired=0 warm=1 exact both output streams no repeated weights
+TV31 request data=f5000400 state=18 cycles=183392
+TV31 request data=f5000400 state=20 cycles=185707
+TV31 request data=f5000400 state=20 cycles=188020
+TV31 request data=f5000400 state=20 cycles=190333
+PASS DUV1 n=512 paired=1 warm=1 exact both output streams no repeated weights
+TV31 request data=f5000400 state=18 cycles=207278
+TV31 request data=f5000400 state=20 cycles=209593
+TV31 request data=f5000400 state=20 cycles=211906
+TV31 request data=f5000400 state=20 cycles=214219
+PASS DUV1 n=512 paired=0 warm=1 exact both output streams no repeated weights
+TV31 request data=f5000400 state=18 cycles=230489
+PASS DUV1 cancellation mode=1 no output
+TV31 request data=f5000400 state=18 cycles=238229
+PASS DUV1 cancellation mode=2 no output
+TV31 request data=f5000400 state=18 cycles=245979
+PASS DUV1 cancellation mode=3 no output
+TV31 request data=f9000400 state=18 cycles=253727
+TV31 request data=f9000400 state=20 cycles=254024
+TV31 request data=f9000400 state=20 cycles=254323
+TV31 request data=f9000400 state=20 cycles=254618
+TV31 request data=f9000400 state=21 cycles=256690
+TV31 request data=f9000400 state=20 cycles=256985
+TV31 request data=f9000400 state=21 cycles=259628
+TV31 request data=f9000400 state=20 cycles=259928
+PASS DUV1 n=128 paired=1 warm=0 exact both output streams no repeated weights
+TV31 request data=f9000400 state=18 cycles=273788
+TV31 request data=f9000400 state=20 cycles=274087
+TV31 request data=f9000400 state=21 cycles=276549
+TV31 request data=f9000400 state=21 cycles=279485
+PASS DUV1 n=64 paired=1 warm=1 exact both output streams no repeated weights
+SLD1_SHARED_LOAD_EXACT_PASS n=64
+TV31 request data=f5000400 state=18 cycles=293174
+TV31 request data=f5000400 state=20 cycles=295489
+TV31 request data=f5000400 state=20 cycles=297802
+TV31 request data=f5000400 state=20 cycles=300115
+PASS DUV1 n=512 paired=1 warm=1 exact both output streams no repeated weights
+SLD1_SHARED_LOAD_EXACT_PASS n=512
+TV31 request data=f9000400 state=18 cycles=317132
+TV31 request data=f9000400 state=20 cycles=317429
+TV31 request data=f9000400 state=20 cycles=317728
+TV31 request data=f9000400 state=20 cycles=318023
+TV31 request data=f9000400 state=21 cycles=320097
+TV31 request data=f9000400 state=20 cycles=320390
+TV31 request data=f9000400 state=21 cycles=323044
+TV31 request data=f9000400 state=20 cycles=323342
+PASS DUV1 n=128 paired=1 warm=1 exact both output streams no repeated weights
+TV31 request data=f5000400 state=18 cycles=337270
+PASS DUV1 cancellation mode=1 no output
+TV31 request data=f5000400 state=18 cycles=345005
+PASS DUV1 cancellation mode=2 no output
+TV31 request data=f5000400 state=18 cycles=352754
+PASS DUV1 cancellation mode=3 no output
+PASS LOCAL simultaneous=60316 stalled=258638 clear_edges=4610 consecutive=6144
+DUV1_CREDIT_BACKPRESSURE_PASS near_full_cycles=86686
+S512_LONG_STREAM_METADATA_WEIGHT_COUNTS_EXACT_PASS
+DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS
+G2R1_EXACT_TWO_CONTEXTS_PASS id=0 pair=0 cycles=1607
+G2R1_EXACT_TWO_CONTEXTS_PASS id=0 pair=1 cycles=1586
+G2R1_EXACT_TWO_CONTEXTS_PASS id=1 pair=0 cycles=1655
+G2R1_EXACT_TWO_CONTEXTS_PASS id=1 pair=1 cycles=1630
+G2R1_EXACT_TWO_CONTEXTS_PASS id=2 pair=0 cycles=1893
+G2R1_EXACT_TWO_CONTEXTS_PASS id=2 pair=1 cycles=1744
+G2R1_EXACT_TWO_CONTEXTS_PASS id=3 pair=0 cycles=2982
+G2R1_EXACT_TWO_CONTEXTS_PASS id=3 pair=1 cycles=2445
+G2R1_EXACT_TWO_CONTEXTS_PASS id=4 pair=0 cycles=2030
+G2R1_EXACT_TWO_CONTEXTS_PASS id=4 pair=1 cycles=1820
+G2R1_EXACT_TWO_CONTEXTS_PASS id=5 pair=0 cycles=1820
+G2R1_EXACT_TWO_CONTEXTS_PASS id=5 pair=1 cycles=1732
+G2R1_EXACT_TWO_CONTEXTS_PASS id=6 pair=0 cycles=1816
+G2R1_EXACT_TWO_CONTEXTS_PASS id=6 pair=1 cycles=1739
+G2R1_EXACT_TWO_CONTEXTS_PASS id=7 pair=0 cycles=1817
+G2R1_EXACT_TWO_CONTEXTS_PASS id=7 pair=1 cycles=1740
+G2R1_CANCEL_PASS mode=1
+G2R1_CANCEL_PASS mode=2
+G2R1_CANCEL_PASS mode=3
+G2R1_CANCEL_PASS mode=4
+G2R1_UNSAFE_ALIAS_REJECT_PASS
+G2R1_EXACT_TWO_CONTEXTS_PASS id=3 pair=1 cycles=2446
+G2R1_ROW_ORDER_BITS_FAULT_RECOVERY_AND_THROUGHPUT_PASS
+$finish called at time : 3137505 ns : File "/work/builds/pblaze3-triple-local-20261212-a1-bench-v3/dual-system-tb.sv" Line 1457
+run: Time (s): cpu = 00:00:00.74 ; elapsed = 01:00:32 . Memory (MB): peak = 1506.461 ; gain = 0.000 ; free physical = 18614 ; free virtual = 49779
+exit
+INFO: xsimkernel Simulation Memory Usage: 289320 KB (Peak: 354856 KB), Simulation CPU Usage: 3613970 ms
+INFO: [Common 17-206] Exiting xsim at Sat Dec 12 12:35:36 2026...

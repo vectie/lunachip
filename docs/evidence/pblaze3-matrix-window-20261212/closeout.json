@@ -1,0 +1,11 @@
+{
+  "status": "QUALIFIED_EXISTING_G2R1_WINDOW_OVERLAP",
+  "metrics": "result-v1.json",
+  "hardware_recovery": "/mnt/lunachip-archive/pblaze3-gemv2-20261212-a1-v1",
+  "source": "/work/builds/pblaze3-matrix-window-20261212-a1/finish-v1/source-sha256.json",
+  "validation": "/work/builds/pblaze3-matrix-window-20261212-a1/finish-v1",
+  "clock_probe": "probe-v1/clocks.tsv",
+  "higher_issue_attempts": "issue150-v1/attempts.tsv",
+  "feedback": "feedback.json",
+  "widths": "budget.json"
+}

@@ -1,0 +1,79 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {fail("FRESH_IDENTITY")}
+  let root="/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+  let prior="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  let inputs=StringBuilder()
+  async fn retain(path : String) -> Bytes {
+    let b=@fs.read_file(path).binary();inputs.write_string(hash(b)+"  "+path+"\n");b
+  }
+  async fn text(path : String) -> String {@utf8.decode(retain(path))}
+  let accepted=retain(prior+"/identity-v1/identity.json")
+  let previous_inputs=text(prior+"/digital-receipt-v1/inputs.sha256")
+  assert_true(previous_inputs.contains(hash(accepted)+"  "+prior+"/identity-v1/identity.json\n"))
+  let old_inventory=retain(prior+"/board-v1/SHA256SUMS")
+  assert_true(previous_inputs.contains(hash(old_inventory)+"  "+prior+"/board-v1/SHA256SUMS\n"))
+  assert_true(text(prior+"/digital-receipt-v1/SIMULATION_COMPLETE").contains("METADATA_PREFETCH_PROTOCOL_CLASSIFIER_MODE_FULL_REPLAY_PASS"))
+  guard @json.parse(@utf8.decode(accepted)) is Object(identity) && identity["status"]==Json("PASS") else {fail("accepted MFP1 qualification")}
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] {
+    let before=retain(prior+"/board-v1/"+name)
+    assert_eq(before,retain(root+"/legacy-v1/"+name),msg="disabled exact "+name)
+    assert_true(@utf8.decode(old_inventory).contains(hash(before)+"  "+name+"\n"))
+    if name.has_prefix("bridge.") {assert_eq(before,retain(root+"/board-v1/"+name),msg="exact inherited protocol proof "+name)}
+  }
+  let module_anchor="module lc_m0_b71_b77_b65_b6e_b5f_b6f_b72_b64_b65_b72_b65_b64_b5f_b62_b66_b31_b36_b5f_b6d_b61_b63_b5f_b6c_b61_b6e_b65 ("
+  let old=text(prior+"/board-v1/core.sv").split(module_anchor).to_array()
+  let next=text(root+"/board-v1/core.sv").split(module_anchor).to_array()
+  assert_eq(old.length(),2);assert_eq(next.length(),2);assert_eq(old[1],next[1],msg="entire multiplier/round/ordered accumulation/array/CDC suffix")
+  for (repo,paths) in [("lunachip",["targets/pblaze3_axi/adaptive.mbt","targets/pblaze3_axi/adaptive_request.mbt",
+      "targets/pblaze3_axi/e13.mbt","targets/pblaze3_axi/e14.mbt","designs/qwen_layer/add.mbt",
+      "targets/pblaze3_layer/store_observer.mbt"]),
+    ("lunaflux",["integration/lunachip_qwen/adaptive_weights.mbt","integration/lunachip_qwen/adaptive_plan.mbt"])] {
+    let inventory=text(prior+"/source-final-v1/"+repo+"/CURRENT_SOURCE_SHA256SUMS")
+    for path in paths {assert_true(inventory.contains(hash(retain(source+"/"+repo+"/"+path))+"  "+path+"\n"),msg="unchanged proof leaf "+path)}
+  }
+  let proof=root+"/control-proof-v5"
+  assert_true(text(proof+"/PASS").contains("DPF1_PRODUCTION_HELPERS_ARBITRARY_STATE_ADMISSION_OWNERSHIP_ADOPTION_BOUND_AND_NEGATIVE_PASS"))
+  for row in text(proof+"/SHA256SUMS").trim().split("\n") {
+    guard row.split_once("  ") is Some((digest,name)) && !name.contains("/") else {fail("proof inventory")}
+    assert_eq(hash(retain(proof+"/"+name.to_owned())),digest.to_owned())
+  }
+  for name in ["descriptor_prefetch.mbt","stripe_prefetch.mbt","machine_helpers.mbt"] {
+    assert_eq(retain(proof+"/"+name),retain(source+"/lunachip/designs/qwen_layer/"+name),msg="production control helper identity")
+  }
+  assert_true(text(proof+"/positive.log").contains("SAT proof finished - no model found: SUCCESS!"))
+  assert_true(text(proof+"/negative.log").contains("SAT proof finished - model found: FAIL!"))
+  assert_true(text(proof+"/replay.log").contains("DPF1_CANONICAL_VERILATOR_ALL_CONTROL_BITS_128_EDGES_PASS"))
+  assert_eq(text(root+"/chip-targeted-v2.exit").trim(),"0")
+  assert_true(text(root+"/chip-targeted-v2.log").contains("Total tests: 2, passed: 2, failed: 0."))
+  guard @json.parse(text(root+"/actual-plan-v1.json")) is {"status":"PASS","hints_per_position":[149,149,149,149,149],"source_sha256":Object(plan_inputs),..} else {fail("actual Qwen plan")}
+  for path,digest in plan_inputs {assert_eq(Json(hash(retain(path))),digest)}
+  for repo in ["lunachip","lunaflux"] {
+    let phase=root+"/"+repo+"-phase-v1"
+    ignore(retain(phase+"/PASS"));assert_true(text(phase+"/test.log").trim().has_suffix(", failed: 0."))
+    for command in ["info","fmt","check","test"] {assert_eq(text(phase+"/"+command+".exit").trim(),"0")}
+    guard @json.parse(text(root+"/"+repo+"-source-freeze-v1/receipt.json")) is {"status":"PASS","snapshot_sha256":String(snapshot),"regression_sha256":String(regression),..} else {fail("source freeze")}
+    assert_eq(snapshot,hash(retain(root+"/source-v1/"+repo+"/CURRENT_SOURCE_SHA256SUMS")))
+    assert_eq(regression,hash(retain(phase+"/test.log")))
+  }
+  assert_true(text(root+"/lunachip-phase-v1/test.log").contains("DPF1_CAPABILITY_READ_ONLY_LEGACY_ABSENT_PASS"))
+  for path in [root+"/replay-v2/replay.log",root+"/xsim-v2/e142.console"] {
+    assert_true(text(path).contains("DPF1_COMPLETE_ORDERED_ADJACENT_METADATA_WEIGHT_NO_DUPLICATION_RESET_HEALTH_FAULT_PASS"))
+  }
+  identity["bridge_sha256"]=Json(hash(retain(root+"/board-v1/bridge.sv")))
+  identity["metadata_prefetch_core_rtl_ir_exact"]=false
+  identity["complete_bridge_port_equivalence"]=false
+  for key in ["descriptor_prefetch","descriptor_prefetch_control_formal_negative_differential","descriptor_prefetch_native_full_sequence",
+    "descriptor_prefetch_actual_model_149","descriptor_prefetch_disabled_rtl_ir_exact","descriptor_prefetch_bridge_and_array_exact"] {identity[key]=true}
+  identity["bridge_bmc_method"]="Exact unchanged accepted MFP1 bridge RTL/IR binds its sealed BMC40, negative, queue induction and timestamp-exact differential gates. No new bridge functionality or fresh full-core induction claim."
+  identity["scope"]="DPF1 bounded adjacent first-stripe prefetch: fresh production-helper arbitrary-state SAT with negative and canonical/emitted control replay, complete canonical bank/MAC sequence checks, independent full arithmetic RTL/vendor replay including target mismatch/reset/health/RRESP. Disabled design exact. Unchanged bridge, codecs and entire ordered arithmetic/array/CDC reuse accepted proofs by exact source identity. No measured performance claim."
+  ignore(retain(root+"/board-v1/SHA256SUMS"))
+  @fs.mkdir(output)
+  @fs.write_file(output+"/identity.json",Json(identity).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/inputs.sha256",inputs.to_string(),create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","DPF1_CONTROL_ADMISSION_BOUNDED_OWNERSHIP_FULL_REPLAY_AND_EXACT_LEAVES_PASS\n",create_mode=CreateNew)
+}

@@ -1,0 +1,45 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/string" }
+----
+fn integer(j : Json) -> Int64 raise {
+  match j {String(s)=>@string.parse_int64(s);Number(n,..)=>n.to_int64();_=>fail("integer")}
+}
+async fn main {
+  guard @env.args()[1:] is [benchmark,log,mig,mode_receipt,output] && !@fs.exists(output) else {fail("BENCHMARK CLASS_TSV MIG_JSON MODE_JSON FRESH_JSON")}
+  guard @json.parse(@fs.read_file(benchmark).text()) is {"status":"PASS","physical_execution":true,"weight_bytes_uploaded":"0","adaptive_weights":true,"trials":Array(trials),..} && trials.length()==3 else {fail("qualified adaptive warm run")}
+  guard @json.parse(@fs.read_file(mig).text()) is {"status":"PASS","tokens":12,"ui_hz":200000000,"scope_byte_difference_from_scheduler":"0","taps":{"mig":{"counts":Object(counts),..},..},..} else {fail("reconciled MIG receipt")}
+  guard @json.parse(@fs.read_file(mode_receipt).text()) is {"capability":"MFP1","enabled":enabled,"configuration_outside_timed_path":true,..} && (enabled==Json(true) || enabled==Json(false)) else {fail("explicit mode receipt")}
+  let lines=@fs.read_file(log).text().trim().split("\n").to_array()
+  let names=lines[0].split("\t").map(s=>s.to_owned()).to_array()
+  assert_eq(names,["request","boundary","meta_ar","payload_ar","meta_beats","payload_beats","meta_last","payload_last",
+    "pending_meta_gap","pending_payload_gap","empty_offered_meta","empty_offered_payload","empty_after_meta","empty_after_payload","empty_unclassified","meta_ar_stall","payload_ar_stall","error"])
+  let rows : Map[Int64,(String,Array[Int64])]=Map([])
+  for line in lines[1:] {
+    let columns=line.split("\t").to_array();assert_eq(columns.length(),18)
+    let id=@string.parse_int64(columns[0]);assert_false(rows.contains(id))
+    let values=columns[2:].map(s=>@string.parse_int64(s))
+    assert_true(values.all(n=>n>=0L && n<4294967296L));assert_eq(values[15],0L)
+    rows[id]=(columns[1].to_owned(),values)
+  }
+  let totals=Array::make(15,0L)
+  for trial in trials {
+    guard trial is {"samples":Array(samples),..} && samples.length()==4 else {fail("four outputs")}
+    guard samples[0] is {"first_transport_request":first,..} && samples[3] is {"last_transport_request":last,..} else {fail("bounds")}
+    let (ba,a)=rows[integer(first)-1L];let (bz,z)=rows[integer(last)+1L]
+    assert_eq((ba,bz),("start","logits"))
+    for i in 0..<15 {totals[i]+=(z[i]-a[i]+4294967296L)%4294967296L}
+  }
+  for (key,actual) in [("scope_ar",totals[0]+totals[1]),("scope_beats",totals[2]+totals[3]),
+    ("scope_last",totals[4]+totals[5]),("scope_pending_gap",totals[6]+totals[7]),
+    ("scope_empty_gap",totals[8]+totals[9]+totals[10]+totals[11]+totals[12]),
+    ("scope_ar_blocked",totals[13]+totals[14])] {assert_eq(integer(counts[key]),actual,msg=key)}
+  assert_eq(totals[0],6248L*12L);assert_eq(totals[1],582016L*12L)
+  assert_eq(totals[2]*64L,799744L*12L);assert_eq(totals[3]*64L,899398656L*12L)
+  assert_eq(totals[0],totals[4]);assert_eq(totals[1],totals[5])
+  let events : Map[String,String]=Map([]);let time : Map[String,Double]=Map([])
+  for i,value in totals {events[names[i+2]]=value.to_string();if i>=6 {time[names[i+2]]=value.to_double()/2400000.0}}
+  @fs.write_file(output,({"status":"PASS","tokens":12,"enabled":enabled,"ui_hz":200000000,
+    "counts":Json(events),"ms_per_output":Json(time),"all_categories_reconcile":true,"physical_bytes_unchanged":true,
+    "scope":"Same-ID AXI oldest-owned request attribution; empty gaps labeled by offered AR or last completed request. Not DDR bank or causal command tracing. Diagnostic elapsed excluded from headline tokens/s."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("METADATA_PAYLOAD_AND_EMPTY_GAPS_EXACTLY_RECONCILED")
+}

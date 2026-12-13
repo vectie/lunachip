@@ -1,0 +1,128 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn digest(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+fn functional(path : String) -> Bool {
+  [".mbt", ".mbti", ".mbt.md", ".c", ".h"].any(s => path.has_suffix(s)) ||
+  ["moon.mod", "moon.pkg", "moon.lock", "moon.mod.json", "moon.pkg.json"].contains(
+    path.split("/").to_array().last().unwrap().to_owned(),
+  )
+}
+
+///|
+async fn inspect(
+  root : String,
+  relative : String,
+  expected : Map[String, String],
+  checked : Array[String],
+) -> Unit {
+  for name in @fs.readdir(root + "/" + relative, sort=true) {
+    let path = if relative == "" { name } else { relative + "/" + name }
+    if name.has_prefix(".") ||
+      [
+        "_build", "target", "artifacts", "node_modules", "cache", "caches", "vendor",
+      ].contains(name) ||
+      path == "docs/evidence" {
+      continue
+    }
+    match @fs.kind(root + "/" + path, follow_symlink=false) {
+      Directory => inspect(root, path, expected, checked)
+      Regular if functional(path) => {
+        guard expected.get(path) is Some(hash) else {
+          fail("new functional source outside tested snapshot: " + path)
+        }
+        assert_eq(
+          digest(@fs.read_file(root + "/" + path).binary()),
+          hash,
+          msg=path,
+        )
+        checked.push(hash + "  " + path)
+      }
+      _ => ()
+    }
+  }
+}
+
+///|
+// This receipt checks final source identity and completed regression evidence.
+// It does not infer an historical source freeze from a final checksum alone.
+// The caller must keep the functional source and test executables frozen while
+// the recorded regression runs. Documentation and .mbtx tooling are separate.
+async fn main {
+  guard @env.args()[1:] is [source, snapshot, log_path, output] &&
+    source.has_prefix("/work/src/") &&
+    output.has_prefix("/work/builds/") &&
+    !@fs.exists(output) else {
+    fail(
+      "FROZEN_SOURCE SNAPSHOT_CURRENT_SOURCE_SHA256SUMS COMPLETED_NATIVE_LOG FRESH_RECEIPT",
+    )
+  }
+  let log = @fs.read_file(log_path).text()
+  let last = log.trim().split("\n").to_array().last().unwrap().to_owned()
+  assert_true(
+    last.has_prefix("Total tests: ") && last.has_suffix(", failed: 0."),
+  )
+  let expected : Map[String, String] = Map([])
+  let inventory = @fs.read_file(snapshot).text()
+  for row in inventory.trim().split("\n") {
+    guard row.split("  ").to_array() is [hash, path] else {
+      fail("inventory row")
+    }
+    let path = path.to_owned()
+    assert_false(path.has_prefix("/") || path.contains(".."))
+    assert_eq(hash.length(), 64)
+    if functional(path) {
+      assert_false(expected.contains(path))
+      expected[path] = hash.to_owned()
+    }
+  }
+  let checked : Array[String] = []
+  inspect(source, "", expected, checked)
+  assert_true(checked.length() > 100)
+  assert_eq(checked.length(), expected.length())
+  @fs.mkdir(output)
+  @fs.write_file(
+    output + "/functional-source.sha256",
+    checked.join("\n") + "\n",
+    create_mode=CreateNew,
+  )
+  @fs.write_file(output + "/regression.log", log, create_mode=CreateNew)
+  @fs.write_file(
+    output + "/snapshot-inventory.sha256",
+    inventory,
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-source-freeze-receipt.mbtx").binary(),
+    create_mode=CreateNew,
+  )
+  let report : Json = {
+    "status": "PASS",
+    "scope": "Final functional source matches the recorded snapshot; native regression completed. This comparison does not establish when the source freeze began and does not qualify physical timing or board inference.",
+    "source": source,
+    "snapshot": snapshot,
+    "snapshot_sha256": digest(@fs.read_file(snapshot).binary()),
+    "regression": log_path,
+    "regression_sha256": digest(@fs.read_file(log_path).binary()),
+    "regression_summary": last,
+    "functional_files": ToJson::to_json(checked.length()),
+    "tooling_and_documentation_excluded": "Automation .mbtx and ordinary Markdown may be updated separately; .mbt.md tests and all package metadata are included.",
+  }
+  @fs.write_file(
+    output + "/receipt.json",
+    report.stringify(indent=2) + "\n",
+    create_mode=CreateNew,
+  )
+  println("SOURCE_IDENTITY_AND_NATIVE_REGRESSION_PASS " + last)
+}

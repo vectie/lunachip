@@ -1,0 +1,67 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+async fn main {
+  assert_eq(@env.args()[1:].to_owned(), ["v10", "v1"])
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  assert_false(@fs.exists(root + "/closeout.json"))
+  let inputs : Map[String, String] = Map([])
+  for name in ["campaign-v1/PASS", "suite-v1/PASS", "comparison-v1.json", "summary-v1/summary.json", "baseline-comparison-v1.json", "cost-breakdown-v1.json",
+    "source-v1/SOURCE_PHASE_PASS", "lunachip-source-receipt-v1/receipt.json", "lunaflux-source-receipt-v1/receipt.json",
+    "NATIVE_PHASE_PASS-v1", "BASELINE_RTL_PASS", "BASELINE_POLICY.txt", "static-stream-budget.json",
+    "digital-v10/PASS", "digital-v10/receipt.json", "partition-receipt-v1/PASS", "partition-receipt-v1/receipt.json",
+    "audit-v10/monitor-physical.txt", "audit-v10/duv1-cdc-check.json", "audit-v10/duv1-bus-skew-check.json",
+    "physical-v10/frequency.txt", "physical-v10/pblaze3.bit", "PROGRAMMED-v10", "pcie-v10/RESTORED",
+    "qualify-program-v10.log", "route-v10.exit", "clock-v10/clock.json", "board-v10/SHA256SUMS", "xsim-v10/SIMULATION_COMPLETE",
+    "route-v3.exit", "route-v2.exit", "repair-v3/parent.sha256", "opt-v1.exit"] {
+    inputs[name] = hash(@fs.read_file(root + "/" + name).binary())
+  }
+  assert_eq(@fs.read_file(root + "/route-v10.exit").text().trim(), "0")
+  for tag in ["v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9"] {
+    assert_eq(@fs.read_file(root + "/route-" + tag + ".exit").text().trim(), "1")
+    inputs["route-" + tag + ".exit"] = hash(@fs.read_file(root + "/route-" + tag + ".exit").binary())
+  }
+  assert_eq(@fs.read_file(root + "/opt-v1.exit").text().trim(), "1")
+  guard @json.parse(@fs.read_file(root + "/summary-v1/summary.json").text()) is {"status": "PASS", "runs": Array(runs), "cohort_input_sha256": Object(cohort), ..} && runs.length() == 14 else { fail("complete campaign") }
+  guard @json.parse(@fs.read_file(root + "/baseline-comparison-v1.json").text()) is {"status": "PASS", "full_logits": Array(logits), ..} && logits.length() == 912 else { fail("all committed physical logit rows vs old dual-vector control") }
+  let client = "/work/src/moonbit1-migration-20261128/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe"
+  guard cohort.get(client) is Some(String(digest)) else { fail("cohort client") }
+  let actual = @shell.Cmd("sha256sum", [client]).output()
+  actual.check()
+  assert_eq(actual.stdout().trim(), digest + "  " + client)
+  @fs.write_file(root + "/source-v1/client.sha256", actual.stdout(), create_mode=CreateNew)
+  inputs["source-v1/client.sha256"] = hash(@fs.read_file(root + "/source-v1/client.sha256").binary())
+  assert_eq(@fs.read_file(root + "/PROGRAMMED-v10").text().trim(), inputs["physical-v10/pblaze3.bit"])
+  @fs.mkdir(root + "/final-tools")
+  for name in @fs.readdir("scripts", sort=true) {
+    if name.has_prefix("pblaze3-stream512-") && name.has_suffix(".mbtx") {
+      let bytes = @fs.read_file("scripts/" + name).binary()
+      @fs.write_file(root + "/final-tools/" + name, bytes, create_mode=CreateNew)
+      inputs["final-tools/" + name] = hash(bytes)
+    }
+  }
+  @fs.mkdir(root + "/final-docs")
+  for name in ["PBLAZE3_STREAM512.md", "PBLAZE3_DUAL_VECTOR_NEXT.md", "ADR_PBLAZE3_PIPELINE_COMPOSITION.md"] {
+    let bytes = @fs.read_file("docs/" + name).binary()
+    @fs.write_file(root + "/final-docs/" + name, bytes, create_mode=CreateNew)
+    inputs["final-docs/" + name] = hash(bytes)
+  }
+  let bytes = @fs.read_file("../lunaflux/docs/PBLAZE3_DUAL_VECTOR.md").binary()
+  @fs.write_file(root + "/final-docs/LUNAFLUX_PBLAZE3_DUAL_VECTOR.md", bytes, create_mode=CreateNew)
+  inputs["final-docs/LUNAFLUX_PBLAZE3_DUAL_VECTOR.md"] = hash(bytes)
+  let result : Json = {
+    "status": "VALIDATED_S512_PHYSICAL_EXPERIMENT", "inputs": Json(inputs),
+    "active_board": "image-v10: same board-v2/export-v1 S512 data RTL and routes; actual MAC divider changed 4.125 to 4.25. 133333333/282352941/200000000 Hz; PCIe Gen2 x8. Baseline MAC was 290909091 Hz; compare as combined S512 plus clock adaptation.",
+    "source": "Both native phases match source-v1; qualified older DUV1 control restored before S512 changes. Ordered array unchanged byte-for-byte.",
+    "correctness": "All 151936 FP32 words per replay row, both lanes including rejected branches, exact ordered ISA; 912 committed rows additionally byte-equal the prior DUV1 physical serial controls.",
+    "timing_scope": "Real wall time includes CPU draft, slot reset, cache catchup/rejection repair, all launches, embedding and commit. FPGA prompt prefill reported separately and inclusively. Upload and reference checks outside timing.",
+    "physical_notes": "First post-program JTAG refresh did not detect debug hub/health ILA; no ILA capture claim in this experiment. DONE/CRC, PCIe Gen2 x8, complete target execution, exact logits and actual MIG counters are separately verified.",
+    "cohort": "Same Hello/4 and six fixed prompts/12, Q4_K_M and Q8_0 drafts, 10 CPU threads, three repetitions. Aggregates use outputs/summed wall time. Compare current dual-vector baseline directly; historical 10.826 applies only to Hello/4.",
+    "failed_attempts_preserved": ["opt-v1 interface clock annotation mismatch before synthesis", "initial route precheck DCP path mismatch before routing", "route-v2 setup -0.006 ns; retained original fully routed checkpoint and physical reports", "v3 postroute physopt, v4/v5 branch routing, v6/v7 same-function LUT placement and v8/v9 temporary partial route locking all failed original clock timing; retained reports and VM checkpoints", "digital-v2-preflight-v1 expected nonexistent PASS marker; corrected to exact existing receipt/hash/result contract", "stopped monolithic ABC BMC attempts; replaced with complete assertion partition receipts"],
+    "remaining_work": ["Decide next optimization from measured per-window and per-output counters", "Broader prompt and draft evaluation before generalizing diagnostic throughput"],
+    "removed_paths": [], "result": "summary-v1/summary.json", "comparison": "baseline-comparison-v1.json",
+  }
+  @fs.write_file(root + "/closeout.json", result.stringify(indent=2) + "\n", create_mode=CreateNew)
+  println("S512_COMPLETE_PHYSICAL_EXPERIMENT_RECORDED")
+}

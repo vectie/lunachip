@@ -2,7 +2,7 @@
 /// Passive UI-domain read-channel observer. No output controls the observed bus.
 /// Scope crosses through an explicit three-stage single-bit synchronizer.
 /// Counters wrap modulo 2^32; outstanding reads continue outside scope.
-pub fn mig_monitor() -> @ir.Module raise {
+pub fn mig_monitor(classify_metadata~ : Bool = false) -> @ir.Module raise {
   let b = @wire.ModuleBuilder::new("Pblaze3MigMonitor")
   let d = b.rising_edge(b.input("clock", @wire.clock()))
   let rs = b.input("reset", @wire.reset())
@@ -16,13 +16,20 @@ pub fn mig_monitor() -> @ir.Module raise {
     (0UL, n(b, 32, 0x4d494731UL)),
     (4UL, n(b, 32, 200000000UL)),
     (8UL, b.zero_extend(u(b, scope), 32)),
-    (12UL, n(b, 32, 1UL)),
+    (12UL, n(b, 32, if classify_metadata { 2UL } else { 1UL })),
     (16UL, a.address),
     (20UL, a.data),
     (24UL, b.zero_extend(a.strobe, 32)),
   ]
   for i, prefix in ["mig", "narrow", "wide"] {
-    let counters = monitor_channel(b, d, reset, prefix, scope)
+    let counters = monitor_channel(
+      b,
+      d,
+      reset,
+      prefix,
+      scope,
+      classify_metadata=classify_metadata && i == 0,
+    )
     for k, value in counters {
       regs.push((0x100UL * (i + 1).to_uint64() + 4UL * k.to_uint64(), value))
     }
@@ -47,6 +54,7 @@ fn monitor_channel(
   reset : @wire.SynchronousReset,
   prefix : String,
   scope : @wire.Signal,
+  classify_metadata~ : Bool = false,
 ) -> Array[@wire.Signal] raise {
   fn pin(name : String) -> @wire.Signal raise {
     b.register_in(d, input(b, d, prefix + "_" + name, 1), reset~)
@@ -128,6 +136,27 @@ fn monitor_channel(
   ]
   for condition in conditions {
     result.push(count(b.bit_and(scope, condition)))
+  }
+  if classify_metadata {
+    let address = b.register_in(d, input(b, d, prefix + "_araddr", 31), reset~)
+    let extra = metadata_classification(
+      b,
+      d,
+      reset,
+      scope,
+      address,
+      av,
+      aid,
+      rv,
+      take_ar,
+      take_r,
+      take_last,
+      astall,
+      pending.value(),
+    )
+    for value in extra {
+      result.push(value)
+    }
   }
   result
 }

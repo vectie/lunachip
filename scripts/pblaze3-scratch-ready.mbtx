@@ -1,0 +1,30 @@
+----
+import {"moonbitlang/async@0.22.11", "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env"}
+----
+async fn main {
+  assert_eq(@env.args().length(),1)
+  let root="/work/builds/pblaze3-scratch-20261211-a1"
+  let dest=root+"/ready-v2-final"
+  assert_false(@fs.exists(dest));@fs.mkdir(dest)
+  @fs.write_file(dest+"/driver.mbtx",@fs.read_file("scripts/pblaze3-scratch-ready.mbtx").binary(),create_mode=CreateNew)
+  async fn qualify(mode : String) -> Unit {
+    println("SLD1_GATE_BEGIN "+mode)
+    let code=@shell.Cmd("moon",["run","--deny-warn","scripts/pblaze3-scratch-qualify.mbtx",mode,"v2"],stdout=ToFile(dest+"/"+mode+".log"),stderr=ToFile(dest+"/"+mode+".stderr")).status()
+    @fs.write_file(dest+"/"+mode+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=mode);println("SLD1_GATE_PASS "+mode)
+  }
+  // Digital evidence already passed before the read-only reset inspection.
+  for name in ["source-v1/SOURCE_PHASE_PASS","NATIVE_PHASE_PASS-v2","digital-v2/PASS"] {
+    assert_true(@fs.exists(root+"/"+name))
+  }
+  while !@fs.exists(root+"/route-v2-final.exit") {@async.sleep(1000)}
+  assert_eq(@fs.read_file(root+"/route-v2-final.exit").text().trim(),"0",msg="routed timing and exact reset equivalence must pass")
+  qualify("physical")
+  @async.with_task_group(physical=>{
+    physical.spawn_bg(()=>qualify("audit"))
+    physical.spawn_bg(()=>qualify("skew"))
+  })
+  qualify("review")
+  @fs.write_file(dest+"/PASS","Frozen-source digital and actual routed physical gates passed. Card not programmed by this driver.\n",create_mode=CreateNew)
+  println("SLD1_READY_FOR_SCOPED_PROGRAMMING")
+}

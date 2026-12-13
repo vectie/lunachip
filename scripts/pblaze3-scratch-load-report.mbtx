@@ -1,0 +1,68 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn obj(j : Json) -> Map[String,Json] raise {guard j is Object(o) else {fail("object")};o}
+fn array(j : Json) -> Array[Json] raise {guard j is Array(a) else {fail("array")};a}
+fn number(j : Json) -> Double raise {match j {Number(n,..)=>n;String(s)=>@string.parse_double(s);_=>fail("number")}}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  assert_eq(@env.args()[1:].to_owned(),["v1"])
+  let root="/work/builds/pblaze3-scratch-20261211-a1"
+  let old="/work/builds/pblaze3-stream512-20261211-a1"
+  assert_true(@fs.exists(root+"/campaign-v1/PASS"))
+  let result : Array[Json]=[];let inputs : Map[String,String]=Map([])
+  let estimates=array(@json.parse(@fs.read_file(root+"/evaluation-v2.json").text()))
+  for index,draft in ["q4","q8"] {
+    let totals : Map[String,Double]=Map([])
+    fn add(key : String,value : Double) -> Unit {totals[key]=totals.get(key).unwrap_or(0.0)+value}
+    let mut exact_trajectory=true
+    for c in 0..<6 {
+      let before=old+"/physical-run-"+draft+"-c\{c}-v1"
+      let after=root+"/physical-run-"+draft+"-c\{c}-v1"
+      let manifest=after+"/benchmark/shared-load.json"
+      guard @json.parse(@fs.read_file(manifest).text()) is {"enabled":true,"capability":"SLD1","plans":Array(plans),..} else {fail("actual compiled SLD1 plans")}
+      inputs[manifest]=hash(@fs.read_file(manifest).binary())
+      let prior_trials=array(obj(@json.parse(@fs.read_file(before+"/benchmark/speculative-measurements.json").text()))["dual_vector_trials"])
+      let trials=array(obj(@json.parse(@fs.read_file(after+"/benchmark/speculative-measurements.json").text()))["dual_vector_trials"])
+      for t,trial in trials {
+        let samples=array(obj(trial)["samples"])
+        let previous=array(obj(prior_trials[t])["samples"])
+        if samples.length()!=previous.length() {exact_trajectory=false}
+        for round,sample in samples {
+          let s=obj(sample)
+          if round<previous.length() {
+            let p=obj(previous[round])
+            for key in ["position","proposal","emitted"] {if s.get(key)!=p.get(key) {exact_trajectory=false}}
+          }
+          add("outputs",number(s["emitted"]))
+          if s.contains("proposal") {
+            let plan=obj(plans[number(s["position"]).to_int()])
+            assert_eq(plan["position"],s["position"])
+            for key in ["shared_load_descriptors","shared_load_words","shared_load_ddr_requests"] {add(key,number(plan[key]))}
+          }
+        }
+      }
+      for (name,path) in [("before",before),("after",after)] {
+        let file=path+"/profile-report.json";inputs[file]=hash(@fs.read_file(file).binary())
+        let p=obj(obj(obj(@json.parse(@fs.read_file(file).text()))["results"])["speculative"])
+        add(name+"_load_cycles",number(obj(p["core_counts"])["op14"]))
+        add(name+"_all_MIG_read_requests",number(obj(p["MIG_counts"])["ar"]))
+      }
+    }
+    assert_eq(totals["outputs"],216.0)
+    let e=obj(estimates[index]);assert_eq(e["draft"],Json(draft));let counts=obj(e["totals"])
+    if exact_trajectory {
+      assert_eq(totals["shared_load_descriptors"],number(counts["shared_load_descriptors"]))
+      assert_eq(totals["shared_load_words"],number(counts["shared_load_words"]))
+      assert_eq(totals["shared_load_ddr_requests"],number(counts["shared_load_requests"]))
+    }
+    result.push({"draft":draft,"totals":Json(totals),"proposal_trajectory_matches_baseline":exact_trajectory,
+      "saved_LOAD_ms_per_output":(totals["before_load_cycles"]-totals["after_load_cycles"])/216.0/133333.333,
+      "saved_direct_LOAD_payload_bytes_per_output":totals["shared_load_words"]*4.0/216.0,
+      "saved_direct_LOAD_requests_per_output":totals["shared_load_ddr_requests"]/216.0,
+      "preimplementation_estimate":e["per_output"]})
+  }
+  @fs.write_file(root+"/load-benefit-v1.json",({"status":"PASS","rows":result,"inputs":Json(inputs),
+    "scope":"Exact compiled chunk counts weighted by real measured proposal trajectories. LOAD cycles are physical opcode14 counters. Logical saved LOAD bytes are non-weight data; weight traffic remains independently measured. Total MIG AR differences also include fewer instruction fetches and must not be attributed wholly to shared LOAD."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println(Json(result).stringify(indent=2))
+}

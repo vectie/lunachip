@@ -1,0 +1,82 @@
+----
+import {"moonbitlang/async@0.22.11","moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/async@0.22.11/http","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/bench","moonbitlang/core/string","moonbitlang/core/encoding/utf8"}
+----
+fn ints(x : Json) -> Array[Int] raise {
+  guard x is Array(a) else {fail("array")}
+  a.map(x=>{guard x is Number(n,..) && n==n.to_int().to_double() else {fail("integer")};n.to_int()})
+}
+async fn post(path : String,body : Json) -> (Json,Double) {
+  let client=@http.Client("http://127.0.0.1:18991");defer client.close()
+  let text=body.stringify()
+  let start=@bench.monotonic_clock_start()
+  let status=client.post(path,text,extra_headers={"Content-Type":"application/json","Content-Length":@utf8.encode(text).length().to_string()})
+  let response=client.read_all().text()
+  let ms=@bench.monotonic_clock_end(start)/1000.0
+  assert_eq(status.code,200,msg=response)
+  (@json.parse(response),ms)
+}
+async fn main {
+  guard @env.args()[1:] is [kind,threads,tag] && ["Q4_K_M","Q8_0"].contains(kind) && ["4","8","10"].contains(threads) && !tag.contains("/") else {fail("Q4_K_M|Q8_0 4|8|10 TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  assert_true(@fs.exists(root+"/targets-v1/PASS"))
+  let dest=root+"/draft-"+kind+"-t"+threads+"-"+tag;assert_false(@fs.exists(dest));@fs.mkdir(dest)
+  @fs.write_file(dest+"/driver.mbtx",@fs.read_file("scripts/pblaze3-speculative-draft-eval.mbtx").binary(),create_mode=CreateNew)
+  let exe=root+"/llama-build/bin/llama-server"
+  @shell.Cmd("sha256sum",[exe,root+"/draft-"+kind+".gguf"],stdout=ToFile(dest+"/inputs.sha256")).run()
+  @fs.mkdir(dest+"/slots")
+  let args=["-m",root+"/draft-"+kind+".gguf","--host","127.0.0.1","--port","18991","-ngl","0","-t",threads,"-tb",threads,"-c","256","-b","64","-ub","64","-np","1","--no-warmup","--slot-save-path",dest+"/slots"]
+  @fs.write_file(dest+"/server-arguments.json",ToJson::to_json(args).stringify(indent=2)+"\n",create_mode=CreateNew)
+  let records : Array[Json]=[]
+  @async.with_task_group(group=>{
+    group.spawn_bg(()=>@shell.Cmd(exe,args,stdout=ToFile(dest+"/server.log"),stderr=ToFile(dest+"/server.stderr")).run())
+    @async.with_timeout(60000,()=>{
+      while true {
+        let ready=try {
+          let c=@http.Client("http://127.0.0.1:18991");defer c.close()
+          c.get("/health").code==200
+        } catch {_=>false}
+        if ready {break};@async.sleep(50)
+      }
+    })
+    guard @json.parse(@fs.read_file(root+"/prompts.json").text()) is {"prompts":Array(prompts),..} else {fail("prompts")}
+    for trial in 0..<3 {
+      for i,prompt in prompts {
+        let path=root+"/targets-v1/case\{i}"
+        guard @json.parse(@fs.read_file(path+"/manifest.json").text()) is Object(manifest) else {fail("manifest")}
+        guard @json.parse(@fs.read_file(path+"/simulation-result.json").text()) is Object(result) else {fail("result")}
+        let tokens=ints(result["tokens"])
+        let prompt_tokens=ints(manifest["prompt_tokens"])
+        let (encoded,_)=post("/tokenize",{"content":prompt,"add_special":false})
+        guard encoded is {"tokens":raw,..} else {fail("tokenizer")}
+        assert_eq(ints(raw),prompt_tokens,msg="draft/target tokenizer mismatch")
+        let _=post("/slots/0?action=erase",{})
+        let mut position=prompt_tokens.length()-1
+        let mut round=0
+        while position+1<tokens.length() {
+          let remaining=tokens.length()-position-1
+          if remaining==1 {
+            records.push({"trial":trial,"case":i,"position":position,"round":round,"kind":"single_target_tail","emitted":1})
+            break
+          }
+          // Only the committed prefix is exposed to the draft server.
+          // Target outputs are read solely by the evaluator after it returns.
+          let (response,ms)=post("/completion",{"prompt":tokens[:position+1].to_owned(),"n_predict":1,"temperature":0,"seed":1,"return_tokens":true,"cache_prompt":true,"id_slot":0,"stream":false})
+          guard response is Object(fields) else {fail("completion")}
+          let proposed=ints(fields["tokens"])
+          assert_eq(proposed.length(),1)
+          let accepted=proposed[0]==tokens[position+1]
+          let emitted=if accepted {2} else {1}
+          @fs.write_file(dest+"/trial\{trial}-case\{i}-round\{round}.json",response.stringify(indent=2)+"\n",create_mode=CreateNew)
+          records.push({"trial":trial,"case":i,"round":round,"position":position,"kind":"draft_round","prefix_tokens":position+1,"draft":proposed[0],"target":tokens[position+1],"accepted":accepted,"emitted":emitted,"request_ms":ms,"first_round":round==0,"server_timings":fields["timings"]})
+          position+=emitted;round+=1
+        }
+        @fs.write_file(dest+"/progress.json",ToJson::to_json(records).stringify(indent=2)+"\n")
+        println("DRAFT_CASE trial=\{trial} case=\{i}")
+      }
+    }
+    // Stop only this run's exact server command, then let the task group reap
+    // its normal SIGTERM shutdown. No background server survives the receipt.
+    @shell.Cmd("pkill",["-TERM","-f","^"+exe.replace_all(old=".",new="\\.")+" .*--slot-save-path "+dest.replace_all(old=".",new="\\.")+"/slots$"]).run()
+  })
+  @fs.write_file(dest+"/result.json",({"schema":"lunachip.cpu-draft-assessment/v1","status":"PASS","quantization":kind,"threads":@string.parse_int(threads),"physical_fpga_execution":false,"target":"exact serial ISA plus independent equation gates, fixed held-out prompts","cost_scope":"Warm model. Real HTTP wall time includes prompt/KV catchup, correction after rejection, sampling and protocol. First round separately identified. No paired hardware tokens/s claim; no assumed overlap.","records":records}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+}

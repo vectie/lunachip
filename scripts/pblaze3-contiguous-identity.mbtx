@@ -1,0 +1,78 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+async fn main {
+  guard @env.args()[1:] is [base, candidate, fresh_bridge, output] && !@fs.exists(output) else { fail("ACCEPTED_STORE1_CAMPAIGN CONTIGUOUS_BOARD FRESH_BRIDGE_GATES FRESH_IDENTITY") }
+  let sums=StringBuilder()
+  async fn retain(path : String) -> Bytes {
+    let b=@fs.read_file(path).binary(); sums.write_string(hash(b)+"  "+path+"\n"); b
+  }
+  async fn check_inputs(root : String) -> Unit {
+    let bytes=retain(root+"/inputs.sha256")
+    for row in @fs.read_file(root+"/inputs.sha256").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest,path)) else { fail("proof inputs") }
+      assert_eq(hash(retain(path.to_owned())),digest.to_owned())
+    }
+    assert_true(bytes.length()>0)
+  }
+  for dir in [base+"/board-v1",candidate] {
+    ignore(retain(dir+"/SHA256SUMS"))
+    for row in @fs.read_file(dir+"/SHA256SUMS").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest,name)) && !name.contains("/") else { fail("flat inventory") }
+      assert_eq(hash(@fs.read_file(dir+"/"+name.to_owned()).binary()),digest.to_owned())
+    }
+  }
+  guard @json.parse(@fs.read_file(candidate+"/job.json").text()) is {
+    "contiguous_weights":true,"matrix_descriptor_flags":5,"external_matrix_flags":5,
+    "weight_memory_encoding":"e14-context16-k256-contiguous/v1", ..
+  } else { fail("candidate layout contract") }
+  let old=@fs.read_file(base+"/board-v1/core.sv").text().split("module ordered_packet_fifo ").to_array()
+  let next=@fs.read_file(candidate+"/core.sv").text().split("module ordered_packet_fifo ").to_array()
+  assert_eq(old.length(),2); assert_eq(next.length(),2); assert_eq(old[1],next[1])
+  ignore(retain(base+"/board-v1/core.sv")); ignore(retain(candidate+"/core.sv"))
+  let inventory=retain(base+"/source-v1/lunachip/CURRENT_SOURCE_SHA256SUMS")
+  assert_eq(hash(inventory),"e04514637bb19d9bb57b2584ad1e2e8feee7dd73fbd97dc5d2a0a0186ea17aa2")
+  let leaves=["targets/pblaze3_layer/store_observer.mbt", "designs/qwen_layer/store_burst.mbt",
+    "designs/qwen_layer/row_write.mbt", "designs/qwen_layer/ordered_reduction.mbt",
+    "designs/qwen_layer/add.mbt", "designs/qwen_layer/addition_align.mbt",
+    "designs/qwen_layer/addition_distance.mbt", "designs/qwen_layer/addition_round.mbt"]
+  for path in leaves {
+    let current=retain("/work/src/moonbit1-migration-20261128/lunachip/"+path)
+    assert_true(@fs.read_file(base+"/source-v1/lunachip/CURRENT_SOURCE_SHA256SUMS").text().split("\n").any(row => row==hash(current)+"  "+path),msg=path)
+  }
+  let addition=base+"/addition-distance-proof-v1"
+  let observer="/work/builds/pblaze3-store-observer-20261202-a1/observer-proof-v2"
+  assert_true(@fs.read_file(addition+"/PASS").text().has_prefix("ADDITION_DISTANCE_ALL36_BITS_EQUIVALENT_PASS"))
+  assert_true(@fs.read_file(observer+"/PASS").text().has_prefix("STORE_OBSERVER_BMC34_SYMBOLIC_WORDS_SUCCESS_ROLLBACK_ORDER_FINITE_NEGATIVE_AND_DIFFERENTIAL_PASS"))
+  for dir in [addition,observer] { ignore(retain(dir+"/PASS"));check_inputs(dir) }
+  assert_true(@fs.read_file(fresh_bridge+"/PASS").text().contains("qualified"))
+  ignore(retain(fresh_bridge+"/PASS"))
+  check_inputs(fresh_bridge+"/receipt")
+  let bridge=hash(retain(candidate+"/bridge.sv"))
+  guard @json.parse(@fs.read_file(fresh_bridge+"/bridge-replay/receipt.json").text()) is {
+    "status":"PASS", "inputs_sha256":Object(inputs), ..
+  } else { fail("actual bridge proof") }
+  assert_eq(inputs["bridge.sv"],Json(bridge))
+  for name in ["core","controller","bridge"] { ignore(retain(candidate+"/"+name+".lcir")) }
+  @fs.mkdir(output)
+  @fs.write_file(output+"/metadata-notes.json",({
+    "status":"QUALIFICATION_METADATA_SUPERSEDES_INHERITED_LABELS",
+    "immutable_board":candidate,"actual_capability":"E143","capability_csr":"0x2a8=0x45313433",
+    "weight_layout":"e14-context16-k256-contiguous/v1","bridge_byte_identical_to_STORE1":false,
+    "fresh_bridge_receipt":fresh_bridge+"/receipt",
+    "scope":"board-v3 inherited legacy lossless_e14_capability=E142, context16_bridge_byte_identical_to_baseline=true and old embedded compact-bridge evidence files from its source board. Those are historical lineage only and are superseded by this exact new bridge qualification and the integrated capability readback. The build inputs remain immutable. The preparation script is corrected for future exports; no RTL or physical constraints change."
+  }:Json).stringify(indent=2)+"\n")
+  ignore(retain(output+"/metadata-notes.json"))
+  @fs.write_file(output+"/identity.json",({
+    "status":"PASS","contiguous_weights":true,"fresh_bridge_formal_and_replay":true,
+    "row_write4":true,"vector4":true,"compact_bridge":true,"ordered_array_cdc_byte_identical":true,
+    "bridge_sha256":bridge,"store_observer":true,"store_observer_proof":observer,
+    "parallel_reduction_normalize":true,"addition_distance_proof":addition,
+    "unchanged_proof_leaf_sources":Json(leaves),
+    "scope":"Fresh exact production bridge address/protocol formal checks and replay. Exact baseline source leaves and ordered-array/CDC bytes preserve STORE and arithmetic proofs; fresh complete integrated replay, native tests and physical gates are separately required."
+  }:Json).stringify(indent=2)+"\n")
+  @fs.write_file(output+"/inputs.sha256",sums.to_string())
+  println("E143_CONTIGUOUS_FRESH_BRIDGE_AND_EXACT_ARITHMETIC_SCOPE_PASS")
+}

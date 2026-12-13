@@ -1,0 +1,59 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/x@0.5.9/crypto"}
+----
+fn once(text : String, a : String, b : String) -> String raise {
+  assert_eq(text.split(a).count(),2,msg=a)
+  text.replace(old=a,new=b)
+}
+async fn main {
+  guard @env.args()[1:] is [target] && !@fs.exists(target) else {fail("fresh bench")}
+  let path="/work/builds/pblaze3-triple-system-20261212-a1/tb-v3.sv"
+  let file=@fs.read_file(path)
+  assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(file.binary())),"1e187924da1eab899ad8f995150d4332a0d48d9da32382e54e34f7f535f9dad7")
+  let monitor=
+    #|int swap_count=0, stall_count=0, clear_count=0, run_length=0, longest=0;
+    #|bit compare_head=0, expected_valid=0, seen_sync=0, expected_clear=1;
+    #|logic [1126:0] expected_head;
+    #|always @(posedge mac_clock) begin
+    #| if(seen_sync && (dut.matrix_i.mac_clear!==expected_clear ||
+    #|    dut.matrix_i.result_clear!==expected_clear ||
+    #|    dut.matrix_i.array_i.lane_clear!=={8{expected_clear}}))
+    #|    $fatal(1,"local reset replicas disagree");
+    #| expected_clear=dut.matrix_i.clear_sync;
+    #| seen_sync=1;
+    #| if(compare_head) begin
+    #|   if(dut.matrix_i.head_valid!==expected_valid) $fatal(1,"command occupancy");
+    #|   if(expected_valid && dut.matrix_i.cmd!==expected_head) $fatal(1,"command changed under stall or refill");
+    #| end
+    #| if(dut.matrix_i.mac_clear || dut.matrix_i.cmd_rd_busy)begin
+    #|   if(dut.matrix_i.pop || dut.matrix_i.mac_issue)$fatal(1,"command during clear");
+    #|   expected_valid=0; compare_head=1; clear_count++;
+    #| end else begin
+    #|   if(dut.matrix_i.head_valid && !dut.matrix_i.ready) begin
+    #|     stall_count++; if(dut.matrix_i.pop)$fatal(1,"overwrite stalled head");
+    #|   end
+    #|   if(dut.matrix_i.head_valid && dut.matrix_i.ready)begin
+    #|     expected_valid=0;
+    #|     if(dut.matrix_i.pop) swap_count++;
+    #|   end
+    #|   if(dut.matrix_i.pop)begin
+    #|     if(dut.matrix_i.cmd_empty)$fatal(1,"pop empty");
+    #|     expected_head=dut.matrix_i.fifo_word;
+    #|     expected_valid=1;
+    #|   end
+    #| end
+    #| if(dut.matrix_i.mac_issue)begin
+    #|   run_length++;
+    #|   if(run_length>longest)longest=run_length;
+    #| end else run_length=0;
+    #|end
+    #|always @(posedge clock) if((reset || dut.matrix_i.core_clear) && dut.matrix_i.retire) $fatal(1,"stale result while clearing");
+    #|int duv_credit_stalls=0;
+  let end_check=
+    #|if(swap_count<1024 || stall_count<1024 || clear_count<16 || longest<24)$fatal(1,"inadequate coverage swaps=%d stalls=%d clear=%d longest=%d",swap_count,stall_count,clear_count,longest);
+    #| $display("PASS LOCAL simultaneous=%0d stalled=%0d clear_edges=%0d consecutive=%0d",swap_count,stall_count,clear_count,longest);
+    #| $display("DUV1_CREDIT_BACKPRESSURE_PASS
+  let tb=once(file.text(),"int duv_credit_stalls=0;",monitor)
+  let tb=once(tb,"$display(\"DUV1_CREDIT_BACKPRESSURE_PASS",end_check)
+  @fs.write_file(target,tb,create_mode=CreateNew)
+}

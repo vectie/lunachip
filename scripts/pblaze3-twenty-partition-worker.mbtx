@@ -1,0 +1,23 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/string" }
+----
+async fn main {
+  guard @env.args()[1:] is [worker_text] else {fail("WORKER_0_THROUGH_3")}
+  let worker=@string.parse_int(worker_text)
+  assert_true(worker>=0 && worker<4)
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let jobs=[("e13",0),("adaptive",0),("negative",0)]
+  for group in 2..<9 {jobs.push(("e14",group))}
+  for profile in ["e13","adaptive"] {for group in 1..<9 {jobs.push((profile,group))}}
+  assert_eq(jobs.length(),26)
+  for index,(profile,group) in jobs {
+    if index%4!=worker {continue}
+    let label=root+"/"+profile+"-partition-"+group.to_string()+"-worker-v1"
+    assert_false(@fs.exists(label+".log"))
+    println("START "+profile+" group "+group.to_string())
+    let code=@shell.Cmd("moon",["run","scripts/pblaze3-twenty-partition.mbtx","--",profile,group.to_string()],stdout=ToFile(label+".log"),stderr=ToFile(label+".stderr")).status()
+    @fs.write_file(label+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label)
+    println("PASS "+profile+" group "+group.to_string())
+  }
+}

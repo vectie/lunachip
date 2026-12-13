@@ -1,0 +1,86 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string"}
+----
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && ["inspect","reattach","pin-launch"].contains(mode) && !tag.contains("/") else {fail("inspect|reattach|pin-launch FRESH_TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let output=root+"/usb-"+tag;assert_false(@fs.exists(output));@fs.mkdir(output)
+  let host=@shell.Cmd("hostname",[]).output();host.check();assert_eq(host.stdout().trim(),"QaQ")
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-speculative-usb.mbtx").binary(),create_mode=CreateNew)
+  let found : Array[Json]=[]
+  for name in @fs.readdir("/sys/bus/usb/devices",sort=true) {
+    let base="/sys/bus/usb/devices/"+name
+    if !@fs.exists(base+"/idVendor") || !@fs.exists(base+"/idProduct") {continue}
+    if @fs.read_file(base+"/idVendor").text().trim()!="0403" || @fs.read_file(base+"/idProduct").text().trim()!="6014" {continue}
+    let serial=@fs.read_file(base+"/serial").text().trim().to_owned()
+    let bus=@string.parse_int(@fs.read_file(base+"/busnum").text().trim())
+    let address=@string.parse_int(@fs.read_file(base+"/devnum").text().trim())
+    found.push({"sysfs":base,"serial":serial,"bus":bus,"address":address})
+  }
+  @fs.write_file(output+"/host-usb.json",Json(found).stringify(indent=2)+"\n",create_mode=CreateNew)
+  assert_eq(found.length(),1,msg="one explicitly identified Digilent cable")
+  guard found[0] is {"serial":"261020153153",..} else {fail("exact cable serial")}
+  if mode=="pin-launch" {
+    assert_true(@fs.exists(root+"/usb-repair-v1/REATTACHED"))
+    assert_eq(@fs.read_file(root+"/qualify-probe-v4.exit").text().trim(),"0")
+    let path="/data/lunachip-prx100/vm/host191/start-command.txt"
+    let original=@fs.read_file(path).text()
+    let old="hostaddr=$(cat \"$usb/devnum\")"
+    assert_eq(original.split(old).count(),2,msg="one dynamic cable binding")
+    assert_true(original.contains("== 261020153153") && original.contains("== 0403") && original.contains("== 6014"))
+    let next=original.replace(old~,new="hostport=${usb##*-},vendorid=0x0403,productid=0x6014")
+    @fs.write_file(output+"/before-start-command.txt",original,create_mode=CreateNew)
+    @fs.write_file(output+"/after-start-command.txt",next,create_mode=CreateNew)
+    @shell.Cmd("bash",["-n",output+"/after-start-command.txt"]).run()
+    assert_eq(@fs.read_file(path).text(),original)
+    @fs.write_file(path,next)
+    assert_eq(@fs.read_file(path).text(),next)
+    @fs.write_file(output+"/PINNED","Only hostaddr selection changed to the selected cable's physical hostport with exact vendor/product. Startup still discovers the exact serial; no VM restart. Original launcher retained here.\n",create_mode=CreateNew)
+    println("DUV1_USB_LAUNCH_PORT_PINNED_WITH_RECOVERY_COPY")
+    return
+  }
+  async fn qmp(label : String,queries : Array[Json]) -> Map[String,Json] {
+    let commands : Array[Json]=[{"execute":"qmp_capabilities","id":"cap"}]+queries
+    let result=@shell.Cmd("nc",["-U","-q","2","-w","3","/data/lunachip-prx100/vm/host191/qmp.sock"],stdin=Text(commands.map(x=>x.stringify()).join("\n")+"\n")).output()
+    @fs.write_file(output+"/"+label+".log",result.stdout(),create_mode=CreateNew)
+    @fs.write_file(output+"/"+label+".stderr",result.stderr(),create_mode=CreateNew)
+    result.check()
+    let seen : Map[String,Json]=Map([])
+    for line in result.stdout().split("\n") {
+      if line.trim().is_empty() {continue}
+      let row=@json.parse(line)
+      if row is {"error":error,..} {fail(error.stringify())}
+      if row is {"id":String(id),"return":value,..} {
+        assert_false(seen.contains(id));seen[id]=value
+        @fs.write_file(output+"/"+label+"-"+id+".json",value.stringify(indent=2)+"\n",create_mode=CreateNew)
+      }
+    }
+    assert_eq(seen.length(),commands.length());seen
+  }
+  let inspect : Array[Json]=[
+    {"execute":"query-status","id":"status"},
+    {"execute":"human-monitor-command","arguments":{"command-line":"info usb"},"id":"usb"},
+    {"execute":"human-monitor-command","arguments":{"command-line":"info qtree"},"id":"tree"},
+  ]
+  let before=qmp("before",inspect)
+  guard before["status"] is {"running":true,..} else {fail("existing VM must be running")}
+  if mode=="reattach" {
+    guard found[0] is {"sysfs":"/sys/bus/usb/devices/5-2","bus":5,"address":13,..} else {fail("exact observed host cable port and address")}
+    guard before["tree"] is String(tree) && before["usb"] is String(usb) else {fail("QMP inventory")}
+    assert_eq(tree.split("dev: usb-host").count(),2,msg="one passthrough device")
+    for marker in ["id \"pblaze3_191\"","hostbus = 5 (0x5)","hostaddr = 3 (0x3)"] {assert_true(tree.contains(marker),msg="exact stale QEMU binding")}
+    assert_true(usb.contains("Product Digilent USB Device, ID: pblaze3_191"))
+    ignore(qmp("remove",[{"execute":"device_del","arguments":{"id":"pblaze3_191"},"id":"remove"}]))
+    let removed=qmp("removed",inspect)
+    guard removed["tree"] is String(tree) && !tree.contains("id \"pblaze3_191\"") else {fail("old USB device deletion must complete")}
+    // Stable physical USB port plus exact vendor/product; the serial was read
+    // from sysfs above. No VM restart, reset, CPU stop or disk change.
+    ignore(qmp("add",[{"execute":"device_add","arguments":{"driver":"usb-host","id":"pblaze3_191","bus":"prx100-usb.0","hostbus":5,"hostport":"2","vendorid":1027,"productid":24596},"id":"add"}]))
+    let after=qmp("after",inspect)
+    guard after["status"] is {"running":true,..} && after["tree"] is String(tree) else {fail("VM remains running")}
+    for marker in ["id \"pblaze3_191\"","hostport = \"2\""] {assert_true(tree.contains(marker))}
+    @fs.write_file(output+"/REATTACHED","Exact Digilent cable reattached by stable host USB port; guest enumeration and JTAG discovery must still pass.\n",create_mode=CreateNew)
+  }
+  println(@fs.read_file(output+"/host-usb.json").text())
+  println(before["usb"].stringify())
+}

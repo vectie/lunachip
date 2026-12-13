@@ -1,0 +1,118 @@
+----
+import {"moonbitlang/async@0.22.11","moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let (mode,tag,proof,negative)=match @env.args()[1:] {
+    [mode,tag,proof]=>(mode,tag,proof,proof)
+    [mode,tag,proof,negative]=>(mode,tag,proof,negative)
+    _=>fail("MODE IMAGE POSITIVE_TAG [NEGATIVE_TAG]")
+  }
+  assert_true(tag=="v1" && [proof,negative].iter().all(x=> !x.contains("/")))
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  let old="/work/builds/pblaze3-scratch-20261211-a1"
+  let board=root+"/board-"+tag
+  let route=tag+(if @fs.exists(root+"/route-"+tag+"-final.exit") {"-final"} else {""})
+  let gates=root+"-gates-"+tag+(if @fs.exists(root+"/gates-"+tag+"-reset") {"-reset"} else {""})
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  async fn copy(from : String,to : String) -> Unit {@shell.Cmd("rsync",["-a","--checksum","--mkpath","--exclude=.Xil","-e","ssh "+ssh.map(quote).join(" "),from,to]).run()}
+  async fn run(label : String,program : String,args : Array[String]) -> Unit {
+    let stem=root+"/qualify-"+label+"-"+tag;assert_false(@fs.exists(stem+".log"))
+    let code=@shell.Cmd(program,args,stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+    @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=label)
+  }
+  async fn vivado(label : String,script : String,args : Array[String]) -> Unit {
+    run(label,"ssh",ssh+[peer,(["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",script,"-tclargs"]+args).map(quote).join(" ")])
+  }
+  match mode {
+    "gates"=>{
+      let dest=root+"/gates-"+tag;assert_false(@fs.exists(dest));@fs.mkdir(dest)
+      for name in ["audit.tcl","program.tcl"] {
+        let s=@fs.read_file(old+"/gates-v2/"+name).text()
+        assert_true(s.contains("ACCEPT MAC_HZ=282352941 SCHEDULER_HZ=133333333 MIG_UI_HZ=200000000"))
+        let s=if name=="program.tcl" {
+          let anchor="set inventory [lindex";assert_eq(s.split(anchor).count(),2)
+          s.replace(old=anchor,new="if {[string first {G2R1_ROW_ORDER_BITS_FAULT_RECOVERY_AND_THROUGHPUT_PASS} $simlog]<0 || [string first {G2R1_UNSAFE_ALIAS_REJECT_PASS} $simlog]<0} {error {G2R1 actual-clock vendor replay required}}\n"+anchor)
+        } else {s}
+        @fs.write_file(dest+"/"+name,s,create_mode=CreateNew)
+      };copy(dest+"/",peer+":"+root+"-gates-"+tag+"/")
+    }
+    "digital"=>{
+      let dest=root+"/digital-"+tag;assert_false(@fs.exists(dest))
+      let inputs : Map[String,String]=Map([])
+      for path in [root+"/NATIVE_PHASE_PASS-v1",root+"/source-v1/SOURCE_PHASE_PASS",root+"/BASELINE_RTL_PASS-v1",root+"/replay-v2/PASS",root+"/yosys-v1/PASS",root+"/xsim-v2/SIMULATION_COMPLETE",old+"/digital-v2/PASS",old+"/digital-v2/receipt.json"] {inputs[path]=hash(@fs.read_file(path).binary())}
+      for kind in ["positive","negative"] {
+        let proof_tag=if kind=="positive" {proof} else {negative}
+        let path=root+"/control-"+kind+"-"+proof_tag
+        guard @json.parse(@fs.read_file(path+"/receipt.json").text()) is {"status":"PASS","input":String(input),"inputs_sha256":Object(hashes),..} else {fail("control proof receipt")}
+        assert_eq(input,root+"/control-"+kind+"-input-"+proof_tag)
+        assert_eq(hashes.length(),@fs.readdir(input).length())
+        for name,digest in hashes {assert_eq(Json(hash(@fs.read_file(input+"/"+name).binary())),digest)}
+        assert_eq(@fs.read_file(path+"/formal.exit").text().trim(),"0")
+        assert_eq(@fs.read_file(path+"/result/status").text().trim().split(" ").to_array()[0],if kind=="positive" {"PASS"} else {"FAIL"})
+        guard @json.parse(@fs.read_file(input+"/scope.json").text()) is {"scheduler_source_sha256":String(scheduler),..} else {fail("scheduler binding")}
+        assert_eq(scheduler,hash(@fs.read_file("designs/qwen_layer/gemv_two_rows.mbt").binary()))
+        inputs[path+"/receipt.json"]=hash(@fs.read_file(path+"/receipt.json").binary())
+        inputs[path+"/result/status"]=hash(@fs.read_file(path+"/result/status").binary())
+        if kind=="negative" {inputs[path+"/result/engine_0/trace.vcd"]=hash(@fs.read_file(path+"/result/engine_0/trace.vcd").binary())}
+      }
+      if proof!=negative {
+        assert_eq(proof,"v4");assert_eq(negative,"v3")
+        for kind in ["positive","negative"] {
+          let original=root+"/control-"+kind+"-input-v3"
+          let current=root+"/control-"+kind+"-input-v4"
+          for name in ["source.sv","formal.sv","scope.json"] {assert_eq(@fs.read_file(current+"/"+name).binary(),@fs.read_file(original+"/"+name).binary())}
+          let job=@fs.read_file(original+"/job.sby").text()
+          assert_eq(@fs.read_file(current+"/job.sby").text(),job.replace(old="smtbmc bitwuzla\n",new="abc bmc3\n"))
+        }
+      }
+      for path in [root+"/replay-v2/replay.log",root+"/xsim-v2/simulate.console"] {
+        let s=@fs.read_file(path).text()
+        for marker in ["G2R1_ROW_ORDER_BITS_FAULT_RECOVERY_AND_THROUGHPUT_PASS","G2R1_UNSAFE_ALIAS_REJECT_PASS","SLD1_SHARED_LOAD_EXACT_PASS n=64","SLD1_SHARED_LOAD_EXACT_PASS n=512","S512_LONG_STREAM_METADATA_WEIGHT_COUNTS_EXACT_PASS","DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS","DUV1_CREDIT_BACKPRESSURE_PASS"] {assert_true(s.contains(marker),msg=path+marker)}
+        inputs[path]=hash(@fs.read_file(path).binary())
+      }
+      for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","paired-issue.lcir"] {assert_eq(@fs.read_file(board+"/"+name).binary(),@fs.read_file(root+"/export-v1/"+name).binary())}
+      for name in ["bridge.sv","bridge.lcir","paired-issue.lcir"] {assert_eq(@fs.read_file(board+"/"+name).binary(),@fs.read_file(old+"/board-v2/"+name).binary())}
+      assert_eq(@fs.read_file(root+"/export-v1/ordered-array.sv").binary(),@fs.read_file(old+"/export-v2/ordered-array.sv").binary())
+      guard @json.parse(@fs.read_file(board+"/job.json").text()) is {"gemv_rows2":true,"shared_load":true,"jtag_inference_core_hz":133333333,"ordered_array_hz":282352941,..} else {fail("G2R1 clocks")}
+      @fs.mkdir(dest)
+      @fs.write_file(dest+"/receipt.json",({"status":"PASS","profile":"DUV1 S512 SLD1 G2R1","inputs":Json(inputs),"positive_proof":proof,"negative_control":negative,"new":"Bounded 150-edge production G2R1 scheduler control cut with failing lane-update mutation; full original-order FP32 and fault/reset/alias RTL replay, actual-clock XPM replay, pinned Yosys and two-repository native phase. ABC positive and SMT negative use byte-identical DUT/wrapper/scope; only BMC engine differs. ABC negative witness conversion error retained and not counted as a passed gate.","inherited":"Byte-exact ordered array, bridge, paired issue and default SLD1 RTL. Prior scalar mapping and adaptive supply proof receipts retained. Wrapper names/connections remain exact after generated ordinal normalization.","not_claimed":"Unbounded whole-device proof, analog CDC or physical performance."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+      @fs.write_file(dest+"/board.sha256",hash(@fs.read_file(board+"/SHA256SUMS").binary())+"  "+root+"-board-"+tag+"/SHA256SUMS\n",create_mode=CreateNew)
+      @fs.write_file(dest+"/PASS","DUV1_CURRENT_NATIVE_CANONICAL_PINNED_RTL_FORMAL_MODEL_PASS\n"+hash(@fs.read_file(dest+"/receipt.json").binary())+"  "+dest+"/receipt.json\n",create_mode=CreateNew)
+      copy(dest+"/",peer+":"+dest+"/")
+    }
+    "physical"=>{
+      assert_eq(@fs.read_file(root+"/route-"+route+".exit").text().trim(),"0")
+      assert_false(@fs.exists(root+"/physical-"+tag));copy(peer+":"+root+"-route-"+route+"/",root+"/physical-"+tag+"/")
+      assert_true(@fs.exists(root+"/physical-"+tag+"/BUILD_COMPLETE"))
+    }
+    "audit"=>{
+      vivado("audit",gates+"/audit.tcl",[root+"-route-"+route,root+"-board-"+tag,root+"-audit-"+tag])
+      copy(peer+":"+root+"-audit-"+tag+"/",root+"/audit-"+tag+"/")
+    }
+    "skew"=>run("skew","moon",["run","scripts/pblaze3-gemv2-bus-skew.mbtx",route,"accepted.dcp",tag])
+    "review"=>{
+      run("cdc-review","moon",["run","scripts/pblaze3-gemv2-cdc-check.mbtx",root+"/audit-"+tag+"/cdc.rpt",root+"/audit-"+tag+"/duv1-cdc-check.json"])
+      run("skew-review","moon",["run","scripts/pblaze3-speculative-bus-skew-check.mbtx",root+"/bus-skew-"+tag+"/reports/bus-skew.rpt",root+"/bus-skew-"+tag+"/reports/inputs.sha256",root+"/audit-"+tag+"/duv1-bus-skew-check.json"])
+    }
+    "program"=>{
+      assert_true(@fs.exists(root+"/digital-"+tag+"/PASS"))
+      guard @json.parse(@fs.read_file(root+"/audit-"+tag+"/duv1-cdc-check.json").text()) is {"status":"PASS","report_sha256":String(cdc),..} else {fail("CDC")}
+      assert_eq(cdc,hash(@fs.read_file(root+"/audit-"+tag+"/cdc.rpt").binary()))
+      guard @json.parse(@fs.read_file(root+"/audit-"+tag+"/duv1-bus-skew-check.json").text()) is {"status":"PASS","checkpoint_sha256":String(skew),..} else {fail("skew")}
+      assert_eq(skew,hash(@fs.read_file(root+"/physical-"+tag+"/accepted.dcp").binary()))
+      assert_false(@fs.exists(root+"/PROGRAMMED-"+tag))
+      run("quiesce","moon",["run","scripts/pblaze3-gemv2-pcie.mbtx","quiesce",root+"/pcie-"+tag])
+      {
+        errdefer @async.protect_from_cancel(()=>run("restore","moon",["run","scripts/pblaze3-gemv2-pcie.mbtx","restore",root+"/pcie-"+tag]))
+        vivado("program",gates+"/program.tcl",[root+"-route-"+route,root+"-audit-"+tag,root+"-xsim-v2",root+"/digital-"+tag])
+      }
+      run("restore","moon",["run","scripts/pblaze3-gemv2-pcie.mbtx","restore",root+"/pcie-"+tag])
+      @fs.write_file(root+"/PROGRAMMED-"+tag,hash(@fs.read_file(root+"/physical-"+tag+"/pblaze3.bit").binary())+"\n",create_mode=CreateNew)
+    }
+    _=>fail("mode")
+  }
+  println("G2R1_QUALIFY_"+mode+"_PASS")
+}

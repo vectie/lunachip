@@ -1,0 +1,39 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let closure=root+"/partition-receipt-v1"
+  assert_eq(@fs.read_file(closure+"/PASS").text(),"ACTUAL_BRIDGE_ALL_THREE_FORMATS_ALL_ASSERTIONS_BMC40_AND_NEGATIVE_PASS\n")
+  guard @json.parse(@fs.read_file(closure+"/receipt.json").text()) is {"status":"PASS","depth":40,"bridge_sha256":String(bridge),"input_sha256":Object(hashes),..} else {fail("complete actual-bridge conjunction")}
+  assert_eq(bridge,hash(@fs.read_file(root+"/board-v1/bridge.sv").binary()))
+  for path,digest in hashes {assert_eq(Json(hash(@fs.read_file(path).binary())),digest)}
+  let allowed=["bridge-formal-v1","e13-bridge-formal-v1","e14-bridge-formal-v1"].map(name=>root+"/"+name)
+  let note=root+"/redundant-formal-stop-v1.json"
+  assert_false(@fs.exists(note))
+  let list=@shell.Cmd("podman",["--storage-driver=vfs","ps","--format","{{.ID}}"]).output();list.check()
+  let jobs : Array[(String,String,Json)]=[]
+  for short in list.stdout().trim().split("\n") {
+    if short.is_empty() {continue}
+    let result=@shell.Cmd("podman",["--storage-driver=vfs","inspect",short.to_owned()]).output()
+    if result.exit_code()!=0 {continue}
+    guard @json.parse(result.stdout()) is [{"Id":String(id),"Mounts":Array(mounts),..}] else {fail("container inspection")}
+    for mount in mounts {
+      if mount is {"Source":String(source),"Destination":"/out",..} && allowed.contains(source) {
+        assert_false(@fs.exists(source+"/intentional-stop.exit"));jobs.push((id,source,mount))
+      }
+    }
+  }
+  @fs.write_file(note,({"reason":"All original adaptive/E13/E14 bounded assertions and required negatives covered by independently verified exact conjunction. Stop only these redundant attempts, retaining incomplete status and all inputs/logs. No physical/vendor job or completed proof changed.","conjunction_receipt_sha256":hash(@fs.read_file(closure+"/receipt.json").binary()),"jobs":Json(jobs.map(j=>({"id":j.0,"output":j.1,"verified_mount":j.2}:Json)))}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  for (id,output,_) in jobs {
+    let check=@shell.Cmd("podman",["--storage-driver=vfs","inspect",id]).output()
+    if check.exit_code()!=0 {continue}
+    guard @json.parse(check.stdout()) is [{"Id":String(found),"Mounts":Array(mounts),..}] else {fail("reinspection")}
+    assert_eq(found,id)
+    assert_true(mounts.any(m=>m is {"Source":String(source),"Destination":"/out",..} && source==output))
+    let code=@shell.Cmd("podman",["--storage-driver=vfs","stop","--time","10",id],stdout=ToFile(output+"/intentional-stop.stdout"),stderr=ToFile(output+"/intentional-stop.stderr")).status()
+    @fs.write_file(output+"/intentional-stop.exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0);println("STOPPED covered attempt "+output)
+  }
+}

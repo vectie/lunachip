@@ -1,11 +1,11 @@
-///|
+----
 import {
-  "moonbitlang/async@0.22.4",
-  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.11/fs",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
   "moonbitlang/core/string",
 }
+----
 
 ///|
 fn integer(value : Json) -> Int64 raise {
@@ -22,7 +22,8 @@ async fn main {
     !@fs.exists(output) else {
     fail("BENCHMARK_JSON MIG_TSV VERIFIED_CYCLES_JSON FRESH_REPORT")
   }
-  guard @json.parse(@fs.read_file(benchmark).text())
+  let benchmark_json = @json.parse(@fs.read_file(benchmark).text())
+  guard benchmark_json
     is {
       "status": "PASS",
       "physical_execution": true,
@@ -39,7 +40,8 @@ async fn main {
     scheduler_hz <= 1000000000.0 &&
     scheduler_hz == scheduler_hz.to_int64().to_double(),
   )
-  guard @json.parse(@fs.read_file(cycles).text())
+  let profile = @json.parse(@fs.read_file(cycles).text())
+  guard profile
     is {
       "status": "PASS",
       "tokens": 12,
@@ -51,6 +53,24 @@ async fn main {
     fail("reconciled core profile")
   }
   assert_eq(profile_hz, scheduler_hz, msg="benchmark and profile clocks differ")
+  guard profile is Object(fields) else { fail("profile object") }
+  let e14 = benchmark_json is { "lossless_e14": true, .. }
+  if e14 {
+    assert_true(fields.contains("matrix_physical_weight_payload_bytes"))
+  }
+  let physical = fields
+    .get("matrix_physical_weight_payload_bytes")
+    .unwrap_or(payload)
+  assert_true(integer(physical) > 0L && integer(physical) <= integer(payload))
+  if benchmark_json is {"adaptive_weights":true,"matrix_physical_weight_bytes_per_token":expected,"matrix_encoded_payload_bytes_per_token":encoded,"matrix_metadata_read_bytes_per_token":metadata,..} {
+    assert_eq(integer(physical),12L*integer(expected))
+    assert_eq(integer(expected),integer(encoded)+integer(metadata))
+  } else if benchmark_json is {"paired_e13":true,"matrix_physical_weight_bytes_per_token":expected,..} {
+    assert_eq(integer(physical),12L*integer(expected))
+    assert_true(integer(physical)*16L>=integer(payload)*13L && integer(physical)*8L<=integer(payload)*7L)
+  } else {
+    assert_eq(integer(physical)*8L,integer(payload)*(if e14 {7L} else {8L}))
+  }
   let lines = @fs.read_file(log).text().trim().split("\n").to_array()
   let names = lines[0].split("\t").map(s => s.to_owned()).to_array()
   assert_eq(names, [
@@ -161,7 +181,7 @@ async fn main {
     (duration_difference.to_double() / scheduler_hz).to_string()
   }
   let core_ms_divisor = 12.0 * scheduler_hz / 1000.0
-  let ideal_mig_ms = integer(payload).to_double() / 12.0 / 12800000.0
+  let ideal_mig_ms = integer(physical).to_double() / 12.0 / 12800000.0
   let packet_ms = integer(core["weight_packet"]).to_double() / core_ms_divisor
   let rate_matching_ms = if ideal_mig_ms > packet_ms {
     ideal_mig_ms - packet_ms
@@ -172,11 +192,14 @@ async fn main {
     "status": "PASS",
     "tokens": 12,
     "ui_hz": 200000000,
+    "lossless_e14": e14,
+    "paired_e13": benchmark_json is {"paired_e13":true,..},
+    "adaptive_weights":benchmark_json is {"adaptive_weights":true,..},
     "core_clock_hz": scheduler_hz,
     "scheduler_interface_peak_GB_s": scheduler_hz * 128.0 / 1000000000.0,
     "ideal_continuous_MIG_payload_ms_per_output": ideal_mig_ms,
     "ideal_rate_matching_idle_ms_per_output": rate_matching_ms,
-    "rate_matching_note": "A faster 1024-bit scheduler interface necessarily has empty receive cycles behind a saturated 512-bit 200MHz MIG. This theoretical continuous-transfer floor is not a measured stall attribution. Compare MIG UI gaps and actual payload throughput, not raw scheduler gap counts alone.",
+    "rate_matching_note": "The physical MIG payload floor is compared with decoded scheduler packet time. Lossless E14/E13/adaptive decoders expand physical data into unchanged logical BF16 packets; adaptive traffic also includes aligned and repeated metadata reads. This lower bound is not a measured stall attribution.",
     "tap_input_register_cycles": 1,
     "scope_source_register_scheduler_cycles": 1,
     "scope_synchronizer_stages": 3,
@@ -186,11 +209,13 @@ async fn main {
     integer(core["gap_wait"])).to_double() /
     core_ms_divisor,
     "scheduler_weight_bytes": payload,
+    "physical_weight_bytes": physical,
     "scope_duration_difference_ui_cycles": difference_ui_cycles,
     "scope_duration_difference_numerator": duration_difference.to_string(),
     "scope_duration_difference_denominator": core_hz.to_string(),
     "scope_byte_difference_from_scheduler": (totals["mig"][11] * 64L -
-    integer(payload)).to_string(),
+    integer(physical)).to_string(),
+    "scope_byte_difference_basis": "Physical encoded weight data plus adaptive metadata reads when enabled. Unread slot padding and decoded BF16 expansion are not MIG traffic. Scope boundaries can exclude first/last in-flight beats.",
     "timing_scope": "Diagnostic run with additional MMIO reads. Use separate monitor-disabled runs for end-to-end performance.",
     "interpretation": "MIG pending gap means no RVALID with an accepted read outstanding; blocked R means RVALID and not RREADY. Empty gap means no RVALID and no accepted read outstanding. These are AXI UI states, not a direct DDR command-bus measurement. The 1024-bit wide tap has an ideal 50% data duty at a saturated 512-bit MIG; its packing bubbles are not all avoidable stalls.",
   }

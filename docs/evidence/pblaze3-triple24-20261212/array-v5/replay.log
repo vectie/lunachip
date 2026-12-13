@@ -1,0 +1,17 @@
+TRIPLE64 width=3 stalls=0 packets=8192 issues=24576 span=24576 exact_words=1536
+TRIPLE64 width=3 stalls=1 packets=8192 issues=24576 span=30312 exact_words=1536
+TRIPLE64 width=2 stalls=0 packets=8192 issues=16384 span=24575 exact_words=1024
+TRIPLE64 width=1 stalls=0 packets=8192 issues=8192 span=24574 exact_words=512
+TRIPLE64 width=3 stalls=0 packets=2048 issues=6144 span=24558 exact_words=384
+TRIPLE64 width=3 stalls=1 packets=2048 issues=6144 span=26886 exact_words=384
+TRIPLE64 width=2 stalls=0 packets=2048 issues=4096 span=24557 exact_words=256
+TRIPLE64 width=1 stalls=0 packets=2048 issues=2048 span=24556 exact_words=128
+TRIPLE24 width=3 stalls=false packets=512 issues=1536 span=1536 retired=1536
+TRIPLE24 width=3 stalls= true packets=512 issues=1536 span=3696 retired=1536
+TRIPLE24 width=2 stalls=false packets=512 issues=1024 span=1535 retired=1024
+TRIPLE24 width=1 stalls=false packets=512 issues=512 span=1534 retired=512
+TRIPLE64_PASS
+- test.sv:66: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.050 2026-07-01
+- Verilator: $finish at 428ns; walltime 2.476 s; speed 172.861 ns/s
+- Verilator: cpu 2.476 s on 1 threads; allocated 8 MB

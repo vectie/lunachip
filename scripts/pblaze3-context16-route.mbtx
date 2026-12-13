@@ -1,0 +1,24 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [baseline_recipe, checkpoint_sha, output] && !@fs.exists(output) && checkpoint_sha.length() == 64 else {
+    fail("QUALIFIED_CARRY_ROUTE_RECIPE CANDIDATE_OPTIMIZED_DCP_SHA256 FRESH_DRIVER")
+  }
+  assert_true(checkpoint_sha.iter().all(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')))
+  let original = @fs.read_file(baseline_recipe).text()
+  let prior = "5ffa7a2f10b8fbd3c970411ef61a19649892f6594b60fb5a896540fae4caf93d"
+  assert_eq(original.split(prior).count(), 2)
+  assert_eq(original.split("place_design -directive Explore").count(), 2)
+  let text = original.replace(old=prior, new=checkpoint_sha)
+    .replace(old="exact aligned optimized checkpoint required", new="exact E142 optimized checkpoint required")
+    .replace(old="place_design -directive Explore", new="report_utilization -hierarchical -file preplace-utilization.rpt\nplace_design -directive Explore")
+  for marker in ["DDR_CARRY_REMAP_SCOPE_PASS", "physical_clock_guard $log", "pblaze_assert_transport_reset_boundary routed $log", "ROUTED_FULLY", "get_property SLACK $p]<0", "write_checkpoint accepted.dcp"] {
+    assert_eq(text.split(marker).count(), original.split(marker).count())
+  }
+  @fs.write_file(output, text, create_mode=CreateNew)
+}

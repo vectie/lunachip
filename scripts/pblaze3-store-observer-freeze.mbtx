@@ -1,0 +1,18 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env" }
+----
+async fn main {
+  guard @env.args()[1:] is [source, campaign] && !@fs.exists(campaign + "/format-v1") else { fail("SOURCE_PARENT CAMPAIGN") }
+  @fs.mkdir(campaign + "/format-v1")
+  for name in ["lunachip", "lunaflux"] {
+    for action in ["info", "fmt"] {
+      @shell.Cmd("moon", if action == "info" { [action, "--target", "native"] } else { [action] }, cwd=source + "/" + name,
+        stdout=ToFile(campaign + "/format-v1/" + name + "-" + action + ".log"),
+        stderr=ToFile(campaign + "/format-v1/" + name + "-" + action + ".stderr")).run()
+    }
+  }
+  @shell.Cmd("moon", ["run", "scripts/pblaze3-prefetch-source.mbtx", source + "/lunachip", source + "/lunaflux",
+    "/work/builds/pblaze3-row-write4-20261201-a1/source-v3", "/work/builds/pblaze3-row-write4-20261201-a1/source-final-v1",
+    campaign + "/source-v1"], cwd=source + "/lunachip").run()
+  println("STORE_OBSERVER_SOURCE_FROZEN")
+}

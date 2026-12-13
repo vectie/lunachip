@@ -1,0 +1,53 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  assert_eq(@env.args()[1:].to_owned(),["v2","v1"])
+  let root="/work/builds/pblaze3-scratch-20261211-a1"
+  assert_false(@fs.exists(root+"/closeout.json"))
+  let inputs : Map[String,String]=Map([])
+  for name in ["evaluation-v1.json","evaluation-v2.json","campaign-v1/PASS","suite-v1/PASS","comparison-v1.json","summary-v1/summary.json","baseline-comparison-v1.json","cost-breakdown-v1.json","load-benefit-v1.json",
+    "source-v1/SOURCE_PHASE_PASS","lunachip-source-receipt-v1/receipt.json","lunaflux-source-receipt-v1/receipt.json","NATIVE_PHASE_PASS-v2","BASELINE_RTL_PASS-v2",
+    "digital-v2/PASS","digital-v2/receipt.json","mapping-positive-v2/receipt.json","mapping-negative-v2/receipt.json",
+    "audit-v2/monitor-physical.txt","audit-v2/duv1-cdc-check.json","audit-v2/duv1-bus-skew-check.json","physical-v2/frequency.txt","physical-v2/pblaze3.bit","PROGRAMMED-v2","pcie-v2/RESTORED","qualify-program-v2.log","route-v2.exit","route-v2-final.exit","reset-inspection-v1/inventory.txt","physical-v2/reset-exact-check.tcl","board-v2/SHA256SUMS","xsim-v2/SIMULATION_COMPLETE"] {
+    inputs[name]=hash(@fs.read_file(root+"/"+name).binary())
+  }
+  assert_eq(@fs.read_file(root+"/route-v2.exit").text().trim(),"1")
+  assert_eq(@fs.read_file(root+"/route-v2-final.exit").text().trim(),"0")
+  guard @json.parse(@fs.read_file(root+"/summary-v1/summary.json").text()) is {"status":"PASS","runs":Array(runs),"cohort_input_sha256":Object(cohort),..} && runs.length()==14 else {fail("complete campaign")}
+  guard @json.parse(@fs.read_file(root+"/baseline-comparison-v1.json").text()) is {"status":"PASS","full_logits":Array(logits),..} && logits.length()==912 else {fail("all committed physical rows")}
+  let client="/work/src/moonbit1-migration-20261128/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe"
+  guard cohort.get(client) is Some(String(digest)) else {fail("cohort client")}
+  let actual=@shell.Cmd("sha256sum",[client]).output();actual.check()
+  assert_eq(actual.stdout().trim(),digest+"  "+client)
+  @fs.write_file(root+"/source-v1/client.sha256",actual.stdout(),create_mode=CreateNew)
+  inputs["source-v1/client.sha256"]=hash(@fs.read_file(root+"/source-v1/client.sha256").binary())
+  assert_eq(@fs.read_file(root+"/PROGRAMMED-v2").text().trim(),inputs["physical-v2/pblaze3.bit"])
+  @fs.mkdir(root+"/final-tools")
+  for name in @fs.readdir("scripts",sort=true) {
+    if name.has_prefix("pblaze3-scratch-") && name.has_suffix(".mbtx") {
+      let bytes=@fs.read_file("scripts/"+name).binary()
+      @fs.write_file(root+"/final-tools/"+name,bytes,create_mode=CreateNew);inputs["final-tools/"+name]=hash(bytes)
+    }
+  }
+  @fs.mkdir(root+"/final-docs")
+  for name in ["PBLAZE3_SCRATCH_THROUGHPUT.md","PBLAZE3_DUAL_VECTOR_NEXT.md","LUNAFLUX_PBLAZE3_CONTRACT.md","ADR_PBLAZE3_PIPELINE_COMPOSITION.md"] {
+    let bytes=@fs.read_file("docs/"+name).binary()
+    @fs.write_file(root+"/final-docs/"+name,bytes,create_mode=CreateNew);inputs["final-docs/"+name]=hash(bytes)
+  }
+  let bytes=@fs.read_file("../lunaflux/docs/PBLAZE3_DUAL_VECTOR.md").binary()
+  @fs.write_file(root+"/final-docs/LUNAFLUX_PBLAZE3_DUAL_VECTOR.md",bytes,create_mode=CreateNew)
+  inputs["final-docs/LUNAFLUX_PBLAZE3_DUAL_VECTOR.md"]=hash(bytes)
+  @fs.write_file(root+"/closeout.json",({"status":"VALIDATED_SLD1_PHYSICAL_EXPERIMENT","inputs":Json(inputs),
+    "active_board":"SLD1 image-v2; 133333333/282352941/200000000 Hz; PCIe Gen2 x8.",
+    "change":"Compiler shares exactly equal direct LOADs under STORE version checks; hardware reads once and writes both existing scratch contexts on the same edge. Ordered matrix arithmetic unchanged.",
+    "baseline":"Qualified S512 v10 six-prompt Q4 10.10105573478729 tokens/s; same prompts, draft binaries, thread count, clocks and three repetitions. Q8 and Hello/4 reported separately.",
+    "correctness":"151936 FP32 words per physical replay row, including rejected lane1 and prefill. 912 committed rows additionally compared to baseline physical serial logits.",
+    "timing_scope":"Draft, rejection repair, all target launches, embedding and commit inside wall timer; upload and full reference checks outside. Prompt prefill separately reported. Sum outputs/sum time.",
+    "formal":"Actual full-depth split scratch scalar mapping proved by induction with asserted RAM invariants and a failing broadcast-disabled negative control. Initial BMC40 stopped at step13 with no pass claim. Not unbounded whole-device safety.",
+    "physical_notes":"Initial route met setup/hold but stopped on an additional internal-reset replica. Finalization reuses the unchanged routed checkpoint with exact read-only replica equivalence checks; no routing or timing-exception change. Program/DONE/CRC, clocks, DRC, CDC comparison and bus skew have separate bound evidence; no ILA capture claim.",
+    "remaining":"Scratch FP32 GEMV two-row issue remains an evaluated proposal. Performance target remains 20 tokens/s; measured results determine achieved rate.",
+    "removed_paths":[],"result":"summary-v1/summary.json","comparison":"baseline-comparison-v1.json"}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("SLD1_COMPLETE_PHYSICAL_EXPERIMENT_RECORDED")
+}

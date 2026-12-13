@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "inputs_sha256": {
+    "chip-phase-v4/PASS": "6369b103a1afe29db2fe5d4ee68636dfff31835b8c608137570ede6dddb8ba94",
+    "flux-phase-v2/PASS": "6369b103a1afe29db2fe5d4ee68636dfff31835b8c608137570ede6dddb8ba94",
+    "replay-v3/PASS": "2c2d5c90fb86e7d9567983848c8b4f94a753f73d9c094faac58c3089ded1f7ae",
+    "yosys-v3/PASS": "ba31388b8f85e0a4d09058c4ccf56115e8794e0a7798aeacc2ab10330301db56",
+    "xsim-v3/SIMULATION_COMPLETE": "589ad1fdf692a36eab487439d28c102f47b767eaec5f98a07a38f45116cac501",
+    "proof-v1/PASS": "19ad9c205b0473c7987fb1ed53fc23283bdb97f70c2f429c3111f41deb1b1370",
+    "proof-v1/negative.vcd": "23fabdbbb8b5a65e388fedc68a753cde733b9fe09f525942b37b3f04c7f4a2c3",
+    "triple-simulation-v3/PASS": "2a2914e74b25a1bc84775d7602914dbe4d8968992b40272e797cd18a5b1fabe1",
+    "deps-v3.json": "b7ee4e6887dbe562f072672928819cc4923fdb5c2b51a4f3f5077a2a5b486cc0",
+    "source-v3.sha256": "4a1f07408908ba965d7ea8eda95f986e9d60f113d1dbf236f49d57d7bfae6367",
+    "source-v4.sha256": "4a1f07408908ba965d7ea8eda95f986e9d60f113d1dbf236f49d57d7bfae6367",
+    "head-proof/PASS": "11c3f8b19681edf876008d116b201acb7b232257de5b59105973a4d97098d86e",
+    "control.sha256": "8668d485a3bcaf248b6d456fc5f727339f9e6c7318e9600cdcd5240cd6b7ae5b",
+    "/work/builds/pblaze3-triple-local-20261212-a1/replay-v3/replay.log": "7bca40b34b522c89d01749efeec7af5369523ffe76df9b9d55020d5e8fff1bf1",
+    "/work/builds/pblaze3-triple-local-20261212-a1/xsim-v3/simulate.console": "101782bcf06084b969be821607ccb624fd4f7cdd8f613a0604e58effeef8e152"
+  },
+  "board_sha256": "b9b2eb49116c5111f3c364824f7ada7bd60b3dcd83e2a68d91774ecff7f176ac",
+  "scope": "TV31 full native phases, RTL and XPM replay, Yosys, combinational control cones, serial-versus-window ordered logits with forced branches. Does not establish timing, analog CDC, on-board correctness or throughput."
+}

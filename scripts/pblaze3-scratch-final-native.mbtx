@@ -1,0 +1,29 @@
+----
+import {"moonbitlang/async@0.22.11","moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+async fn main {
+  assert_eq(@env.args().length(),1)
+  let root="/work/builds/pblaze3-scratch-20261211-a1"
+  // The first full phase was already running when the stronger proof harness
+  // and startup-only compiled-plan evidence were added. Preserve it, then
+  // freeze and run a final complete phase against the exact resulting inputs.
+  while !@fs.exists(root+"/NATIVE_PHASE_PASS-v1") {
+    for repo in ["lunachip","lunaflux"] {
+      for stage in ["info","fmt","check","test"] {
+        let path=root+"/"+repo+"-phase-"+stage+"-v1.exit"
+        if @fs.exists(path) {assert_eq(@fs.read_file(path).text().trim(),"0",msg=path)}
+      }
+    }
+    if @fs.exists(root+"/client-v1.exit") {assert_eq(@fs.read_file(root+"/client-v1.exit").text().trim(),"0")}
+    @async.sleep(1000)
+  }
+  for repo in ["lunachip","lunaflux"] {
+    for action in ["fmt","info"] {
+      @shell.Cmd("moon",[action],cwd="/work/src/moonbit1-migration-20261128/"+repo).run()
+    }
+  }
+  @shell.Cmd("moon",["run","--deny-warn","scripts/pblaze3-scratch-work.mbtx","freeze","v1"]).run()
+  @shell.Cmd("moon",["run","--deny-warn","scripts/pblaze3-scratch-work.mbtx","phase","v2"]).run()
+  @shell.Cmd("moon",["run","--deny-warn","scripts/pblaze3-scratch-work.mbtx","verify-source","v1"]).run()
+  println("SLD1_FROZEN_FINAL_NATIVE_PASS")
+}

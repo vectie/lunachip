@@ -1,0 +1,30 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json"}
+----
+async fn main {
+  guard @env.args()[1:] is [out] && !@fs.exists(out) else {fail("FRESH_REPORT")}
+  let base="/work/builds/pblaze3-descriptor-prefetch-20261209-a1/on-run-v1"
+  let evidence : Array[Json]=[]
+  let mut positions=0
+  for run in ["warm1","warm2"] {
+    let path=base+"/"+run+"/benchmark/benchmark-result.json"
+    guard @json.parse(@fs.read_file(path).text()) is {"status":"PASS","physical_execution":true,"trials":Array(trials),..} else {fail("qualified trace")}
+    for trial in trials {
+      guard trial is {"trial":Number(index,..),"tokens":Array(tokens),"generated_tokens":4,..} && tokens.length()==5 else {fail("trace shape")}
+      for frontier in 1..<tokens.length() {
+        // Any nonempty repeated suffix requires an earlier occurrence of its
+        // final token. Inspect committed prefix only; do not propose oracle data.
+        let last=tokens[frontier-1]
+        assert_false(tokens[:frontier-1].contains(last))
+        positions+=1
+      }
+      evidence.push({"trace":path,"trial":index,"prompt_and_outputs":Json(tokens),"no_repeated_seed_in_any_visible_prefix":true})
+    }
+  }
+  assert_eq(positions,24)
+  @fs.write_file(out,({"status":"RECORDED_TRACE_COVERAGE_ANALYSIS","positions":positions,
+    "proposable_positions_for_nonempty_history_suffix":0,"coverage":0.0,"acceptance":"undefined_no_proposals",
+    "traces":Json(evidence),
+    "scope":"Read-only audit of six existing physical four-output Hello trials, not a new runtime/model test. Every current seed is unique in its visible committed prefix, so any nonempty suffix-lookup drafter necessarily returns no proposal. The recorded future is not fed to proposal generation. Acceptance undefined because there are no proposals. Does not measure held-out long/repetitive prompts or a trained drafter."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("EXISTING_HELLO_LOOKUP_COVERAGE_ZERO_24_POSITIONS")
+}

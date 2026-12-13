@@ -1,0 +1,99 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/x@0.5.9/crypto"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn once(s : String,old : String,next : String) -> String raise {assert_eq(s.split(old).count(),2,msg=old);s.replace(old~,new=next)}
+async fn main {
+  guard @env.args()[1:] is [mode,board_tag,bench_tag,tag] && [board_tag,bench_tag,tag].iter().all(x=> !x.contains("/")) else {fail("MODE BOARD_TAG BENCH_TAG TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let cwd="/work/src/moonbit1-migration-20261128/lunachip"
+  let board=root+"/board-"+board_tag
+  let bench=root+"/bench-"+bench_tag
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  async fn run(label : String,program : String,args : Array[String]) -> Unit {
+    let log=root+"/job-"+label+"-"+tag;assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd(program,args,cwd~,stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=label);println("PASS "+label)
+  }
+  async fn upload(from : String,to : String) -> Unit {
+    @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),from,peer+":"+to]).run()
+  }
+  match mode {
+    "drivers" => {
+      let hashes=StringBuilder()
+      for kind in ["launch","route"] {
+        let input=cwd+"/scripts/pblaze3-descriptor-prefetch-"+kind+".mbtx"
+        let bytes=@fs.read_file(input).binary()
+        hashes.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(bytes))+"  "+input+"\n")
+        let text=@fs.read_file(input).text().replace_all(old="/work/builds/pblaze3-descriptor-prefetch-20261209-a1",new=root).replace_all(old="pblaze3-descriptor-prefetch-",new="pblaze3-speculative-")
+        @fs.write_file(cwd+"/scripts/pblaze3-speculative-"+kind+".mbtx",text,create_mode=CreateNew)
+      }
+      let input=cwd+"/scripts/pblaze3-context16-validate.mbtx"
+      let original=@fs.read_file(input).text()
+      hashes.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(input).binary()))+"  "+input+"\n")
+      let text=once(original,"\"context16\": true,","\"context16\": true,\n      \"dual_vector\": true,\n      \"dual_vector_abi\": \"DUV1\",")
+      let from="\"PASS complete ordered system replay\", \"PASS reduction feedback II=2 pairs=\",\n        \"PASS E142 exact physical bytes and complete ordered matrix replay\", \"PASS N=1024 K=3072 packed=4\",\n        \"PASS N=2048 K=3072 packed=4\","
+      let to="\"DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS\",\n        \"PASS DUV1 n=64 paired=1\", \"PASS DUV1 n=512 paired=1 warm=1\",\n        \"PASS DUV1 n=128 paired=0 warm=1\", \"PASS DUV1 cancellation mode=1\",\n        \"PASS DUV1 cancellation mode=2\", \"PASS DUV1 cancellation mode=3\","
+      let text=once(text,from,to).replace(old="\"E142 \"",new="\"DUV1 \"")
+      @fs.write_file(cwd+"/scripts/pblaze3-speculative-validate.mbtx",text,create_mode=CreateNew)
+      @fs.write_file(root+"/derived-drivers-"+tag+".sha256",hashes.to_string(),create_mode=CreateNew)
+    }
+    "replay" | "replay133mac291" | "yosys" => {
+      if mode!="yosys" {
+        for name in ["dual-input.bin","dual-expected.bin"] {
+          let path="/work/cache/pblaze3-verilator/reference/"+name
+          let bytes=@fs.read_file(bench+"/"+name).binary()
+          if @fs.exists(path) {assert_eq(@fs.read_file(path).binary(),bytes)} else {@fs.write_file(path,bytes,create_mode=CreateNew)}
+        }
+      }
+      let label=if mode=="replay133mac291" {"replay"} else {mode}
+      run(label,"moon",["run","scripts/pblaze3-speculative-validate.mbtx",mode,board,bench+"/dual-system-tb.sv",root+"/"+label+"-"+tag])
+    }
+    "upload" => {
+      upload(board+"/",root+"-board-"+board_tag+"/")
+      upload(bench+"/",root+"-bench-"+bench_tag+"/")
+    }
+    "opt" | "route" => {
+      assert_eq(board_tag,tag,msg="physical job tag follows exact board tag")
+      run(mode,"moon",["run","scripts/pblaze3-speculative-launch.mbtx",mode,root,tag])
+    }
+    "xsim" | "xsim133mac291" => {
+      let tcl=
+        #|if {[version -short] ne "2026.1" || $argc!=3} {error {BOARD BENCH FRESH_OUTPUT}}
+        #|lassign $argv source bench output
+        #|if {[file exists $output]} {error {fresh evidence required}}
+        #|cd $source;exec sha256sum --quiet -c SHA256SUMS
+        #|file mkdir $output
+        #|set cache /work/cache/pblaze3-context16-xsim
+        #|file mkdir $cache
+        #|set inventory [open $output/inputs.sha256 {WRONLY CREAT EXCL}]
+        #|puts $inventory [exec sha256sum $source/SHA256SUMS $bench/dual-system-tb.sv [info script]]
+        #|foreach name {input-q-readback.bin prefill-t0-input-norm.bin prefill-t0-q-raw.bin dual-input.bin dual-expected.bin} {
+        #| puts $inventory [exec sha256sum $bench/$name]
+        #| if {[file exists $cache/$name]} {exec cmp $cache/$name $bench/$name} else {file link -symbolic $cache/$name $bench/$name}
+        #|}
+        #|close $inventory
+        #|cd $cache
+        #|set bin /tools/amd-2026.1/2026.1/Vivado/bin
+        #|exec $bin/xvlog -sv $source/core.sv $source/controller.sv $source/bridge.sv $source/pblaze3_layer_system.sv $bench/dual-system-tb.sv /tools/amd-2026.1/2026.1/Vivado/data/verilog/src/glbl.v >$output/compile.console 2>@1
+        #|exec $bin/xelab -O3 -mt 2 -L xpm ordered_system_tb glbl -s dual_vector_150 >$output/elaborate.console 2>@1
+        #|exec $bin/xsim dual_vector_150 -testplusarg core_half_ps=3333 -testplusarg mac_half_ps=1667 -runall >$output/simulate.console 2>@1
+        #|set f [open $output/simulate.console];set text [read $f];close $f
+        #|if {[regexp {(FATAL|Fatal|ERROR:)} $text]} {error {DUV1 vendor replay failure}}
+        #|foreach marker {{DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS} {PASS DUV1 n=512 paired=1 warm=1} {PASS DUV1 n=128 paired=0 warm=1} {PASS DUV1 cancellation mode=1} {PASS DUV1 cancellation mode=2} {PASS DUV1 cancellation mode=3}} {if {[string first $marker $text]<0} {error "missing $marker"}}
+        #|set f [open $output/SIMULATION_COMPLETE {WRONLY CREAT EXCL}];puts $f [exec sha256sum $output/inputs.sha256 $output/simulate.console];close $f
+        #|puts {DUV1_XPM_VENDOR_REPLAY_PASS}
+      let tcl=if mode=="xsim133mac291" {
+        tcl.replace_all(old="dual_vector_150",new="dual_vector_133_mac291")
+          .replace(old="core_half_ps=3333 -testplusarg mac_half_ps=1667",new="core_half_ps=3750 -testplusarg mac_half_ps=1719")
+      } else {tcl}
+      let path=root+"/xsim-"+tag+".tcl";@fs.write_file(path,tcl,create_mode=CreateNew)
+      upload(path,root+"-xsim-"+tag+".tcl")
+      let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-xsim-"+tag+".tcl","-tclargs",root+"-board-"+board_tag,root+"-bench-"+bench_tag,root+"-xsim-"+tag]
+      run("xsim","ssh",ssh+[peer,args.map(quote).join(" ")])
+      @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),peer+":"+root+"-xsim-"+tag+"/",root+"/xsim-"+tag+"/"]).run()
+    }
+    _ => fail("mode")
+  }
+}

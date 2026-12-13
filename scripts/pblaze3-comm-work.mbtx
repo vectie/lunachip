@@ -1,0 +1,76 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env" }
+----
+async fn main {
+  guard @env.args()[1:] is [mode] else {fail("prepare|targeted|phase")}
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let previous="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  if !@fs.exists(root) {@fs.mkdir(root)}
+  async fn run(name : String,args : Array[String]) -> Unit {
+    assert_false(@fs.exists(root+"/"+name+".log"))
+    let code=@shell.Cmd("moon",args,stdout=ToFile(root+"/"+name+".log"),stderr=ToFile(root+"/"+name+".stderr")).status()
+    @fs.write_file(root+"/"+name+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=name);println("PASS "+name)
+  }
+  match mode {
+    "tooling" => for name in ["work","bridge","equivalence","equivalence-pdr","identity","launch","route","physical","validation","qualify","diagnostic"] {
+      run("tooling-"+name+"-v1",["check","--deny-warn","--no-mbti","scripts/pblaze3-comm-"+name+".mbtx"])
+    }
+    "prepare" => {
+      run("fmt-v1",["fmt"])
+      run("info-v1",["info","--target","native"])
+      let profile="fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4"
+      for (tag,suffix) in [("export","-adaptive"),("legacy","-e13")] {
+        run(tag+"-v1",["run","--target","native","--release","cmd/pblaze3","--","export-inference-ordered-array-fast-scheduler",root+"/"+tag+"-v1",profile+suffix])
+      }
+      run("board-v1",["run","scripts/pblaze3-twenty-prepare.mbtx","--",root+"/export-v1",root+"/legacy-v1",root+"/board-v1"])
+      for name in ["core.sv","core.lcir","controller.sv","controller.lcir"] {
+        assert_eq(@fs.read_file(root+"/board-v1/"+name).binary(),@fs.read_file(previous+"/board-v3/"+name).binary(),msg="only bridge changes "+name)
+      }
+      @fs.write_file(root+"/e13-tb-v1.sv",@fs.read_file(previous+"/e13-tb-v3.sv").binary(),create_mode=CreateNew)
+      @fs.write_file(root+"/PREPARED", "SHARED_LOCAL_DECODER_ONLY_CORE_CONTROLLER_ARITHMETIC_UNCHANGED\n",create_mode=CreateNew)
+    }
+    "targeted" => for path in ["targets/pblaze3_axi/shared_decoder_wbtest.mbt","validation/pblaze3_axi/adaptive_wbtest.mbt","validation/pblaze3_axi/adaptive_bridge_wbtest.mbt","validation/pblaze3_axi/adaptive_ownership_wbtest.mbt","validation/pblaze3_axi/e13_bridge_wbtest.mbt","validation/pblaze3_axi/e14_bridge_wbtest.mbt"] {
+      run(path.split("/").last().unwrap().to_owned(),["test","--target","native","--release","--deny-warn",path])
+    }
+    "phase" => {
+      // Native validation is independent of VM vendor simulation. Serialize
+      // callers and reuse a finished exact-source phase instead of rebuilding
+      // when the original validation driver reaches this step later.
+      // Parent retains the lock; its descriptor must not contaminate native
+      // fixed-descriptor tests. The inherited/closed controls are retained.
+      @shell.Cmd("flock",["-o","-x",root+"/native-phase-v1.lock","moon","run","scripts/pblaze3-comm-work.mbtx","phase-locked"]).run()
+    }
+    "phase-locked" => {
+      assert_true(@fs.exists(root+"/native-lock-fd-probe-v1/PASS"))
+      if @fs.exists(root+"/NATIVE_PHASE_COMPLETE") {
+        for (repo,label) in [("lunachip","chip"),("lunaflux","flux")] {
+          let phase=root+"/"+label+"-phase-"+(if label=="flux" {"v2"} else {"v1"})
+          for command in ["info","fmt","check","test"] {
+            assert_eq(@fs.read_file(phase+"/"+command+".exit").text().trim(),"0")
+          }
+          run(label+"-phase-reuse-v1",["run","scripts/pblaze3-source-freeze-receipt.mbtx","--",source+"/"+repo,root+"/source-v1/"+repo+"/CURRENT_SOURCE_SHA256SUMS",phase+"/test.log",root+"/"+label+"-source-reuse-v1"])
+        }
+        println("REUSED_COMPLETED_NATIVE_PHASE_AFTER_EXACT_SOURCE_RECHECK")
+        return
+      }
+      assert_eq(@fs.read_file(root+"/source-v1.exit").text().trim(),"0")
+      assert_eq(@fs.read_file(root+"/flux-phase-v1.exit").text().trim(),"1")
+      for (repo,label) in [("lunachip","chip"),("lunaflux","flux")] {
+        let phase=label+"-phase-"+(if label=="flux" {"v2"} else {"v1"})
+        if label=="chip" {
+          for command in ["info","fmt","check","test"] {
+            assert_eq(@fs.read_file(root+"/"+phase+"/"+command+".exit").text().trim(),"0")
+          }
+          assert_eq(@fs.read_file(root+"/chip-freeze-v1.exit").text().trim(),"0")
+        } else {
+          run(phase,["run","scripts/pblaze3-context16-phase.mbtx","--",source+"/"+repo,root+"/"+phase,"release","jobs4"])
+          run(label+"-freeze-v1",["run","scripts/pblaze3-source-freeze-receipt.mbtx","--",source+"/"+repo,root+"/source-v1/"+repo+"/CURRENT_SOURCE_SHA256SUMS",root+"/"+phase+"/test.log",root+"/"+label+"-source-freeze-v1"])
+        }
+      }
+      @fs.write_file(root+"/NATIVE_PHASE_COMPLETE","BOTH_NATIVE_PHASES_AND_EXACT_SOURCE_FREEZES_PASS\n",create_mode=CreateNew)
+    }
+    _=>fail("unknown mode")
+  }
+}

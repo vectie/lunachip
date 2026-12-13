@@ -1,0 +1,105 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn n(value : Json) -> Double raise {
+  guard value is Number(x, ..) else { fail("numeric counter") }
+  x
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [root, output] && !@fs.exists(output) else {
+    fail("QUALIFIED_CREDIT_BENCHMARK FRESH_DETAIL_REPORT")
+  }
+  guard @json.parse(@fs.read_file(root + "/performance.json").text())
+    is Object(p) &&
+    p["status"] == "PASS" &&
+    p["tokens"] == 24 &&
+    p["full_logits_checked"] == 24 &&
+    p["scheduler_hz"] == 150000000 &&
+    p["cycle_totals"] is Object(c) else {
+    fail("complete 150 MHz 24-output result")
+  }
+  let sums = Array::make(13, 0.0)
+  let hashes : Map[String, String] = Map([])
+  for path in [root + "/performance.json"] {
+    hashes[path] = @crypto.bytes_to_hex_string(
+      @crypto.sha256(@fs.read_file(path).binary()),
+    )
+  }
+  for run in ["warm1", "warm2"] {
+    let path = root + "/" + run + "/benchmark/core-detail-counters.json"
+    hashes[path] = @crypto.bytes_to_hex_string(
+      @crypto.sha256(@fs.read_file(path).binary()),
+    )
+    guard @json.parse(@fs.read_file(path).text()) is Array(snapshots) &&
+      snapshots.length() == 3 else {
+      fail("three complete trials")
+    }
+    for snapshot in snapshots {
+      guard snapshot
+        is { "before": Array(a), "after": Array(b), "delta": Array(d), .. } &&
+        a.length() == 13 &&
+        b.length() == 13 &&
+        d.length() == 13 else {
+        fail("complete core-detail window")
+      }
+      for i, value in d {
+        assert_eq(n(value), (n(b[i]) - n(a[i]) + 4294967296.0) % 4294967296.0)
+        sums[i] += n(value)
+      }
+    }
+  }
+  assert_eq(sums[:11].iter().fold(init=0.0, (a, b) => a + b), n(c["other"]))
+  let scale = 24.0 * 150000.0
+  let detail : Map[String, Json] = Map([])
+  for
+    i, name in [
+      "operand_a", "operand_b", "scalar_execute", "accumulate", "advance", "scratch_writeback",
+      "store_staging", "stream_issue", "ordered_reduction_gap", "stream_drain", "legacy_matrix_response",
+      "load_request", "load_response",
+    ] {
+    detail[name] = Json(sums[i] / scale)
+  }
+  let names = [
+    "halt", "copy", "add", "multiply", "DDR_matrix", "scratch_dot", "sum", "sum_squares",
+    "maximum", "reciprocal", "rsqrt", "exp", "negative_abs", "silu_numerator_or_fused_swiglu",
+    "load", "store",
+  ]
+  let ops : Map[String, Json] = Map([])
+  let mut op_total = 0.0
+  for i, name in names {
+    let cycles = n(c["op" + i.to_string()])
+    ops[name] = Json(cycles / scale)
+    op_total += cycles
+  }
+  assert_eq(
+    op_total,
+    n(c["data_request"]) + n(c["data_response"]) + n(c["unary"]) + n(c["other"]),
+  )
+  @fs.write_file(
+    output,
+    (
+      {
+        "schema": "lunachip.credit-nonmatrix-detail/v1",
+        "status": "PASS",
+        "tokens": 24,
+        "scheduler_hz": 150000000,
+        "other_core_ms": n(c["other"]) / scale,
+        "detail_ms": Json(detail),
+        "opcode_ms": Json(ops),
+        "source_sha256": ToJson::to_json(hashes),
+        "scope": "Measured counters from six complete trials. The first eleven detail fields partition other_core exactly; load_request/response belong to other aggregate categories. Opcode and state views overlap and must not be added. Descriptor and matrix states are excluded from the opcode view. These durations are costs, not estimates of removable latency.",
+      } : Json).stringify(indent=2) +
+    "\n",
+    create_mode=CreateNew,
+  )
+  println("COMPLETE_24_OUTPUT_DETAIL_RECONCILIATION_PASS")
+}

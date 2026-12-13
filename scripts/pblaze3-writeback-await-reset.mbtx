@@ -1,0 +1,29 @@
+----
+import { "moonbitlang/async@0.22.11", "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  async fn wait_exit(name : String) -> Unit {
+    @async.with_timeout(21600000,()=>{
+      while !@fs.exists(root+"/"+name+".exit") {@async.sleep(10000)}
+    })
+    assert_eq(@fs.read_file(root+"/"+name+".exit").text().trim(),"0",msg=name)
+    println("COMPLETED "+name)
+  }
+  async fn run(mode : String,args : Array[String]) -> Unit {
+    let path=root+"/await-reset-"+mode+"-v1"
+    assert_false(@fs.exists(path+".log"))
+    let code=@shell.Cmd("moon",["run","scripts/pblaze3-writeback-qualify.mbtx",mode]+args,stdout=ToFile(path+".log"),stderr=ToFile(path+".stderr")).status()
+    @fs.write_file(path+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=mode);println("PASS "+mode)
+  }
+  // The original await completes digital qualification, then correctly stops
+  // on the unchanged failed V1 exit. Do not rerun its completed validation.
+  wait_exit("await-digital-v1")
+  assert_true(@fs.exists(root+"/digital-receipt-v1/SIMULATION_COMPLETE"))
+  assert_eq(@fs.read_file(root+"/route-v1.exit").text().trim(),"1")
+  wait_exit("route-v2")
+  run("physical",["v2"]);run("audit",[])
+  @fs.write_file(root+"/READY_FOR_BOARD","DIGITAL_PHYSICAL_EXACT_RESET_EQUIVALENCE_AND_REOPENED_AUDIT_PASS_NOT_YET_PROGRAMMED\n",create_mode=CreateNew)
+  println("READY_FOR_BOARD_NOT_PROGRAMMED")
+}

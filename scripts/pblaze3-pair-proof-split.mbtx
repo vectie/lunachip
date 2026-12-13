@@ -1,0 +1,41 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json"}
+----
+async fn main {
+  guard @env.args()[1:] is [tag,..options] && !tag.contains("/") && (options.is_empty() || options==["negatives"]) else {fail("TAG [negatives]")}
+  let campaign="/work/builds/pblaze3-dual-vector-20261210-a1"
+  let source=campaign+"/formal-v3"
+  let out=campaign+"/formal-split-"+tag
+  assert_false(@fs.exists(out));@fs.mkdir(out)
+  let original=@fs.read_file(source+"/formal.sv").text()
+  let rtl=@fs.read_file(source+"/design.sv").binary()
+  let image="ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let cases=if options.is_empty() {["control"]+Array::makei(32,i=>"weight\{i}")+["negative"]} else {["negative_phase","negative_payload"]}
+  for name in cases {
+    let negative=name.has_prefix("negative")
+    let dir=out+"/"+name;@fs.mkdir(dir)
+    @fs.write_file(dir+"/design.sv",rtl,create_mode=CreateNew)
+    let rows=original.split("\n").filter(line=>{
+      if !line.contains("assert(") {true}
+      else if name=="negative_payload" {line.contains("assert(mac_weight0==")}
+      else if name=="control" || negative {!line.contains("assert(mac_weight")}
+      else {line.contains("assert(mac_"+name+"==")}
+    }).to_array().join("\n")
+    let formal=if name=="negative" {rows.replace_all(old="assert(credit<=2);",new="assert(credit==0);")}
+      else if name=="negative_phase" {rows.replace_all(old="assert(ring==phase);",new="assert(ring!=phase);")}
+      else if name=="negative_payload" {rows.replace_all(old="assert(mac_weight0==saved0);",new="assert(mac_weight0==(saved0^32'd1));")}
+      else {rows}
+    @fs.write_file(dir+"/formal.sv",formal,create_mode=CreateNew)
+    let command="read_verilog -formal -sv design.sv formal.sv; hierarchy -check -top pair_contract; proc; flatten; opt; async2sync; chformal -lower; check -assert; sat -seq "+
+      (if negative {"6"} else {"42"})+" -timeout 120 -set-init-zero -set-at 1 reset 1 -prove-asserts "+(if negative {""} else {"-verify"})
+    @fs.write_file(dir+"/proof.ys",command+"\n",create_mode=CreateNew)
+    let code=@shell.Cmd("podman",["--storage-driver=vfs","run","--rm","--network=none","--read-only","--cap-drop=ALL","--security-opt=no-new-privileges","-v",dir+":/work:ro","-w","/work","--entrypoint=yosys",image,"-Q","-T","-e",".*","-p",command],
+      stdout=ToFile(dir+"/proof.log"),stderr=ToFile(dir+"/proof.stderr")).status()
+    @fs.write_file(dir+"/proof.exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=name)
+    let log=@fs.read_file(dir+"/proof.log").text()
+    assert_true(log.contains(if negative {"SAT proof finished - model found: FAIL!"} else {"SAT proof finished - no model found: SUCCESS!"}),msg=name)
+    println("PASS "+name)
+  }
+  @fs.write_file(out+"/PASS",if options.is_empty() {"All original assertion groups proved independently at the same 42-edge bound, with no additional assumptions. Control + activation + 32 independent complete weight words. Negative credit property finds a counterexample at bound 6. Not unbounded liveness, CDC, arithmetic or whole-board qualification.\n"} else {"Additional non-vacuity controls: inverted ring/phase equality and flipped weight bit both produce counterexamples at bound 6. Positive 42-edge proofs retained separately in formal-split-v1.\n"},create_mode=CreateNew)
+}

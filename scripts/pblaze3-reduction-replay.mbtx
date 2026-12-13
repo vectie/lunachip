@@ -1,0 +1,40 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [baseline, output] && !@fs.exists(output) else {
+    fail("QUALIFIED_SWG1_TESTBENCH NEW_REDUCTION_TESTBENCH")
+  }
+  let bench = @fs.read_file(baseline).text()
+  let anchor = " localparam logic [31:0] BASE=32'h80100000;"
+  let finish = "   $display(\"PASS complete ordered system replay\"); $finish;"
+  assert_eq(bench.split(anchor).count(), 2)
+  assert_eq(bench.split(finish).count(), 2)
+  let monitor =
+    #| int reduction_last_issue=-1,reduction_pairs=0;
+    #| always @(posedge clock) begin
+    #|  if(reset || dut.core_reset || !(dut.d_opcode inside {5,6,7}) || !(dut.d_state inside {29,30,31})) reduction_last_issue=-1;
+    #|  else if(dut.d_state==29) begin
+    #|   if(reduction_last_issue>=0) begin
+    #|    if(cycles-reduction_last_issue!=2) $fatal(1,"reduction feedback II=%0d expected 2",cycles-reduction_last_issue);
+    #|    reduction_pairs++;
+    #|   end
+    #|   reduction_last_issue=cycles;
+    #|  end
+    #| end
+  let gate =
+    #|   if(reduction_pairs<8) $fatal(1,"reduction timing monitor was not exercised");
+    #|   $display("PASS reduction feedback II=2 pairs=%0d",reduction_pairs);
+  @fs.write_file(
+    output,
+    bench
+    .replace(old=anchor, new=monitor + "\n" + anchor)
+    .replace(old=finish, new=gate + "\n" + finish),
+    create_mode=CreateNew,
+  )
+}

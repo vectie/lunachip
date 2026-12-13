@@ -1,0 +1,86 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(bytes : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(bytes))}
+// Direct physical-to-physical comparison, in addition to the independent ISA
+// replay. Only accepted lane1 is on the historical greedy path; rejected lane1
+// is a different branch and is checked by the full branch oracle instead.
+async fn historical_logits(path : String,result : Json) -> Json {
+  let old="/work/builds/pblaze3-descriptor-prefetch-20261209-a1/on-run-v1"
+  let benchmark=old+"/warm1/benchmark"
+  guard @json.parse(@fs.read_file(old+"/performance.json").text()) is {"status":"PASS","generated_tokens_s":Number(tps,..),..} &&
+    @json.parse(@fs.read_file(benchmark+"/measurements.json").text()) is Array([{ "tokens":Array(tokens),..},..]) &&
+    result is {"tokens":current_tokens,..} else {fail("historical physical result")}
+  assert_eq(tps,10.825801405299446);assert_eq(current_tokens,Json(tokens));assert_eq(tokens.length(),5)
+  guard @json.parse(@fs.read_file(path+"/benchmark/speculative-measurements.json").text()) is
+    {"single_vector_controls":Array(serial),"dual_vector_trials":Array(pairs),..} else {fail("measurement shape")}
+  let records : Array[Json]=[]
+  for (kind,trials) in [("serial",serial),("pair",pairs)] {
+    assert_eq(trials.length(),3)
+    for trial_index,trial in trials {
+      guard trial is {"samples":Array(samples),..} else {fail("samples")}
+      let replay=path+"/benchmark/validation-"+kind+"-\{trial_index}"
+      assert_true(@fs.exists(replay+"/PASS"))
+      for round,sample in samples {
+        guard sample is {"position":Number(position,..),"seed":seed,"target0":target0,
+          "emitted":Number(emitted,..),..} else {fail("sample")}
+        let p=position.to_int();assert_eq(position,p.to_double());assert_true(p>=0 && p<4)
+        assert_eq(seed,tokens[p]);assert_eq(target0,tokens[p+1])
+        // Derived JSON omits Option::None for serial and singleton rounds.
+        // A two-output commit must still have the actual accepted proposal
+        // and second target; no historical logit row is skipped.
+        let lanes=if emitted==2.0 {
+          guard sample is {"proposal":proposal,"target1":target1,..} else {fail("paired commit requires both target results")}
+          assert_eq(proposal,target0);assert_true(p+2<tokens.length());assert_eq(target1,tokens[p+2]);2
+        } else {assert_eq(emitted,1.0);1}
+        for lane in 0..<lanes {
+          assert_true(p+lane<4)
+          let before=benchmark+"/trial0-p\{p+lane}-logits.bin"
+          let after=replay+"/round\{round}-lane\{lane}.bin"
+          let bytes=@fs.read_file(after).binary();assert_eq(bytes.length(),607744)
+          assert_eq(bytes,@fs.read_file(before).binary(),msg="historical FPGA full logits "+after)
+          records.push({"historical":before,"current_replay":after,"sha256":hash(bytes),"exact_words":151936})
+        }
+      }
+    }
+  }
+  assert_eq(records.length(),24,msg="all four committed positions in three serial and three paired trials")
+  {"status":"PASS","rows":records,"scope":"Complete FP32 words from the original qualified DPF1 physical run equal every new physical replay row on the accepted greedy path. Rejected branches use the separate ordered serial ISA oracle."}
+}
+async fn main {
+  guard @env.args()[1:] is [tag,.. runs] && !tag.contains("/") && runs.length()>0 else {fail("COMPARISON_TAG PHYSICAL_RUN_TAG...")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let output=root+"/comparison-"+tag+".json"
+  assert_false(@fs.exists(output))
+  let seen : Set[String]=Set([])
+  let rows : Array[Json]=[]
+  for name in runs {
+    assert_false(name.contains("/") || seen.contains(name));seen.insert(name)
+    let path=root+"/physical-run-"+name
+    assert_true(@fs.exists(path+"/PASS"))
+    let result=@json.parse(@fs.read_file(path+"/benchmark/speculative-result.json").text())
+    let profile=@json.parse(@fs.read_file(path+"/profile-report.json").text())
+    let config=@json.parse(@fs.read_file(path+"/commands.json").text())
+    guard result is {"status":"PASS","physical_execution":true,"speculative":speculative,"same_image_single_vector":serial,..} &&
+      profile is {"status":"PASS",..} &&
+      speculative is {"tokens_per_second":Number(tps,..),..} &&
+      serial is {"tokens_per_second":Number(single_tps,..),..} &&
+      config is {"client_args":Array(args),"draft_quantization":kind,"draft_threads":threads,..} &&
+      args.length()==10 && args[5] is String(prompt) && args[6] is String(count) else {fail("validated result shape")}
+    let comparable=prompt=="Hello" && @string.parse_int(count)==4
+    let inputs : Map[String,String]=Map([])
+    for file in ["PASS","inputs.sha256","commands.json","benchmark/speculative-result.json","benchmark/speculative-measurements.json","profile-report.json"] {
+      inputs[file]=hash(@fs.read_file(path+"/"+file).binary())
+    }
+    let historical=if comparable {historical_logits(path,result)} else {Json::null()}
+    rows.push({"run":name,"prompt":prompt,"generation_limit":@string.parse_int(count),
+      "draft_quantization":kind,"draft_threads":threads,"speculative":speculative,"same_image_single_vector":serial,
+      "same_image_speedup":tps/single_tps,"comparable_to_historical_Hello4":comparable,
+      "historical_Hello4_speedup":if comparable {ToJson::to_json(tps/10.825801405299446)} else {Json::null()},
+      "historical_full_logits":historical,
+      "profile":profile,"result_tokens_and_validation":result,"inputs":Json(inputs)})
+  }
+  @fs.write_file(output,({"status":"PASS","historical_Hello4_tokens_per_second":10.825801405299446,
+    "runs":rows,"scope":"Validated real wall time including actual CPU draft and cache repair, target FPGA, PCIe and frontier commit. All full target logit rows checked in separate exact-proposal replay, including rejected branches. Prompt prefill separately reported. Different prompts, counts and draft configurations stay separate; no arithmetic averaging of tokens/s and no unmeasured 20 tokens/s claim."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("DUV1_COMPARISON_RECORDED "+output)
+}

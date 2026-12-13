@@ -1,0 +1,155 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let previous="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let baseline="/work/builds/pblaze3-weight-supply-20261206-a1"
+  let output=root+"/identity-v1"
+  assert_false(@fs.exists(output))
+  let sums=StringBuilder()
+  async fn retain(path : String) -> Bytes {
+    let bytes=@fs.read_file(path).binary();sums.write_string(hash(bytes)+"  "+path+"\n");bytes
+  }
+  async fn inventory(path : String) -> Unit {
+    ignore(retain(path))
+    for row in @fs.read_file(path).text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest,name)) && name.has_prefix("/") else {fail("absolute inventory "+path)}
+      assert_eq(hash(retain(name.to_owned())),digest.to_owned(),msg=name.to_owned())
+    }
+  }
+  // Transport only the retained original protocol proof, not its obsolete
+  // Verilator executable in the intentionally reusable active cache. The
+  // fresh candidate digital gate binds and verifies its own simulator inputs,
+  // executable, complete replay and vendor simulation. Historical digital
+  // inventory below only anchors which original identity was qualified.
+  inventory(previous+"/identity-v1/inputs.sha256")
+  ignore(retain(previous+"/digital-receipt-v1/inputs.sha256"))
+  let identity_path=previous+"/identity-v1/identity.json"
+  let old_identity_hash=hash(retain(identity_path))
+  assert_true(@fs.read_file(previous+"/digital-receipt-v1/inputs.sha256").text().contains(old_identity_hash+"  "+identity_path+"\n"))
+  guard @json.parse(@fs.read_file(identity_path).text()) is Object(identity) && identity["status"]==Json("PASS") else {fail("completed original digital identity")}
+  let old_path=previous+"/board-v3/bridge.sv"
+  let new_path=root+"/board-v1/bridge.sv"
+  let old=@fs.read_file(old_path).text();let next=@fs.read_file(new_path).text()
+  let old_hash=hash(retain(old_path));let next_hash=hash(retain(new_path))
+  assert_eq(identity["bridge_sha256"],Json(old_hash))
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","pblaze3_layer_system.sv"] {
+    assert_eq(retain(root+"/board-v1/"+name),retain(previous+"/board-v3/"+name),msg="unchanged whole arithmetic/controller/CDC "+name)
+  }
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] {
+    assert_eq(retain(root+"/legacy-v1/"+name),retain(baseline+"/board-v2/"+name),msg="disabled configuration identity")
+  }
+  guard @json.parse(@fs.read_file(previous+"/partition-receipt-v1/receipt.json").text()) is {
+    "status":"PASS","bridge_sha256":String(partition_hash),"depth":40,"input_sha256":Object(deps),..
+  } else {fail("complete original all-format BMC40 collection")}
+  assert_eq(partition_hash,old_hash)
+  for path,digest in deps {assert_eq(Json(hash(retain(path))),digest)}
+  ignore(retain(previous+"/partition-receipt-v1/receipt.json"));ignore(retain(previous+"/partition-receipt-v1/PASS"))
+  // Only external bridge ports enter the already-proved protocol monitors.
+  // Their two-reset-edge initial history matches the fresh equivalence miter.
+  for name in ["bridge-formal-trace-input-v3","e13-bridge-formal-trace-input-v2","e14-bridge-formal-trace-input-v2"] {
+    let path=previous+"/"+name+"/formal.sv"
+    let formal=@fs.read_file(path).text();ignore(retain(path))
+    assert_true(formal.contains("wire reset=f_boot<2;"))
+    assert_false(formal.contains("dut."))
+    assert_eq(retain(previous+"/"+name+"/dut.sv"),retain(old_path))
+  }
+  let induction=@fs.exists(root+"/induction-equivalence-v1/PASS")
+  let pdr=!induction && @fs.exists(root+"/equivalence-pdr-formal-v1/receipt.json")
+  let profiles=!induction && !pdr && !@fs.exists(root+"/equivalence-formal-v1/receipt.json") && @fs.exists(root+"/profile-equivalence-v1/PASS")
+  let prefix=if pdr {"equivalence-pdr-"} else {"equivalence-"}
+  let miter=@fs.read_file(root+"/equivalence-formal-input-v1/formal.sv").text()
+  assert_false(miter.contains("assume") || miter.contains("restrict"))
+  assert_true(miter.contains("if(boot>=2 && !") && miter.contains("=boot<2 || reset_again;"))
+  let header=old.split(" (\n").to_array()[1].split(");\n").to_array()[0].to_owned()
+  let ports=header.split("\n").filter(line=>line.trim().has_prefix("output ")).map(line=>line.trim().to_owned().replace(old=",",new="").split(" ").last().unwrap().to_owned()).to_array()
+  assert_eq(ports.length(),87)
+  assert_eq(miter.split("\n").filter(line=>line.has_prefix("assert(")).count(),ports.length())
+  for name in ports {assert_eq(miter.split("assert(old_"+name+"==new_"+name+");\n").count(),2)}
+  let first="assert(old_"+ports[0]+"==new_"+ports[0]+");"
+  let wrong=first.replace(old="==",new="!=")
+  assert_eq(@fs.read_file(root+"/equivalence-negative-input-v1/formal.sv").text(),miter.replace(old=first,new=wrong))
+  let top=old.split("\n").find_first(line=>line.has_prefix("module ")).unwrap().split(" ").to_array()[1].to_owned()
+  for mode in ["formal","negative"] {
+    let input=root+"/equivalence-"+mode+"-input-v1"
+    assert_eq(@fs.read_file(input+"/old.sv").text(),old.replace(old="module "+top+" (\n",new="module bridge_old (\n"))
+    assert_eq(@fs.read_file(input+"/new.sv").text(),next.replace(old="module "+top+" (\n",new="module bridge_new (\n"))
+    for name in ["old.sv","new.sv","formal.sv"] {ignore(retain(input+"/"+name))}
+  }
+  if induction {
+    let collection=root+"/induction-equivalence-v1"
+    guard @json.parse(@fs.read_file(collection+"/receipt.json").text()) is {"status":"PASS","schema":"lunachip.total-initial-state-port-refinement/v1","outputs":87,"proved_state_relations":394,"initial_pairs":328,"basecase_and_induction":true,"same_engine_negative":true,"old_bridge_sha256":String(a),"new_bridge_sha256":String(b),"input_sha256":Object(deps),..} else {fail("complete total-initial-state refinement")}
+    assert_eq(a,old_hash);assert_eq(b,next_hash)
+    for path,digest in deps {assert_eq(Json(hash(retain(path))),digest)}
+    ignore(retain(collection+"/receipt.json"));ignore(retain(collection+"/PASS"))
+  }
+  if profiles {
+    let collection=root+"/profile-equivalence-v1"
+    guard @json.parse(@fs.read_file(collection+"/receipt.json").text()) is {"status":"PASS","schema":"lunachip.original-profile-port-equivalence/v1","profiles":["e13","e14","adaptive"],"outputs_each":87,"depth":40,"negative_each":true,"old_bridge_sha256":String(a),"new_bridge_sha256":String(b),"input_sha256":Object(deps),..} else {fail("complete original profile equivalence collection")}
+    assert_eq(a,old_hash);assert_eq(b,next_hash)
+    for path,digest in deps {assert_eq(Json(hash(retain(path))),digest)}
+    ignore(retain(collection+"/receipt.json"));ignore(retain(collection+"/PASS"))
+  }
+  for mode in (if induction || profiles {["negative"]} else {["formal","negative"]}) {
+    let dir=root+"/"+prefix+mode+"-v1"
+    let input=root+"/"+prefix+mode+"-input-v1"
+    guard @json.parse(@fs.read_file(dir+"/receipt.json").text()) is {"status":"PASS","mode":String(found),"input":String(found_input),"inputs_sha256":Object(hashes),..} else {fail("completed exact equivalence "+mode)}
+    assert_eq(found,mode);assert_eq(found_input,input)
+    for name,digest in hashes {assert_eq(Json(hash(retain(input+"/"+name))),digest)}
+    assert_eq(@fs.read_file(input+"/old.sv").text(),old.replace(old="module "+top+" (\n",new="module bridge_old (\n"))
+    assert_eq(@fs.read_file(input+"/new.sv").text(),next.replace(old="module "+top+" (\n",new="module bridge_new (\n"))
+    assert_eq(retain(input+"/formal.sv"),retain(root+"/equivalence-"+mode+"-input-v1/formal.sv"))
+    let job=@fs.read_file(input+"/job.sby").text()
+    assert_true(job.contains(if pdr {"mode prove\n"} else {"mode bmc\ndepth 40\n"}))
+    assert_eq(@fs.read_file(dir+"/result/status").text().trim().split(" ").to_array()[0],if mode=="formal" {"PASS"} else {"FAIL"})
+    for name in ["receipt.json","image.txt","version.stdout","formal.stdout","result/status"] {ignore(retain(dir+"/"+name))}
+    if mode=="negative" {
+      ignore(retain(dir+"/result/engine_0/trace.vcd"))
+      let lines=@fs.read_file(input+"/formal.sv").text().split("\n").to_array()
+      let line=Array::makei(lines.length(),i=>(i+1,lines[i])).filter(p=>p.1==wrong)
+      assert_eq(line.length(),1)
+      let failures=@fs.read_file(dir+"/formal.stdout").text().split("\n").filter(s=>s.contains("Assert failed in") || s.contains("failed assertion ")).to_array()
+      assert_true(!failures.is_empty())
+      assert_true(failures.all(s=>s.contains("formal.sv:"+line[0].0.to_string()+".")),msg="only deliberately inverted assertion may fail")
+    }
+  }
+  let replay=root+"/bridge-replay-v1"
+  guard @json.parse(@fs.read_file(replay+"/receipt.json").text()) is {"status":"PASS","mode":"replay","input":String(replay_input),"inputs_sha256":Object(replay_hashes),..} else {fail("fresh independent bridge replay")}
+  for name,digest in replay_hashes {assert_eq(Json(hash(retain(replay_input+"/"+name))),digest)}
+  assert_eq(retain(replay_input+"/bridge.sv"),retain(new_path))
+  assert_eq(retain(replay_input+"/expected.tsv"),retain(replay+"/actual.tsv"))
+  ignore(retain(replay+"/receipt.json"));ignore(retain(replay+"/version.stdout"))
+  let probe=root+"/fault-probe-v1"
+  assert_eq(retain(probe+"/dut.sv"),retain(new_path))
+  assert_eq(@fs.read_file(probe+"/probe.exit").text().trim(),"0")
+  assert_true(@fs.read_file(probe+"/probe.log").text().contains("PASS final physical response ownership"))
+  for name in ["probe.sv","probe.exit","probe.log","build.log"] {ignore(retain(probe+"/"+name))}
+  for name in ["shared_decoder_wbtest.mbt","adaptive_wbtest.mbt","adaptive_bridge_wbtest.mbt","adaptive_ownership_wbtest.mbt","e13_bridge_wbtest.mbt","e14_bridge_wbtest.mbt"] {
+    assert_eq(@fs.read_file(root+"/"+name+".exit").text().trim(),"0")
+    assert_true(@fs.read_file(root+"/"+name+".log").text().trim().has_suffix(", failed: 0."))
+    ignore(retain(root+"/"+name+".exit"));ignore(retain(root+"/"+name+".log"))
+  }
+  for label in ["chip","flux"] {
+    let phase=root+"/"+label+"-phase-"+(if label=="flux" {"v2"} else {"v1"});let freeze=root+"/"+label+"-source-freeze-v1"
+    assert_true(@fs.exists(phase+"/PASS"))
+    assert_true(@json.parse(@fs.read_file(freeze+"/receipt.json").text()) is {"status":"PASS",..})
+    for path in [phase+"/PASS",phase+"/test.log",freeze+"/receipt.json",freeze+"/functional-source.sha256"] {ignore(retain(path))}
+  }
+  ignore(retain(root+"/native-lock-fd-probe-v1/receipt.json"))
+  assert_true(@fs.exists(root+"/native-lock-fd-probe-v1/PASS"))
+  assert_eq(retain(root+"/flux-source-freeze-v1/functional-source.sha256"),retain(previous+"/flux-source-freeze-residency-v1/functional-source.sha256"),msg="same proven packer, program and residency implementation")
+  for name in ["model-proof-v2.json","plan-v1.json","qualification-adaptive-v2.json"] {ignore(retain(previous+"/"+name))}
+  identity["bridge_sha256"]=Json(next_hash)
+  identity["shared_e13_adaptive_decoder"]=true
+  identity["complete_bridge_port_equivalence"]=true
+  identity["historical_digital_scope"]="Original digital inventory retained only to anchor the exact original identity hash. No old mutable Verilator cache or host path alias is reused as a current simulation proof. Original protocol proof dependency inventory is fully revalidated; current full-system replay, tool executable and vendor results are independently checked by the new digital receipt."
+  identity["bridge_bmc_method"]=Json("Original exact all-format BMC40 conjunction, freshly transported by equality of all 87 production outputs and matching two-edge reset history. Fresh complete independent bridge replay and same-engine negative. Equivalence method: "+(if induction {"Bitwuzla base case AND temporal induction for all87 outputs and394 state relations under a total injective time-zero mapping of328 unchanged arbitrary registers. All candidate initial values and runtime inputs remain arbitrary; read-only observation ports only. Original protocol proof universally quantifies original initial states, so this refinement suffices. Not independent unequal-private-memory equivalence"} else if profiles {"Three complete Bitwuzla BMC40 checks under exactly the original per-format assumption blocks, each with its own negative; no arbitrary mixed-format equivalence claim"} else if pdr {"unbounded ABC PDR with arbitrary inputs and no protocol assumptions"} else {"Bitwuzla BMC40 with arbitrary inputs and no protocol assumptions"})+". Original protocol theorem remains bounded40; no unbounded whole-system assertion.")
+  identity["scope"]="Shared local decoder only. Core/controller/CDC and arithmetic byte-identical; old disabled profile byte-identical. All format protocol properties transported through complete port equivalence, fresh native regressions, replay and fault ownership probe. Full-system replay/vendor/physical gates still separately required; no performance claim."
+  @fs.mkdir(output)
+  @fs.write_file(output+"/identity.json",Json(identity).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/inputs.sha256",sums.to_string(),create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","SHARED_DECODER_EXACT_BRIDGE_EQUIVALENCE_PROTOCOL_TRANSPORT_NATIVE_REPLAY_PASS\n",create_mode=CreateNew)
+  println("SHARED_DECODER_EXACT_BRIDGE_IDENTITY_PASS")
+}

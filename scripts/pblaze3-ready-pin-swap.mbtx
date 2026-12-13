@@ -1,0 +1,89 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+fn once(text : String, before : String, after : String) -> String raise {
+  assert_eq(text.split(before).count(), 2, msg="template identity")
+  text.replace(old=before, new=after)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("ACCEPTANCE_PRESERVING_POSTROUTE_TEMPLATE FRESH_TCL_DRIVER")
+  }
+  let repair =
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|set cell_name {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_addr_inst/cmd_queue/inst/s_axi_rvalid_INST_0_i_7}
+    #|set cell [get_cells -quiet $cell_name]
+    #|if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {LUT6} || [get_property INIT $cell] ne {64'hF888888888888888} || [get_property LOC $cell] ne {SLICE_X101Y147}} {error {measured LUT identity differs}}
+    #|set bel [get_bels -of_objects $cell]
+    #|if {$bel ne {SLICE_X101Y147/C6LUT}} {error {measured BEL differs}}
+    #|set critical [get_pins $cell_name/I5]
+    #|set spare [get_pins $cell_name/I2]
+    #|set cp [get_timing_paths -delay_type max -through $critical -max_paths 1]
+    #|set sp [get_timing_paths -delay_type max -through $spare -max_paths 1]
+    #|if {[llength $cp]!=1 || [llength $sp]!=1 || [get_property SLACK $cp]>=0 || [get_property SLACK $cp]<-0.1 || [get_property SLACK $sp]<0.5} {error {pin timing hypothesis differs}}
+    #|if {abs([get_property REQUIREMENT $cp]-5.0)>0.0001} {error {expected 200 MHz path}}
+    #|puts $log "PIN_SWAP_BEFORE critical_slack=[get_property SLACK $cp] spare_slack=[get_property SLACK $sp]"
+    #|set cells_before [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set init [get_property INIT $cell]
+    #|set inputs [dict create]
+    #|set mapping {}
+    #|for {set i 0} {$i<6} {incr i} {
+    #| set pin [get_pins $cell_name/I$i]
+    #| set bp [get_bel_pins -of_objects $pin]
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $bp]!=1 || [llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]]!=0} {error {one nonclock input net and BEL pin required}}
+    #| set physical [file tail $bp]
+    #| if {$i==5 && $physical ne {A5}} {error {critical pin differs}}
+    #| if {$i==2 && $physical ne {A6}} {error {spare pin differs}}
+    #| dict set inputs I$i [get_property NAME $net]
+    #| puts $log "PIN_SWAP_INPUT logical=I$i physical=$physical net=$net"
+    #| if {$i==5} {set physical A6}
+    #| if {$i==2} {set physical A5}
+    #| lappend mapping I$i:$physical
+    #|}
+    #|set output_net [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $cell_name/O]]
+    #|set sinks_before [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $output_net] -filter {DIRECTION == IN}]]]
+    #|puts $log "PIN_SWAP_MAP cell=$cell bel=$bel init=$init mapping=$mapping"; flush $log
+    #|# Re-place only this LUT at its original BEL with the two physical inputs exchanged.
+    #|# Logical INIT and logical input nets are invariant; Vivado maps physical LUT bits.
+    #|unplace_cell $cell
+    #|set_property LOCK_PINS $mapping $cell
+    #|place_cell [list $cell $bel]
+    #|if {[get_property INIT $cell] ne $init || [get_bels -of_objects $cell] ne $bel || [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$cells_before} {error {logical or placement invariant failed}}
+    #|foreach assignment $mapping {
+    #| lassign [split $assignment :] logical physical
+    #| set pin [get_pins $cell_name/$logical]
+    #| if {[get_bel_pins -of_objects $pin] ne "$bel/$physical"} {error "physical pin mapping differs: $assignment"}
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[get_property NAME $net] ne [dict get $inputs $logical]} {error {logical input net changed}}
+    #|}
+    #|set sinks_after [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $output_net] -filter {DIRECTION == IN}]]]
+    #|if {$sinks_after ne $sinks_before} {error {output connectivity changed}}
+    #|puts $log {PIN_SWAP_LOGICAL_INVARIANTS_PASS}; flush $log
+    #|route_design -preserve
+    #|write_checkpoint refined.dcp
+  let script = once(
+    @fs.read_file(template).text(),
+    "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp",
+    repair,
+  )
+  let script = once(
+    script, "Post-route physical optimization from the failed candidate; no source, clock or timing-exception changes. Directive=AggressiveExplore; preserve completed route.",
+    "Physical input-pin exchange on one measured ready-path LUT. Same logical INIT, input/output nets, primitive count and placement; original arithmetic, clocks, resets and timing acceptance remain unchanged.",
+  )
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate), msg="unchanged acceptance gate")
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

@@ -1,0 +1,86 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+///|
+fn replace_once(
+  source : String,
+  before : String,
+  after : String,
+) -> String raise {
+  assert_eq(source.split(before).count(), 2, msg=before)
+  source.replace(old=before, new=after)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, audit, output] && !@fs.exists(output) else {
+    fail("RETAINED_POSTROUTE_PRESERVE EXTENDED_DDR_AUDIT FRESH_DRIVER")
+  }
+  assert_eq(
+    @crypto.bytes_to_hex_string(
+      @crypto.sha256(@fs.read_file(template).binary()),
+    ),
+    "9bdddd60a41c04d83b33aceed1afdd52729ebcf8439302950edcfe67a26bb1c6",
+  )
+  let source = @fs.read_file(audit).text()
+  let start = "set base {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst}"
+  assert_eq(source.split(start).count(), 2)
+  let tail = source.split(start).to_array()[1]
+  let stop = "pblaze_assert_transport_reset_boundary routed $f"
+  assert_eq(tail.split(stop).count(), 2)
+  let checks = replace_once(
+    start + tail.split(stop).to_array()[0].to_owned(),
+    "set declared [expr {[string first {E141_DDR_WORD_REGISTER_CLONE} [read_text $image/frequency.txt]]>=0}]",
+    "set declared 1",
+  )
+  assert_true(checks.contains("DDR_WORD_CLONE_REOPENED_EQUIVALENCE_PASS"))
+  assert_true(checks.contains("set original [lindex"))
+  let mut script = @fs.read_file(template).text()
+  script = replace_once(
+    script,
+    "open_checkpoint $checkpoint",
+    (
+      #|proc read_text {p} {return [contents $p]}
+      #|proc verify_ddr_word {f} {
+    ) +
+    "\n" +
+    checks +
+    "\n}\n" +
+    (
+      #|if {[string first {E141_DDR_WORD_REGISTER_CLONE} [contents [file dirname $checkpoint]/frequency.txt]]<0} {error {declared DDR clone input required}}
+      #|puts $log {E141_DDR_WORD_REGISTER_CLONE retained parallel replica; no additional pipeline edge}
+      #|puts $log [exec sha256sum [file dirname $checkpoint]/frequency.txt]
+      #|open_checkpoint $checkpoint
+      #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+      #|verify_ddr_word $log
+      #|report_timing -max_paths 32 -file before-setup.rpt
+      #|report_timing -delay_type min -max_paths 16 -file before-hold.rpt
+    ),
+  )
+  script = replace_once(
+    script,
+    "write_checkpoint refined.dcp",
+    (
+      #|verify_ddr_word $log
+      #|route_design -finalize
+      #|write_checkpoint refined.dcp
+      #|close_design
+      #|open_checkpoint refined.dcp
+      #|verify_ddr_word $log
+      #|puts $log {REOPENED_DDR_WORD_CLONE_EQUIVALENCE_AND_FINALIZED_ROUTE_PASS}; flush $log
+    ),
+  )
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate))
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

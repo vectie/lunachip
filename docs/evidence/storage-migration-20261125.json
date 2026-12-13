@@ -1,0 +1,3462 @@
+{
+  "archives": [
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/_build",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/_build.zip",
+        "sha256": "796613715829c00f17ca7ed1863350e5deb181740bd6eedca5bc0a269db9e904",
+        "allocated_kib": "95176",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/.no-source",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/.no-source.zip",
+        "sha256": "91708c29d2fe4bb9776244a56da654f867cdbffed27fc99b17d88694e37fde91",
+        "allocated_kib": "0",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase3-smoke-a",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase3-smoke-a.zip",
+        "sha256": "3ced0f2288a93a538b9b946113778e1f7e326397a1e9e10e4781d9e2226630d7",
+        "allocated_kib": "36",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-20261015",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-20261015.zip",
+        "sha256": "51913f46cbda2f8fd198806916f0cac9debfc271dad1637fb22990b2fe0de87a",
+        "allocated_kib": "29872",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase3-smoke-a-out",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase3-smoke-a-out.zip",
+        "sha256": "8ccb13d0ca2617d83581c21fe8d9495488a045a164fc8ce5bc84a368bb6df686",
+        "allocated_kib": "0",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fp-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fp-20261017.zip",
+        "sha256": "cd8a7e25850b71398e3543121924cabbf7f138f0bb25d834e926da2c67bc7d4e",
+        "allocated_kib": "144080",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpa-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpa-20261017.zip",
+        "sha256": "cddcf10c22e410489e15491c2371c96f3aed983df9c9b2b0e08e37794d83f92b",
+        "allocated_kib": "104180",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpc-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpc-20261018.zip",
+        "sha256": "bc64ed395f489bd4637f0b11cb3322ad663c70e1f4e96abd6c32bdf6c97d5794",
+        "allocated_kib": "60344",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpd-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpd-20261017.zip",
+        "sha256": "69a933129bbcc6aea07ea6d79bf58f1fd14e107ff0689af87a0ac57e24059e0d",
+        "allocated_kib": "118672",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpl-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpl-20261017.zip",
+        "sha256": "7e98b8a0f8b79e1c04525cc426580795239b1afac5c1d6b2b732a85a52d643e2",
+        "allocated_kib": "108528",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpo-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpo-20261017.zip",
+        "sha256": "56ff918f4d9ad38394c33f6851f32b2f2620b056186a94973a214b26e18778c1",
+        "allocated_kib": "108392",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpp-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpp-20261017.zip",
+        "sha256": "d87afebbce05a60d1f45cf791c58dfcd7b58b95680e9da8ffddc9503fb9970d8",
+        "allocated_kib": "125736",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpq-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpq-20261018.zip",
+        "sha256": "ea1d3400462cc1ace81cd90f1d2339647f5405b71d1cb728b2515f8baed1186c",
+        "allocated_kib": "41760",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpr-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpr-20261018.zip",
+        "sha256": "b58d3a39bb21f6a519c2abf6bc0ba0c219034732fb38e15042a9a6ea7fbf7fa1",
+        "allocated_kib": "56588",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fps-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fps-20261018.zip",
+        "sha256": "87274c145a4c33400d7e63c1fcea2a8a4548c9f6d3dc41b84efadd4fc0e2034e",
+        "allocated_kib": "51872",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpt-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpt-20261017.zip",
+        "sha256": "e503681331456880cff9795cf8fd845b01f266c98284b6acb2cd9222ef02558d",
+        "allocated_kib": "34308",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpu-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpu-20261018.zip",
+        "sha256": "8ef7e79d255431d60803b1327ad4335e9d69baed5e0b8034cfd9667f80d2fb8a",
+        "allocated_kib": "47480",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpv-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpv-20261018.zip",
+        "sha256": "364c9085dd56fbbafd6844299eef289a70a33bea2f0721be03bbea312fa0d1c7",
+        "allocated_kib": "49044",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpw-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpw-20261018.zip",
+        "sha256": "8509c1d3224bf17fec4d4f8d7f8d971d41f96d19c7422fb93d8209706659610f",
+        "allocated_kib": "63752",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpx-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpx-20261018.zip",
+        "sha256": "cd7d51e2bfb07bcf82464f23319bb912f80a4cc33215602a367027bb93efb931",
+        "allocated_kib": "61392",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fpz-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fpz-20261018.zip",
+        "sha256": "128ff871464baab49a02267b0e8b57eccb9d91c53858bd5211418eb24418e63d",
+        "allocated_kib": "62400",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-fqa-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-fqa-20261018.zip",
+        "sha256": "11238400289844557593e241fb8689aae9f12c2acbfd80d577def3d9ad9c5e2e",
+        "allocated_kib": "49368",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-byte-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-byte-20261017.zip",
+        "sha256": "67bb3561a3b83aeeeefcbad3686d356ff3992c3a0fdc971723609f0f5d121c44",
+        "allocated_kib": "102448",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-word-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-word-20261017.zip",
+        "sha256": "52840c1887e9cd3c5cebceb9a6283dd0c80099eb13f2f0a1b0ef34f6eff8b6d2",
+        "allocated_kib": "258168",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-20261018.zip",
+        "sha256": "e005b05f1b116f65077e20845caba0b621b0d53f57b2e9b3d2214e91c375bf9e",
+        "allocated_kib": "521720",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-stream-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-stream-20261017.zip",
+        "sha256": "403a1419ed11b8d6bd31f237e8f5a74475dc562151b59bfc06e4e059bf5386f2",
+        "allocated_kib": "244636",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-results-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-results-20261017.zip",
+        "sha256": "26cf2db5de636d186e14f8a6044ea3a3e3e21a0549dbddb045dd6898240902d4",
+        "allocated_kib": "249180",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-staging-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-staging-20261017.zip",
+        "sha256": "cd63b311ccbf93292b79fdf8e43e732d3293e83e3b09f061e2c26b088c340348",
+        "allocated_kib": "222304",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-store-p4-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-store-p4-20261013.zip",
+        "sha256": "10a68614f0e9e602bc2246637e5378b7296dd2e808ecb1040e783544e77a9eff",
+        "allocated_kib": "74816",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ready-20261121-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ready-20261121-a1.zip",
+        "sha256": "427a085742626014fd90ad3b9153fc8466c9e7164086f55cc4ffcff6f387bad2",
+        "allocated_kib": "125276",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-uart-bram-20261016",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-uart-bram-20261016.zip",
+        "sha256": "bc82a116c1b925e5f6cd60a3799ab871a01de4a78b75683d06d29deebbd19557",
+        "allocated_kib": "1060",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-64rows-20261111-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-64rows-20261111-a1.zip",
+        "sha256": "bd737f69b94ade369db82e4fef2a7c35171023750750359d7d26562dec8445ce",
+        "allocated_kib": "138364",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-fusion-20261120-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-fusion-20261120-a1.zip",
+        "sha256": "c06dc21f0589044fb9f4137f063b5f69139ac470c88d49b32ede5d74cfeec42d",
+        "allocated_kib": "225132",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-matrix-20261121-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-matrix-20261121-a1.zip",
+        "sha256": "6bfb105e1307389df6d9a5679e66dd48cbddc74357bcbd6076f80fcc763d2a63",
+        "allocated_kib": "3368",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-qwen-fast-20261110",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-qwen-fast-20261110.zip",
+        "sha256": "ece660c5708c736eebbede806baa8a96f7d4ed02d798f7795f566b363f07bce7",
+        "allocated_kib": "112908",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-warm-only-20261115",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-warm-only-20261115.zip",
+        "sha256": "924a284427460f181679fedf4c766b8a94bebdd73f43489e456f795666bd94f7",
+        "allocated_kib": "1996",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-store-full-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-store-full-20261013.zip",
+        "sha256": "08ef2ad523b826607931c63f5716a1bfe1712f2a09fefdc647a25a30197098ba",
+        "allocated_kib": "87080",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-ddr-memory-20261016",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-ddr-memory-20261016.zip",
+        "sha256": "1c215285381e0cfacccdb7bfe86a25f3de08579c3dcb99ff2dcd27acb1ca4288",
+        "allocated_kib": "37420",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-add2-20261023",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-add2-20261023.zip",
+        "sha256": "811bad031a5184191731b77eb02b5d31d51e8785fc91fa03209264c15ab06ded",
+        "allocated_kib": "1233224",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-feed-20261020",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-feed-20261020.zip",
+        "sha256": "3cdb37d747571d58a1796a43a054429eafae5c5591dc4f232055fb11300d223b",
+        "allocated_kib": "1251924",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-jtag-20261019",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-jtag-20261019.zip",
+        "sha256": "b2a43ef1bfb7a73c7201cb598f048a6c57aa1c5e61d2f580e86c697594c767b4",
+        "allocated_kib": "294912",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-poll-20261019",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-poll-20261019.zip",
+        "sha256": "8323971dd69a340c4edb092c2ac338983da7a7808753d88b94130ac585c0a072",
+        "allocated_kib": "195344",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-wide-20261019",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-wide-20261019.zip",
+        "sha256": "b0b05b27d0ea450a531f0e259e1af4c9f5f730853319b4b7431cfba04dff6569",
+        "allocated_kib": "416032",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-core700-20261116-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-core700-20261116-a1.zip",
+        "sha256": "1b28dfa5924d92d936e8bf5fb69feb0016b0cb114412959e05c9c5e089bf2b53",
+        "allocated_kib": "4004",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-offline-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-offline-20261026-a1.zip",
+        "sha256": "f7fd618b5520c4caa70e724624c0f7ba92061e288f3fca9546702689b09feab0",
+        "allocated_kib": "314752",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-offline-20261026-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-offline-20261026-a2.zip",
+        "sha256": "572cfeaaf7a1bf266370befccd954ef6e90baf78b7ffcac1d10bd75af9fa49f9",
+        "allocated_kib": "315012",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-xc7-map-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-xc7-map-20261026-a1.zip",
+        "sha256": "8ef71181d0632266f373b2be30f834c028ab65e86341e03ee749f3203577a1b4",
+        "allocated_kib": "11524",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-xc7-map-20261026-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-xc7-map-20261026-a2.zip",
+        "sha256": "4f3311f797cbda3238fd914682536dcfdce38de96b7decefed1d194526096a29",
+        "allocated_kib": "11532",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-xc7-map-20261026-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-xc7-map-20261026-a3.zip",
+        "sha256": "741fae93f35fb4c58d7bd23ebaf624b27a3ea92ada13482234cc0e3224cd9e50",
+        "allocated_kib": "1316",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-xc7-map-20261026-a4",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-xc7-map-20261026-a4.zip",
+        "sha256": "b857abd4ba7336548c64c064bd4dff0d7e78b248554affca97a4752a82197023",
+        "allocated_kib": "13924",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-clock-lease-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-clock-lease-20261013.zip",
+        "sha256": "2b0ebc58fcff871a4678eeeacd58663299d60aa73a96da338a038df2963fcea7",
+        "allocated_kib": "124296",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-batch-20261019",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-batch-20261019.zip",
+        "sha256": "76ae7179cc92da3de791422fbe25059ce06a4721c50204112f3a4220d07260ba",
+        "allocated_kib": "430048",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-publication-20261017",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-publication-20261017.zip",
+        "sha256": "b5a9b54f205b215be823c7d62a922f232903cd057d520558281a8df3df4f967c",
+        "allocated_kib": "92520",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-banked64-20261111-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-banked64-20261111-a1.zip",
+        "sha256": "f581ea973942e908b8717470682f78a2c992637b3856478e5aee60562074b494",
+        "allocated_kib": "174672",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-jtag-ddr-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-jtag-ddr-20261029-a1.zip",
+        "sha256": "70d66e30800915833b6a01ff9086ea92d9f3c23fda24acdf585b169b9da649e7",
+        "allocated_kib": "25800",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-preparation-20261026",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-preparation-20261026.zip",
+        "sha256": "63e684967e0d522b3d9517c6f79acb731aca13fa3e6eb57913d88ac1cb1a77e9",
+        "allocated_kib": "3860",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-packet-owned-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-packet-owned-20261013.zip",
+        "sha256": "bc54666194ca48ec4c4569cd16842028c17efef7f5e0f86639d3f0ffd767a1f3",
+        "allocated_kib": "64",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-broad-matrix-20261016",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-broad-matrix-20261016.zip",
+        "sha256": "3237ef0288f4f3386c7329a25cc76eb74b89cc3fe5afdec2636244ef0942ae7e",
+        "allocated_kib": "10984",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-core-loading-20261016",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-core-loading-20261016.zip",
+        "sha256": "4eb4a990f00a45e57d906d38d48eefbcf48f7bfcdd00c2458f759b32995195cb",
+        "allocated_kib": "88316",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-stripe-20261020",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-stripe-20261020.zip",
+        "sha256": "8c117de74bb736a807edec775cbb8f9bfc7519ab0ea1f34d9997781f0ebbdc9f",
+        "allocated_kib": "2313404",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-vector-20261023",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-vector-20261023.zip",
+        "sha256": "75fd9f8a1a823335ded99020b3c990b6429232cb8a83804f1c35b5dec1fd48fd",
+        "allocated_kib": "931316",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-vivado-build-20261015",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-vivado-build-20261015.zip",
+        "sha256": "804f6867cc3daaf9ce5741ae035212076339a2f6e57e902bd862275e55c6293c",
+        "allocated_kib": "31752",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-bandwidth-20261111-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-bandwidth-20261111-a1.zip",
+        "sha256": "b92ac154e47cdb1b3676849b97b61d71954d8cbfcda74865b23c7fb4dbd36dbb",
+        "allocated_kib": "177868",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-full-qwen-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-full-qwen-20261029-a1.zip",
+        "sha256": "a2727ecf6cbbccbeb7ed13e0b5a976d84af491fda19010ae113619ac0a39e8aa",
+        "allocated_kib": "98568",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-mac64-700-20261116-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-mac64-700-20261116-a1.zip",
+        "sha256": "1f91c620f9712f7eb21c009ebc06f0c0c6d3c4f9fdfc5629915aeebdd303418d",
+        "allocated_kib": "19344",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-reduction-20261120-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-reduction-20261120-a1.zip",
+        "sha256": "e2a88d3f1194912adf6a3fac107d3e17b44acb38458497ea5124b30589f13131",
+        "allocated_kib": "96624",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-nomem-20261014",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-nomem-20261014.zip",
+        "sha256": "5664a6bc4b4b475c81d6680b2a51536715cb031a9af53b07928f426495625950",
+        "allocated_kib": "25024",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-store-bounded-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-store-bounded-20261013.zip",
+        "sha256": "e8ee3aa37c41b37cc459f51b5d224e1174bd8abab77dbff59c91ec780ccb7f74",
+        "allocated_kib": "23880",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-array8-matrix-20261016",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-array8-matrix-20261016.zip",
+        "sha256": "6f27e84ad2d6f312f0fe24f07ea94eae3388a1cbf2ecebf3980238f9616322d3",
+        "allocated_kib": "7392",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-board-program-20261015",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-board-program-20261015.zip",
+        "sha256": "e7a31179d94452f02955180d74dc0cb8ebd32a968d42f571f5378967c95b3821",
+        "allocated_kib": "164",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-compute-20261020",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-compute-20261020.zip",
+        "sha256": "c182557e097cee9e4e90eb5d8357f0e1cb9e4b8dd018437922bf0127abba136b",
+        "allocated_kib": "648844",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-control-20261022",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-control-20261022.zip",
+        "sha256": "be4ff3bcd209b8c8c8cd494ed3badfba4eae1efd26667c7c2702a98e5d1ae85d",
+        "allocated_kib": "114068",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-finalio-20261019",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-finalio-20261019.zip",
+        "sha256": "2c0fce194ba3560b437f20a12aa6eb5a589f8928142e04f2f3d55f4808f34378",
+        "allocated_kib": "299396",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-matrix2-20261023",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-matrix2-20261023.zip",
+        "sha256": "38ada6d47cb8bb138d79a139608081aa1d640dcc90db43041543d98b25f8dce4",
+        "allocated_kib": "672916",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-overlap-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-overlap-20261018.zip",
+        "sha256": "da271d5e5993c239b40fb2376f5c031e0f504f562a18344cc891866471bf3f44",
+        "allocated_kib": "519276",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-signed-matrix-20261016",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-signed-matrix-20261016.zip",
+        "sha256": "d796e62264741865dcd7cfee9ad982f1380800905b7ae57b789a324746314fc1",
+        "allocated_kib": "5032",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-native-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-native-20261028-a1.zip",
+        "sha256": "7ac8a6e0f62f4e03dd14fab7874c6bdd2f1b513c45100683f9bf57e0d8168361",
+        "allocated_kib": "328",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-native-20261028-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-native-20261028-a2.zip",
+        "sha256": "7a163619f148a89dc1cee398dd3b6080dbd31d6e2fd10b428a1153d4da9b1c18",
+        "allocated_kib": "328",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-native-20261028-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-native-20261028-a3.zip",
+        "sha256": "18640e6f9667975be44dca6b69458307afc8b526b15c6c516bd4c5b43d8f9a6f",
+        "allocated_kib": "1816",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-dma-20261015-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-dma-20261015-r1.zip",
+        "sha256": "d2bc0c515111675deb8f79ea46025b2f1b3d6974ee0516e8cdef911638e0bbe2",
+        "allocated_kib": "24604",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-useful-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-useful-20261013.zip",
+        "sha256": "af7df892202691aa2bf548fed1f5ab45874993133bb802d9d85503240521c7f9",
+        "allocated_kib": "6244",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-ddr-projection-20261016",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-ddr-projection-20261016.zip",
+        "sha256": "4dc2585b951c19c18d2765b9e738fb6433000af0dec913fb8edb833eaafda85b",
+        "allocated_kib": "117624",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-feedback-20261022",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-feedback-20261022.tar.gz",
+        "sha256": "8ce74127ea4386776976efc7c5735ebaca0148e3a740a3b27f9a68eb8f0feb3e",
+        "allocated_kib": "4314096",
+        "comparison": "Complete tar extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-parallel-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-parallel-20261018.zip",
+        "sha256": "b7226b531e79e8005692ab2350737de82ce1d97e3f7124000436bc9bc3c61d7a",
+        "allocated_kib": "446068",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-resident-20261019",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-resident-20261019.zip",
+        "sha256": "39ca5cc1c76bbd90b22a222d927da5f823a842544464d1edeea3c0ba3963992b",
+        "allocated_kib": "99512",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-transfer-20261019",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-transfer-20261019.zip",
+        "sha256": "28824713a56a50441d2143a88d25284c73481032ed00af2836d1fdb9197560da",
+        "allocated_kib": "332220",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-e14-closure-20261122-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-e14-closure-20261122-a1.zip",
+        "sha256": "a4c894c0b511961013e742789cf942c3045881b53d1d1e56b84b4d7743c8e5e9",
+        "allocated_kib": "1488",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-mig-profile-20261119-b1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-mig-profile-20261119-b1.zip",
+        "sha256": "e1a309e36ea0abb00a1a00e8121093609355f93eb28569c590ca034e1ddc2266",
+        "allocated_kib": "430956",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-pcie-100mhz-20261117-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-pcie-100mhz-20261117-a1.zip",
+        "sha256": "772994fbd41d67ad85a7f6bde63aace846f970550562f4d8df7646d7a4b4e0f1",
+        "allocated_kib": "10964",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-pcie-resume-20261118-b1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-pcie-resume-20261118-b1.zip",
+        "sha256": "31d44c8e6917bffbba11ab98d94b00364db6f144e75a1cb4e7186fe2adf828f1",
+        "allocated_kib": "3324",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-pipeline240-20261122-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-pipeline240-20261122-a1.zip",
+        "sha256": "5129186ac52c6d1a1f2936bb23c89036e61493c35c7f417e1a0aaa3d3bba6c01",
+        "allocated_kib": "121012",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-capture-payload-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-capture-payload-20261013.zip",
+        "sha256": "cf17174e036f66cfe91f1908a4c7fc153416f950d7c0196d15ffc0aa138cca81",
+        "allocated_kib": "175348",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-sram-20261016-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-sram-20261016-r1.zip",
+        "sha256": "768a7e6e45a12dd6b93cf11988e8b8a1152572de3a1909c930d45b38e5ca2743",
+        "allocated_kib": "28616",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-sram-20261016-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-sram-20261016-r2.zip",
+        "sha256": "82ee282f5b2304f75f76e7c6f8e1b05329a811530c98c0c128d0b88c586ecf6c",
+        "allocated_kib": "29020",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-sram-20261016-r3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-sram-20261016-r3.zip",
+        "sha256": "74d30322c4253d2622a3577a65521d14eb34d7b271edbb195601d22659716439",
+        "allocated_kib": "29148",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-sram-20261016-r4",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-sram-20261016-r4.zip",
+        "sha256": "4f9d763fe485d126c3d2b8569ac15f2e9b8c26707a11e5fa7595d2493f48d729",
+        "allocated_kib": "29248",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-sram-20261016-r5",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-sram-20261016-r5.zip",
+        "sha256": "884c1ce339b27196fad12c7fbb776148500086c0bad00e734dab594ed6b14a6a",
+        "allocated_kib": "28904",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-sram-20261016-r6",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-sram-20261016-r6.zip",
+        "sha256": "d23c9fdd334d5ab3fab6e608aa87adb5d796b6a0795ca842387aff96bd26eb6e",
+        "allocated_kib": "28960",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-lease-supported-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-lease-supported-20261013.zip",
+        "sha256": "d273271f710f8a52c02fbe3659a8679bacd3ea225d0e2c1eb3ab6a8eaa814ae0",
+        "allocated_kib": "15124",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-store-partition-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-store-partition-20261013.zip",
+        "sha256": "392db27a03859a30935358264ae8f9fc51446b81ac8ec8ddf14c3af06aa27a36",
+        "allocated_kib": "65536",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-readbatch-20261019",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-readbatch-20261019.zip",
+        "sha256": "97d4377e57dec73d319c6bf2290f3c4077b79351078322182dba5a4e2eb397d0",
+        "allocated_kib": "199760",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-transport-20261018",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-transport-20261018.zip",
+        "sha256": "dc2cdbec5d054a1aa8bc6d33a14e82a9d6a32a7ba298ac60b314228ef7b89728",
+        "allocated_kib": "108",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-qwen-projection-20261016",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-qwen-projection-20261016.zip",
+        "sha256": "17f8b48818c2218e8eeb6fd01734372d7e634727b413fb1dfe982440e91e4839",
+        "allocated_kib": "16176",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-host-history-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-host-history-20261028-a1.zip",
+        "sha256": "f65e49223617b5edf2f7c127ad93f459ff92e2b80303d7ed4e160b0e4f7b21db",
+        "allocated_kib": "244",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-host-reg-output-20261026",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-host-reg-output-20261026.zip",
+        "sha256": "a6e6d3533c9e4736626b2edf8b61ee6c52ee1f105856a0e8ec9922933c030a33",
+        "allocated_kib": "240",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-host-timeout-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-host-timeout-20261028-a1.zip",
+        "sha256": "ffd56238f02028848252a229c49e288395ed34c7edf029cd95c584e32952d781",
+        "allocated_kib": "124",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-pair-mig-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-pair-mig-20261028-a1.zip",
+        "sha256": "204100f7f9c1fed6968e9172b3dfe9502a886dd8f37487003636d7e14255ce2e",
+        "allocated_kib": "8",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-inference512-20261111-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-inference512-20261111-a1.zip",
+        "sha256": "a2fe71095ddd382131ba7bf196b9ef9f7b734ffc672a618d275b828fe651016c",
+        "allocated_kib": "189624",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-jtag-process-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-jtag-process-20261028-a1.zip",
+        "sha256": "cb33a052edb7e81f2b0d509338ca3954b6569c4b33040a5a10acd6ea432f3d88",
+        "allocated_kib": "928",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-pcie-recheck-20261118-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-pcie-recheck-20261118-a1.zip",
+        "sha256": "e6308be8789b58866baae5e2459ea0c49bc873fd5f2f83c69c795ef8e7d3f4da",
+        "allocated_kib": "4",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ready-inputs-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ready-inputs-20261026-a1.zip",
+        "sha256": "2a0af05f8c135d92c625a105f5f4f85cf438c4665c5e7b25c7a9b013c41eaf0d",
+        "allocated_kib": "3964",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ready-inputs-20261026-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ready-inputs-20261026-a2.zip",
+        "sha256": "9ca49b8b7a8396aef1ba710fc1f0953f1ad0a92b2a741529422c561b5b9ed29a",
+        "allocated_kib": "3980",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ready-inputs-20261026-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ready-inputs-20261026-a3.zip",
+        "sha256": "434ac3c1d1b07321f572cab7ae72b870d5b6b51362f926f64c6a1ff16fdb4454",
+        "allocated_kib": "3996",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vendor-reset-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vendor-reset-20261026-a1.zip",
+        "sha256": "dc89a083f42f5293388eebffb5f19bd1d22517d87c537755212c12ec376a6d61",
+        "allocated_kib": "96",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vendor-reset-20261026-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vendor-reset-20261026-a2.zip",
+        "sha256": "3e578da50da6765fca3c4359d2503741ec8e683e546f8851881fb9c451dddc63",
+        "allocated_kib": "104",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vendor-reset-20261026-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vendor-reset-20261026-a3.zip",
+        "sha256": "27ff8bc06de6c30c08652cb9eedb4d6bec87fad249fd454241d7efc81094efe3",
+        "allocated_kib": "112",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vendor-reset-20261026-a4",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vendor-reset-20261026-a4.zip",
+        "sha256": "2c0581727c6ab2df92e8f636e362af9ae17b69ff487ac47ea900e406bf4347ef",
+        "allocated_kib": "356",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vendor-reset-20261026-a5",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vendor-reset-20261026-a5.zip",
+        "sha256": "0b0770b4cd1112fb61ee48d58059252d47a3e9bd0c3e59d9f020ff022d3cb59d",
+        "allocated_kib": "356",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vendor-reset-20261026-a6",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vendor-reset-20261026-a6.zip",
+        "sha256": "9bfc80461d67e4495e840c0697629e81cce6be03cf9f2cbf1c59bedcb53fe27e",
+        "allocated_kib": "356",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vendor-reset-20261026-a7",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vendor-reset-20261026-a7.zip",
+        "sha256": "49132905c5335b85c8dfdb6ca5c1b06db969f32ad52b7087e6170026e1e31063",
+        "allocated_kib": "368",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-ddr-optimization-20261016",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-ddr-optimization-20261016.zip",
+        "sha256": "e3922cac1eab22b8da0c231951f2ff9ef68dbef4a095ce315eac11570c1a0fd4",
+        "allocated_kib": "91096",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-bottleneck-20261019",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-bottleneck-20261019.zip",
+        "sha256": "77d51b34360c7ba434faec0856153622de3fa55a4c23060d841ea5241cbe3d04",
+        "allocated_kib": "942416",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-throughput-20261019",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-throughput-20261019.zip",
+        "sha256": "ce78cd4631c6d2c0475422dd0711e13c33f7743179dc1247160a3a67073315a4",
+        "allocated_kib": "916968",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/lunaflux-pblaze3-bf16-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/lunaflux-pblaze3-bf16-20261029-a1.zip",
+        "sha256": "3554c1b61f747b539a22095cd2f8c7bc4b0f45de77644df5f830acbc98096df5",
+        "allocated_kib": "11564",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-cycle-profile-20261111-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-cycle-profile-20261111-a1.zip",
+        "sha256": "c777139dc56baffa7613759e97e598649c7742d71574831ed459641c09a65318",
+        "allocated_kib": "230940",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-fast-physical-20261111-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-fast-physical-20261111-a1.zip",
+        "sha256": "5f21fb2517ad0562d934d45d7487d6124c2318c3072e95a76784fc46cd3ab1b7",
+        "allocated_kib": "67952",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-host-preparation-20261026",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-host-preparation-20261026.zip",
+        "sha256": "d8f4dcb63ba126cf61de97437b839dc942e757c04e3dd2f0475efa6b0204af50",
+        "allocated_kib": "3412",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-pair-core-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-pair-core-20261028-a1.zip",
+        "sha256": "7b1b8569b067f7b11e0d20c18e5f03d936298b620b7d5a222f9ae4d0dc76aa7b",
+        "allocated_kib": "8",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-pair-xdma-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-pair-xdma-20261028-a1.zip",
+        "sha256": "45caf3bf3c34d8b1b3e6eed477d1eb9f0a5c2ebf14c8822a0f1a9859c4fe316d",
+        "allocated_kib": "8",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-jtag-preparation-20261026",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-jtag-preparation-20261026.zip",
+        "sha256": "744f5ee9127d96fea36e101f591e8eb9636a6823a12e9494fd18df5626d41539",
+        "allocated_kib": "240",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-qwen-resident-20261030-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-qwen-resident-20261030-a1.zip",
+        "sha256": "fde88b685e80adde179df8a97f9a21754b7cb8c42e12d03dbdd0254787c558bb",
+        "allocated_kib": "120716",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-reset-offline-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-reset-offline-20261026-a1.zip",
+        "sha256": "d743004b4c08354f8a4ed3a47d5c00ee0437cf9f61ed424989033228511ffe18",
+        "allocated_kib": "1836",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-reset-offline-20261026-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-reset-offline-20261026-a2.zip",
+        "sha256": "090452b716b342086be7ef7de1b4ef5fe0a855e1c525bfcfab20ba06d58d808e",
+        "allocated_kib": "2992",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-scalar-load64-20261112-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-scalar-load64-20261112-a1.zip",
+        "sha256": "1d2a2ceec72745b344714ee441d2b8786f37e25796975a936a1fedc43754a737",
+        "allocated_kib": "340728",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-store-burst64-20261113-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-store-burst64-20261113-a1.zip",
+        "sha256": "b2c9c6be30ae5ec0523b3f5dbca96f6b347c726f06f911d5293281b1b9423f41",
+        "allocated_kib": "248952",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-token-chain64-20261114-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-token-chain64-20261114-a1.zip",
+        "sha256": "ab7dce196ed1c8d976db9152bacefc75d54fa81cb8306d78c1b8e08807e55523",
+        "allocated_kib": "318712",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-warm-dispatch-20261115-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-warm-dispatch-20261115-a1.zip",
+        "sha256": "b534bd19130aac98c7650c17d31d75400b25ae2ad4b4b525fc151b7a7e84607c",
+        "allocated_kib": "2368",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-engine-20261016-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-engine-20261016-r1.zip",
+        "sha256": "fc2ab890ac625c870475fd8de1a6b05cfba432c894cad8731f4700fda1510633",
+        "allocated_kib": "61784",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-engine-20261016-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-engine-20261016-r2.zip",
+        "sha256": "3f0a1ae0d53f48eaf8412663ca609a20ce51cc0987952d2693e288ca7a30922a",
+        "allocated_kib": "63772",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-engine-20261016-r3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-engine-20261016-r3.zip",
+        "sha256": "aec1e2e121d348adae5fe49e9a11d1c541d3880532b437b0ed32770b7e96a7e7",
+        "allocated_kib": "65528",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-ddr-investigation-20261016",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-ddr-investigation-20261016.zip",
+        "sha256": "269c1cb1936b8a930f45565f5d1517900dc96877150a2dcf02cab6165d8f33d8",
+        "allocated_kib": "17452",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-short-unary-20261020",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-short-unary-20261020.zip",
+        "sha256": "8fb798e66229dbc326d518eddc1f0a5a0b3267f377f5c59421aa8c0c7ebae4a6",
+        "allocated_kib": "1237600",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-sixteen-row-20261021",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-sixteen-row-20261021.zip",
+        "sha256": "2c16f0381068dc5fbad39061545ad0cc5dcbee30f611d533edc706d0e4c330be",
+        "allocated_kib": "1176704",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-board-preparation-20261026",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-board-preparation-20261026.zip",
+        "sha256": "8cf50ed2ebe0cf2b9a112aa48c835532e88ecb44e580f5bec694d058422ad9c0",
+        "allocated_kib": "188",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-host-smoke-status-20261026",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-host-smoke-status-20261026.zip",
+        "sha256": "650f4b70e8452790f66a509895f32028d6e5ef685d2e520e3e9a8e9316e3e622",
+        "allocated_kib": "276",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memory-overlap-20261119-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memory-overlap-20261119-a1.zip",
+        "sha256": "299f24081062af45f64a267fc161b1a1386e13566fed5de670a18faea49facb5",
+        "allocated_kib": "76",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-builds-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-builds-20261029-a1.zip",
+        "sha256": "608ee8d73a420700cfba7cb5ab42329c371f89b3a18d2d352a466ca6abe2a1b7",
+        "allocated_kib": "25740",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-formal-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-formal-20261029-a1.zip",
+        "sha256": "eedbe57c2d3287d2ddcaaff87d1ec4fbc4f89100418852bb6169f3006fc269c3",
+        "allocated_kib": "0",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-formal-20261029-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-formal-20261029-a2.zip",
+        "sha256": "1a78b60264791ed6e110524bf24df6432cb5b8c8a0ed245f4a243ea97aff71c1",
+        "allocated_kib": "148",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-formal-20261029-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-formal-20261029-a3.zip",
+        "sha256": "d3183aea2892cca1676c3c00ad98ba5f7abd594db2dd9e2aa72895cfb589d9d5",
+        "allocated_kib": "16744",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-mig-prefetch64-20261112-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-mig-prefetch64-20261112-a1.zip",
+        "sha256": "f3708e7cfd44b29d547c84b78f74b25806f73996a5440333a68afe733c8ed0ee",
+        "allocated_kib": "274248",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ordered-system-20261116-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ordered-system-20261116-a1.zip",
+        "sha256": "b4492de6700018b00d11cc311f50203c73d927f25c3d39c671f414b3218a4f4a",
+        "allocated_kib": "239316",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-unary-stream64-20261115-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-unary-stream64-20261115-a1.zip",
+        "sha256": "bdede02605b4d9da322db8aad15e8a5a1ccc7e8059f926a6a8847bab4e9215e4",
+        "allocated_kib": "571604",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-weight-clock40-20261111-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-weight-clock40-20261111-a1.zip",
+        "sha256": "9c8e0286d16fb6d5052a4e0229bfbd206fedae59ef82cbc298422e8a0dc96694",
+        "allocated_kib": "82324",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-arbiter-20261016-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-arbiter-20261016-r1.zip",
+        "sha256": "0b19d928fedc06d6b4a5ed85799b2508e2301ce0e6eb28da614e4618cdc8cecd",
+        "allocated_kib": "8028",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-arbiter-20261016-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-arbiter-20261016-r2.zip",
+        "sha256": "2c9032a2e5cd74c2a8c81df4a6925890a046fd36ea3af22bfaf66b5399df01d1",
+        "allocated_kib": "59384",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-latency-20261016-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-latency-20261016-r1.zip",
+        "sha256": "14859474051d9c894ad97998cfbc2c33b4ad2fd1e91e1bfa7f3ea573841dc00a",
+        "allocated_kib": "67500",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-latency-20261016-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-latency-20261016-r2.zip",
+        "sha256": "f72904d5d7b76092e3fbbb416421057b17f36aaf6ff409ec6abc3c95bc85d40f",
+        "allocated_kib": "68908",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-latency-20261017-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-latency-20261017-r1.zip",
+        "sha256": "dbdd8c488187cbe2db7ae83ee9f34472169a0149235d7a71c7267c970c42faeb",
+        "allocated_kib": "75096",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-payload-20261017-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-payload-20261017-r1.zip",
+        "sha256": "7ed0c36dcd1a2fce0ec609b01f2a7c0f171491f2606c11fe8c2e4a4a7d05e2ce",
+        "allocated_kib": "133940",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-alias-init-20261014",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-alias-init-20261014.zip",
+        "sha256": "72ed2e9d660e7c96bedab960a738825b9ca0d315779ffc09ea62d347a2104e58",
+        "allocated_kib": "67164",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-recurrence-20261014",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-recurrence-20261014.zip",
+        "sha256": "ab98d4bfdf0092079fdc55644c924c2041cb9fbcce8c71a38e605bde549bb11f",
+        "allocated_kib": "65584",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-generation-storage-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-generation-storage-20261013.zip",
+        "sha256": "57ab97b9f14aef9ced61345d7a0c3c9732b7b9bcca97d5fce7e7b86993bc08d3",
+        "allocated_kib": "16980",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-finalized-smoke-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-finalized-smoke-20261026-a1.zip",
+        "sha256": "c2edc9ffa4a674fa62ec103407db96f0644e1176971a538054abbd7548a6869a",
+        "allocated_kib": "7116",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-check-tests-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-check-tests-20261028-a1.zip",
+        "sha256": "900b6bd0818594a14423326f79eeed3d5489633afcaf7f8afc14c24a20ee394d",
+        "allocated_kib": "1176",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-check-tests-20261028-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-check-tests-20261028-a2.zip",
+        "sha256": "2f6ea86c759e55ddbd431ed31d98a7a15dadbf15d17de8b8fa1db8e398e3a372",
+        "allocated_kib": "1176",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-check-tests-20261028-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-check-tests-20261028-a3.zip",
+        "sha256": "e0f19ec921728e6fc7630748874c5be696a528ef3b614614492a8103d0f65540",
+        "allocated_kib": "2496",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-check-tests-20261028-a4",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-check-tests-20261028-a4.zip",
+        "sha256": "4715bb6c6bae0745b9fce86541f07194f4b1801168a06bca1d7f27a023e2f80f",
+        "allocated_kib": "2496",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-pair-status-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-pair-status-20261028-a1.zip",
+        "sha256": "cbaf6195290d063fbae84d748228dbb95952fa53c8764a34f3d628775866371d",
+        "allocated_kib": "8",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-native-software-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-native-software-20261028-a1.zip",
+        "sha256": "68c1d46bd1d521c4aebfd8db1cb218f0dd98a0744ec68f676982aff07bedfba1",
+        "allocated_kib": "3464",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-program-burst64-20261115-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-program-burst64-20261115-a1.zip",
+        "sha256": "1da0533487a2182bcce3d9a164efb0648e9d2368f1e86c0113ac37d344ba2836",
+        "allocated_kib": "390548",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-stripe1k-100mhz-20261117-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-stripe1k-100mhz-20261117-a1.zip",
+        "sha256": "34bc6dc2c8f8616c4d61a7a89368c9c3e5acb653f554abba2746627ab2c5c2ed",
+        "allocated_kib": "56456",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vendor-reset-index-20261026",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vendor-reset-index-20261026.zip",
+        "sha256": "994ff2b238ecc74942818f8dafba2e2eed5d4ab7eb18440b6367070734787bed",
+        "allocated_kib": "36",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vivado-attempts-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vivado-attempts-20261026-a1.zip",
+        "sha256": "2caad5f9565c6a635316bb2e0a83a065d4be8ca6d6d6b4af1764ed79619f9e0b",
+        "allocated_kib": "16308",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vivado-attempts-20261026-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vivado-attempts-20261026-a2.zip",
+        "sha256": "f011751a338ae98a19f1d62a4b67abde9db803f74f9fcaa75aa9f2743ff6731b",
+        "allocated_kib": "4136",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-fairness-20261016-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-fairness-20261016-r1.zip",
+        "sha256": "3419eae05fd9daf3013f00392d35a80445549191b2e5ebe8a9df1dd8cb8c2a36",
+        "allocated_kib": "1532",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-fairness-20261016-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-fairness-20261016-r2.zip",
+        "sha256": "d751bd2969695a1d7f02bd89a48151031ddc2e35b92937fdd310e158a55347bd",
+        "allocated_kib": "54992",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-positive-20261016-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-positive-20261016-r1.zip",
+        "sha256": "6cc7df086b0e895bc3f8970cb75af81c431193599cc64b17f6e808a262c19e17",
+        "allocated_kib": "105572",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-progress-20261016-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-progress-20261016-r1.zip",
+        "sha256": "96b56a53afe825782eebe936b025e48541716184d0a6d6d991a4b1bf90b400fa",
+        "allocated_kib": "105348",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-progress-20261016-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-progress-20261016-r2.zip",
+        "sha256": "05ef924016657010d8e9c69b56a6298a787fe32a9562bfcd9f21f9f11922bb60",
+        "allocated_kib": "56640",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-field-split-20261014",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-field-split-20261014.zip",
+        "sha256": "d5d02c3f5893f8b3c4d6bfa000143418d0d068da13ff3fa51813a4f5864fba65",
+        "allocated_kib": "51836",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-input-cover-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-input-cover-20261013.zip",
+        "sha256": "61868378de5c22f128867493a0171d7ca6d5b14e3424645682b1eff98fc78cf5",
+        "allocated_kib": "19208",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-matrix-stalls-20261022",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-matrix-stalls-20261022.zip",
+        "sha256": "b8e31d4a525c96daf846eeea106aa4390b74ab1990c54c71184919908c63e114",
+        "allocated_kib": "1174028",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/lunaflux-pblaze3-adapter-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/lunaflux-pblaze3-adapter-20261029-a1.zip",
+        "sha256": "6aeb58706bfc4fc84327add80b4ef90b9b7742ca4030d0f99cec3593181bdc3b",
+        "allocated_kib": "4308",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-full-layer-model-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-full-layer-model-20261028-a1.zip",
+        "sha256": "f0bbbe6d0cfdb984f1a030aeac89747c29ce3e5b75eab219c61b3337cda832cd",
+        "allocated_kib": "712",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-mig-rejected-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-mig-rejected-20261028-a1.zip",
+        "sha256": "49f426210acf085a07a7d27c157c4ea7cfa97c3bd71c19e6ed75fd8644b63e6f",
+        "allocated_kib": "17620",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-ready-inputs-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-ready-inputs-20261028-a1.zip",
+        "sha256": "ab2952fb8e08ec526ae9d0ac98b8c3547bb62845822ee9804846300f242cc89a",
+        "allocated_kib": "2140",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-ready-inputs-20261028-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-ready-inputs-20261028-a2.zip",
+        "sha256": "901b342ef4621416ba9b6fb26d2c9913eb3d205261657a99eaeeb1a201e873e6",
+        "allocated_kib": "2268",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-pcie-command-ram-20261118-c1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-pcie-command-ram-20261118-c1.zip",
+        "sha256": "c06371453a064b33eca6c625c4d9ff988e09bd56fb9963f61ebfa514149faf5e",
+        "allocated_kib": "37908",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-reset4state-xsim-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-reset4state-xsim-20261026-a1.zip",
+        "sha256": "731694e1b41c31506d0edb03627eeec68da5f02d22975c54ed9bccab7ef8ce9b",
+        "allocated_kib": "260",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-done-core-20261017-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-done-core-20261017-r1.zip",
+        "sha256": "974d55ffe148cc097e1cf8420575e8b2a28a4807f3cc29871c7e55a278e5fd8e",
+        "allocated_kib": "70940",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-done-core-20261017-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-done-core-20261017-r2.zip",
+        "sha256": "2ed7b8745b52303b3eb49bdfc7ad1878945e9f430ee1f54f66e366d6c521e295",
+        "allocated_kib": "74252",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-done-core-20261017-r3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-done-core-20261017-r3.zip",
+        "sha256": "3055e01e572fb8ee7eacfc4c288e69d3ab644655a30c2bf0a5abc0d19aed7d81",
+        "allocated_kib": "73640",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-dma-20261015-baseline",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-dma-20261015-baseline.zip",
+        "sha256": "b61c4e9f034035f5b00cb23d074a6ec62e5634c2d91036e6f3bbc902d5789271",
+        "allocated_kib": "24688",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-folded-cover-20261014",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-folded-cover-20261014.zip",
+        "sha256": "b5c8e1013873772f2995f01451a10efd2ef6927db8d90568eb384ab89ae20510",
+        "allocated_kib": "29200",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-packed-cover-20261014",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-packed-cover-20261014.zip",
+        "sha256": "22a6f5bb647676838e5deb1c0e3c95867e3035fd1f5b3b0113c665218a8ee3de",
+        "allocated_kib": "29052",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-useful-bound-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-useful-bound-20261013.zip",
+        "sha256": "608b609137f7c81b5b11d94834cd7bb1dc2f9d831d749076d6df94c3f9edd9b9",
+        "allocated_kib": "18724",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-vivado-qualification-20261015",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-vivado-qualification-20261015.zip",
+        "sha256": "b76553417817d299390486137033b18808f8a4352e664c261e6673df1f0967b9",
+        "allocated_kib": "17492",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-arrival-detection-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-arrival-detection-20261029-a1.zip",
+        "sha256": "6cab476906066469cc6ae57b85aac2c798a3383b5d88c621673533ad859fa6bb",
+        "allocated_kib": "116",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-host-launch-sequence-20261026",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-host-launch-sequence-20261026.zip",
+        "sha256": "097d28f20b308d96e19202659223ce5fb646de91c6adf2a4b98032117f16ec79",
+        "allocated_kib": "352",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-finalized-mig-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-finalized-mig-20261028-a1.zip",
+        "sha256": "6a49580f7016bc3835c9dcb3334deb7b3ad50b54e45e7d51e34f1f5c3e156ce4",
+        "allocated_kib": "8376",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-jtag-ddr-software-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-jtag-ddr-software-20261029-a1.zip",
+        "sha256": "7d0fb58b942dbd0ca6048806dd3a0d26a91e888364386e694dedcae2ca81ded6",
+        "allocated_kib": "20",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-profile-optimized-20261111-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-profile-optimized-20261111-a1.zip",
+        "sha256": "782ab64ec97d9a8654b539f72dd48d441f639859fdd73e15d1b6b5a26025d59a",
+        "allocated_kib": "216288",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-software-delivery-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-software-delivery-20261028-a1.zip",
+        "sha256": "87f1cd260efdc566e76dcaebc8d3bb57535290fd86f6426480742babf434e6ae",
+        "allocated_kib": "1168",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-software-delivery-20261028-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-software-delivery-20261028-a2.zip",
+        "sha256": "5d2e15d06789422f39982169d6415c3b7f65bbe7a012c13dd9e31cc0ac1b7ebd",
+        "allocated_kib": "1216",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-arithmetic-20261017-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-arithmetic-20261017-r1.zip",
+        "sha256": "8a3668f05d0271444509b5e68e0d3f4e2cc18e54b04a226bf5700574900d032b",
+        "allocated_kib": "32252",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-arithmetic-20261017-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-arithmetic-20261017-r2.zip",
+        "sha256": "cb3c10487713bba5808319083d9ea6a780b21d481d6fb98db4aa194e0462baa9",
+        "allocated_kib": "127008",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-live-entry-20261017-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-live-entry-20261017-r1.zip",
+        "sha256": "b0b27cb988891b0a8c8b9ad20fcabb31ab11db4765730700893ee4a3e745ce9b",
+        "allocated_kib": "100",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-live-entry-20261017-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-live-entry-20261017-r2.zip",
+        "sha256": "7973a57960e5f5778a0c315c9dfda937977245cbb773c34eaed63c3b5da96995",
+        "allocated_kib": "57572",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-dependency-20261016-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-dependency-20261016-r1.zip",
+        "sha256": "16f1f60222f96c6f052b960f17b2a93b4c1192ddb2adc1358dadc4c7bfbd20fc",
+        "allocated_kib": "27476",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-output-shadow-20261014",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-output-shadow-20261014.zip",
+        "sha256": "43472af027714088270f0b08500e697bee427c8dd25b02051ad6794dc0585676",
+        "allocated_kib": "80384",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-retirement-20261015-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-retirement-20261015-r2.zip",
+        "sha256": "db97e2c9cafd0235bc624d3c9c5b33d37c713a1cefc4de496bcc1c08c121af8e",
+        "allocated_kib": "1964",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-retirement-20261015-r3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-retirement-20261015-r3.zip",
+        "sha256": "eb619a5c47a6084ebf7ca3bafb9446233ddecd545610e3703c5d88818afd097c",
+        "allocated_kib": "25140",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-retirement-20261015-r4",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-retirement-20261015-r4.zip",
+        "sha256": "d8b67c2674cd585df288be0f4a02253e71e35d3c433e7208196b47bf4122caa3",
+        "allocated_kib": "25204",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-retirement-20261015-r5",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-retirement-20261015-r5.zip",
+        "sha256": "39baeeb809b6daa3891143ba4eb1454bd9a33373c479f3e4049798906d2c50ac",
+        "allocated_kib": "24812",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-board-verification-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-board-verification-20261029-a1.zip",
+        "sha256": "35e64c31e85489c955438b6d4a4a5fe800217ad7f41eb25222537aac3137eafb",
+        "allocated_kib": "4960",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-early-attempts-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-early-attempts-20261028-a1.zip",
+        "sha256": "bae9290e0afc09f139351297ca7ded1e0fc431dd027187c64b3d98c55c7dd808",
+        "allocated_kib": "2408",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-finalized-core-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-finalized-core-20261028-a1.zip",
+        "sha256": "e49447418e4140611dcbe86bac04d742993e3b4c08a8a379de868bcdd1f1407e",
+        "allocated_kib": "29412",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-finalized-xdma-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-finalized-xdma-20261028-a1.zip",
+        "sha256": "f717a0a7cc9d8c9118c778dc89ff8b4d7274ee1fb29227a8b9378dbc319338da",
+        "allocated_kib": "25380",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-replay-low-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-replay-low-20261029-a1.zip",
+        "sha256": "4ff8600d5ffd0956ec5c3c864445b09d07137e5f24174ffa42069fe997c27b1f",
+        "allocated_kib": "5152",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-pcie-qualification-20261118-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-pcie-qualification-20261118-a1.zip",
+        "sha256": "ea0eb852985dece33f2928a1a7dd2f18b5f6a2be265b7ab319afa9e8382989b4",
+        "allocated_kib": "188",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-input-guidance-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-input-guidance-20261013.zip",
+        "sha256": "91db26aa0bd46aae444b615b450676860b718cfe398b94ea75d1c805d54ac5b0",
+        "allocated_kib": "780",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-packet-owned-qualified-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-packet-owned-qualified-20261013.zip",
+        "sha256": "66f92471ac85e010e75792461a4fbe25a1efee44415eb9d496cf8dab1ec2f927",
+        "allocated_kib": "33064",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-integration-refresh-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-integration-refresh-20261026-a1.zip",
+        "sha256": "5c174df840a7ef62d82a6b8c55ff21755a9731505b81c3932d971392328fc92d",
+        "allocated_kib": "41520",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-jtag-ddr-host-tests-20261029-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-jtag-ddr-host-tests-20261029-a2.zip",
+        "sha256": "52af25dad4fab0e3eb6adaa2af46ee653cced94ddac874c60e7c30967cb5e270",
+        "allocated_kib": "13712",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-jtag-ddr-host-tests-20261029-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-jtag-ddr-host-tests-20261029-a3.zip",
+        "sha256": "14cbefeed9aff50ee6d747c96822307e3c88ca0b07c9c52cac2ec7bce5ef53e5",
+        "allocated_kib": "13712",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-jtag-ddr-host-tests-20261029-a4",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-jtag-ddr-host-tests-20261029-a4.zip",
+        "sha256": "39002ccb3cec698951e9680188d948f08c32f0b702782f8b3244ae762b6cec74",
+        "allocated_kib": "14320",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-linux-host-preparation-20261026",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-linux-host-preparation-20261026.zip",
+        "sha256": "d5252cb36fa2561e7d6b06f55b908d583efcbe9edc3a0699fd05ede6d77472c3",
+        "allocated_kib": "144",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-replay-high-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-replay-high-20261029-a1.zip",
+        "sha256": "5fbf718e8f6b22819cee74136c2d0b12da49d4f86fbec99e1f82cebf1dc70690",
+        "allocated_kib": "5152",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ready-inputs-20261026-2026-1-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ready-inputs-20261026-2026-1-a1.zip",
+        "sha256": "dac6b36dab1a0e6b32a6e16bc91ecf6354cb9138b6a7ae538281df049a4e0c65",
+        "allocated_kib": "4000",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ready-inputs-20261026-2026-1-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ready-inputs-20261026-2026-1-a2.zip",
+        "sha256": "8701eeb881db3dc00fcdb620f4e7b9c890d20ce3e94768b9f93054933cb2a026",
+        "allocated_kib": "4024",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ready-inputs-20261026-2026-1-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ready-inputs-20261026-2026-1-a3.zip",
+        "sha256": "ff3f0aeb668456f0eb8744ce6df2d00facd105586f9aff8f05f8ed951c431ca5",
+        "allocated_kib": "76",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ready-inputs-20261026-2026-1-a4",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ready-inputs-20261026-2026-1-a4.zip",
+        "sha256": "2c0cc88c6344938969e0231448be22d0dcb0d54112603bf3c46952856bceee2a",
+        "allocated_kib": "4112",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ready-inputs-20261026-2026-1-a5",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ready-inputs-20261026-2026-1-a5.zip",
+        "sha256": "6c9906330cf148fa2979e13c5f8613ca58430672daf8d674d879bfeb630c8bcd",
+        "allocated_kib": "4120",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ready-inputs-20261026-2026-1-a6",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ready-inputs-20261026-2026-1-a6.zip",
+        "sha256": "b3fe9cf9161bdbea3ff4dfeb4c6dd44578627afa434a63627e209aa2daea6f3c",
+        "allocated_kib": "4144",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-packet-order-20261016-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-packet-order-20261016-r1.zip",
+        "sha256": "2b067083bbca11dce9a89c0db2262eee7b7146348cf5a21b22b59cb8dfd98939",
+        "allocated_kib": "28948",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-packet-order-20261016-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-packet-order-20261016-r2.zip",
+        "sha256": "5561a552e737b1d2472912e2bf29c51c6be659590438da68d473919f37b94d3e",
+        "allocated_kib": "28440",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-finalio-amendment-20261020",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-finalio-amendment-20261020.zip",
+        "sha256": "f428ee9f72f1e4dfc8c3337adb7909724dd4ff2af9ac9f22f6314e62f71a5380",
+        "allocated_kib": "104",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-finalized-status-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-finalized-status-20261028-a1.zip",
+        "sha256": "87f84ae8fc4baafedeeff4f0c494908053b5ab054c2453c9603d3cf151ebaf51",
+        "allocated_kib": "27596",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-jtag-ddr-build-tests-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-jtag-ddr-build-tests-20261029-a1.zip",
+        "sha256": "6f12e3f413ea3e5000b275878276bfc7cafb375606d14222d990cda34f00f39a",
+        "allocated_kib": "96",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-jtag-ddr-build-tests-20261029-a4",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-jtag-ddr-build-tests-20261029-a4.zip",
+        "sha256": "86b148fac3b83fe8a13ba9dd2924be9c18a543d846651d77e36abd9c45a48ce7",
+        "allocated_kib": "96",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-jtag-ddr-build-tests-20261029-a5",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-jtag-ddr-build-tests-20261029-a5.zip",
+        "sha256": "45b52937473973e0116d8df8df2a21a2a79e462601fd7f5a20198029672f4655",
+        "allocated_kib": "100",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-status-tests-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-status-tests-20261029-a1.zip",
+        "sha256": "20011d265cc4a43caedd7e62a7e20d3244728a999032954c2554645102aae555",
+        "allocated_kib": "264",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-status-tests-20261029-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-status-tests-20261029-a2.zip",
+        "sha256": "9d950962089c4d94d4463173daf550ede4502838f2ee1fd609b748d3b80befa0",
+        "allocated_kib": "264",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-status-tests-20261029-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-status-tests-20261029-a3.zip",
+        "sha256": "5b16fbb0cd2ef5c2e75876a9602abb2f3d7c52ef2ff6c3f46be90772e12beeae",
+        "allocated_kib": "296",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-reset-polarity-synth-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-reset-polarity-synth-20261026-a1.zip",
+        "sha256": "577a46e328ceb9f3efa4f52c3c1191592cedc420e2ce64b1bc7279b4d523bb3f",
+        "allocated_kib": "280",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-reset-polarity-synth-20261026-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-reset-polarity-synth-20261026-a2.zip",
+        "sha256": "0ec736e17b3ccd9e4580a3601b145f43b8eec37ace0b1435746216118ec8e245",
+        "allocated_kib": "276",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-service-split-20261017-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-service-split-20261017-r1.zip",
+        "sha256": "87c9613cfa30755f176159a794a26f81d60daf6f8c4d2b01ebaba36c35e50b42",
+        "allocated_kib": "131136",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-input-cover-late-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-input-cover-late-20261013.zip",
+        "sha256": "d09d5a4367478c4391f4240c0adcd1bd8d274abdf5fd2ac4a09ec45fc0fad3d8",
+        "allocated_kib": "19164",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-packed-retrieval-20261015",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-packed-retrieval-20261015.zip",
+        "sha256": "75c63b2bbe2d5012e7cb72af2a48626317c3e158c498427e73c34e83258a36d4",
+        "allocated_kib": "76880",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-useful-qualified-20261013",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-useful-qualified-20261013.zip",
+        "sha256": "5dba547cde2f93a5444070b2db868d1e9bc803efd2d020d76bbc5d880fb31967",
+        "allocated_kib": "4632",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-final-generator-delta-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-final-generator-delta-20261026-a1.zip",
+        "sha256": "e24c62dcb6d587d9523b88de0b450bff0eb1bc0b7d64e8111704a25c1d7cb771",
+        "allocated_kib": "4936",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-finalized-accelerator-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-finalized-accelerator-20261026-a1.zip",
+        "sha256": "3ab32982a155ae4f1c867d943d4c27cc5ae71aa8414fc682587d68db68c9b10e",
+        "allocated_kib": "9496",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-weight-overlap-100mhz-20261117-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-weight-overlap-100mhz-20261117-a1.zip",
+        "sha256": "7c14386c809fd6fc8a98770ff5b8499001f9ae9ea3d4e90c783fdef0fd51f380",
+        "allocated_kib": "19772",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-xdma-regular-file-source-20261026",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-xdma-regular-file-source-20261026.zip",
+        "sha256": "a63a0c27a31b5c655c3c70440d14d6e882bfd96d515e3de79079941ea2754ed5",
+        "allocated_kib": "16",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-basis-certificate-20261015",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-basis-certificate-20261015.zip",
+        "sha256": "583010be6e943adeb41b29d76e974aa6d3edb25293db429b9feb1cc2c886ee3f",
+        "allocated_kib": "229032",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-batch-certificate-20261015",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-batch-certificate-20261015.zip",
+        "sha256": "a490c1e1fe8289d3467e251c5b108c18dec2525a3768651ae9f5c8a0fc366fa1",
+        "allocated_kib": "80680",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-functional-preparation-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-functional-preparation-20261028-a1.zip",
+        "sha256": "6c694d2376fb521de9b261b42f115b29e57128ce5ca1f2cd15dbbe4ea36467a4",
+        "allocated_kib": "1156",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-multicore-rejected-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-multicore-rejected-20261028-a1.zip",
+        "sha256": "0784b1c8555c09ef1b0acb6441883f9c16f671e0f41d5034734108c680fe8f68",
+        "allocated_kib": "5292",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-linux-host-preparation-20261026-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-linux-host-preparation-20261026-a2.zip",
+        "sha256": "c00adf15c3e6ef9289e71878eda1e8d13b2bef56858f647ae970c1220fc58c43",
+        "allocated_kib": "2604",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-linux-host-preparation-20261026-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-linux-host-preparation-20261026-a3.zip",
+        "sha256": "018da6492eb8063f4415a48748a4a3f310f446715211ad124bb4255f4be9b650",
+        "allocated_kib": "2964",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-normalized-low-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-normalized-low-20261029-a1.zip",
+        "sha256": "2662fcb43c02600d15940d57400fcad3ece65f8d453bfc07165b0a95159d9f05",
+        "allocated_kib": "3992",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-normalized-low-20261029-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-normalized-low-20261029-a2.zip",
+        "sha256": "502ce17bc7fa728ff1171ad32b6846fa3c50c076c63072da24f2f4fc359b3f48",
+        "allocated_kib": "5184",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vivado-attempts-20261026-2026-1-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vivado-attempts-20261026-2026-1-a1.zip",
+        "sha256": "e0b0f0691b33cf1bb308a2e7381e6e8d874bfaaff681e25700a92a594143fbe9",
+        "allocated_kib": "10676",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vivado-attempts-20261026-2026-1-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vivado-attempts-20261026-2026-1-a2.zip",
+        "sha256": "4c0495492b20e97666984e8786f6af4141fbaf228771cebfb4f2a516e2e4c23e",
+        "allocated_kib": "35120",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vivado-attempts-20261026-2026-1-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vivado-attempts-20261026-2026-1-a3.zip",
+        "sha256": "fb5c318dae8cc91e886b919f3b5247b278e5ceafd874a367ff0e61aff34a3e8e",
+        "allocated_kib": "5064",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vivado-attempts-20261026-2026-1-a4",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vivado-attempts-20261026-2026-1-a4.zip",
+        "sha256": "24489d479a5c74b30f1ff3814149fe1984fa2fffdd56e79dcd2005eafd529f85",
+        "allocated_kib": "36016",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-packed-certificate-20261015",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-packed-certificate-20261015.zip",
+        "sha256": "3335af39c3dbaccaaac64c80621bdfda1ea98076c36f914b0bf995f3352ea643",
+        "allocated_kib": "95876",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-safety-composition-20261015",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-safety-composition-20261015.zip",
+        "sha256": "9ec36bb3b30726bd02a920413cd990d11851de02db293c43f0d3ca571d6c5e52",
+        "allocated_kib": "2496",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-search-variability-20261015",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-search-variability-20261015.zip",
+        "sha256": "ed77b81ca32fd53243601234c6e75c20699dae1d46c45b71efe673dff0f58081",
+        "allocated_kib": "140892",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-normalized-high-20261029-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-normalized-high-20261029-a1.zip",
+        "sha256": "7ce10f560fc16d9506abdf34726ae349b8ed5c6ce467bfe012edb4e11677b2d6",
+        "allocated_kib": "5184",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-xdma-userspace-preparation-20261026",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-xdma-userspace-preparation-20261026.zip",
+        "sha256": "d675758cba5dea9695ec5c8f89c4a1864877d4597d02097d494d73200aa79979",
+        "allocated_kib": "296",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-explicit-latency-20261017-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-explicit-latency-20261017-r1.zip",
+        "sha256": "6739dba00270af67b014022316748f8eaa3534ccf5ca9b2d2e878f82f22a7bc9",
+        "allocated_kib": "54772",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-receipt-integration-20261015",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-receipt-integration-20261015.zip",
+        "sha256": "79473d186314d8d4a304b2cd1574306b275c45e7c79fff063a847f78be7c0f4b",
+        "allocated_kib": "168",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/prx100-layer-matrix-stalls-closure-20261022",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/prx100-layer-matrix-stalls-closure-20261022.zip",
+        "sha256": "d49ed195e2a776b38bb03a16b6a4294e32b6c062ecbf1c0beb60d510836b113e",
+        "allocated_kib": "3580",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-full-layer-host-software-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-full-layer-host-software-20261028-a1.zip",
+        "sha256": "39d1c80269ffbbaec39517d1c699f2277e03974193c9072a19cf4f2e47e48782",
+        "allocated_kib": "7308",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-full-layer-host-software-20261028-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-full-layer-host-software-20261028-a2.zip",
+        "sha256": "307b4fc25dcb884ce3a2bcf0abb31be6ec9d80f92992e692116438a7c9c56052",
+        "allocated_kib": "13204",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-ila-mig-physopt-rejected-20261028-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-ila-mig-physopt-rejected-20261028-a1.zip",
+        "sha256": "8dce5d3c21d6af6bdbf2ab7fab8bc4dfaac49a03cc9cab2cf1eae9cfec0997f5",
+        "allocated_kib": "3396",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-vivado-20261-preparation-20261026-a1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-vivado-20261-preparation-20261026-a1.zip",
+        "sha256": "177e7411a104c856975486e7c79758b830432da0fd03a8e1d19251f83f80e553",
+        "allocated_kib": "128",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-retirement-20261015-retention",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-retirement-20261015-retention.zip",
+        "sha256": "bb1e3ea5e56ccc8d3caa0e1f9d31d9a3ba1c0a8eb8dcfcdcfc8311e66f61a46e",
+        "allocated_kib": "25044",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-adapted-synthesis-20261029-a2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-adapted-synthesis-20261029-a2.zip",
+        "sha256": "cdab974347237755b69567480216a1ae53f901e7deb27a586bb4ec98e721fa04",
+        "allocated_kib": "11104",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-safety-composition-20261015-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-safety-composition-20261015-r2.zip",
+        "sha256": "3bcd7364c8bd02d0597581e4eeb55d990cfc5c035b4bac72c60600f915d3a028",
+        "allocated_kib": "21876",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-safety-composition-20261015-r3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-safety-composition-20261015-r3.zip",
+        "sha256": "7d0f5aca93bc9018d5ae9878605287bcfeb5c4fbb4c0705a3c70a6067b9a228e",
+        "allocated_kib": "22584",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-full-layer-host-functional-20261028-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-full-layer-host-functional-20261028-a3.zip",
+        "sha256": "ff8e3540d8e164ef578cc3314e7ab275203f818b7b4096d5cd90a77cb430128d",
+        "allocated_kib": "20444",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-latency-composition-20261017-r1",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-latency-composition-20261017-r1.zip",
+        "sha256": "d400aa685a117aecc2d029c2b4797e844db5060b6e71b9acc515bc6b76c5f34d",
+        "allocated_kib": "1380",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-direct8-latency-composition-20261017-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-direct8-latency-composition-20261017-r2.zip",
+        "sha256": "f815625588ded36f9399a49de678f7ef49184db445e96e2bcd2a664a254462ea",
+        "allocated_kib": "137536",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/phase6-fetched-receipt-integration-20261015-r2",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/phase6-fetched-receipt-integration-20261015-r2.zip",
+        "sha256": "34dc826dbf865816e845ae03ea86dacb0c1c240721c77df6ce82534bfb068cef",
+        "allocated_kib": "232",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    },
+    {
+      "receipt": {
+        "source": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-memtest-normalized-synthesis-20261029-a3",
+        "archive": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip/pblaze3-memtest-normalized-synthesis-20261029-a3.zip",
+        "sha256": "93c0d1bf494a66c5bce1b0a916ddf8915491ab165d40702a33ab09dc6b9bd920",
+        "allocated_kib": "5820",
+        "comparison": "Complete InfoZIP extraction followed by diff -qr; exit 0; source metadata unchanged; no live references",
+        "restore_parent": "/Users/kq/Workspace/lunachip/artifacts",
+        "status": "verified-before-local-removal"
+      },
+      "local_copy_removed": true
+    }
+  ],
+  "nas_root": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/lunachip",
+  "source_sha256_inventory": "/Volumes/wework/moonsuite-persistent/mac-kq/20261125/inventory.json"
+}

@@ -1,0 +1,125 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn run(
+  root : String,
+  name : String,
+  script : String,
+  args : Array[String],
+) -> Unit {
+  @shell.Cmd(
+    "moon",
+    ["run", "scripts/" + script + ".mbtx", "--"] + args,
+    stdout=ToFile(root + "/" + name + ".log"),
+    stderr=ToFile(root + "/" + name + ".stderr"),
+  ).run()
+  println("PASS " + name)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [image, audit, board, digital, root] &&
+    root.has_prefix("/work/builds/") &&
+    !@fs.exists(root) else {
+    fail(
+      "PROGRAMMED_IMAGE PHYSICAL_AUDIT SOURCE_BOARD DIGITAL_RECEIPT FRESH_RUN",
+    )
+  }
+  assert_true(@fs.exists(image + "/BUILD_COMPLETE"))
+  assert_true(
+    @fs.read_file(audit + "/monitor-physical.txt")
+    .text()
+    .contains("MONITOR_PHYSICAL_PASS"),
+  )
+  guard @json.parse(
+      @fs.read_file(
+        "/work/builds/pblaze3-issue-clock-20261201-a1/baseline-warm1/benchmark/manifest.json",
+      ).text(),
+    )
+    is { "association_label": String(model_label), .. } else {
+    fail("same-session model association required")
+  }
+  @fs.mkdir(root)
+  @fs.write_file(
+    root + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-issue-clock-benchmark.mbtx").binary(),
+  )
+  @fs.write_file(
+    root + "/inputs.json",
+    (
+      {
+        "image": image,
+        "audit": audit,
+        "board": board,
+        "digital": digital,
+        "invocation_requires_already_programmed_image": true,
+      } : Json).stringify(indent=2),
+  )
+  for
+    (label, mode) in [
+      ("cold", "generate-resident"),
+      ("warm1", "benchmark-warm"),
+      ("warm2", "benchmark-warm"),
+    ] {
+    let dir = root + "/" + label
+    run(root, label, "pblaze3-context16-board", [
+      mode, image, "/work/builds/pblaze3-mig-profile-20261119-b1/inference-profile.tcl",
+      "/work/builds/pblaze3-pcie-100mhz-20261117-a1/pblaze3_xdma", "/work/src/moonbit1-migration-20261128/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe",
+      "/work/builds/pblaze3-resident-20261030-a1/model-inputs/device-contract.json",
+      "/work/models/qwen3-0.6b-c1899de", model_label, "/work/builds/pblaze3-context16-20261129-a1/qualification-v3.json",
+      dir, "Hello", "4", "6229", "/dev/xdma0",
+    ])
+    if label != "cold" {
+      run(root, label + "-cycles", "pblaze3-context16-cycles", [
+        dir + "/benchmark/benchmark-result.json",
+        dir + "/transport/profile.tsv",
+        dir + "/cycles.json",
+        board + "/job.json",
+      ])
+    }
+  }
+  let report = root + "/performance.json"
+  let reference = "/work/builds/pblaze3-matrix-20261121-a1/candidate-warm1/benchmark"
+  run(root, "performance", "pblaze3-context16-performance", [
+    reference + "/manifest.json",
+    reference,
+    report,
+    root + "/warm1",
+    root + "/warm2",
+  ])
+  let baseline = "/work/builds/pblaze3-context16-prefetch-20261129-a1/candidate-performance-v1.json"
+  run(root, "result", "pblaze3-context16-result", [
+    baseline,
+    report,
+    image,
+    audit,
+    digital,
+    root + "/result.json",
+    "clock",
+  ])
+  for
+    (label, before) in [
+      ("requested", baseline),
+      (
+        "same-session", "/work/builds/pblaze3-issue-clock-20261201-a1/baseline-performance-v1.json",
+      ),
+    ] {
+    run(root, label + "-comparison", "pblaze3-prefetch-compare", [
+      "board",
+      before,
+      report,
+      root + "/" + label + "-comparison.json",
+    ])
+  }
+  @fs.write_file(
+    root + "/PASS",
+    "FULL_QWEN_24_LOGITS_RESIDENT_CLOCK_COMPARISON_PASS\n",
+  )
+}

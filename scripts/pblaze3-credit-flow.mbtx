@@ -1,0 +1,176 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn once(s : String, old : String, next : String) -> String raise {
+  assert_eq(s.split(old).count(), 2, msg=old)
+  s.replace(old~, new=next)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [board, output] && !@fs.exists(output) else {
+    fail("ACCEPTED_BOARD FRESH_FLOW_BUNDLE")
+  }
+  let inventory = @fs.read_file(board + "/SHA256SUMS").binary()
+  assert_eq(
+    @crypto.bytes_to_hex_string(@crypto.sha256(inventory)),
+    "577628839ef5364491eeeb37157f85ff99b9281ea2956bdd14f95d7b5b91e6ff",
+  )
+  let source = @fs.read_file(board + "/core.sv").text()
+  let pieces = source.split("module ordered_packet_fifo ").to_array()
+  assert_eq(pieces.length(), 2)
+  let original = "module ordered_packet_fifo " + pieces[1].to_owned()
+  assert_eq(original.split("endmodule").count(), 3)
+  // Parameterize only the command threshold. Preserve result FIFO at 16.
+  let bridge = once(
+    original, "parameter WIDTH=1)(", "parameter WIDTH=1, parameter NEAR=16)(",
+  )
+  let bridge = once(bridge, ".PROG_FULL_THRESH(16)", ".PROG_FULL_THRESH(NEAR)")
+  let bridge = once(
+    bridge, "module ordered_clock_bridge(", "module ordered_clock_bridge #(parameter COMMAND_NEAR=16)(",
+  )
+  let bridge = once(
+    bridge, ".WIDTH(17)) commands", ".WIDTH(17),.NEAR(COMMAND_NEAR)) commands",
+  )
+  let bench =
+    #|`timescale 1ps/1ps
+    #|// This bench checks command/payload delivery, not arithmetic or DDR.
+    #|module mac_array(input wire clock,reset,valid,first,
+    #| input wire [31:0] activation,input wire [1023:0] weights,
+    #| output wire [2047:0] sums,output wire result_valid);
+    #| assign sums=0; assign result_valid=0;
+    #|endmodule
+    #|module flow_case #(parameter NEAR=16)(output reg done=0);
+    #| int core_half=3334,mac_half=1667,contexts=16,target=16384;
+    #| int seed=0,accepted=0,consumed=0,waits=0,edges=0,empty=0,miss=0,pops=0;
+    #| int repeat18=0,repeat36=0,repeat_other=0,previous_phase[32];
+    #| int mtick=0,max_live=0,max_pending=0,pattern=0,launched=0;
+    #| reg clock=0,mac_clock=0,reset=1,flush=0,running=0;
+    #| wire credit,fault,retire; wire [3:0] retired_slot; wire [2047:0] sums;
+    #| wire launch=running && accepted<target && credit &&
+    #|   (pattern==0 || (edges%37)<23);
+    #| reg [2:0] issue_pipe=0;
+    #| reg [31:0] id_pipe[0:2]; reg [3:0] slot_pipe[0:2]; reg [4:0] phase_pipe[0:2];
+    #| wire [1023:0] weights={32{id_pipe[2] ^ 32'h93a716e5}};
+    #| ordered_clock_bridge #(.COMMAND_NEAR(NEAR)) dut(.clock(clock),.mac_clock(mac_clock),
+    #|   .reset(reset),.flush(flush),.issue(issue_pipe[2]),.first(1'b0),.last_col(1'b0),
+    #|   .slot(slot_pipe[2]),.phase(phase_pipe[2]),.activation(id_pipe[2]),.weights(weights),
+    #|   .credit(credit),.fault(fault),.retire(retire),.retired_slot(retired_slot),.sums(sums));
+    #| function automatic int phase_for(input int slot);
+    #|   if(contexts==16) return slot+slot/8;
+    #|   if(contexts==8) return slot*2;
+    #|   if(contexts==4) return slot*4;
+    #|   if(contexts==2) return slot*8;
+    #|   return 0;
+    #| endfunction
+    #| initial begin
+    #|   if($value$plusargs("core_half_ps=%d",core_half)) begin end
+    #|   if($value$plusargs("mac_half_ps=%d",mac_half)) begin end
+    #|   if($value$plusargs("contexts=%d",contexts)) begin end
+    #|   if($value$plusargs("seed=%d",seed)) begin end
+    #|   if($value$plusargs("pattern=%d",pattern)) begin end
+    #|   if(contexts!=1 && contexts!=2 && contexts!=4 && contexts!=8 && contexts!=16) $fatal;
+    #|   for(int p=0;p<32;p++) previous_phase[p]=0;
+    #|   #(core_half*2*20); @(negedge clock); reset=0;
+    #|   wait(credit); repeat(seed) @(negedge clock);
+    #|   @(negedge clock); running=1;
+    #|   wait(consumed==target); repeat(8) @(negedge clock); running=0;
+    #|   if(accepted!=target || fault || max_live>32 || max_pending>4) $fatal(1,"ownership bound");
+    #|   $display("FLOW near=%0d core_half=%0d mac_half=%0d contexts=%0d seed=%0d pattern=%0d accepted=%0d waits=%0d issue_edges=%0d max_live=%0d max_pending=%0d empty=%0d miss=%0d pops=%0d repeat18=%0d repeat36=%0d repeat_other=%0d",NEAR,core_half,mac_half,contexts,seed,pattern,accepted,waits,edges,max_live,max_pending,empty,miss,pops,repeat18,repeat36,repeat_other);
+    #|   done=1;
+    #| end
+    #| initial forever #(core_half) clock=~clock;
+    #| initial begin #(seed); forever #(mac_half) mac_clock=~mac_clock; end
+    #| always @(posedge clock) begin
+    #|   if(reset || flush || dut.core_clear) issue_pipe<=0;
+    #|   else begin
+    #|     issue_pipe<={issue_pipe[1:0],launch};
+    #|     id_pipe[0]<=accepted; slot_pipe[0]<=accepted%contexts; phase_pipe[0]<=phase_for(accepted%contexts);
+    #|     for(int i=1;i<3;i++) begin id_pipe[i]<=id_pipe[i-1];slot_pipe[i]<=slot_pipe[i-1];phase_pipe[i]<=phase_pipe[i-1];end
+    #|   end
+    #|   if(running && accepted<target) begin
+    #|     edges++; if(!credit) waits++;
+    #|   end
+    #|   if(launch) accepted++;
+    #|   if(dut.push) launched++;
+    #|   if(accepted-consumed>max_live) max_live=accepted-consumed;
+    #|   if(accepted-launched>max_pending) max_pending=accepted-launched;
+    #|   if(running && (fault || dut.cmd_full)) $fatal(1,"full/fault near=%0d",NEAR);
+    #| end
+    #| always @(posedge mac_clock) begin
+    #|   mtick++;
+    #|   if(running && consumed<target) begin
+    #|     if(dut.cmd_empty) empty++;
+    #|     else if(dut.ring!=dut.cmd[10:6]) miss++;
+    #|   end
+    #|   if(dut.pop) begin
+    #|     int delta,phase;
+    #|     phase=dut.cmd[10:6];delta=mtick-previous_phase[phase];
+    #|     if(dut.cmd[5:2]!==consumed%contexts || phase!=phase_for(consumed%contexts)) $fatal(1,"metadata order");
+    #|     if(dut.payload[dut.cmd[16:11]]!=={32'(consumed),{32{32'(consumed)^32'h93a716e5}}}) $fatal(1,"payload order near=%0d index=%0d",NEAR,consumed);
+    #|     if(previous_phase[phase]!=0) begin
+    #|       if(delta==18) repeat18++;else if(delta==36) repeat36++;else repeat_other++;
+    #|     end
+    #|     previous_phase[phase]=mtick;
+    #|     consumed++;pops++;
+    #|   end
+    #| end
+    #| initial begin #10000000000; $fatal(1,"timeout"); end
+    #|endmodule
+    #|module credit_flow_tb;
+    #| wire [3:0] done;
+    #| flow_case #(.NEAR(16)) a(done[0]);
+    #| flow_case #(.NEAR(20)) b(done[1]);
+    #| flow_case #(.NEAR(24)) c(done[2]);
+    #| flow_case #(.NEAR(25)) d(done[3]);
+    #| initial begin wait(&done);$display("PASS FLOW_ONLY_NO_ARITHMETIC_OR_DDR_CLAIM");$finish;end
+    #|endmodule
+  let tcl =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {BUNDLE FRESH_OUTPUT}}
+    #|lassign $argv bundle out
+    #|set bundle [file normalize $bundle];set out [file normalize $out]
+    #|if {[file exists $out]} {error {fresh output required}}
+    #|file mkdir $out
+    #|file mkdir /work/cache/pblaze3-command-credit
+    #|cd /work/cache/pblaze3-command-credit
+    #|set bin /tools/amd-2026.1/2026.1/Vivado/bin
+    #|exec $bin/xvlog -sv $bundle/bridge.sv $bundle/flow.sv /tools/amd-2026.1/2026.1/Vivado/data/verilog/src/glbl.v >$out/compile.log 2>@1
+    #|exec $bin/xelab -O3 -mt 2 -L xpm credit_flow_tb glbl -s flow >$out/elaborate.log 2>@1
+    #|foreach {core mac} {3334 1667 3333 1667 5000 2000 2500 1667} {
+    #| foreach contexts {16 8 2 1} {
+    #|  foreach seed {0 7} {
+    #|   foreach pattern {0 1} {
+    #|    set name c${core}m${mac}n${contexts}s${seed}p${pattern}
+    #|    exec $bin/xsim flow -testplusarg core_half_ps=$core -testplusarg mac_half_ps=$mac -testplusarg contexts=$contexts -testplusarg seed=$seed -testplusarg pattern=$pattern -runall >$out/$name.log 2>@1
+    #|    set f [open $out/$name.log];set text [read $f];close $f
+    #|    if {[regexp {(FATAL|Fatal|ERROR)} $text] || [string first {PASS FLOW_ONLY_NO_ARITHMETIC_OR_DDR_CLAIM} $text]<0 || [regexp -all -line {^FLOW } $text]!=4} {error "flow failure $name"}
+    #|    puts "FLOW_CASE_PASS $name"
+    #|   }
+    #|  }
+    #| }
+    #|}
+    #|set f [open $out/PASS {WRONLY CREAT EXCL}];puts $f {FLOW_ONLY_256_CASES_PASS_NOT_ARITHMETIC_DDR_OR_BOARD};close $f
+  @fs.mkdir(output)
+  @fs.write_file(output + "/bridge.sv", bridge)
+  @fs.write_file(output + "/flow.sv", bench)
+  @fs.write_file(output + "/run.tcl", tcl)
+  @fs.write_file(
+    output + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-credit-flow.mbtx").binary(),
+  )
+  @fs.write_file(
+    output + "/source.sha256",
+    @crypto.bytes_to_hex_string(
+      @crypto.sha256(@fs.read_file(board + "/core.sv").binary()),
+    ) +
+    "  " +
+    board +
+    "/core.sv\n",
+  )
+}

@@ -1,0 +1,24 @@
+----
+import { "moonbitlang/async@0.22.11", "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  assert_true(@fs.exists(root+"/resident-map-coverage-v1.txt"))
+  assert_eq(@fs.read_file(root+"/residency-regression-v1.exit").text().trim(),"0")
+  @async.with_timeout(14400000,()=>{
+    while !@fs.exists(root+"/flux-phase-v3/PASS") {
+      if @fs.exists(root+"/flux-phase-v3/test.exit") {
+        assert_eq(@fs.read_file(root+"/flux-phase-v3/test.exit").text().trim(),"0")
+      }
+      @async.sleep(30000)
+    }
+  })
+  let log=root+"/flux-residency-freeze-v1"
+  assert_false(@fs.exists(log+".log"))
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-source-freeze-receipt.mbtx","--",source+"/lunaflux",root+"/source-residency-v1/lunaflux/CURRENT_SOURCE_SHA256SUMS",root+"/flux-phase-v3/test.log",root+"/flux-source-freeze-residency-v1"],cwd=source+"/lunachip",stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+  @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  println("PASS Flux regression bound to pre-phase residency snapshot")
+  @shell.Cmd("moon",["run","scripts/pblaze3-twenty-work.mbtx","--","flux","v4"],cwd=source+"/lunachip").run()
+}

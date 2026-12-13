@@ -1,0 +1,72 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env"}
+----
+fn once(s : String,a : String,b : String) -> String raise {
+  assert_eq(s.split(a).count(),2,msg=a)
+  s.replace(old=a,new=b)
+}
+async fn main {
+  guard @env.args()[1:] is [mode] else {fail("route|xsim|paths")}
+  let root="/work/builds/pblaze3-triple-local-20261212-a1"
+  let drivers=root+"/drivers/"
+  async fn read(n : String) -> String {@fs.read_file(drivers+n+".mbtx").text()}
+  async fn save(n : String,s : String) -> Unit {@fs.write_file(drivers+n+".mbtx",s,create_mode=CreateNew)}
+  match mode {
+    "paths"=>{
+      let s=read("paths").replace_all(old="v3-final",new="v3").replace_all(old="5000",new="20000")
+      let s=once(s,"drivers/paths.mbtx","drivers/paths133.mbtx")
+      // Resolve the high-fanout XPM result enable by its placed net name.
+      let s=once(s,"    #|report_timing_summary",(
+        #|    #|set f [open result-enable.txt {WRONLY CREAT EXCL}]
+        #|    #|set nets [get_nets -hier -filter {NAME =~ *matrix_i/results/storage/*rst_d1_inst/E*}]
+        #|    #|puts $f "matching_nets=[llength $nets]"
+        #|    #|foreach n $nets {
+        #|    #| set bad [get_timing_paths -quiet -through $n -delay_type max -slack_lesser_than 0 -max_paths 20000 -nworst 1]
+        #|    #| set worst [get_timing_paths -quiet -through $n -delay_type max -max_paths 1]
+        #|    #| set slack NA
+        #|    #| if {[llength $worst]} {set slack [get_property SLACK $worst]}
+        #|    #| puts $f "net=$n pins=[get_property PIN_COUNT $n] violations=[llength $bad] worst=$slack"
+        #|    #|}
+        #|    #|close $f
+        #|    #|report_timing_summary
+      ))
+      save("paths133",s)
+    }
+    "xsim"=>{
+      let s=once(read("vendor"),"  let path=root+\"/xsim-","  let tcl=once(tcl,\"core_half_ps=3750\",\"core_half_ps=4167\").replace_all(old=\"dual_vector_133_mac282\",new=\"triple_local_120_mac282\")\n  let path=root+\"/xsim-")
+      save("vendor120",s)
+    }
+    "route"=>{
+      let s=once(read("postroute"),"drivers/postroute.mbtx","drivers/clock120.mbtx")
+      let s=once(s,"let source=@fs.read_file(root+\"/route-v3.tcl\").text()",(
+        #|let source=@fs.read_file(root+"/route-v3.tcl").text()
+        #|    .replace(old="set recipe [contents $bundle/build.tcl]",new="set recipe [string map {7.500 8.333333333333334 133333333 120000000 133.333 120.000} [contents $bundle/build.tcl]]")
+        #|    .replace(old="clk_core 7.500",new="clk_core 8.333333333333334")
+        #|    .replace(old="SCHEDULER_HZ=133333333",new="SCHEDULER_HZ=120000000")
+      ))
+      let clock=
+        #|    #|set mmcm [get_cells -quiet pblaze3_i/clocks/inst/mmcm_adv_inst]
+        #|    #|if {[llength $mmcm]!=1 || [get_property REF_NAME $mmcm] ne "MMCME2_ADV"} {error {wrong clock primitive}}
+        #|    #|set input_clock [get_clocks -of_objects [get_pins $mmcm/CLKIN1]]
+        #|    #|if {[llength $input_clock]!=1} {error {input clock}}
+        #|    #|set vco [expr {1.0e9/[get_property PERIOD $input_clock]*[get_property CLKFBOUT_MULT_F $mmcm]/[get_property DIVCLK_DIVIDE $mmcm]}]
+        #|    #|if {abs($vco-1200000000.0)>1 || [get_property CLKOUT1_DIVIDE $mmcm]!=9 || [get_property CLKOUT0_DIVIDE_F $mmcm]!=4.25} {error {parent MMCM mismatch}}
+        #|    #|set inventory [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+        #|    #|set_property CLKOUT1_DIVIDE 10 $mmcm
+        #|    #|update_timing -full
+        #|    #|if {$inventory ne [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]]} {error {divider change moved logic}}
+        #|    #|foreach {pin period} {pblaze3_i/clocks/clk_core 8.333333333333334 pblaze3_i/clocks/clk_mac 3.541666666666667 pblaze3_i/mig/ui_clk 5.000 pblaze3_i/xdma/axi_aclk 4.000 pblaze3_i/clocks/clk_debug 10.000 pblaze3_i/clocks/clk_200M 5.000} {
+        #|    #| set c [get_clocks -of_objects [get_pins $pin]]
+        #|    #| if {[llength $c]!=1 || abs([get_property PERIOD $c]-$period)>0.00051} {error "period $pin $period"}
+        #|    #|}
+        #|    #|puts $log "MMCM_DERIVATIVE VCO=$vco CLKOUT1_DIVIDE=10 CLKOUT0_DIVIDE_F=4.25";flush $log
+        #|    #|foreach pass {before after} {
+      let s=once(s,"    #|foreach pass {before after} {",clock)
+      let s=once(s,"if {$pass eq \"after\"} {phys_opt_design -directive AggressiveExplore}",(
+        #|if {$pass eq "after" && ([get_property SLACK [get_timing_paths -delay_type max -max_paths 1]]<0 || [get_property SLACK [get_timing_paths -delay_type min -max_paths 1]]<0)} {phys_opt_design -directive AggressiveExplore}
+      ))
+      save("clock120",s.replace(old="Fixed clocks, constraints and acceptance.",new="Real 120 MHz scheduler divider. MAC, MIG, XDMA, all exceptions and all acceptance tests unchanged."))
+    }
+    _=>fail("unknown mode")
+  }
+}

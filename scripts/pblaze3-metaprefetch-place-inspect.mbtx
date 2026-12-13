@@ -1,0 +1,40 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let output=root+"/place-inspection-v1"
+  let remote=root+"-place-inspection-v1"
+  let checkpoint=root+"-route-v1/placed.dcp"
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  let result=@shell.Cmd("ssh",ssh+[peer,"sha256sum "+quote(checkpoint)]).output();result.check()
+  guard result.stdout().trim().split_once("  ") is Some((digest,path)) && path==checkpoint && digest.length()==64 else {fail("placed checkpoint identity")}
+  @fs.write_file(output+"/checkpoint.sha256",result.stdout(),create_mode=CreateNew)
+  let tcl="set input {"+checkpoint+"}\nset output {"+remote+"}\nset expected {"+digest.to_owned()+"}\n"+(
+    #|if {[file exists $output]} {error {fresh read-only report directory required}}
+    #|if {[lindex [exec sha256sum $input] 0] ne $expected} {error {placed checkpoint changed}}
+    #|file mkdir $output
+    #|cd $output
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $input
+    #|report_timing_summary -max_paths 16 -file timing-summary.rpt
+    #|report_timing -max_paths 24 -input_pins -nets -file worst-setup.rpt
+    #|report_utilization -hierarchical -file utilization.rpt
+    #|report_clocks -file clocks.rpt
+    #|if {[lindex [exec sha256sum $input] 0] ne $expected} {error {input was modified}}
+    #|set report [open READ_ONLY_COMPLETE {WRONLY CREAT EXCL}]
+    #|puts $report [exec sha256sum $input]
+    #|puts $report {READ_ONLY_PLACED_TIMING_NOT_A_FINAL_ROUTED_GATE}
+    #|close $report
+  )+"\n"
+  @fs.write_file(output+"/inspect.tcl",tcl,create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","-e","ssh "+ssh.map(quote).join(" "),output+"/inspect.tcl",peer+":"+remote+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",remote+".tcl"]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(output+"/console.log"),stderr=ToFile(output+"/console.stderr")).status()
+  @fs.write_file(output+"/exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),peer+":"+remote+"/",output+"/"]).run()
+  assert_true(@fs.exists(output+"/READ_ONLY_COMPLETE"))
+}

@@ -1,14 +1,67 @@
 ///|
 priv struct Harness {
   sim : @sim.Simulator
+  write_admission_edges : Int32
+  csr_read_extra_edges : Int32
 }
 
 ///|
 fn Harness::new(
   profile~ : Bool = false,
   chain~ : Bool = false,
+  pipeline_argmax~ : Bool = false,
+  pipeline_commands~ : Bool = false,
+  pipeline_host_admission~ : Bool = false,
+  pipeline_core_returns~ : Bool = false,
+  pipeline_csr_reads~ : Bool = false,
+  pipeline_memory_requests~ : Bool = false,
+  pipeline_chain_statistics~ : Bool = false,
+  store_bursts~ : Bool = false,
+  subtile_weights~ : Bool = false,
+  paired_e13~ : Bool = false,
+  adaptive_weights~ : Bool = false,
+  metadata_prefetch~ : Bool = false,
+  descriptor_prefetch~ : Bool = false,
+  adaptive_stream512~ : Bool = false,
+  shared_load~ : Bool = false,
+  gemv_rows2~ : Bool = false,
+  triple_vector~ : Bool = false,
 ) -> Harness raise {
-  let hw = @pblaze3_layer.controller(profile~, chain~)
+  let hw = @pblaze3_layer.controller(
+    profile~,
+    chain=chain || subtile_weights,
+    subtile_weights~,
+    paired_e13~,
+    adaptive_weights~,
+    metadata_prefetch~,
+    descriptor_prefetch~,
+    dual_vector=adaptive_stream512,
+    triple_vector~,
+    store_observer=triple_vector,
+    adaptive_stream512~,
+    shared_load~,
+    gemv_rows2~,
+    contiguous_weights=subtile_weights,
+    context16=subtile_weights,
+    lossless_e14=subtile_weights,
+    prefetch_row_blocks=subtile_weights,
+    stripe512=subtile_weights,
+    group64_rows=subtile_weights,
+    deep_batch=subtile_weights,
+    stream_unary=subtile_weights,
+    program_bursts=subtile_weights,
+    pipeline_argmax~,
+    pipeline_commands~,
+    pipeline_host_admission~,
+    pipeline_core_returns~,
+    pipeline_csr_reads~,
+    pipeline_memory_requests~,
+    pipeline_chain_statistics~,
+    store_bursts~,
+    wide512=store_bursts || subtile_weights,
+    wide1024=store_bursts || subtile_weights,
+    scalar_lines=store_bursts,
+  )
   let sim = @sim.Simulator::prepare(hw)
   for node in hw.nodes() {
     if node.kind() is Input(name) {
@@ -21,7 +74,19 @@ fn Harness::new(
       )
     }
   }
-  let h = { sim, }
+  let h = {
+    sim,
+    write_admission_edges: if pipeline_host_admission {
+      1
+    } else {
+      0
+    },
+    csr_read_extra_edges: if pipeline_csr_reads {
+      2
+    } else {
+      0
+    },
+  }
   h.set("reset", 1, 1UL)
   h.tick()
   h.set("reset", 1, 0UL)
@@ -58,6 +123,10 @@ fn Harness::read(h : Harness, address : UInt64) -> (UInt64, UInt64) raise {
   h.set("s_axi_arvalid", 1, 1UL)
   h.tick()
   h.set("s_axi_arvalid", 1, 0UL)
+  for _ in 0..<h.csr_read_extra_edges {
+    assert_eq(h.get("s_axi_rvalid"), 0UL)
+    h.tick()
+  }
   h.tick()
   assert_eq(h.get("s_axi_rvalid"), 1UL)
   let result = (h.get("s_axi_rresp"), h.get("s_axi_rdata"))
@@ -92,6 +161,66 @@ test "PBlaze3 exposes versioned2GiB capability and rejects old DDR portal aliase
 }
 
 ///|
+test "S512 geometry is advertised only by the long stream profile" {
+  let old = Harness::new()
+  assert_eq(old.read(0x2dcUL), (2UL, 0UL))
+  let next = Harness::new(
+    subtile_weights=true,
+    paired_e13=true,
+    adaptive_weights=true,
+    metadata_prefetch=true,
+    adaptive_stream512=true,
+  )
+  assert_eq(next.read(0x2dcUL), (0UL, 0x53353132UL))
+  assert_eq(next.write(0x2dcUL, 0UL), 2UL)
+  assert_eq(next.read(0x2dcUL), (0UL, 0x53353132UL))
+}
+
+///|
+test "SLD1 shared LOAD capability is opt-in and read-only" {
+  let old = Harness::new(
+    subtile_weights=true,
+    paired_e13=true,
+    adaptive_weights=true,
+    adaptive_stream512=true,
+  )
+  assert_eq(old.read(0x2e0UL), (2UL, 0UL))
+  let next = Harness::new(
+    subtile_weights=true,
+    paired_e13=true,
+    adaptive_weights=true,
+    adaptive_stream512=true,
+    shared_load=true,
+  )
+  assert_eq(next.read(0x2e0UL), (0UL, 0x534c4431UL))
+  assert_eq(next.write(0x2e0UL, 0UL), 2UL)
+  assert_eq(next.read(0x2e0UL), (0UL, 0x534c4431UL))
+}
+
+///|
+test "G2R1 scratch row capability is explicit and read-only" {
+  let old = Harness::new(
+    subtile_weights=true,
+    paired_e13=true,
+    adaptive_weights=true,
+    adaptive_stream512=true,
+    shared_load=true,
+  )
+  assert_eq(old.read(0x2e4UL), (2UL, 0UL))
+  let next = Harness::new(
+    subtile_weights=true,
+    paired_e13=true,
+    adaptive_weights=true,
+    adaptive_stream512=true,
+    shared_load=true,
+    gemv_rows2=true,
+  )
+  assert_eq(next.read(0x2e4UL), (0UL, 0x47325231UL))
+  assert_eq(next.write(0x2e4UL, 0UL), 2UL)
+  assert_eq(next.read(0x2e4UL), (0UL, 0x47325231UL))
+}
+
+///|
 fn Harness::write(
   h : Harness,
   address : UInt64,
@@ -106,6 +235,10 @@ fn Harness::write(
   h.tick()
   h.set("s_axi_awvalid", 1, 0UL)
   h.set("s_axi_wvalid", 1, 0UL)
+  for _ in 0..<h.write_admission_edges {
+    assert_eq(h.get("s_axi_bvalid"), 0UL)
+    h.tick()
+  }
   h.tick()
   assert_eq(h.get("s_axi_bvalid"), 1UL)
   let response = h.get("s_axi_bresp")
@@ -232,5 +365,74 @@ test "PBlaze3 retains highDDRaddress under stall and owns all64 paired responses
     h.set("ddr_response_last", 1, 0UL)
     h.tick()
     assert_eq(h.get("memory_healthy_to_core"), if early { 0UL } else { 1UL })
+  }
+}
+
+///|
+test "paired E13 controller owns logical packets independent of compressed physical bursts" {
+  for
+    (tag, packets) in [
+      (0xfb000400UL, 256),
+      (0xff000400UL, 4096),
+      (0xf9000400UL, 256),
+      (0xf5000400UL, 2048),
+      (0xfd000400UL, 4096),
+    ] {
+    for early in [false, true] {
+      let h = Harness::new(
+        subtile_weights=true,
+        paired_e13=true,
+        adaptive_weights=tag == 0xf9000400UL ||
+          tag == 0xfd000400UL ||
+          tag == 0xf5000400UL,
+      )
+      h.set("c_ddr_request_valid", 1, 1UL)
+      h.set("c_ddr_request_line", 1, 1UL)
+      h.set("c_ddr_request_burst", 1, 1UL)
+      h.set("c_ddr_request_wide", 1, 1UL)
+      h.set("c_ddr_request_address", 32, 0x70000000UL)
+      h.set("c_ddr_request_data", 32, tag)
+      h.tick()
+      h.set("c_ddr_request_valid", 1, 0UL)
+      for _ in 0..<3 {
+        assert_eq(h.get("ddr_request_data"), tag)
+        h.tick()
+      }
+      h.set("ddr_request_ready", 1, 1UL)
+      h.tick()
+      h.set("ddr_request_ready", 1, 0UL)
+      for i in 0..<packets {
+        h.set("ddr_response_valid", 1, 1UL)
+        h.set(
+          "ddr_response_last",
+          1,
+          if i == (if early { packets / 2 - 1 } else { packets - 1 }) {
+            1UL
+          } else {
+            0UL
+          },
+        )
+        h.set("ddr_response_data7", 32, (i + 100).to_uint64())
+        assert_eq(h.get("ddr_response_data7_to_core"), (i + 100).to_uint64())
+        // Check the currently driven beat before committing it. After the
+        // edge, the old LAST value is no longer the next beat's stimulus.
+        assert_eq(
+          h.get("memory_healthy_to_core"),
+          if early && i == packets / 2 - 1 {
+            0UL
+          } else {
+            1UL
+          },
+        )
+        h.tick()
+        if early && i == packets / 2 - 1 {
+          break
+        }
+      }
+      h.set("ddr_response_valid", 1, 0UL)
+      h.set("ddr_response_last", 1, 0UL)
+      h.tick()
+      assert_eq(h.get("memory_healthy_to_core"), if early { 0UL } else { 1UL })
+    }
   }
 }

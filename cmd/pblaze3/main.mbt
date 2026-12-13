@@ -50,8 +50,36 @@ fn export_target(
   eager_weight_reads~ : Bool = false,
   state_scratch_mux~ : Bool = false,
   direct_reduction_writeback~ : Bool = false,
+  fused_swiglu~ : Bool = false,
+  short_reduction_feedback~ : Bool = false,
+  lossless_e14~ : Bool = false,
+  context16~ : Bool = false,
+  contiguous_weights~ : Bool = false,
+  subtile_weights~ : Bool = false,
+  paired_e13~ : Bool = false,
+  adaptive_weights~ : Bool = false,
+  metadata_prefetch~ : Bool = false,
+  descriptor_prefetch~ : Bool = false,
+  dual_vector~ : Bool = false,
+  triple_vector~ : Bool = false,
+  local_transport~ : Bool = false,
+  logits_overlap~ : Bool = false,
+  adaptive_stream512~ : Bool = false,
+  shared_load~ : Bool = false,
+  gemv_rows2~ : Bool = false,
+  program_fetch4~ : Bool = false,
+  eager_stripe_prefetch~ : Bool = false,
+  pipeline_scheduler_memory~ : Bool = false,
+  expanded_command_credit~ : Bool = false,
+  vector4~ : Bool = false,
+  row_write4~ : Bool = false,
+  store_observer~ : Bool = false,
+  pipeline_argmax~ : Bool = false,
 ) -> Unit raise {
   guard !@fs.path_exists(root) else { fail("fresh output directory required") }
+  // Memory/descriptor cuts are independent of the scalar arithmetic profile.
+  // In particular E142 retains its two-edge ordered FP32 feedback recurrence.
+  let memory_ports = pipeline_argmax || pipeline_scheduler_memory
   let core = if vectors {
     @fp.interleaved_layer_machine(
       memory=GiB2,
@@ -64,6 +92,13 @@ fn export_target(
       store_bursts~,
       stream_unary~,
       staged_decode~,
+      staged_weight_geometry=memory_ports,
+      pipeline_decode=memory_ports,
+      pipeline_pointer_check=memory_ports,
+      pipeline_program_read=memory_ports,
+      program_fetch4~,
+      pipeline_weight_fill=memory_ports,
+      pipeline_matrix_ports=memory_ports,
       stream_reductions~,
       paired_rows~,
       full_rows~,
@@ -83,17 +118,61 @@ fn export_target(
       staged_scalar_alignment~,
       deep_fp32_add~,
       compact_multiply_pack~,
+      lookahead_multiply_pack=memory_ports,
+      staged_multiply_round=pipeline_argmax,
       staged_multiply_product~,
       incremental_row_address~,
       registered_multiply_inputs~,
       eager_weight_reads~,
       state_scratch_mux~,
       direct_reduction_writeback~,
+      fused_swiglu~,
+      short_reduction_feedback~,
+      lossless_e14~,
+      context16~,
+      contiguous_weights~,
+      subtile_weights~,
+      paired_e13~,
+      adaptive_weights~,
+      descriptor_prefetch~,
+      dual_vector~,
+      triple_vector~,
+      logits_overlap~,
+      adaptive_stream512~,
+      shared_load~,
+      gemv_rows2~,
+      eager_stripe_prefetch~,
+      vector4~,
+      row_write4~,
+      store_observer~,
     )
   } else {
     @fp.feedback_layer_machine(delivery=true, memory=GiB2)
   }
   let control = @target.controller(
+    metadata_prefetch~,
+    descriptor_prefetch~,
+    dual_vector~,
+    triple_vector~,
+    logits_overlap~,
+    adaptive_stream512~,
+    shared_load~,
+    gemv_rows2~,
+    pipeline_argmax=memory_ports,
+    store_observer~,
+    pipeline_commands=memory_ports,
+    pipeline_host_admission=memory_ports,
+    pipeline_core_returns=memory_ports,
+    pipeline_csr_reads=memory_ports,
+    pipeline_memory_requests=memory_ports,
+    pipeline_chain_statistics=memory_ports,
+    lossless_e14~,
+    context16~,
+    contiguous_weights~,
+    subtile_weights~,
+    paired_e13~,
+    adaptive_weights~,
+    fused_swiglu~,
     group64_rows~,
     stripe512~,
     prefetch_row_blocks~,
@@ -110,6 +189,14 @@ fn export_target(
     store_bursts~,
   )
   let bridge = @axi.bridge(
+    logits_overlap~,
+    metadata_prefetch~,
+    paired_e13~,
+    adaptive_weights~,
+    contiguous_weights~,
+    compact_extent=memory_ports,
+    capture_stream_header=memory_ports,
+    lossless_e14~,
     staged_response_last~,
     group64_rows~,
     stripe512~,
@@ -133,7 +220,7 @@ fn export_target(
     let design = @ir.Design::single(semantic, hw)
     save(root, name + ".lcir", @codec.serialize(design))
     let e = @sv.emit_design(design) catch {
-      @sv.UnreachableNode(module_name~, node~) =>
+      UnreachableNode(module_name~, node~) =>
         fail("unreachable node \{node} in \{module_name}")
       e => raise e
     }
@@ -154,35 +241,65 @@ fn export_target(
     e
   })
   if ordered_array {
-    let design = @ir.Design::single(
-      "qwen-ordered-bf16-mac/v1",
-      @fp.ordered_bf16_mac_lane(full_product=full_mac_product),
-    )
+    let design = if triple_vector {
+      @ir.Design::single("qwen-triple-bf16-mac/v1", @fp.triple_bf16_mac_lane())
+    } else {
+      @ir.Design::single(
+        "qwen-ordered-bf16-mac/v1",
+        @fp.ordered_bf16_mac_lane(full_product=full_mac_product),
+      )
+    }
     let lane = @sv.emit_design(design)
     let array = @system.ordered_array_rtl(
       lane,
       normalize(optimized(lane.source())),
       staged_broadcast~,
+      local_reset=local_transport,
     )
     save(root, "ordered-array.sv", array)
     save(root, "ordered-lane.lcir", @codec.serialize(design))
     names.push("ordered-array.sv")
     names.push("ordered-lane.lcir")
-    let scalar = @fs.read_file_to_string(root + "/core.sv")
-    save(
-      root,
-      "core.sv",
-      scalar +
-      "\n" +
-      array +
-      "\n" +
+    let clock_bridge = if dual_vector {
+      let issue_design = if triple_vector {
+        @ir.Design::single(
+          "qwen-triple-vector-issue/v1",
+          @fp.triple_vector_issue(),
+        )
+      } else {
+        @ir.Design::single(
+          "qwen-paired-vector-issue-fallback/v1",
+          @fp.paired_vector_issue(single_vector_fallback=true),
+        )
+      }
+      let issue = @sv.emit_design(issue_design)
+      let issue_file = if triple_vector {
+        "triple-issue.lcir"
+      } else {
+        "paired-issue.lcir"
+      }
+      save(root, issue_file, @codec.serialize(issue_design))
+      names.push(issue_file)
+      @system.paired_clock_bridge_rtl(
+        issue,
+        normalize(optimized(issue.source())),
+        triple_vector~,
+        local_transport~,
+        staged_broadcast~,
+      )
+    } else {
       @system.ordered_clock_bridge_rtl(
         registered_payload~,
         staged_broadcast~,
         staged_issue~,
-      ) +
-      "\n",
-    )
+        free_running_ingress=pipeline_argmax,
+        block_results=pipeline_argmax,
+        context16~,
+        expanded_command_credit~,
+      )
+    }
+    let scalar = @fs.read_file_to_string(root + "/core.sv")
+    save(root, "core.sv", scalar + "\n" + array + "\n" + clock_bridge + "\n")
   }
   save(
     root,
@@ -225,6 +342,10 @@ fn export_target(
     },
   }
   if vectors && job is Object(fields) {
+    if fused_swiglu {
+      fields["fused_swiglu"] = true
+      fields["fused_swiglu_capability"] = "SWG1"
+    }
     if state_scratch_mux {
       fields["state_owned_scratch_write_selection"] = true
       fields["scratch_write_latency_unchanged"] = true
@@ -252,6 +373,31 @@ fn export_target(
     }
     if dual_read {
       fields["scratch_operand_read_ports"] = 2
+    }
+    if vector4 {
+      fields["elementwise_lanes"] = 4
+      fields["scratch_banks_per_operand"] = 4
+      fields["scratch_bank_words"] = 8192
+      fields["aligned_vector_words"] = 4
+      fields["ordered_reduction_unchanged"] = true
+    }
+    if row_write4 {
+      fields["row_write4"] = true
+      fields["matrix_write_lanes"] = 4
+      fields["matrix_unaligned_scalar_fallback"] = true
+    }
+    if store_observer {
+      fields["store_observer"] = true
+      fields["store_observer_contract"] = "provisional-fill-rollback-on-failed-write/v1"
+      fields["store_replay_words_per_burst"] = 0
+      fields["parallel_reduction_normalize"] = true
+      fields["reduction_normalize_contract"] = "parallel-distance-exact-27-plus-9/v1"
+    }
+    if program_fetch4 {
+      fields["program_fetch4"] = true
+      fields["program_fetch_words"] = 4
+      fields["program_fetch_edges_per_descriptor"] = 13
+      fields["program_fetch_final_settle_edges"] = 1
     }
     if strided_rows && !ordered_array {
       fields["strided_weight_rows"] = true
@@ -334,8 +480,263 @@ fn export_target(
       fields["scheduler_scalar_execute_phase"] = 6
       fields["scheduler_reduction_retire_edges"] = 9
     }
+    if short_reduction_feedback {
+      fields["short_reduction_feedback"] = true
+      fields["short_reduction_speculative_alignment"] = true
+      fields["short_reduction_exponent_lookahead"] = true
+      fields["ordered_reduction_issue_interval"] = 2
+      fields["scheduler_reduction_retire_edges"] = 7
+    }
+    if pipeline_scheduler_memory {
+      fields["pipeline_scheduler_memory"] = true
+      fields["pipeline_scheduler_controller"] = true
+      fields["lookahead_multiply_pack"] = true
+      fields["parallel_product_normalization"] = true
+      fields["product_normalization_extra_edges"] = 0
+      fields["multiply_round_extra_edges"] = 0
+      fields["compact_request_extent"] = true
+      fields["parallel_request_bounds"] = true
+      fields["request_bounds_extra_edges"] = 0
+      fields["capture_stream_header"] = true
+      fields["stream_header_authorization_extra_edges"] = 0
+      fields["pipeline_argmax"] = true
+      fields["argmax_commit_pipeline_edges"] = 2
+      fields["argmax_issue_interval"] = 1
+      fields["argmax_completion_drains_pipeline"] = true
+      fields["pipeline_core_commands"] = true
+      fields["core_command_extra_edges"] = 1
+      fields["pipeline_host_admission"] = true
+      fields["host_write_admission_extra_edges"] = 1
+      fields["pipeline_core_returns"] = true
+      fields["core_return_extra_edges"] = 1
+      fields["pipeline_csr_reads"] = true
+      fields["csr_read_extra_edges"] = 2
+      fields["pipeline_memory_requests"] = true
+      fields["core_request_capture_extra_edges"] = 1
+      fields["bridge_request_prepare_extra_edges"] = 1
+      fields["store_fill_packet_extra_edges"] = 1
+      fields["store_fill_packet_issue_interval"] = 1
+      fields["pipeline_chain_statistics"] = true
+      fields["chain_statistics_extra_edges"] = 1
+      fields["chain_counter_carry_select"] = true
+      fields["chain_elapsed_includes_statistics_drain"] = true
+      fields["loader_counter_private_clear"] = true
+      fields["loader_counter_visible_extra_edges"] = 0
+      fields["unissued_request_authorization_factored"] = true
+      fields["staged_weight_geometry"] = true
+      fields["pipeline_decode"] = true
+      fields["prefetched_descriptor_route"] = true
+      fields["prefetched_descriptor_bounds"] = true
+      fields["descriptor_bounds_extra_admission_edges"] = 0
+      fields["descriptor_route_extra_edges"] = 0
+      fields["descriptor_admission_extra_edges"] = 1
+      fields["pipeline_pointer_check"] = true
+      fields["pointer_check_extra_edges"] = 1
+      fields["pipeline_program_read"] = true
+      fields["program_fetch_extra_edges_per_descriptor"] = 16
+      fields["pipeline_weight_fill"] = true
+      fields["weight_fill_extra_edges"] = 2
+      fields["weight_ready_extra_edges"] = 1
+      fields["weight_fill_issue_interval"] = 1
+      fields["pipeline_matrix_ports"] = true
+      fields["matrix_issue_extra_edges"] = 2
+      fields["matrix_bank_output_extra_edges"] = 1
+      fields["matrix_result_prime_extra_edges"] = 1
+      fields["matrix_result_write_interval"] = 1
+    }
+    if pipeline_argmax {
+      fields["lookahead_multiply_pack"] = true
+      fields["staged_multiply_round"] = true
+      fields["parallel_product_normalization"] = true
+      fields["prepared_multiply_significands"] = true
+      fields["retimed_multiply_exponent"] = true
+      fields["multiply_exponent_sideband_edges"] = 3
+      fields["product_sum_coarse_normalization"] = true
+      fields["product_normalization_extra_edges"] = 0
+      fields["matrix_result_capture_extra_edges"] = 1
+      fields["matrix_result_capture_issue_interval"] = 1
+      fields["multiply_round_extra_edges"] = 1
+      fields["scheduler_multiply_edges"] = 6
+      fields["scheduler_scalar_execute_phase"] = 7
+      fields["scheduler_reduction_retire_edges"] = 10
+      fields["shared_unary_context_interval"] = 7
+      fields["pipeline_argmax"] = true
+      fields["speculative_add_alignment"] = true
+      fields["loader_counter_private_clear"] = true
+      fields["loader_counter_visible_extra_edges"] = 0
+      fields["matrix_ingress_free_running_payload"] = true
+      fields["pipeline_pointer_check"] = true
+      fields["pointer_check_extra_edges"] = 1
+      fields["pipeline_program_read"] = true
+      fields["program_fetch_extra_edges_per_descriptor"] = 16
+      fields["matrix_result_fifo_storage"] = "block"
+      fields["pipeline_core_commands"] = true
+      fields["pipeline_host_admission"] = true
+      fields["pipeline_core_returns"] = true
+      fields["core_return_extra_edges"] = 1
+      fields["pipeline_csr_reads"] = true
+      fields["csr_read_extra_edges"] = 2
+      fields["pipeline_memory_requests"] = true
+      fields["store_fill_packet_extra_edges"] = 1
+      fields["store_fill_packet_issue_interval"] = 1
+      fields["compact_request_extent"] = true
+      fields["parallel_request_bounds"] = true
+      fields["request_bounds_extra_edges"] = 0
+      fields["capture_stream_header"] = true
+      fields["stream_header_authorization_extra_edges"] = 0
+      fields["staged_matrix_row_geometry"] = true
+      fields["argmax_private_feedback_clear_removed"] = true
+      fields["unissued_request_authorization_factored"] = true
+      fields["pipeline_chain_statistics"] = true
+      fields["chain_statistics_extra_edges"] = 1
+      fields["chain_counter_carry_select"] = true
+      fields["chain_elapsed_includes_statistics_drain"] = true
+      fields["core_request_capture_extra_edges"] = 1
+      fields["bridge_request_prepare_extra_edges"] = 1
+      fields["host_write_admission_extra_edges"] = 1
+      fields["core_command_extra_edges"] = 1
+      fields["staged_weight_geometry"] = true
+      fields["pipeline_decode"] = true
+      fields["prefetched_descriptor_route"] = true
+      fields["prefetched_descriptor_bounds"] = true
+      fields["descriptor_bounds_extra_admission_edges"] = 0
+      fields["descriptor_route_extra_edges"] = 0
+      fields["pipeline_weight_fill"] = true
+      fields["weight_fill_extra_edges"] = 2
+      fields["weight_ready_extra_edges"] = 1
+      fields["weight_fill_issue_interval"] = 1
+      fields["pipeline_matrix_ports"] = true
+      fields["matrix_issue_extra_edges"] = 2
+      fields["matrix_bank_output_extra_edges"] = 1
+      fields["matrix_result_prime_extra_edges"] = 1
+      fields["matrix_result_write_interval"] = 1
+      fields["descriptor_admission_extra_edges"] = 1
+      fields["argmax_commit_pipeline_edges"] = 2
+      fields["argmax_issue_interval"] = 1
+      fields["argmax_completion_drains_pipeline"] = true
+    }
     if staged_issue {
       fields["ordered_issue_edges"] = 1
+    }
+    if lossless_e14 {
+      fields["lossless_e14"] = true
+      fields["weight_memory_encoding"] = if dual_vector {
+        "adaptive-12-13-14-dual-vector-row512-k256-subtile64/v1"
+      } else if adaptive_weights {
+        "adaptive-12-13-14-context16-k256-subtile64/v1"
+      } else if paired_e13 {
+        "e13-e14-context16-k256-subtile64/v1"
+      } else if subtile_weights {
+        "e14-context16-k256-subtile64/v1"
+      } else if contiguous_weights {
+        "e14-context16-k256-contiguous/v1"
+      } else if context16 {
+        "e14-context16-k256-pair-half/v1"
+      } else {
+        "e14-80-143-slot1024/v1"
+      }
+      fields["weight_slot_payload_bytes"] = 896
+      fields["context16"] = Json(context16)
+      if contiguous_weights {
+        fields["contiguous_weights"] = true
+        fields["matrix_weight_slot_pitch_bytes"] = 1024
+        fields["matrix_descriptor_flags"] = if subtile_weights {
+          Json(6)
+        } else {
+          Json(5)
+        }
+      }
+      if subtile_weights {
+        fields["subtile_weights"] = true
+        fields["matrix_ready_columns"] = 64
+        fields["matrix_retirement_columns"] = 256
+      }
+      if paired_e13 {
+        fields["paired_e13"] = true
+        fields["supported_matrix_descriptor_flags"] = Json([6, 7])
+        fields["paired_weight_slot_bytes"] = 2048
+        fields["paired_weight_payload_bytes"] = 1664
+        fields["paired_weight_exponent_min"] = 96
+        fields["paired_weight_exponent_max"] = 127
+      }
+      if adaptive_weights {
+        fields["adaptive_weights"] = true
+        fields["supported_matrix_descriptor_flags"] = Json([6, 7, 8])
+        fields["adaptive_metadata_base"] = Json(2146435072L)
+        fields["adaptive_metadata_bytes_per_slot"] = 1
+        fields["adaptive_payload_beats"] = Json([12, 13, 14])
+      }
+      if metadata_prefetch {
+        fields["metadata_prefetch"] = true
+        fields["metadata_prefetch_capability_offset"] = Json(704)
+        fields["metadata_prefetch_enable_offset"] = Json(708)
+        fields["metadata_prefetch_reset_enabled"] = false
+        fields["metadata_prefetch_max_outstanding"] = Json(3)
+      }
+      if descriptor_prefetch {
+        fields["descriptor_prefetch"] = true
+        fields["descriptor_prefetch_capability_offset"] = Json(712)
+        fields["descriptor_prefetch_abi"] = "DPF1"
+        fields["descriptor_prefetch_max_future_stripes"] = Json(1)
+      }
+      if eager_stripe_prefetch {
+        fields["eager_stripe_prefetch"] = true
+        fields["weight_bank_release"] = "last-synchronous-read"
+      }
+      if context16 {
+        fields["matrix_accumulator_rows"] = if dual_vector { 512 } else { 1024 }
+        fields["matrix_contexts"] = 16
+      }
+      if dual_vector {
+        fields["dual_vector"] = true
+        fields["adaptive_stream512"] = Json(adaptive_stream512)
+        fields["shared_load"] = Json(shared_load)
+        fields["gemv_rows2"] = Json(gemv_rows2)
+        if gemv_rows2 {
+          fields["gemv_rows2_capability_offset"] = Json(740)
+          fields["gemv_rows2_abi"] = "G2R1"
+        }
+        if shared_load {
+          fields["shared_load_capability_offset"] = Json(736)
+          fields["shared_load_abi"] = "SLD1"
+        }
+        if adaptive_stream512 {
+          fields["adaptive_stream512_capability_offset"] = Json(732)
+          fields["adaptive_stream512_abi"] = "S512"
+          fields["adaptive_stream512_slots"] = Json(128)
+        }
+        fields["dual_vector_capability_offset"] = Json(716)
+        fields["dual_vector_abi"] = "DUV1"
+        fields["dual_argmax_length_offset"] = Json(720)
+        fields["dual_argmax_base_offset"] = Json(724)
+        fields["dual_argmax_result_offset"] = Json(728)
+        fields["scratch_contexts"] = Json(2)
+        fields["descriptor_context_word"] = Json(15)
+        fields["dual_matrix_descriptor_flag"] = Json(9)
+        fields["supported_matrix_descriptor_flags"] = Json([6, 7, 8, 9])
+        if triple_vector {
+          if local_transport {
+            fields["local_mac_reset_groups"] = 8
+            fields["command_head_depth"] = 1
+            fields["matrix_fifo_memory"] = "distributed"
+          }
+          if logits_overlap {
+            fields["logits_overlap"] = true
+            fields["logits_writeback_capability_offset"] = 768
+          }
+          fields["triple_vector"] = true
+          fields["triple_vector_abi"] = "TV31"
+          fields["triple_vector_capability_offset"] = 744
+          fields["triple_argmax_length_offset"] = 748
+          fields["triple_argmax_base_offset"] = 752
+          fields["triple_argmax_result_offset"] = 756
+          fields["scratch_contexts"] = 3
+          fields["matrix_contexts"] = 24
+          fields["triple_matrix_descriptor_flag"] = 10
+          fields["triple_load_descriptor_flag"] = 4
+          fields["supported_matrix_descriptor_flags"] = Json([6, 7, 8, 9, 10])
+        }
+      }
     }
     if staged_reduction_term {
       fields["registered_reduction_term"] = true
@@ -359,11 +760,42 @@ fn export_target(
       fields["row_major_product_lanes"] = 64
     }
     if ordered_array {
-      fields["ordered_command_payload_entries"] = 64
-      fields["ordered_command_metadata_bits"] = 16
+      fields["ordered_command_near_full_threshold"] = if expanded_command_credit &&
+        !dual_vector {
+        20
+      } else {
+        16
+      }
+      fields["ordered_command_fifo_entries"] = 32
+      fields["ordered_command_payload_entries"] = if dual_vector {
+        32
+      } else {
+        64
+      }
+      fields["ordered_command_metadata_bits"] = if triple_vector {
+        7
+      } else if dual_vector {
+        6
+      } else if context16 {
+        17
+      } else {
+        16
+      }
+      if dual_vector {
+        fields["ordered_command_packet_bits"] = Json(1094)
+      }
       fields["ordered_mac_row_slots"] = 18
+      if triple_vector {
+        fields["ordered_command_packet_bits"] = 1127
+        fields["ordered_result_packet_bits"] = 2053
+        fields["ordered_mac_row_slots"] = 24
+      }
       fields["ordered_mac_pipeline_edges"] = 46
-      fields["matrix_stripe_max_columns"] = if stripe512 { 512 } else { 256 }
+      fields["matrix_stripe_max_columns"] = if stripe512 && !context16 {
+        512
+      } else {
+        256
+      }
       fields["contiguous_weight_group_bytes"] = 8192
     }
     fields["jtag_inference_core_hz"] = if ordered_array {
@@ -397,6 +829,275 @@ fn export_target(
 ///|
 fn main raise {
   let argv = @env.args()[1:].to_owned()
+  if argv is ["export-throughput-probe", kind, root] {
+    export_throughput_probe(kind, root)
+    return
+  }
+  let logits_overlap = argv
+    is [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "triple-vector-stream512-load-share-gemv2-writeback",
+    ]
+  let local_transport = logits_overlap ||
+    argv
+    is [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "triple-vector-stream512-load-share-gemv2-local",
+    ]
+  let triple_vector = match argv {
+    _ if local_transport => true
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "triple-vector-stream512-load-share-gemv2",
+    ] => true
+    _ => false
+  }
+  let gemv_rows2 = match argv {
+    _ if triple_vector => true
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "dual-vector-stream512-load-share-gemv2",
+    ] => true
+    _ => false
+  }
+  let shared_load = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "dual-vector-stream512-load-share",
+    ] => true
+    _ if gemv_rows2 => true
+    _ => false
+  }
+  let adaptive_stream512 = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "dual-vector-stream512",
+    ] => true
+    _ if shared_load => true
+    _ => false
+  }
+  let dual_vector = match argv {
+    ["export-inference-ordered-array-fast-scheduler", _, "dual-vector"] => true
+    _ if adaptive_stream512 => true
+    _ => false
+  }
+  if dual_vector {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-adaptive-writeback-metaprefetch"
+  }
+  let descriptor_prefetch = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-adaptive-writeback-metaprefetch-descriptor",
+    ] => true
+    _ => false
+  }
+  if descriptor_prefetch {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-adaptive-writeback-metaprefetch"
+  }
+  let metadata_prefetch = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-adaptive-writeback-metaprefetch",
+    ] => true
+    _ => false
+  }
+  if metadata_prefetch {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-adaptive-writeback"
+  }
+  let accumulator_writeback = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-adaptive-writeback",
+    ] => true
+    _ => false
+  }
+  if accumulator_writeback {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-adaptive"
+  }
+  let adaptive_weights = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-adaptive",
+    ] => true
+    _ => false
+  }
+  if adaptive_weights {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-e13"
+  }
+  let paired_e13 = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-e13",
+    ] => true
+    _ => false
+  }
+  if paired_e13 {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4"
+  }
+  let program_fetch4 = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4",
+    ] => true
+    _ => false
+  }
+  if program_fetch4 {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile"
+  }
+  let subtile_weights = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile",
+    ] => true
+    _ => false
+  }
+  if subtile_weights {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-contiguous"
+  }
+  let contiguous_weights = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-contiguous",
+    ] => true
+    _ => false
+  }
+  if contiguous_weights {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1"
+  }
+  let store_observer = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1",
+    ] => true
+    _ => false
+  }
+  if store_observer {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4"
+  }
+  let row_write4 = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4",
+    ] => true
+    _ => false
+  }
+  if row_write4 {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4"
+  }
+  let vector4 = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4",
+    ] => true
+    _ => false
+  }
+  if vector4 {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports-credit20"
+  }
+  let expanded_command_credit = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20",
+    ] => true
+    _ => false
+  }
+  if expanded_command_credit {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch-ports"
+  }
+  let pipeline_scheduler_memory = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch-ports",
+    ] => true
+    _ => false
+  }
+  if pipeline_scheduler_memory {
+    argv[2] = "fused-swiglu-reduce2-e142-prefetch"
+  }
+  let eager_stripe_prefetch = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-prefetch",
+    ] => true
+    _ => false
+  }
+  if eager_stripe_prefetch {
+    argv[2] = "fused-swiglu-reduce2-e142-context16"
+  }
+  let context16 = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e142-context16",
+    ] => true
+    _ => false
+  }
+  if context16 {
+    argv[2] = "fused-swiglu-reduce2-e14"
+  }
+  let pipeline_argmax = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-e14-pipe240",
+    ] => true
+    _ => false
+  }
+  let lossless_e14 = match argv {
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-reduce2-e14",
+    ] => true
+    [
+      "export-inference-ordered-array-fast-scheduler",
+      _,
+      "fused-swiglu-e14-pipe240",
+    ] => true
+    _ => false
+  }
+  if lossless_e14 {
+    argv[2] = if pipeline_argmax {
+      "fused-swiglu"
+    } else {
+      "fused-swiglu-reduce2"
+    }
+  }
+  let short_reduction_feedback = match argv {
+    ["export-inference-ordered-array-fast-scheduler", _, "fused-swiglu-reduce2"] =>
+      true
+    _ => false
+  }
+  if short_reduction_feedback {
+    argv[2] = "fused-swiglu"
+  }
+  let fused_swiglu = match argv {
+    ["export-inference-ordered-array-fast-scheduler", _, "fused-swiglu"] => true
+    _ => false
+  }
+  if fused_swiglu {
+    argv[2] = "staged-reduction-stripe512-prefetch-scalar-deep-payload-last-broadcast-pack-product-address-ingress-dsp-eager-owner"
+  }
   let state_scratch_mux = match argv {
     [
       "export-inference-ordered-array-fast-scheduler",
@@ -568,6 +1269,8 @@ fn main raise {
     ["export-full-product-formal-negative", root] =>
       export_full_product_formal(root, true)
     ["export-mig-monitor", root] => export_mig_monitor(root)
+    ["export-mig-monitor-classified", root] =>
+      export_mig_monitor(root, classify_metadata=true)
     ["contract"] => println(@host.device_contract_json())
     ["export", root] => export_target(root)
     ["export-streaming-baseline", root] => export_target(root, streaming=true)
@@ -675,7 +1378,33 @@ fn main raise {
         full_mac_product~,
         eager_weight_reads~,
         state_scratch_mux~,
-        direct_reduction_writeback~,
+        direct_reduction_writeback=direct_reduction_writeback ||
+          accumulator_writeback,
+        fused_swiglu~,
+        short_reduction_feedback~,
+        lossless_e14~,
+        context16~,
+        contiguous_weights~,
+        subtile_weights~,
+        paired_e13~,
+        adaptive_weights~,
+        metadata_prefetch~,
+        descriptor_prefetch~,
+        dual_vector~,
+        triple_vector~,
+        local_transport~,
+        logits_overlap~,
+        adaptive_stream512~,
+        shared_load~,
+        gemv_rows2~,
+        program_fetch4~,
+        eager_stripe_prefetch~,
+        pipeline_scheduler_memory~,
+        expanded_command_credit~,
+        vector4~,
+        row_write4~,
+        store_observer~,
+        pipeline_argmax~,
       )
     }
     ["export-inference-64-banked", root] =>

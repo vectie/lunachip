@@ -1,0 +1,125 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn number(j : Json) -> Double raise {
+  match j {Number(n,..)=>n;String(s)=>@string.parse_double(s);_=>fail("numeric counter required")}
+}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("baseline or physical cohort suffix")}
+  let root="/work/builds/pblaze3-triple-system-20261212-a1"
+  let old="/work/builds/pblaze3-matrix-window-20261212-a1"
+  let baseline=tag=="baseline"
+  let path=if baseline {old} else {root}
+  let suffix=if baseline {"v1"} else {tag}
+  let output=root+"/result-"+tag+".json"
+  assert_false(@fs.exists(output))
+  let receipts : Map[String,String]=Map([])
+  async fn read(path : String) -> Json {
+    let f=@fs.read_file(path)
+    receipts[path]=hash(f.binary())
+    @json.parse(f.text())
+  }
+  async fn row(path : String) -> Bytes {
+    let b=@fs.read_file(path).binary();assert_eq(b.length(),151936*4)
+    receipts[path]=hash(b);b
+  }
+  let totals : Map[String,Double]=Map([])
+  fn add(key : String,n : Double) -> Unit {totals[key]=totals.get(key).unwrap_or(0.0)+n}
+  let cases : Array[Json]=[]
+  let mut discarded=0
+  let mut checked=0
+  let mut prefill=0
+  for i in 0..<6 {
+    let run=path+"/physical-run-q8-c\{i}-"+suffix
+    let control=old+"/physical-run-q8-c\{i}-v1/benchmark"
+    let b=run+"/benchmark"
+    assert_true(@fs.exists(run+"/PASS"))
+    let measurement=read(b+"/speculative-measurements.json")
+    guard read(run+"/commands.json") is {"draft_quantization":"Q8_0","draft_threads":10,"environment":Object(options),..} &&
+      read(run+"/profile-report.json") is {"status":"PASS","core_clock_hz":133333333,"results":{"speculative":Object(p),..},..} &&
+      read(b+"/speculative-result.json") is {"physical_execution":true,"status":"PASS","weights_programs_uploaded_inside_timer":0,"speculative":Object(s),"tokens":Array(tokens),..} &&
+      measurement is {"draft_lookahead":true,"single_vector_controls":Array(serial),..} &&
+      measurement is Object(m) &&
+      read(control+"/speculative-result.json") is {"status":"PASS","tokens":original,..} else {fail("physical result")}
+    assert_eq(Json(tokens),original)
+    assert_eq(options["PBLAZE3_DRAFT_LOOKAHEAD"],Json("1"))
+    if !baseline {assert_eq(options["PBLAZE3_TRIPLE_VECTOR"],Json("1"))}
+    guard m[if baseline {"dual_vector_trials"} else {"triple_vector_trials"}] is Array(trials) && trials.length()==3 && serial.length()==3 else {fail("trials")}
+    let n=number(p["committed_tokens"]);assert_eq(n,36.0)
+    let w=number(p["target_windows"])
+    assert_eq(number(p["actual_MIG_weight_bytes"]),w*900413440.0)
+    add("windows",w);add("tokens",n);add("bytes",number(p["actual_MIG_weight_bytes"]))
+    add("wall",number(s["host_us"])/1000.0)
+    for (key,name) in [("chain_cycles","fpga_cycles_per_token"),("fpga_ms","fpga_ms_per_token"),("wait_ms","exclusive_weight_wait_ms_per_token"),("matrix_ms","matrix_stage_ms_per_token"),("credit_ms","matrix_command_credit_wait_ms_per_token")] {
+      add(key,number(p[name])*n)
+    }
+    for key in ["draft_wall_us","lookahead_join_us","lookahead_request_us","accepted_proposals","draft_rounds","second_proposals","accepted_second_proposals","lookahead_hits","lookahead_requests","hardware_launches"] {
+      add(key,number(s.get(key).unwrap_or(0)))
+    }
+    let mut hits=0;let mut windows=0;let mut elapsed=0.0
+    for r,trial in trials {
+      let v=b+"/validation-pair-\{r}"
+      let serial_dir=b+"/validation-serial-\{r}"
+      let truth=control+"/validation-serial-\{r}"
+      for d in [v,serial_dir,truth] {assert_true(@fs.exists(d+"/PASS"))}
+      guard trial is {"tokens":ids,"samples":Array(samples),"host_us":Number(us,..),..} &&
+        serial[r] is {"tokens":serial_ids,..} else {fail("samples")}
+      assert_eq(ids,original);assert_eq(serial_ids,original)
+      elapsed+=us;windows+=samples.length()
+      let first=tokens.length()-13
+      for j in 0..<first {
+        let file="/prefill-p\{j}.bin"
+        let golden=row(truth+file)
+        assert_eq(row(v+file),golden);assert_eq(row(serial_dir+file),golden);prefill+=1
+      }
+      let mut out=0
+      for j,sample in samples {
+        guard sample is Object(a) else {fail("sample")}
+        let emit=number(a["emitted"]).to_int()
+        let width=if a.contains("proposal2") {3} else if a.contains("proposal") {2} else {1}
+        assert_true(emit>=1 && emit<=width && width<=(if baseline {2} else {3}))
+        assert_eq(a["position"],Json(first+out));assert_eq(a["committed_kv_end"],Json(first+out+emit))
+        if a["used_lookahead"]==Json(true) {
+          assert_true(j>0)
+          guard samples[j-1] is {"emitted":emitted,"lookahead_request_us":Number(work,..),..} && work>0 else {fail("stale draft")}
+          assert_eq(emitted,Json(if baseline {2} else {3}));hits+=1
+        }
+        for lane in 0..<width {
+          let actual=row(v+"/round\{j}-lane\{lane}.bin")
+          if lane<emit {
+            let file="/round\{out+lane}-lane0.bin"
+            let golden=row(truth+file)
+            assert_eq(row(serial_dir+file),golden);assert_eq(actual,golden)
+            assert_eq(a["target\{lane}"],tokens[first+out+lane+1]);checked+=1
+          } else {
+            // A rejected prefix has a different expected distribution. The
+            // client replays that exact branch against the ordered reference.
+            discarded+=1
+          }
+        }
+        out+=emit
+      }
+      assert_eq(out,12)
+    }
+    assert_eq(hits.to_double(),number(s["lookahead_hits"]));assert_eq(windows.to_double(),w)
+    assert_true((elapsed-number(s["host_us"])).abs()<0.01)
+    cases.push({"case":i,"tps":s["tokens_per_second"],"windows":w,"hits":hits})
+  }
+  let n=totals["tokens"];assert_eq(n,216.0);assert_eq(checked,216)
+  let tps=n*1000.0/totals["wall"]
+  if baseline {assert_true((tps-12.756984117078218).abs()<0.0000001)}
+  let metrics : Json={
+    "tokens_per_second":tps,"wall_ms":totals["wall"]/n,"chain_cycles":totals["chain_cycles"]/n,
+    "FPGA_ms":totals["fpga_ms"]/n,"matrix_ms":totals["matrix_ms"]/n,"credit_ms":totals["credit_ms"]/n,
+    "non_matrix_ms":(totals["fpga_ms"]-totals["matrix_ms"])/n,"weight_wait_ms":totals["wait_ms"]/n,
+    "weight_MB":totals["bytes"]/n/1000000.0,"matrix_bandwidth_percent":totals["bytes"]/totals["matrix_ms"]/128000.0,
+    "wall_bandwidth_percent":totals["bytes"]/totals["wall"]/128000.0,
+    "synchronous_draft_ms":totals["draft_wall_us"]/n/1000.0,"join_ms":totals["lookahead_join_us"]/n/1000.0,
+  }
+  @fs.write_file(output,({"status":"PASS","profile":if baseline {"G2R1"} else {"TV31"},"Q8":metrics,"totals":Json(totals),
+    "case_results":cases,"committed_rows_compared_to_G2R1_serial":checked,"prefill_rows_compared_to_G2R1_serial":prefill,
+    "additional_discarded_rows_validated_by_branch_replay":discarded,"words_per_row":151936,"inputs_sha256":Json(receipts),
+    "scope":"Physical Q8, 10 threads, six fixed prompts, three runs of 12 commits. Includes CPU draft, repair, lookahead join, all target launches and commit. Prompt prefill and validation excluded. MIG percentages use 12.8 GB/s. Every committed and prefill row is compared byte-for-byte to historical serial G2R1 logits. Rejected continuations use their own branch oracle."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println(metrics.stringify())
+}

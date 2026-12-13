@@ -1,0 +1,114 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn registers(text : String) -> Array[Array[String]] {
+  text.split("\n").filter(s=>s.has_prefix("NODE ") && s.contains(" reg ")).map(s=>s.split(" ").map(t=>t.to_owned()).to_array()).to_array()
+}
+fn width(row : Array[String]) -> String raise {
+  let w=@string.parse_int64(row[2].split(":").to_array()[1].to_owned()).to_int()
+  if w==1 {""} else {"["+(w-1).to_string()+":0] "}
+}
+async fn main {
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let previous="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let output=root+"/induction-equivalence-v1"
+  assert_false(@fs.exists(output))
+  let hashes : Map[String,String]=Map([])
+  async fn retain(path : String) -> Bytes {let b=@fs.read_file(path).binary();hashes[path]=hash(b);b}
+  async fn retained_text(path : String) -> String {ignore(retain(path));@fs.read_file(path).text()}
+  let old=registers(retained_text(previous+"/board-v3/bridge.lcir"))
+  let next=registers(retained_text(root+"/board-v1/bridge.lcir"))
+  assert_eq(old.length(),459);assert_eq(next.length(),394)
+  let initial=StringBuilder()
+  let coupled : Array[Int]=[]
+  // A total, injective initial-state correspondence: each candidate value
+  // stays arbitrary and is assigned to one distinct original register.
+  // No changed decoder register or runtime input is constrained.
+  let destinations : Array[Int]=[]
+  for i,r in next {
+    if i<294 || i>=360 {
+      let j=if i<294 {i} else {i+65}
+      assert_false(destinations.contains(j));destinations.push(j)
+      assert_eq(r[2],old[j][2]);assert_eq(r[4],old[j][4])
+      assert_eq(r[6:].to_owned(),old[j][6:].to_owned())
+      if r[6]=="-" {assert_eq(r,old[j])}
+      coupled.push(i)
+      initial.write_string("initial assume(old_state_"+j.to_string()+"==new_state_"+i.to_string()+");\n")
+    }
+  }
+  assert_eq(coupled.length(),328)
+  let positive=retained_text(root+"/equivalence-formal-input-v1/formal.sv")
+  assert_false(positive.contains("assume") || positive.contains("restrict"))
+  let assertions=positive.split("\n").filter(s=>s.has_prefix("assert(")).map(s=>s.to_owned()).to_array()
+  assert_eq(assertions.length(),87)
+  for mode in ["formal","negative"] {
+    let source=root+"/equivalence-"+mode+"-input-v1"
+    let input=root+"/equivalence-induction-"+mode+"-input-v4"
+    let result=root+"/equivalence-induction-"+mode+"-v4"
+    guard @json.parse(retained_text(result+"/receipt.json")) is {"status":"PASS","mode":String(found),"input":String(path),"inputs_sha256":Object(inputs),..} else {fail("completed relational induction "+mode)}
+    assert_eq(found,mode);assert_eq(path,input)
+    for name,digest in inputs {assert_eq(Json(hash(retain(input+"/"+name))),digest)}
+    guard @json.parse(retained_text(input+"/binding.json")) is {"mode":String(binding_mode),"parent_sha256":Object(parents),"old_registers":Array(old_regs),"new_registers":Array(new_regs),"invariants":String(invariants),"initial_relation":String(initial_relation),"initially_coupled_unchanged_registers":Array(coupling),"external_assertions":87,"additional_assertions":394,"input_assumptions":0,..} else {fail("exact observer and initial correspondence binding")}
+    assert_eq(binding_mode,mode);assert_eq(Json(old_regs),Json(old));assert_eq(Json(new_regs),Json(next))
+    assert_eq(Json(coupling),Json(coupled));assert_eq(initial_relation,initial.to_string())
+    for path,digest in parents {assert_eq(Json(hash(retain(path))),digest)}
+    // Every strengthening fact is an assertion, never an assumption.
+    assert_eq(invariants.split("assert(").count(),395)
+    assert_false(invariants.contains("assume") || invariants.contains("restrict"))
+    let declarations=StringBuilder()
+    let mut reduced=retained_text(input+"/formal.sv")
+    for (prefix,regs) in [("old",old),("new",next)] {
+      let original=retained_text(source+"/"+prefix+".sv")
+      guard original.split_once(");\n") is Some((header,body)) else {fail("original module header")}
+      let ports=regs.mapi((i,r)=>"output wire "+width(r)+"observe_"+i.to_string()).join(",\n")
+      let assignments=regs.mapi((i,r)=>{
+        assert_true(original.contains("lc_n"+r[1]+";"))
+        "assign observe_"+i.to_string()+"=lc_n"+r[1]+";\n"
+      }).join("")
+      assert_eq(body.split("endmodule\n").count(),2)
+      let observed=header.to_owned().trim_end().to_owned()+",\n"+ports+"\n);\n"+body.to_owned().replace(old="endmodule\n",new=assignments+"endmodule\n")
+      assert_eq(retained_text(input+"/"+prefix+".sv"),observed,msg="only read-only observation ports, exact production body")
+      for i,r in regs {declarations.write_string("wire "+width(r)+prefix+"_state_"+i.to_string()+";\n")}
+      let extra=",\n"+regs.mapi((i,_)=>".observe_"+i.to_string()+"("+prefix+"_state_"+i.to_string()+")").join(",\n")
+      assert_eq(reduced.split(extra).count(),2)
+      reduced=reduced.replace(old=extra,new="")
+    }
+    let added="always @(posedge lc_i0_b63_b6c_b6f_b63_b6b) if(boot>=2) begin\n"+invariants+"end\n"
+    for extension in [declarations.to_string(),added,initial_relation] {
+      assert_eq(reduced.split(extension).count(),2)
+      reduced=reduced.replace(old=extension,new="")
+    }
+    let original=retained_text(source+"/formal.sv")
+    // Reconstruction proves unchanged 87 ports, input/reset history and
+    // assertions; no hidden assumptions, cutpoints, or black boxes.
+    assert_eq(reduced,original)
+    let wrong=assertions[0].replace(old="==",new="!=")
+    assert_eq(original,if mode=="formal" {positive} else {positive.replace(old=assertions[0],new=wrong)})
+    let expected=if mode=="formal" {"pass"} else {"fail"}
+    assert_eq(retained_text(input+"/job.sby"),"[options]\nmode prove\ndepth 6\ntimeout 7200\nexpect "+expected+"\n[engines]\nsmtbmc bitwuzla\n[script]\nread_verilog -formal -sv old.sv new.sv formal.sv\nprep -top bridge_equivalence -flatten\nopt -full\n[files]\nold.sv\nnew.sv\nformal.sv\n")
+    assert_eq(retained_text(result+"/result/status").trim().split(" ").to_array()[0],if mode=="formal" {"PASS"} else {"FAIL"})
+    let log=retained_text(result+"/formal.stdout")
+    if mode=="formal" {
+      assert_true(log.contains("Status returned by engine for basecase: pass"))
+      assert_true(log.contains("Status returned by engine for induction: pass"))
+      assert_true(log.contains("DONE (PASS"))
+    } else {
+      let lines=retained_text(input+"/formal.sv").split("\n").to_array()
+      let inverted=Array::makei(lines.length(),i=>(i+1,lines[i])).filter(p=>p.1==wrong)
+      assert_eq(inverted.length(),1)
+      let failures=log.split("\n").filter(s=>s.contains("Assert failed in") || s.contains("failed assertion ")).to_array()
+      assert_true(!failures.is_empty())
+      assert_true(failures.all(s=>s.contains("formal.sv:"+inverted[0].0.to_string()+".")))
+      ignore(retain(result+"/result/engine_0/trace.vcd"))
+    }
+    for name in ["image.txt","version.stdout","result/logfile.txt"] {ignore(retain(result+"/"+name))}
+  }
+  let old_hash=hash(retain(previous+"/board-v3/bridge.sv"))
+  let new_hash=hash(retain(root+"/board-v1/bridge.sv"))
+  ignore(retain("scripts/pblaze3-comm-induction-receipt.mbtx"))
+  @fs.mkdir(output)
+  @fs.write_file(output+"/receipt.json",({"status":"PASS","schema":"lunachip.total-initial-state-port-refinement/v1","outputs":87,"proved_state_relations":394,"initial_pairs":328,"basecase_and_induction":true,"same_engine_negative":true,"old_bridge_sha256":old_hash,"new_bridge_sha256":new_hash,"input_sha256":Json(hashes),"scope":"All87 production outputs refine the original for every candidate initial state, via a total injective time-zero correspondence of unchanged state. Changed decoder initial states and all runtime inputs remain arbitrary. Two initial reset edges; subsequent reset arbitrary. Read-only observers; all394 strengthening state facts PROVED by base case plus induction. Not equality for independently different private initial memories. Original universal-initial-state BMC40 protocol properties can transfer; no unbounded whole-system claim."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","ALL87_PORTS_TOTAL_INITIAL_MAPPING_BASECASE_INDUCTION_AND_NEGATIVE_PASS\n",create_mode=CreateNew)
+  println("TOTAL_INITIAL_STATE_PORT_REFINEMENT_PASS")
+}

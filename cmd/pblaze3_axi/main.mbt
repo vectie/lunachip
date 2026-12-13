@@ -1,6 +1,143 @@
 ///|
 fn artifacts(kind : String) -> ReadOnlyArray[@projection.Artifact] raise {
   match kind {
+    "adaptive-bridge-replay" => @validation.adaptive_replay_bundle()
+    "adaptive-prefetch-bridge-replay" =>
+      @validation.adaptive_replay_bundle(metadata_prefetch=true)
+    "adaptive-request-formal" | "adaptive-request-negative" =>
+      @validation.e14_request_formal_bundle(
+        adaptive_weights=true,
+        negative=kind.has_suffix("negative"),
+      )
+    "adaptive-bridge-formal"
+    | "adaptive-prefetch-bridge-formal"
+    | "adaptive-prefetch-bridge-negative"
+    | "adaptive-prefetch-e13-bridge-formal"
+    | "adaptive-prefetch-e14-bridge-formal"
+    | "adaptive-bridge-negative"
+    | "adaptive-e13-bridge-formal"
+    | "adaptive-e14-bridge-formal" =>
+      @validation.formal_bundle(
+        streaming=true,
+        wide512=true,
+        wide1024=true,
+        deep_batch=true,
+        strided_rows=true,
+        group64_rows=true,
+        stripe512=true,
+        prefetch_row_blocks=true,
+        lossless_e14=true,
+        compact_extent=true,
+        staged_response_last=true,
+        capture_stream_header=true,
+        contiguous_weights=true,
+        paired_e13=true,
+        adaptive_weights=true,
+        metadata_prefetch=kind.contains("-prefetch-"),
+        adaptive_requests=!kind.contains("-e13-") && !kind.contains("-e14-"),
+        paired_requests=kind.contains("-e13-"),
+        negative=kind.has_suffix("negative"),
+      )
+    "e13-bridge-replay" => @validation.e13_replay_bundle()
+    "e13-request-formal" | "e13-request-negative" =>
+      @validation.e14_request_formal_bundle(
+        paired_e13=true,
+        compact_extent=true,
+        contiguous_weights=true,
+        negative=kind.has_suffix("negative"),
+      )
+    "e13-bridge-formal" | "e13-bridge-negative" | "e13-legacy-bridge-formal" =>
+      @validation.formal_bundle(
+        streaming=true,
+        wide512=true,
+        wide1024=true,
+        deep_batch=true,
+        strided_rows=true,
+        group64_rows=true,
+        stripe512=true,
+        prefetch_row_blocks=true,
+        lossless_e14=true,
+        compact_extent=true,
+        staged_response_last=true,
+        capture_stream_header=true,
+        contiguous_weights=true,
+        paired_e13=true,
+        paired_requests=kind != "e13-legacy-bridge-formal",
+        negative=kind.has_suffix("negative"),
+      )
+    "contiguous-request-formal" | "contiguous-request-negative" =>
+      @validation.e14_request_formal_bundle(
+        negative=kind.has_suffix("negative"),
+        compact_extent=true,
+        contiguous_weights=true,
+      )
+    "contiguous-bridge-replay" =>
+      @validation.e14_replay_bundle(
+        compact_extent=true,
+        capture_stream_header=true,
+        contiguous_weights=true,
+      )
+    "contiguous-bridge-formal" | "contiguous-bridge-negative" =>
+      @validation.formal_bundle(
+        streaming=true,
+        wide512=true,
+        wide1024=true,
+        deep_batch=true,
+        strided_rows=true,
+        group64_rows=true,
+        stripe512=true,
+        prefetch_row_blocks=true,
+        lossless_e14=true,
+        compact_extent=true,
+        staged_response_last=true,
+        capture_stream_header=true,
+        contiguous_weights=true,
+        negative=kind.has_suffix("negative"),
+      )
+    "pipe240-request-formal" | "pipe240-request-negative" =>
+      @validation.e14_request_formal_bundle(
+        negative=kind.has_suffix("negative"),
+        compact_extent=true,
+      )
+    "pipe240-bridge-replay" =>
+      @validation.e14_replay_bundle(
+        compact_extent=true,
+        capture_stream_header=true,
+      )
+    "pipe240-bridge-formal" | "pipe240-bridge-negative" =>
+      @validation.formal_bundle(
+        streaming=true,
+        wide512=true,
+        wide1024=true,
+        deep_batch=true,
+        strided_rows=true,
+        group64_rows=true,
+        stripe512=true,
+        prefetch_row_blocks=true,
+        lossless_e14=true,
+        compact_extent=true,
+        staged_response_last=true,
+        capture_stream_header=true,
+        negative=kind.has_suffix("negative"),
+      )
+    "e14-request-formal" | "e14-request-negative" =>
+      @validation.e14_request_formal_bundle(
+        negative=kind.has_suffix("negative"),
+      )
+    "e14-bridge-replay" => @validation.e14_replay_bundle()
+    "e14-bridge-formal" | "e14-bridge-negative" =>
+      @validation.formal_bundle(
+        streaming=true,
+        wide512=true,
+        wide1024=true,
+        deep_batch=true,
+        strided_rows=true,
+        group64_rows=true,
+        stripe512=true,
+        prefetch_row_blocks=true,
+        lossless_e14=true,
+        negative=kind.has_suffix("negative"),
+      )
     "mig-profile-replay" => @layer.mig_profile_replay()
     "export" => @validation.replay_bundle()
     "stream-replay" => @validation.replay_bundle(streaming=true)
@@ -212,8 +349,20 @@ fn deterministic(root : String, kind : String) -> Unit raise {
 fn main raise {
   match @env.args()[1:] {
     [kind, root] if [
-        "mig-profile-replay", "ordered-group-bridge-formal", "ordered-group-bridge-negative",
-        "ordered-group-stripe512-formal", "ordered-group-stripe512-negative", "ordered-group-stripe512-prefetch-formal",
+        "adaptive-bridge-replay", "adaptive-request-formal", "adaptive-request-negative",
+        "adaptive-prefetch-bridge-replay", "adaptive-prefetch-bridge-formal",
+        "adaptive-prefetch-bridge-negative", "adaptive-prefetch-e13-bridge-formal",
+        "adaptive-prefetch-e14-bridge-formal",
+        "adaptive-bridge-formal", "adaptive-bridge-negative", "adaptive-e13-bridge-formal",
+        "adaptive-e14-bridge-formal", "e13-bridge-replay", "e13-request-formal",
+        "e13-request-negative", "e13-bridge-formal", "e13-bridge-negative", "e13-legacy-bridge-formal",
+        "contiguous-request-formal", "contiguous-request-negative", "contiguous-bridge-replay",
+        "contiguous-bridge-formal", "contiguous-bridge-negative", "pipe240-request-formal",
+        "pipe240-request-negative", "pipe240-bridge-replay", "pipe240-bridge-formal",
+        "pipe240-bridge-negative", "e14-request-formal", "e14-request-negative",
+        "e14-bridge-replay", "e14-bridge-formal", "e14-bridge-negative", "mig-profile-replay",
+        "ordered-group-bridge-formal", "ordered-group-bridge-negative", "ordered-group-stripe512-formal",
+        "ordered-group-stripe512-negative", "ordered-group-stripe512-prefetch-formal",
         "ordered-group-stripe512-prefetch-negative", "strided-rows-layer-replay",
         "strided-bridge-formal", "strided-bridge-negative", "strided-controller-formal",
         "strided-controller-negative", "group32k-bridge-formal", "group32k-bridge-negative",

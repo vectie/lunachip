@@ -1,0 +1,18 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/string" }
+----
+async fn main {
+  guard @env.args()[1:] is [index] else {fail("TOOL_WORKER_0_THROUGH_3")}
+  let worker=@string.parse_int(index)
+  assert_true(worker>=0 && worker<4)
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  for group in [worker,worker+4] {
+    let label=root+"/e14-control-"+group.to_string()+"-worker-v1"
+    assert_false(@fs.exists(label+".log"))
+    println("START E14 control child "+group.to_string())
+    let code=@shell.Cmd("moon",["run","scripts/pblaze3-twenty-control-partition.mbtx","--",group.to_string()],stdout=ToFile(label+".log"),stderr=ToFile(label+".stderr")).status()
+    @fs.write_file(label+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0)
+    println("PASS E14 control child "+group.to_string())
+  }
+}

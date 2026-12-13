@@ -1,0 +1,28 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env"}
+----
+fn once(s : String,a : String,b : String) -> String raise {assert_eq(s.split(a).count(),2,msg=a);s.replace(old=a,new=b)}
+async fn main {
+  assert_eq(@env.args().length(),1)
+  let root="/work/builds/pblaze3-scratch-20261211-a1"
+  let old="/work/builds/pblaze3-stream512-20261211-a1"
+  for name in ["benchmark","campaign","suite","report","compare","summary","costs","compare-baseline","pcie","bus-skew","cdc-check"] {
+    let src="scripts/pblaze3-stream512-"+name+".mbtx"
+    let dest="scripts/pblaze3-scratch-"+name+".mbtx"
+    assert_false(@fs.exists(dest))
+    let text=@fs.read_file(src).text().replace_all(old=old,new=root).replace_all(old="scripts/pblaze3-stream512-",new="scripts/pblaze3-scratch-")
+    let text=if name=="benchmark" {
+      let text=once(text,"assert_eq(image_tag, \"v10\"", "assert_eq(image_tag, \"v2\"")
+      let text=once(text,"\"PBLAZE3_STREAM512\":\"1\",", "\"PBLAZE3_SHARED_LOAD\":\"1\",\"PBLAZE3_STREAM512\":\"1\",")
+      once(text,"explicit S512 qualified", "explicit SLD1 qualified")
+    } else if name=="compare-baseline" {
+      let text=once(text,"let old = \"/work/builds/pblaze3-speculative-20261210-a1\"", "let old = \""+old+"\"")
+      let text=once(text,"case_id + \"-v2\"", "case_id + \"-v1\"")
+      let text=once(text,"\"mac_before\": 290909091", "\"mac_before\": 282352941")
+      once(text,"Scheduler and MIG unchanged; MAC is 2.94% slower, so this is a combined S512 plus clock-adaptation comparison.","Same 133.333/282.353/200 MHz clocks; only SLD1 shared LOAD and split scratch are new.")
+    } else {text}
+    @fs.write_file(dest,text,create_mode=CreateNew)
+  }
+  @fs.write_file(root+"/prompts.json",@fs.read_file(old+"/prompts.json").binary(),create_mode=CreateNew)
+  println("SLD1_CAMPAIGN_TOOLS_PREPARED")
+}

@@ -1,0 +1,89 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+///|
+// Independent OOC mapping experiment, not a board candidate or qualification.
+// Add only a synthesis hint; all RTL equations and register edges stay exact.
+async fn main {
+  guard @env.args()[1:] is [core, output] &&
+    output.has_prefix("/work/builds/") &&
+    !@fs.exists(output) else {
+    fail("REFERENCE_CORE_SV FRESH_STATE_MAPPING_INPUT")
+  }
+  let source = @fs.read_file(core).text()
+  let original = "  logic [4:0] lc_n51;"
+  let hinted = "  (* fsm_encoding = \"one_hot\" *) logic [4:0] lc_n51;"
+  assert_eq(source.split(original).count(), 2)
+  assert_true(source.contains("lc_n51 <= lc_n1 ? 5'h0 : (lc_n25677);"))
+  let tops = source.split("\n").to_array().filter(s => s.has_prefix("module "))
+  let top = tops[0]
+    .strip_prefix("module ")
+    .unwrap()
+    .strip_suffix(" (")
+    .unwrap()
+    .to_owned()
+  assert_true(top.has_prefix("lc_m0_"))
+  let changed = source.replace(old=original, new=hinted)
+  assert_eq(changed.replace(old=hinted, new=original), source)
+  @fs.mkdir(output)
+  @fs.write_file(output + "/baseline.sv", source, create_mode=CreateNew)
+  @fs.write_file(output + "/onehot.sv", changed, create_mode=CreateNew)
+  @fs.write_file(
+    output + "/clock.xdc",
+    "create_clock -name core -period 4.166666666666667 [get_ports lc_i0_b63_b6c_b6f_b63_b6b]\n",
+    create_mode=CreateNew,
+  )
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=1} {error {FRESH_OUTPUT}}
+    #|set output [file normalize [lindex $argv 0]]
+    #|if {[file exists $output]} {error {fresh evidence required}}
+    #|file mkdir $output
+    #|set here [file dirname [file normalize [info script]]]
+    #|set_param general.maxThreads 2
+    #|foreach kind {baseline onehot} {
+    #| create_project -in_memory -part xc7k325tffg900-2
+    #| read_verilog -sv $here/$kind.sv
+    #| read_xdc $here/clock.xdc
+    #| synth_design -top @TOP@ -mode out_of_context -part xc7k325tffg900-2
+    #| opt_design
+    #| report_utilization -file $output/$kind-utilization.rpt
+    #| write_checkpoint $output/$kind-opt.dcp
+    #| set f [open $output/$kind-state.txt {WRONLY CREAT EXCL}]
+    #| puts $f {MAPPING_ONLY_NO_BOARD_TIMING_OR_FUNCTIONAL_QUALIFICATION}
+    #| foreach cell [get_cells -hier -filter {IS_SEQUENTIAL == 1 && NAME =~ *lc_n51*}] {
+    #|  puts $f "$cell REF_NAME=[get_property REF_NAME $cell]"
+    #| }
+    #| close $f
+    #| close_project
+    #|}
+    #|set f [open $output/MAPPING_EXPERIMENT_COMPLETE {WRONLY CREAT EXCL}]
+    #|puts $f {SYNTHESIS_HINT_ONLY_NOT_BOARD_CANDIDATE}
+    #|puts $f [exec sha256sum $here/baseline.sv $here/onehot.sv $here/clock.xdc [info script]]
+    #|close $f
+  @fs.write_file(
+    output + "/probe.tcl",
+    script.replace(old="@TOP@", new=top) + "\n",
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-state-mapping-probe.mbtx").binary(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/reference.sha256",
+    @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(core).binary())) +
+    "  " +
+    core +
+    "\n",
+    create_mode=CreateNew,
+  )
+  println(
+    "STATE_MAPPING_HINT_PREPARED inverse_source_exact no production change",
+  )
+}

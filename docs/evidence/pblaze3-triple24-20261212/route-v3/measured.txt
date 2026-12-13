@@ -1,0 +1,9 @@
+OUT_OF_CONTEXT xc7k325tffg900-2, 64 MAC lanes and triple issuer, no MIG, PCIe, scratch or CDC
+PERIOD_NS 3.542
+FIXTURE launch 1131 capture 2062
+max all 0.240 launch_reg[1130]/C core/expander/lc_n158_reg[8]/R
+max ingress 0.240 launch_reg[1130]/C core/expander/lc_n158_reg[8]/R
+max egress 1.473 core/expander/lc_n12_reg[1]/C capture_reg[2048]/D
+min all 0.023 core/array_i/rows[20].mac/lc_n742_reg[16]/C core/array_i/rows[20].mac/lc_n758_reg[20]/D
+min ingress 0.086 launch_reg[87]/C core/expander/lc_n89_reg[23]/D
+min egress 0.104 core/array_i/rows[46].mac/lc_n504_reg[31]/C capture_reg[1503]/D

@@ -1,0 +1,43 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {
+    fail("FRESH_READ_ONLY_REMAP_PROBE_TCL")
+  }
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {REMAPPED_CHECKPOINT FRESH_OUTPUT}}
+    #|lassign $argv checkpoint output
+    #|foreach v {checkpoint output} {set $v [file normalize [set $v]]}
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {fc7341fe8378a38331fb72626a9d7691bfd1cd3c3eeb08f62139ec37f1d5d3b2}} {error {exact retained remapped checkpoint required}}
+    #|file mkdir $output; cd $output
+    #|set_param general.maxThreads 4
+    #|open_checkpoint $checkpoint
+    #|set f [open physical.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|set primitive [get_cells -hier -filter {IS_PRIMITIVE == 1}]
+    #|puts $f "PRIMITIVE_COUNT=[llength $primitive]"
+    #|set cells [get_cells -quiet -hier -filter {IS_PRIMITIVE == 1 && LOC == "" && REF_NAME != GND && REF_NAME != VCC}]
+    #|puts $f "UNPLACED_COUNT=[llength $cells]"
+    #|foreach cell $cells {puts $f "UNPLACED cell=$cell ref=[get_property REF_NAME $cell]"}
+    #|foreach cell [get_cells -hier -filter {NAME =~ *weight_width*next_word*}] {puts $f "WORD_CELL cell=$cell ref=[get_property REF_NAME $cell] loc=[get_property LOC $cell] bel=[get_bels -of_objects $cell]"}
+    #|foreach x {95 96 97 98 99 100 101} {
+    #| foreach y {146 147 148 149 150 151 152} {
+    #|  foreach lane {A B C D} {
+    #|   set bel [get_bels -quiet SLICE_X${x}Y${y}/${lane}6LUT]
+    #|   set partner [get_bels -quiet SLICE_X${x}Y${y}/${lane}5LUT]
+    #|   if {[llength $bel]!=1 || [get_property IS_USED $bel] || [get_property PROHIBIT $bel] || [get_property IS_USED $partner]} {continue}
+    #|   puts $f "FREE_LUT bel=$bel partner=$partner"
+    #|  }
+    #| }
+    #|}
+    #|report_utilization -file utilization.rpt
+    #|puts $f {READ_ONLY_REMAP_PROBE_COMPLETE}; close $f
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

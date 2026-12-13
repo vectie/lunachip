@@ -1,0 +1,73 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+// Generate a read-only report for every accelerator register boundary. The
+// ordinary top-path report can otherwise contain 64 bits of one counter.
+async fn main {
+  guard @env.args()[1:] is [digest, output] && !@fs.exists(output) else {
+    fail("CHECKPOINT_SHA256 FRESH_READ_ONLY_TCL")
+  }
+  assert_eq(digest.length(), 64)
+  assert_true(digest.iter().all(c => c is ('0'..<='9' | 'a'..<='f')))
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {CHECKPOINT FRESH_REPORT_DIRECTORY}}
+    #|lassign $argv checkpoint output
+    #|set checkpoint [file normalize $checkpoint]
+    #|set output [file normalize $output]
+    #|if {[file exists $output]} {error {fresh evidence required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {@DIGEST@}} {error {checkpoint identity differs}}
+    #|file mkdir $output
+    #|set f [open $output/identity.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|puts $f {READ_ONLY_BOUNDARY_DIAGNOSIS Not a qualification, Fmax or programming receipt.}
+    #|close $f
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $checkpoint
+    #|set base {pblaze3_i/accelerator/inst}
+    #|set names {control_i core_i bridge_i matrix_i}
+    #|set f [open $output/boundaries.tsv {WRONLY CREAT EXCL}]
+    #|puts $f "from\tto\tstart_registers\tend_registers\tslack_ns\tstartpoint\tendpoint"
+    #|foreach name $names {
+    #| set registers($name) [get_cells -hier -filter "IS_SEQUENTIAL == 1 && NAME =~ $base/$name/*"]
+    #| if {![llength $registers($name)]} {error "no registers found for $name"}
+    #|}
+    #|foreach from $names {
+    #| foreach to $names {
+    #|  set paths [get_timing_paths -from $registers($from) -to $registers($to) -delay_type max -max_paths 1]
+    #|  set row "$from\t$to\t[llength $registers($from)]\t[llength $registers($to)]"
+    #|  if {[llength $paths]} {
+    #|   set path [lindex $paths 0]
+    #|   puts $f "$row\t[get_property SLACK $path]\t[get_property STARTPOINT_PIN $path]\t[get_property ENDPOINT_PIN $path]"
+    #|   report_timing -from $registers($from) -to $registers($to) -delay_type max -max_paths 8 -file $output/$from-to-$to.rpt
+    #|  } else {
+    #|   puts $f "$row\tNO_CONSTRAINED_PATH\t-\t-"
+    #|  }
+    #|  flush $f
+    #| }
+    #|}
+    #|close $f
+    #|report_timing_summary -file $output/timing-summary.rpt
+    #|report_utilization -file $output/utilization.rpt
+    #|report_control_sets -verbose -file $output/control-sets.rpt
+    #|report_high_fanout_nets -max_nets 50 -file $output/high-fanout.rpt
+    #|report_route_status -file $output/route-status.rpt
+    #|set advisory [open $output/qor-status.txt {WRONLY CREAT EXCL}]
+    #|if {[catch {report_qor_suggestions -file $output/qor-suggestions.rpt} failure]} {
+    #| puts $advisory {QOR_ADVISORY_UNAVAILABLE; primary diagnostic reports above are separate; no timing qualification is implied.}
+    #| puts $advisory $failure
+    #|} else {
+    #| puts $advisory {QOR_ADVISORY_REPORT_GENERATED; no suggestions applied.}
+    #|}
+    #|close $advisory
+    #|close_design
+  @fs.write_file(
+    output,
+    script.replace(old="@DIGEST@", new=digest),
+    create_mode=CreateNew,
+  )
+}

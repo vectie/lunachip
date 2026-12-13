@@ -1,0 +1,20 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell"}
+----
+// Clock-domain crossings inherit tighter max-delay constraints from the
+// synthesized IP. Only synchronous receiving paths use the new clock period.
+async fn main {
+  let root="/work/builds/pblaze3-logits-overlap-20261213-a1"
+  let path=root+"/drivers/selected-cdc.mbtx"
+  let old=@fs.read_file(path).text()
+  let s=old.replace(old="02a7841428edd374f0c15ca224d73d7adf032c64d7cee7eb8d4b01d9d70b64ae",new="cb18e650f4f45ef648d3043b074dc53a2f94f36a3abfc1e1e31cf0fb2092413a")
+    .replace(old="78cd78ba9325d3bfa74790d15a05956557cd0734c339036c623f6f726ff30f16",new="daff76de953d9029e73d51e094d7609fc4e0720d5b897a5bda28c9af0a9586ef")
+    .replace(old="if fifo==\"commands\" {24} else {40}",new="if fifo==\"commands\" {25} else {38}")
+    .replace_all(old="{7.5} else {3.646}",new="{7.5} else {3.542}")
+  assert_eq(s.split("3.646").count(),3)
+  assert_eq(s.split("3.542").count(),3)
+  @fs.write_file(root+"/drivers/prior-control-inventory.mbtx",old,create_mode=CreateNew)
+  @fs.write_file(path,s)
+  @shell.Cmd("moon",["run","--deny-warn",path,"v1","review"]).run()
+  @shell.Cmd("moon",["run","--deny-warn",root+"/drivers/selected-checked120.mbtx","review"]).run()
+}

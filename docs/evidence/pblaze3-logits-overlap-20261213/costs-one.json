@@ -1,0 +1,59 @@
+{
+  "status": "PASS",
+  "profile": "WB11-single-buffer",
+  "scheduler_hz": 120000000,
+  "array_hz": 274285714.28571427,
+  "outputs": 216,
+  "windows": 75,
+  "width_1_2_3": [
+    0,
+    3,
+    72
+  ],
+  "positions": 222,
+  "proposals": 147,
+  "accepted": 141,
+  "discarded_positions": 6,
+  "matrix_ms": {
+    "packet": 26.945185185185185,
+    "command_credit": 8.451590393518519,
+    "exclusive_wait": 1.7012689429012346,
+    "handoff": 0.01318287037037037,
+    "drain": 0.8197901234567901,
+    "advance": 0.02700613425925926,
+    "row_write": 1.0620370370370371
+  },
+  "nonmatrix_ms": {
+    "load": 5.600549652777778,
+    "store": 0.7417831018518518,
+    "scratch_gemv": 6.597785185185185,
+    "loader": 2.94958649691358,
+    "descriptor": 4.586700617283951,
+    "remaining": 9.194262731481473
+  },
+  "host_outside_FPGA_ms": 6.68754611574073,
+  "serial_control_tps": 6.51606448327278,
+  "observed_tps": 13.266421995810562,
+  "gap_to_20_ms": 25.37827458796295,
+  "gap_to_20_FPGA_only_ms": 18.69072847222222,
+  "ideal_matrix_ms_at_actual_widths": 35.028740740740716,
+  "matrix_avoidable_upper_ms": 3.9913199459876836,
+  "minimum_nonmatrix_to_hide_at_zero_host_ms": 14.699408526234535,
+  "writeback_descriptor_stall_ms": 1.9227515432098767,
+  "scope": "Per committed output. The matrix bound sums max of peak DDR, scheduler packet issue and one 64-lane MAC per fast tick separately per actual window. Assumes full overlap inside each window and serial windows, no tails, handoff or drains. WB11 async writes are outside op15. Their fence cycles overlap descriptor counts. Never add those cycles a second time. CPU work concurrent with the FPGA is not added twice.",
+  "inputs_sha256": {
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/result-one.json": "19a92a326f6109c6fea8c2e7aa6d6cbf74672131ab03e98dc80ebea165a060bd",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c0-one/profile-report.json": "1dc448216a2f0c2331137fa470c4f923f363c1ef6d0ef82ec5c63f85c6d90963",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c0-one/benchmark/speculative-measurements.json": "4807bbae4a72353db77df2a0be6541ab95c7386f9f241d9b29fad945f45cf2ca",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c1-one/profile-report.json": "5b2cc5ab3f6b7a5eaf6fca823b5059776c937afc81a487fd56650553e886dfca",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c1-one/benchmark/speculative-measurements.json": "3aea89df2a5d91a22533ed16bdd6a2e763f563b9cd087b2e7ef9f7787bd6bcce",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c2-one/profile-report.json": "11086ce27466044bd1251569b31f74427726a39a0e192e013360c9c15b051b59",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c2-one/benchmark/speculative-measurements.json": "97be545d6c565cdebdea25ed899bbf4d53dae425fd4ee6ad48a8986849b45406",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c3-one/profile-report.json": "eaa7aee8e4ec178c03548814e5d5df5165dc6f7ef8a8d99180e2006e9205423c",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c3-one/benchmark/speculative-measurements.json": "667d4dd2cf74d0db7e99c6283eafc0e8f5c608bfa837576713fea5c043f796cf",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c4-one/profile-report.json": "ac2ec355e360203ee38e3aad5463fab954bad1fd766240ab93b56860593736ae",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c4-one/benchmark/speculative-measurements.json": "80dc63aa963b4891b6750aa91005357278a666b2fc13c72d5d27cf19c769e703",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c5-one/profile-report.json": "a0ea03f798001f599a0a3b63217b69689cdbdb823e5ea86f43a63689ab9e8c75",
+    "/work/builds/pblaze3-logits-overlap-20261213-a1/physical-run-q8-c5-one/benchmark/speculative-measurements.json": "27a8e50424eebb594a241b438260eec01e283cedd09d713428c88d271670f33e"
+  }
+}

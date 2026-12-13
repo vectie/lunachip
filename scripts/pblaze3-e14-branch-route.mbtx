@@ -1,0 +1,65 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("ACCEPTANCE_PRESERVING_POSTROUTE_TEMPLATE FRESH_TCL_DRIVER")
+  }
+  let original = @fs.read_file(template).text()
+  let marker = "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp"
+  assert_eq(original.split(marker).count(), 2)
+  let repair =
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|set rc {pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_pcie_req/dma_pcie_rc}
+    #|set tx {pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/pcie_top_i/axi_basic_top/tx_inst/thrtl_ctl_enabled.tx_thrl_ctl_inst}
+    #|set irq {pblaze3_i/xdma/inst/udma_wrapper/dma_top/base/IRQ_INST}
+    #|set names [list $rc/rclp_mem_addr\[5\]_i_44/I3 $rc/rclp_mem_addr\[4\]_i_1/I3 $tx/tready_thrtl_i_7/I1 $irq/clk_int_req\[0\]_i_2/I5]
+    #|set budgets {500 500 500 2400}
+    #|set original_nets {}; set original_sinks {}
+    #|set cells_before [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|foreach name $names fanout {33 6 1 50} budget $budgets {
+    #| set pin [get_pins -quiet $name]
+    #| if {[llength $pin]!=1 || [get_property DIRECTION $pin] ne {IN} || [get_property REF_NAME [get_cells -of_objects $pin]] ne {LUT6}} {error {measured PCIe input differs}}
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]]!=0} {error {one nonclock data net required}}
+    #| set sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]]
+    #| if {[llength $sinks]!=$fanout} {error {measured PCIe fanout differs}}
+    #| set p [get_timing_paths -delay_type max -through $pin -max_paths 1]
+    #| if {[llength $p]!=1 || [get_property SLACK $p]>=0 || [get_property SLACK $p]<-0.3 || abs([get_property REQUIREMENT $p]-4.0)>0.0001} {error {measured bounded 250MHz path differs}}
+    #| lappend original_nets [get_property NAME $net]; lappend original_sinks $sinks
+    #| puts $log "BRANCH_BEFORE pin=$pin net=$net slack=[get_property SLACK $p] data_delay=[get_property DATAPATH_DELAY $p] route_budget_ps=$budget"
+    #|}
+    #|flush $log
+    #|# Router delay budgets only: no set_max_delay or timing exception is added.
+    #|foreach name $names budget $budgets {
+    #| set pin [get_pins $name]
+    #| route_design -unroute -pins $pin
+    #| route_design -pins $pin -max_delay $budget
+    #|}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {branch route incomplete}}
+    #|if {[llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$cells_before} {error {routing changed primitive count}}
+    #|foreach name $names oldnet $original_nets old_sinks $original_sinks {
+    #| set pin [get_pins $name]
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| set sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]]
+    #| if {[get_property NAME $net] ne $oldnet || $sinks ne $old_sinks} {error {logical connectivity changed}}
+    #| set p [get_timing_paths -delay_type max -through $pin -max_paths 1]
+    #| puts $log "BRANCH_AFTER pin=$pin slack=[get_property SLACK $p] data_delay=[get_property DATAPATH_DELAY $p]"
+    #|}
+    #|puts $log {PCIE_BRANCH_LOGICAL_CONNECTIVITY_PASS}; flush $log
+    #|write_checkpoint refined.dcp
+  let script = original.replace(old=marker, new=repair)
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate))
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

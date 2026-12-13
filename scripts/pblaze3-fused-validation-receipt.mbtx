@@ -1,0 +1,110 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x/crypto",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [bundle, cache, bench, replay, synthesis, output] &&
+    !@fs.exists(output) else {
+    fail(
+      "BOARD_BUNDLE VERILATOR_CACHE EXACT_TESTBENCH REPLAY_LOG YOSYS_EVIDENCE NEW_RECEIPT",
+    )
+  }
+  let input_files = [bundle + "/SHA256SUMS", bench]
+  let testbench = @fs.read_file(bench).text()
+  assert_eq(testbench.split("BASE=32'h80100000").count(), 2)
+  assert_false(testbench.contains("BASE=32'h40000000"))
+  let wrapper = @fs.read_file(bundle + "/pblaze3_layer_system.sv").text()
+  for channel in ["aw", "ar"] {
+    assert_eq(
+      wrapper.split("(s_axi_" + channel + "addr - 32'h80100000)").count(),
+      2,
+      msg="physical PCIe read/write aperture must match the testbench",
+    )
+  }
+  for
+    name in ["core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv"] {
+    assert_eq(
+      @fs.read_file(bundle + "/" + name).binary(),
+      @fs.read_file(cache + "/" + name).binary(),
+    )
+    input_files.push(cache + "/" + name)
+  }
+  assert_eq(
+    @fs.read_file(bench).binary(),
+    @fs.read_file(cache + "/fused-system-tb.sv").binary(),
+  )
+  for
+    name in [
+      "obj_dir/Vordered_system_tb__verFiles.dat", "obj_dir/Vordered_system_tb", "vendor/glbl.v",
+      "vendor/xpm_cdc/hdl/xpm_cdc_compat.sv", "vendor/xpm_memory/hdl/xpm_memory.sv",
+      "vendor/xpm_fifo/hdl/xpm_fifo.sv",
+    ] {
+    input_files.push(cache + "/" + name)
+  }
+  let log = @fs.read_file(replay).text()
+  if @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "short_reduction_feedback": true, .. } {
+    assert_true(log.contains("PASS reduction feedback II=2 pairs="))
+    assert_true(
+      testbench.contains("reduction timing monitor was not exercised"),
+    )
+  }
+  for n in [1, 3, 64, 65, 3072, 4096] {
+    assert_true(log.contains("PASS SWG1 n=" + n.to_string() + " "))
+  }
+  for
+    marker in [
+      "PASS complete ordered system replay", "Verilator 5.050", "PASS SWG1 alias rejection, NaN fault, no late writes and in-flight reset",
+      "PASS 2048 full Q words stored in 32 AXI bursts", "PASS SWG1 shared unary transitions without reset",
+    ] {
+    assert_true(log.contains(marker), msg=marker)
+  }
+  for marker in ["FATAL", "Fatal", "ERROR", "%Error"] {
+    assert_false(log.contains(marker), msg=marker)
+  }
+  assert_true(@fs.exists(synthesis + "/PASS"))
+  for name in ["core", "controller"] {
+    let expected = @crypto.bytes_to_hex_string(
+      @crypto.sha256(@fs.read_file(bundle + "/" + name + ".sv").binary()),
+    )
+    assert_eq(
+      @fs.read_file(synthesis + "/" + name + ".sha256").text(),
+      expected + "  " + name + ".sv\n",
+    )
+  }
+  for
+    name in [
+      "PASS", "version.txt", "image-config.txt", "core.log", "controller.log",
+    ] {
+    input_files.push(synthesis + "/" + name)
+  }
+  let hashes = @shell.Cmd("sha256sum", input_files).output()
+  hashes.check()
+  @fs.mkdir(output)
+  @fs.write_file(
+    output + "/inputs.sha256",
+    hashes.stdout(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(output + "/simulate.console", log, create_mode=CreateNew)
+  let receipts = @shell.Cmd("sha256sum", [
+    output + "/inputs.sha256",
+    output + "/simulate.console",
+  ]).output()
+  receipts.check()
+  @fs.write_file(
+    output + "/SIMULATION_COMPLETE",
+    receipts.stdout() +
+    "BOARD_PCIE_BASE_PASS 0x80100000\n" +
+    "FULL_VERILATOR_SWG1_PASS 5.050 amd64 c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299\n" +
+    "PINNED_YOSYS_SWG1_PASS 0.68 10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775\n",
+    create_mode=CreateNew,
+  )
+}

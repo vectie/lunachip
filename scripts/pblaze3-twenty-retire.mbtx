@@ -1,0 +1,28 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let note=root+"/superseded-formal-stop-v1.txt"
+  assert_false(@fs.exists(note))
+  let jobs=[
+    ("8d81c056092746f459b5e44cad4ee3ef6cd56854845277bd82247b3d728f69d5","bridge-formal-v2"),
+    ("0a94c200cef52d89d0438afec36c585bb9e3d20193461bfe8edf51ee562f99f0","e14-bridge-formal-v1"),
+    ("a53e8b0246f745d8647ec3f6358d450aed78ae19b4e8fb7e61eceed649c99963","e13-bridge-formal-v1")]
+  let report=StringBuilder()
+  report.write_string("Superseded export-v3/board-v2 formal jobs intentionally stopped after physical final-beat ownership fix. These jobs are NOT qualified PASS evidence. Preserve all partial solver logs and traces; final candidate uses bridge v3 and fallback v2. No files deleted.\n")
+  report.write_string("Initial retire-driver-v1 stopped during preflight because old bridge-negative-v2 container finished between discovery and inspection; no stop had been issued. This retry excludes that completed container.\n")
+  for (id,name) in jobs {
+    let result=@shell.Cmd("podman",["--storage-driver=vfs","inspect","--format","{{.Id}} {{json .Mounts}}",id]).output()
+    result.check()
+    assert_true(result.stdout().contains("\"Source\":\""+root+"/"+name+"\",\"Destination\":\"/out\""))
+    report.write_string(result.stdout())
+  }
+  @fs.write_file(note,report.to_string(),create_mode=CreateNew)
+  for (id,name) in jobs {
+    let code=@shell.Cmd("podman",["--storage-driver=vfs","stop","--time","10",id],stdout=ToFile(root+"/stop-"+name+".log"),stderr=ToFile(root+"/stop-"+name+".stderr")).status()
+    @fs.write_file(root+"/stop-"+name+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0)
+    println("STOPPED superseded "+name)
+  }
+}

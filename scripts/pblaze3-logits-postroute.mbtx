@@ -1,0 +1,62 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is ["v2"] else {fail("v2")}
+  let root="/work/builds/pblaze3-logits-overlap-20261213-a1"
+  let stem=root+"/route-v2-final"
+  assert_false(@fs.exists(stem+".tcl"))
+  assert_true(@fs.exists(root+"/digital-v2/PASS"))
+  assert_eq(@fs.read_file(root+"/route-v2.exit").text().trim(),"1")
+  let failure=@fs.read_file(root+"/route-v2.log").text()
+  assert_true(failure.contains("max timing failed") || failure.contains("min timing failed"))
+  @shell.Cmd("sha256sum",["--quiet","-c",root+"/source-v2.sha256"]).run()
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let parent=root+"-route-v2"
+  let checkpoint=parent+"/routed-candidate.dcp"
+  let command=@shell.Cmd("ssh",ssh+[peer,"sha256sum "+quote(checkpoint)]).output();command.check()
+  guard command.stdout().trim().split_once("  ") is Some((digest,path)) && digest.length()==64 && path==checkpoint else {fail("parent SHA256")}
+  let source=@fs.read_file(root+"/route-v2.tcl").text()
+  let opt=@fs.read_file(root+"/OPTIMIZE_COMPLETE-v2").text().trim().split("\n").to_array()
+  guard opt.length()==2 && opt[0].split_once("  ") is Some((original,_)) &&
+    source.split_once("set base {pblaze3_i/weight_width/") is Some((head,_)) &&
+    source.split_once("write_checkpoint routed-candidate.dcp\n") is Some((_,tail)) else {fail("fixed parent recipe")}
+  assert_eq(head.split(original.to_owned()).count(),2)
+  let pre=head.to_owned().replace(old=original.to_owned(),new=digest.to_owned())
+    .replace(old="exact adaptive optimized checkpoint required",new="exact routed TV31 checkpoint required")
+    .replace(old="Ordinary placement from completed synthesis/optimization; no incremental-license feature.",new="TV31 post-route recovery from fully routed checkpoint. Fixed clocks, constraints and acceptance.")
+  let pre=pre.replace(old="CLKOUT1_DIVIDE $mmcm]!=9",new="CLKOUT1_DIVIDE $mmcm]!=10")
+    .replace(old="set_property CLKOUT1_DIVIDE 10 $mmcm",new="# Divider 10 already present and verified above.")
+  let repair=
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {incomplete input route}}
+    #|set prior [file dirname $checkpoint]
+    #|set identity [exec sha256sum $bundle/SHA256SUMS]
+    #|if {$identity ni [split [contents $prior/frequency.txt] "\n"]} {error {bundle changed}}
+    #|if {[file exists $prior/BUILD_COMPLETE]} {error {prior route already qualified}}
+    #|foreach pass {before after} {
+    #| if {$pass eq "after"} {phys_opt_design -directive AggressiveExplore}
+    #| foreach delay {max min} {
+    #|  set path [get_timing_paths -delay_type $delay -max_paths 1]
+    #|  if {[llength $path]!=1} {error {missing timing}}
+    #|  puts $log "$pass $delay SLACK=[get_property SLACK $path] FROM=[get_property STARTPOINT_PIN $path] TO=[get_property ENDPOINT_PIN $path]"
+    #| }
+    #| flush $log
+    #| report_timing_summary -max_paths 4 -file $pass-summary.rpt
+    #|}
+    #|write_checkpoint routed-candidate.dcp
+  let tcl=pre+repair+"\n"+tail.to_owned()
+  for marker in ["physical_clock_guard $log","pblaze_assert_transport_reset_boundary routed $log","error \"$delay timing failed\"","error {fixed clock changed}","write_checkpoint accepted.dcp","eval [string range $recipe $final end]"] {
+    assert_true(tcl.contains(marker),msg=marker)
+  }
+  @fs.write_file(stem+".tcl",tcl,create_mode=CreateNew)
+  @fs.write_file(stem+".sha256",command.stdout(),create_mode=CreateNew)
+  @fs.write_file(stem+".mbtx",@fs.read_file("/work/builds/pblaze3-logits-overlap-20261213-a1/drivers/postroute.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","-e","ssh "+ssh.map(quote).join(" "),stem+".tcl",peer+":"+root+"-route-v2-final.tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-route-v2-final.tcl","-tclargs",root+"-board-v2",checkpoint,root+"-route-v2-final"]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+  @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0,msg="TV31 fixed clock recovery")
+  println("TV31_POSTROUTE_PASS")
+}

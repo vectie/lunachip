@@ -1,0 +1,50 @@
+{
+  "status": "PASS",
+  "rows": [
+    {
+      "draft": "Q4_K_M",
+      "max_width": 2,
+      "fixed_S512_MAC_cadence_ms": 41.30773335915067,
+      "matrix_retiled_MAC_cadence_ms": 39.0374400243984
+    },
+    {
+      "draft": "Q4_K_M",
+      "max_width": 3,
+      "fixed_S512_MAC_cadence_ms": 59.82005337072087,
+      "matrix_retiled_MAC_cadence_ms": 41.619626692678935
+    },
+    {
+      "draft": "Q4_K_M",
+      "max_width": 4,
+      "fixed_S512_MAC_cadence_ms": 49.5094400309434,
+      "matrix_retiled_MAC_cadence_ms": 48.25098669682354
+    },
+    {
+      "draft": "Q8_0",
+      "max_width": 2,
+      "fixed_S512_MAC_cadence_ms": 39.242346691193134,
+      "matrix_retiled_MAC_cadence_ms": 37.0355200231472
+    },
+    {
+      "draft": "Q8_0",
+      "max_width": 3,
+      "fixed_S512_MAC_cadence_ms": 50.53669336491877,
+      "matrix_retiled_MAC_cadence_ms": 35.8169600223856
+    },
+    {
+      "draft": "Q8_0",
+      "max_width": 4,
+      "fixed_S512_MAC_cadence_ms": 40.2233600251396,
+      "matrix_retiled_MAC_cadence_ms": 39.062826691080936
+    }
+  ],
+  "descriptors": 971,
+  "projections": 197,
+  "assumptions": "One 64-lane row group per issue, same 18-edge feedback recurrence, full column order retained. Whole-vector groups per ring floor(18/active); model spends 18 edges per column for each batch. Fixed S512 splits each current descriptor independently. Retiled allows every original projection to use all 18 phases with a variable row layout for the actual active width. This is an optimistic layout scenario with width-specific packing; one fixed resident layout may not achieve it for every tail. Cadence excludes pipeline startups/drains, DMA, command backpressure, output tags, intermediate operands, nonmatrix work, CPU draft and memory capacity. Not physical timing.",
+  "input_sha256": {
+    "/work/models/qwen3-0.6b-c1899de/config.json": "660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd",
+    "/work/builds/pblaze3-gemv2-20261212-a1/physical-run-q4-c0-v1/benchmark/adaptive-weights.json": "596500cf78de785bda62b3c9e584b995cbcf44337b92546c5fcceb18c11c370f",
+    "/work/builds/pblaze3-matrix-window-20261212-a1/draft-Q4_K_M-t10-v1/result.json": "d32548601fa1453a5abb5444b7340f98b95a5da4ad9838437d1edd8494f17366",
+    "/work/builds/pblaze3-matrix-window-20261212-a1/draft-Q8_0-t10-v1/result.json": "8c5bc4b53bf715be813606d7b9537bbf2e14f06b7380df9118f0a81a13add6dd"
+  }
+}

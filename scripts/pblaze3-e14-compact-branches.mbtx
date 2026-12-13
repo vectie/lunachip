@@ -1,0 +1,102 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard args is [template, output, ..] &&
+    (args.length() == 2 || (args.length() == 3 && args[2] == "tree")) &&
+    !@fs.exists(output) else {
+    fail("FULL_GATE_POSTROUTE_TEMPLATE FRESH_TCL_DRIVER [tree]")
+  }
+  let original = @fs.read_file(template).text()
+  let marker = "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp"
+  assert_eq(original.split(marker).count(), 2)
+  // Measured compact-preserve-v2 paths share these upstream branches. The
+  // router budgets do not change STA requirements, logic or pipeline latency.
+  let repair =
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {e89a5a7916d3f825ac01231424ff22cbdbe0af7b2b19e032d7bc488dbb4ce012}} {error {measured compact checkpoint required}}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|set base {pblaze3_i/accelerator/inst}
+    #|set names [list $base/core_i/lc_n8470\[30\]_i_92/I1 $base/core_i/lc_n8470\[30\]_i_50/I5 $base/control_i/lc_n736_i_21/I5 $base/control_i/lc_n736_i_45/I4]
+    #|set budgets {350 350 400 750}
+    #|set oldnets {}; set oldsinks {}; set olddrivers {}
+    #|set count [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|foreach name $names fanout {4 2 3 1} ref {LUT6 LUT6 LUT6 LUT5} budget $budgets {
+    #| set pin [get_pins -quiet $name]
+    #| if {[llength $pin]!=1 || [get_property DIRECTION $pin] ne {IN} || [get_property REF_NAME [get_cells -of_objects $pin]] ne $ref} {error {measured data input differs}}
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]]!=0 || [get_property IS_ROUTE_FIXED $net]} {error {one unfixed nonclock net required}}
+    #| set sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]]
+    #| set driver [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #| if {[llength $sinks]!=$fanout || [llength $driver]!=1} {error {measured fanout or driver differs}}
+    #| set p [get_timing_paths -delay_type max -through $pin -max_paths 1]
+    #| if {[llength $p]!=1 || [get_property SLACK $p]>=0 || [get_property SLACK $p]<-0.1 || abs([get_property REQUIREMENT $p]-8.333333333333333)>0.00051} {error {bounded 120MHz path differs}}
+    #| lappend oldnets [get_property NAME $net]; lappend oldsinks $sinks; lappend olddrivers [get_property NAME $driver]
+    #| puts $log "COMPACT_BRANCH_BEFORE pin=$pin net=$net slack=[get_property SLACK $p] data_delay=[get_property DATAPATH_DELAY $p] router_budget_ps=$budget"
+    #|}
+    #|flush $log
+    #|foreach name $names budget $budgets {
+    #| set pin [get_pins $name]
+    #| route_design -unroute -pins $pin
+    #| route_design -pins $pin -max_delay $budget
+    #|}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {branch route incomplete}}
+    #|if {[llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$count} {error {primitive count changed}}
+    #|foreach name $names oldnet $oldnets sinks_before $oldsinks driver_before $olddrivers {
+    #| set pin [get_pins $name]
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| set sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]]
+    #| set driver [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]]
+    #| if {[get_property NAME $net] ne $oldnet || $sinks ne $sinks_before || $driver ne $driver_before} {error {logical connectivity changed}}
+    #| set p [get_timing_paths -delay_type max -through $pin -max_paths 1]
+    #| puts $log "COMPACT_BRANCH_AFTER pin=$pin slack=[get_property SLACK $p] data_delay=[get_property DATAPATH_DELAY $p]"
+    #|}
+    #|puts $log {COMPACT_BRANCH_CONNECTIVITY_PASS}; flush $log
+    #|route_design -finalize
+    #|write_checkpoint refined.dcp
+    #|close_design
+    #|open_checkpoint refined.dcp
+    #|puts $log {REOPENED_FINALIZED_CHECKPOINT_FOR_ALL_ACCEPTANCE_GATES}; flush $log
+  let repair = if args.length() == 3 {
+    let before = "route_design -unroute -pins $pin\n route_design -pins $pin -max_delay $budget"
+    assert_eq(repair.split(before).count(), 2)
+    repair.replace(
+      old=before,
+      new=(
+        #|set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+        #| route_design -unroute -nets $net
+        #| route_design -pins $pin -max_delay $budget
+        #| set critical_tree [get_property ROUTE $net]
+        #| if {$critical_tree eq {}} {error {critical branch route missing}}
+        #| puts $log "COMPACT_CRITICAL_TREE net=$net route=$critical_tree"; flush $log
+        #| set_property FIXED_ROUTE $critical_tree $net
+        #| route_design -preserve
+        #| set_property IS_ROUTE_FIXED false $net
+        #| reset_property FIXED_ROUTE $net
+        #| if {[get_property IS_ROUTE_FIXED $net]} {error {temporary route lock remains}}
+      ),
+    )
+  } else {
+    repair
+  }
+  let script = original.replace(old=marker, new=repair)
+  let description = "Post-route repair from the failed candidate; no source, clock or timing-exception changes. Mode=post-route-preserve Directive=AggressiveExplore; preserve completed route."
+  assert_eq(script.split(description).count(), 2)
+  let script = script.replace(
+    old=description,
+    new="Measured compact-source upstream routing repair; preserve logical connectivity, clocks and all STA gates. Full net tree mode=\{args.length() == 3}.",
+  )
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate), msg="unchanged physical gate")
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

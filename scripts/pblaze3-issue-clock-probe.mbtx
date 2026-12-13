@@ -1,0 +1,44 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {
+    fail("FRESH_READ_ONLY_CLOCK_PROBE_TCL")
+  }
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {ACCEPTED_DCP FRESH_OUTPUT}}
+    #|lassign $argv checkpoint output
+    #|foreach v {checkpoint output} {set $v [file normalize [set $v]]}
+    #|if {[file exists $output]} {error {fresh evidence required}}
+    #|file mkdir $output; cd $output
+    #|set f [open clocks.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|set_param general.maxThreads 8
+    #|open_checkpoint $checkpoint
+    #|if {[get_property PART [current_design]] ne {xc7k325tffg900-2}} {error {wrong part}}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {incomplete input route}}
+    #|set ordinal 0
+    #|foreach clock [get_clocks] {
+    #| set paths [get_timing_paths -quiet -group $clock -max_paths 1]
+    #| if {![llength $paths]} {continue}
+    #| incr ordinal
+    #| puts $f "GROUP index=$ordinal name=$clock period=[get_property PERIOD $clock] slack=[get_property SLACK $paths] from=[get_property STARTPOINT_PIN $paths] to=[get_property ENDPOINT_PIN $paths]"
+    #| report_timing -group $clock -max_paths 32 -nworst 2 -file group-$ordinal.rpt
+    #|}
+    #|foreach name {clk_core clk_mac clk_200M} {
+    #| set pin [get_pins pblaze3_i/clocks/$name]
+    #| set clocks [get_clocks -of_objects $pin]
+    #| puts $f "ROLE $name clocks=$clocks periods=[get_property PERIOD $clocks]"
+    #|}
+    #|foreach cell [get_cells -hier -filter {REF_NAME == MMCME2_ADV}] {
+    #| puts $f "MMCM $cell DIVCLK=[get_property DIVCLK_DIVIDE $cell] MULT=[get_property CLKFBOUT_MULT_F $cell] OUT0=[get_property CLKOUT0_DIVIDE_F $cell] OUT1=[get_property CLKOUT1_DIVIDE $cell] OUT2=[get_property CLKOUT2_DIVIDE $cell] OUT3=[get_property CLKOUT3_DIVIDE $cell]"
+    #|}
+    #|report_timing_summary -file timing.rpt
+    #|puts $f {READ_ONLY_CLOCK_PROBE_PASS}; close $f
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

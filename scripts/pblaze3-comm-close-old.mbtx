@@ -1,0 +1,26 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let old="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let next="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let output=old+"/failure-closeout-v1.json"
+  assert_false(@fs.exists(output))
+  let inputs : Map[String,String]=Map([])
+  for name in ["route-v3.exit","route-v6.exit","route-v7.exit"] {
+    assert_eq(@fs.read_file(old+"/"+name).text().trim(),"1")
+  }
+  assert_false(@fs.exists(old+"/physical-v1/BUILD_COMPLETE") || @fs.exists(old+"/candidate-run-v1/PASS"))
+  let processes=@shell.Cmd("ps",["-eo","args="]).output();processes.check()
+  assert_false(processes.stdout().split("\n").any(line=>line.contains(old) && ["vivado","moonrun","sby","podman"].any(name=>line.contains(name))),msg="old campaign still active")
+  for path in [old+"/digital-receipt-v1/SIMULATION_COMPLETE",old+"/identity-v1/inputs.sha256",old+"/partition-receipt-v1/receipt.json",old+"/board-v3/SHA256SUMS",old+"/failed-route-v6/routed-candidate.dcp",old+"/failed-route-v7/routed-candidate.dcp",old+"/failed-route-v7/frequency.txt",old+"/failed-route-v7/worst-setup.rpt",old+"/failed-route-v7/worst-hold.rpt",old+"/route-v7.tcl",old+"/baseline-run-v1/performance.json",next+"/induction-equivalence-v1/receipt.json"] {
+    inputs[path]=hash(@fs.read_file(path).binary())
+  }
+  assert_true(@fs.read_file(old+"/failed-route-v7/frequency.txt").text().contains("max SLACK=-0.460 "))
+  @fs.write_file(output,({"schema":"lunachip.failed-physical-closeout/v1","campaign_status":"FAILED_PHYSICAL","programmed":false,"new_model_performance":false,"last_route":"v7","setup_ns":-0.460,"hold_ns":0.015,"recovery_used_existing_routed_v6":true,"next_candidate":next,"inputs_sha256":Json(inputs),"scope":"Original adaptive candidate has complete digital qualification but no150MHz timing closure. V3 route failed; v6 legal route failed setup; v7 post-route-only repair still failed. All failed evidence retained without changing its status. The successor shares a local decoder; it has separate physical and board acceptance. Recovery archival PASS will mean byte-identical storage only, not timing or performance success."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-store-observer-archive.mbtx",old,"/mnt/lunachip-archive/pblaze3-twenty-tps-20261206-a1","failed-physical"],stdout=ToFile(next+"/old-recovery-v1.log"),stderr=ToFile(next+"/old-recovery-v1.stderr")).status()
+  @fs.write_file(next+"/old-recovery-v1.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  println("FAILED_OLD_CAMPAIGN_RECOVERY_VERIFIED_NO_TIMING_OR_SPEED_CLAIM")
+}

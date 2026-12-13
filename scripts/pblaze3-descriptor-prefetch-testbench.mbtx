@@ -1,0 +1,95 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+fn once(text : String, anchor : String, replacement : String) -> String raise {
+  assert_eq(text.split(anchor).count(),2,msg=anchor);text.replace(old=anchor,new=replacement)
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("FRESH_TAG")}
+  let root="/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+  let source="/work/builds/pblaze3-metadata-prefetch-20261208-a1/e13-tb-v1.sv"
+  let output=root+"/e13-tb-"+tag+".sv";assert_false(@fs.exists(output))
+  let original=@fs.read_file(source).text()
+  let controls=(
+    #| always @(posedge clock) if(dp_test_live && !reset) begin
+    #|   if(arvalid && take_addr && dut.d_pc==0) begin
+    #|     if(addr>=weight_base+2097152 && addr<32'h7ff00000) dp_early<=1;
+    #|     if(addr>=32'h7ff00000+((weight_base+2097152)>>11)) dp_early_meta<=1;
+    #|   end
+    #|   if(dut.d_pc==1 && dut.d_mac_issue) dp_next_issue<=1;
+    #| end
+  )
+  let declared=once(original,"module ordered_system_tb;","module ordered_system_tb;\n bit dp_test_live=0,dp_early=0,dp_early_meta=0,dp_next_issue=0,dp_bad_r=0;")
+  let text=once(declared," task automatic wr(",controls+"\n task automatic wr(")
+  let text=once(text,".m_axi_rresp(2'b0)",".m_axi_rresp(dp_bad_r ? 2'b10 : 2'b00)")
+  let task=(
+    #|task automatic descriptor_prefetch_case(input int mode);
+    #| logic [31:0] v,gold;
+    #| int start_beats,start_metadata,start_groups,start1k,start_edges;
+    #| reset=1;memory_healthy=1;dp_test_live=0;dp_bad_r=0;
+    #| repeat(24) @(negedge clock);reset=0;repeat(24) @(negedge clock);
+    #| read_word('h2c8,v);if(v!==32'h44504631) $fatal(1,"DPF1 capability");
+    #| wr('h2c4,1);read_word('h2c4,v);if(v!==1) $fatal(1,"DPF1 metadata mode");
+    #| weight_base=32'h40000000;rows=2048;inner=1024;packed_layout=8;
+    #| prepare_adaptive();for(int i=0;i<16384;i++)seen_slots[i]=0;
+    #| for(int i=0;i<1024;i++)wr('h40000+4*i,{x[4*i+3],x[4*i+2],x[4*i+1],x[4*i]});
+    #| for(int slot=0;slot<3;slot++)for(int i=0;i<16;i++)begin
+    #|   v=0;
+    #|   if(slot<2)case(i)
+    #|     0:v=4;1:v=4096+slot*1024;4,5:v=1024;6:v=1;7:v=1024;
+    #|     8:v=weight_base+slot*2097152;10:v=8;default:v=0;
+    #|   endcase
+    #|   if(slot==0 && mode!=0)case(i)
+    #|     11:v=32'h44504631;12:v=weight_base+2097152;
+    #|     13:v=mode==2 ? 2048 : 1024;14:v=1024;15:v=8;default:begin end
+    #|   endcase
+    #|   wr('h20000+4*(slot*16+i),v);
+    #| end
+    #| dp_early=0;dp_early_meta=0;dp_next_issue=0;dp_test_live=1;
+    #| start_beats=beats;start_metadata=metadata_beats;start_groups=group_requests;
+    #| start1k=burst1k_reads;start_edges=cycles;
+    #| wr('h14,3);wr('h10,1);
+    #| if(mode>=3)begin
+    #|   wait(dp_early);@(negedge clock);
+    #|   if(mode==3)reset=1;else if(mode==4)memory_healthy=0;else dp_bad_r=1;
+    #|   repeat(64)@(negedge clock);
+    #|   if(mode!=3)begin read_word(8,v);if(!v[3])$fatal(1,"DPF1 fault not visible mode=%0d",mode);end
+    #|   if(dp_next_issue)$fatal(1,"DPF1 future compute after cancellation");
+    #|   reset=1;dp_test_live=0;dp_bad_r=0;memory_healthy=1;
+    #|   repeat(24)@(negedge clock);reset=0;repeat(32)@(negedge clock);
+    #|   read_word(8,v);if(v!==1)$fatal(1,"DPF1 cancellation reset recovery");
+    #|   $display("PASS DPF1 future-stream cancellation mode=%0d no_future_compute",mode);return;
+    #| end
+    #| do read_word(8,v);while(v[1]);dp_test_live=0;
+    #| if(mode==2)begin
+    #|   if(!v[3] || dp_next_issue)$fatal(1,"DPF1 mismatched target executed");
+    #|   read_word('hc,v);if(v!==1)$fatal(1,"DPF1 mismatch error");
+    #|   $display("PASS DPF1 target mismatch fault1 no_future_compute");return;
+    #| end
+    #| if(!v[2] || v[3])$fatal(1,"DPF1 completion %h",v);
+    #| if(dp_early!==(mode==1) || dp_early_meta!==(mode==1))$fatal(1,"DPF1 early weight/map request mode=%0d",mode);
+    #| read_word('h30,v);if(v!==2048*1024)$fatal(1,"DPF1 useful products");
+    #| read_word('h34,v);if(v!==2048*1024/2)$fatal(1,"DPF1 logical weight count");
+    #| if(beats-start_beats-(metadata_beats-start_metadata)!=adaptive_payload_beats ||
+    #|    group_requests-start_groups!=8 || burst1k_reads-start1k!=2048 || metadata_beats-start_metadata!=16)
+    #|   $fatal(1,"DPF1 physical payload/map/count changed");
+    #| for(int r=0;r<2048;r++)begin
+    #|   gold={expected[4*r+3],expected[4*r+2],expected[4*r+1],expected[4*r]};
+    #|   read_word('h40000+4*(4096+r),v);if(v!==gold)$fatal(1,"DPF1 row=%0d mode=%0d got=%h expected=%h",r,mode,v,gold);
+    #| end
+    #| $display("PASS DPF1 all2048 rows exact mode=%0d no_duplicate_slots metadata16 groups8 edges=%0d",mode,cycles-start_edges);
+    #|endtask
+    #|task automatic descriptor_prefetch_suite;
+    #| descriptor_prefetch_case(0);descriptor_prefetch_case(1);
+    #| descriptor_prefetch_case(2);descriptor_prefetch_case(3);
+    #| descriptor_prefetch_case(4);descriptor_prefetch_case(5);descriptor_prefetch_case(1);
+    #| $display("DPF1_COMPLETE_ORDERED_ADJACENT_METADATA_WEIGHT_NO_DUPLICATION_RESET_HEALTH_FAULT_PASS");
+    #|endtask
+  )
+  let text=once(text,"task automatic instruction(",task+"\ntask automatic instruction(")
+  let anchor="matrix(512,8,1);matrix(64,8);matrix(128,8);matrix(384,8);matrix(512,8);matrix(1024,8);matrix(2048,8);"
+  let text=once(text,anchor,anchor+"\ndescriptor_prefetch_suite();")
+  @fs.write_file(output,text,create_mode=CreateNew)
+  @fs.write_file(output+".input.sha256",@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(source).binary()))+"  "+source+"\n",create_mode=CreateNew)
+  println("DPF1_FULL_SYSTEM_VENDOR_BENCH_PREPARED_NOT_EXECUTED")
+}

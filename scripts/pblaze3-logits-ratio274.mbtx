@@ -1,0 +1,66 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [mode] && ["prepare","issue","check"].contains(mode) else {fail("prepare|issue|check")}
+  let root="/work/builds/pblaze3-logits-overlap-20261213-a1"
+  let dest=root+"/clock274-digital"
+  let evidence : Map[String,String]=Map([])
+  async fn read(name : String) -> String {
+    let file=@fs.read_file(root+"/"+name)
+    evidence[name]=hash(file.binary())
+    file.text()
+  }
+  async fn digest(name : String) -> String {
+    let sum=hash(@fs.read_file(root+"/"+name).binary())
+    evidence[name]=sum
+    sum
+  }
+  @shell.Cmd("sha256sum",["--quiet","-c","SHA256SUMS"],cwd=root+"/board-v2").run()
+  let board=digest("board-v2/SHA256SUMS")
+  let bench=digest("tb-v2.sv")
+  let identity=board+"  "+root+"-board-v2/SHA256SUMS\n"
+  assert_eq(read("digital-v2/board.sha256"),identity)
+  assert_true(read("digital-v2/PASS").contains(digest("digital-v2/receipt.json")+"  "+root+"/digital-v2/receipt.json\n"))
+  let ver="replay-m274/"
+  assert_true(read(ver+"PASS").contains("TV31 replay passed"))
+  assert_true(read(ver+"inputs.sha256").has_prefix(board+"  "+root+"/board-v2/SHA256SUMS\n"+bench+"  "+root+"/tb-v2.sv\n"))
+  @shell.Cmd("sha256sum",["--quiet","-c",root+"/"+ver+"inputs.sha256"]).run()
+  guard @json.parse(read(ver+"clock.json")) is {"scheduler_requested_hz":120000000,"scheduler_half_period_ps":4167,"array_requested_hz":274285714,"array_half_period_ps":1823,..} else {fail("ratio")}
+  let tcl=read("xsim-m274.tcl")
+  let args=read(ver+"replay.command.json")
+  for plus in ["core_half_ps=4167","mac_half_ps=1823"] {
+    assert_true(tcl.contains("-testplusarg "+plus))
+    assert_true(args.contains("\"+"+plus+"\""))
+  }
+  let local_marker="PASS LOCAL simultaneous=84856 stalled=308045 clear_edges=5444 consecutive=6144"
+  fn markers(s : String) -> Array[String] raise {
+    assert_false(s.contains("ERROR:") || s.contains("FATAL") || s.contains("Fatal"))
+    for marker in [local_marker,"WB11_EXACT_PASS bank=0 alias=0","WB11_EXACT_PASS bank=1 alias=0","WB11_EXACT_PASS bank=1 alias=1","WB11_FAILED_B_NO_COMMIT_PASS","PASS TV31 n=512 shared=0","PASS TV31 n=512 shared=1","PASS TV31 n=128 shared=0","PASS TV31 cancellation mode=1","PASS TV31 cancellation mode=2","PASS TV31 cancellation mode=3","G2R1_ROW_ORDER_BITS_FAULT_RECOVERY_AND_THROUGHPUT_PASS","G2R1_UNSAFE_ALIAS_REJECT_PASS","SLD1_SHARED_LOAD_EXACT_PASS n=512","S512_LONG_STREAM_METADATA_WEIGHT_COUNTS_EXACT_PASS","DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS"] {
+      assert_true(s.contains(marker),msg=marker)
+    }
+    s.split("\n").filter(x=>x.has_prefix("WB11_") || x.has_prefix("PASS TV31 ") || x.has_prefix("PASS LOCAL ")).map(x=>x.to_owned()).to_array()
+  }
+  let reference=markers(read(ver+"replay.log"))
+  if mode=="prepare" {println("WB11_M274_INDEPENDENT_REPLAY_PASS");return}
+  let vendor="xsim-m274/"
+  assert_eq(read("xsim-m274.exit").trim(),"0")
+  let actual=markers(read(vendor+"simulate.console"))
+  assert_eq(actual,reference)
+  assert_true(read(vendor+"inputs.sha256").has_prefix(identity+bench+"  "+root+"-bench-m274/dual-system-tb.sv\n"+evidence["xsim-m274.tcl"]+"  "+root+"-xsim-m274.tcl\n"))
+  let complete=read(vendor+"SIMULATION_COMPLETE")
+  for name in ["inputs.sha256","simulate.console"] {
+    assert_true(complete.contains(evidence[vendor+name]+"  "+root+"-xsim-m274/"+name+"\n"))
+  }
+  let receipt : Json={"status":"PASS","clock_hz":[120000000,274285714],"half_ps":[4167,1823],
+    "matching_markers":actual,"sha256":evidence,"scope":"Same sources, XPM and Verilator at rounded physical clock ratio. Independent of timing, skew, CDC and board gates."}
+  if mode=="issue" {
+    @fs.mkdir(dest)
+    @fs.write_file(dest+"/receipt.json",receipt.stringify(indent=2)+"\n",create_mode=CreateNew)
+    @fs.write_file(dest+"/PASS","WB11_M274_REPLAY_PASS\n"+hash(@fs.read_file(dest+"/receipt.json").binary())+"  "+dest+"/receipt.json\n",create_mode=CreateNew)
+  }
+  assert_eq(@json.parse(@fs.read_file(dest+"/receipt.json").text()),receipt)
+  assert_eq(@fs.read_file(dest+"/PASS").text(),"WB11_M274_REPLAY_PASS\n"+hash(@fs.read_file(dest+"/receipt.json").binary())+"  "+dest+"/receipt.json\n")
+  println("WB11_M274_REPLAY_PASS")
+}

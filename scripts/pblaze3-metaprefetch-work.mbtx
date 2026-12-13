@@ -1,0 +1,86 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && !tag.contains("/") else {fail("MODE FRESH_TAG")}
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let previous="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  if !@fs.exists(root) {@fs.mkdir(root)}
+  async fn run(label : String,repo : String,args : Array[String]) -> Unit {
+    let log=root+"/"+label+"-"+tag
+    assert_false(@fs.exists(log+".log"))
+    let exit=@shell.Cmd("moon",args,cwd=source+"/"+repo,
+      stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",exit.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(exit,0,msg=label);println("PASS "+label)
+  }
+  match mode {
+    "targeted" => {
+      run("targeted","lunachip",["test","--target","native","--release","--deny-warn",
+        "validation/pblaze3_axi/adaptive_prefetch_wbtest.mbt",
+        "validation/pblaze3_axi/adaptive_prefetch_bridge_wbtest.mbt",
+        "targets/pblaze3_layer/metadata_prefetch_test.mbt",
+        "targets/pblaze3_layer/metadata_classification_test.mbt"])
+      assert_true(@fs.read_file(root+"/targeted-"+tag+".log").text().trim().has_suffix("Total tests: 6, passed: 6, failed: 0."))
+      run("flux-targeted","lunaflux",["test","--target","native","--release","--deny-warn","cmd/lunachip_qwen/metadata_prefetch_wbtest.mbt"])
+    }
+    "prepare" => {
+      assert_eq(@fs.read_file(root+"/targeted-"+tag+".exit").text().trim(),"0")
+      run("fmt","lunachip",["fmt"]);run("info","lunachip",["info","--target","native"])
+      let profile="fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1-subtile-fetch4-adaptive-writeback"
+      for (label,suffix) in [("export","-metaprefetch"),("legacy","")] {
+        run(label,"lunachip",["run","--target","native","--release","cmd/pblaze3","--","export-inference-ordered-array-fast-scheduler",root+"/"+label+"-"+tag,profile+suffix])
+      }
+      run("monitor","lunachip",["run","--target","native","--release","cmd/pblaze3","--","export-mig-monitor-classified",root+"/monitor-"+tag])
+      run("board","lunachip",["run","scripts/pblaze3-metaprefetch-prepare.mbtx",root+"/export-"+tag,root+"/legacy-"+tag,root+"/monitor-"+tag,root+"/board-"+tag])
+      let tb=@fs.read_file(previous+"/e13-tb-v1.sv").text()
+      let anchor="   start_metadata=metadata_beats; if(packed_order==8) prepare_adaptive();"
+      assert_eq(tb.split(anchor).count(),2)
+      let extra=(
+        #|   read_word('h2c0,val); if(val!==32'h4d465031) $fatal(1,"MFP1 capability");
+        #|   wr('h2c4,(packed_order==8 && n!=128) ? 1 : 0);
+        #|   read_word('h2c4,val); if(val!==((packed_order==8 && n!=128) ? 1 : 0)) $fatal(1,"MFP1 mode readback");
+      )
+      @fs.write_file(root+"/e13-tb-"+tag+".sv",tb.replace(old=anchor,new=extra+"\n"+anchor),create_mode=CreateNew)
+      for name in ["launch","route"] {
+        let path="scripts/pblaze3-writeback-"+name+".mbtx"
+        let original=@fs.read_file(path).text();assert_true(original.contains(previous))
+        let output="scripts/pblaze3-metaprefetch-"+name+".mbtx"
+        assert_false(@fs.exists(output))
+        let next=original.replace_all(old=previous,new=root).replace_all(old="scripts/pblaze3-writeback-",new="scripts/pblaze3-metaprefetch-")
+        @fs.write_file(output,next,create_mode=CreateNew)
+        @fs.write_file(root+"/"+name+"-template.sha256",@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))+"  "+path+"\n",create_mode=CreateNew)
+      }
+      run("source","lunachip",["run","scripts/pblaze3-prefetch-source.mbtx",source+"/lunachip",source+"/lunaflux",previous+"/source-final-v1",previous+"/source-final-v1",root+"/source-"+tag])
+      @fs.write_file(root+"/PREPARED","METADATA_PREFETCH_CORE_ARITHMETIC_AND_FORMAT_EXACT\n",create_mode=CreateNew)
+    }
+    "physical" => {
+      assert_true(@fs.exists(root+"/PREPARED"))
+      for step in ["board","opt","route"] {
+        run("physical-"+step,"lunachip",["run","scripts/pblaze3-metaprefetch-launch.mbtx",step,root,tag])
+      }
+    }
+    "validation" => {
+      assert_true(@fs.exists(root+"/PREPARED"))
+      for step in ["replay","yosys","xsim"] {
+        run("validation-"+step,"lunachip",["run","scripts/pblaze3-metaprefetch-launch.mbtx",step,root,tag])
+      }
+    }
+    "bridge-replay" | "bridge-formal" | "bridge-negative" | "e13-bridge-formal" | "e14-bridge-formal" => {
+      let input=root+"/"+mode+"-input-"+tag
+      let actual=root+"/"+mode+"-actual-"+tag
+      run(mode+"-export","lunachip",["run","--target","native","--release","cmd/pblaze3_axi","--","adaptive-prefetch-"+mode,input])
+      run(mode+"-bind","lunachip",["run","scripts/pblaze3-compact-proof-inputs.mbtx",root+"/export-v1",input,actual])
+      let scoped=if mode=="bridge-replay" {actual} else {root+"/"+mode+"-scoped-"+tag}
+      if scoped!=actual {run(mode+"-scope","lunachip",["run","scripts/pblaze3-adaptive-proof-scope.mbtx",actual,scoped])}
+      run(mode+"-gate","lunachip",["run","scripts/pblaze3-e14-gate.mbtx",
+        if mode=="bridge-replay" {"replay"} else if mode=="bridge-negative" {"negative"} else {"formal"},
+        scoped,"/work/cache/pblaze3-adaptive-"+mode,root+"/"+mode+"-"+tag])
+    }
+    "phase" => for repo in ["lunachip","lunaflux"] {
+      run(repo+"-phase","lunachip",["run","scripts/pblaze3-context16-phase.mbtx",source+"/"+repo,root+"/"+repo+"-phase-"+tag,"release","jobs4"])
+    }
+    _ => fail("unsupported stage")
+  }
+}

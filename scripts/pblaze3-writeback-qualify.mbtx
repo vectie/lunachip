@@ -1,0 +1,159 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is [mode,..options] && options.length()<=1 else {fail("gates|digital|physical|audit|baseline|program|benchmark [PHYSICAL_ROUTE_TAG]")}
+  let tag=options.get(0).unwrap_or("v1")
+  assert_true(["v1","v2"].contains(tag) && (options.is_empty() || mode=="physical"))
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let previous="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  async fn selected_route() -> String {
+    guard @json.parse(@fs.read_file(root+"/physical-selection-v1.json").text()) is {"status":"PASS","route_tag":String(route_tag),"vm_output":String(path),"route_tcl_sha256":String(digest),..} else {fail("accepted physical selection")}
+    assert_true(["v1","v2"].contains(route_tag))
+    assert_eq(path,root+"-route-"+route_tag)
+    assert_eq(@fs.read_file(root+"/route-"+route_tag+".exit").text().trim(),"0")
+    assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(root+"/route-"+route_tag+".tcl").binary())),digest)
+    path
+  }
+  async fn selected_gates(physical : String) -> String {
+    if physical==root+"-route-v2" {
+      assert_eq(@fs.read_file(root+"/route-v1.exit").text().trim(),"1")
+      let proof=root+"/reset-equivalence-v1"
+      assert_eq(@fs.read_file(root+"/route-v2.tcl").binary(),@fs.read_file(proof+"/resume.tcl").binary())
+      assert_eq(@fs.read_file(root+"/physical-v1/reset-exact-check.tcl").binary(),@fs.read_file(proof+"/reset-exact-check.tcl").binary())
+      assert_true(@fs.read_file(root+"/physical-v1/frequency.txt").text().contains("WRITEBACK_RESET_EXACT_TEN_OUTPUT_ONE_INTERNAL_EQUIVALENCE_PASS"))
+      for name in ["audit.tcl","program.tcl"] {
+        assert_eq(@fs.read_file(root+"/gates-v2/"+name).binary(),@fs.read_file(proof+"/"+name).binary())
+      }
+      root+"-gates-v2"
+    } else {
+      assert_eq(physical,root+"-route-v1")
+      root+"-gates-v1"
+    }
+  }
+  async fn moon(label : String,args : Array[String]) -> Unit {
+    let log=root+"/qualify-"+label+"-v1"
+    assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd("moon",args,stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label);println("PASS "+label)
+  }
+  async fn transfer(from : String,to : String) -> Unit {
+    @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),from,to]).run()
+  }
+  async fn vm_full_receipt() -> String {
+    // The complete receipt binds absolute self paths. Materialize the same
+    // qualified evidence at that exact VM path; do not rewrite the receipt.
+    let path=root+"/digital-receipt-v1"
+    @shell.Cmd("ssh",ssh+[peer,"mkdir -p "+quote(root)]).run()
+    transfer(path+"/",peer+":"+path+"/")
+    for name in ["SIMULATION_COMPLETE","inputs.sha256","simulate.console"] {
+      let result=@shell.Cmd("ssh",ssh+[peer,"sha256sum "+quote(path+"/"+name)]).output()
+      result.check()
+      assert_eq(result.stdout().trim(),@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path+"/"+name).binary()))+"  "+path+"/"+name)
+    }
+    path
+  }
+  async fn vivado(label : String,script : String,args : Array[String]) -> Unit {
+    let log=root+"/"+label+"-v1"
+    assert_false(@fs.exists(log+".console.log"))
+    let command=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",script,"-tclargs"]+args
+    let code=@shell.Cmd("ssh",ssh+[peer,command.map(quote).join(" ")],stdout=ToFile(log+".console.log"),stderr=ToFile(log+".console.stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label)
+  }
+  match mode {
+    "gates" => {
+      let base="/work/builds/pblaze3-program-fetch4-20261202-a1/gates-v1"
+      moon("gates",["run","scripts/pblaze3-store-observer-gates.mbtx","--",base+"/audit.tcl",base+"/program.tcl",root+"/board-v1",root+"/gates-v1"])
+      transfer(root+"/gates-v1/",peer+":"+root+"-gates-v1/")
+    }
+    "digital" | "digital-retry" => {
+      let retry=mode=="digital-retry"
+      if retry {
+        assert_eq(@fs.read_file(root+"/qualify-identity-v1.exit").text().trim(),"1")
+        assert_false(@fs.exists(root+"/identity-v1") || @fs.exists(root+"/digital-receipt-v1"))
+      }
+      moon(if retry {"identity-retry"} else {"identity"},["run","scripts/pblaze3-writeback-identity.mbtx"])
+      moon("digital",["run","scripts/pblaze3-context16-receipt.mbtx","--",root+"/board-v1",root+"/replay-v1",root+"/yosys-v1",root+"/xsim-v1",root+"/identity-v1",previous+"/model-proof-v2.json",root+"/chip-phase-v1","/work/builds/pblaze3-comm-pipeline-20261206-a1/flux-phase-v2",root+"/chip-phase-v1/test.log",root+"/digital-receipt-v1","/work/builds/pblaze3-issue-clock-20261201-a1/multiply-proof-v1"])
+      transfer(root+"/digital-receipt-v1/",peer+":"+root+"-digital-receipt-v1/")
+    }
+    "physical" => {
+      assert_eq(@fs.read_file(root+"/route-"+tag+".exit").text().trim(),"0")
+      assert_false(@fs.exists(root+"/physical-v1"))
+      assert_false(@fs.exists(root+"/physical-selection-v1.json"))
+      transfer(peer+":"+root+"-route-"+tag+"/",root+"/physical-v1/")
+      assert_true(@fs.exists(root+"/physical-v1/BUILD_COMPLETE"))
+      @fs.write_file(root+"/physical-selection-v1.json",({"status":"PASS","route_tag":tag,"vm_output":root+"-route-"+tag,"board":root+"/board-v1","route_tcl_sha256":@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(root+"/route-"+tag+".tcl").binary())),"scope":"Explicit selected physical run; requires its original successful exit and complete transferred build. Independent reopened audit and digital gates still required before programming."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+    }
+    "audit" => {
+      assert_true(@fs.exists(root+"/physical-v1/BUILD_COMPLETE"))
+      let physical=selected_route()
+      vivado("audit",selected_gates(physical)+"/audit.tcl",[physical,root+"-board-v1",root+"-audit-v1"])
+      transfer(peer+":"+root+"-audit-v1/",root+"/audit-v1/")
+    }
+    "program" | "program-retry" => {
+      let retry=mode=="program-retry"
+      assert_true(@fs.exists(root+"/baseline-run-v1/PASS"))
+      assert_true(@fs.exists(root+"/digital-receipt-v1/SIMULATION_COMPLETE"))
+      assert_true(@fs.read_file(root+"/audit-v1/monitor-physical.txt").text().contains("MONITOR_PHYSICAL_PASS"))
+      assert_false(@fs.exists(root+"/program-selection-v1.json"))
+      let physical=selected_route()
+      let gates=selected_gates(physical)
+      if retry {
+        assert_eq(@fs.read_file(root+"/program-v1.exit").text().trim(),"1")
+        assert_true(@fs.exists(root+"/pcie-v1/QUIESCED") && !@fs.exists(root+"/pcie-v1/RESTORED"))
+        let rejected=@fs.read_file(root+"/program-v1.console.log").text()
+        assert_true(rejected.contains("full replay receipt differs: inputs.sha256"))
+        assert_false(rejected.contains("\n# open_hw_manager"))
+        assert_true(@fs.exists(root+"/program-receipt-v1/PASS"))
+        guard @json.parse(@fs.read_file(root+"/program-receipt-v1/receipt.json").text()) is {"status":"PASS","program_gate_sha256":String(digest),..} else {fail("all-gates preflight")}
+        assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(root+"/gates-v2/program.tcl").binary())),digest)
+      } else {assert_false(@fs.exists(root+"/pcie-v1"))}
+      let full=vm_full_receipt()
+      if !retry {moon("quiesce",["run","scripts/pblaze3-program-fetch4-pcie.mbtx","--","quiesce",root+"/pcie-v1"])}
+      let attempt=if retry {"program-retry"} else {"program"}
+      vivado(attempt,gates+"/program.tcl",[physical,root+"-audit-v1",root+"-xsim-v1",full])
+      moon("restore",["run","scripts/pblaze3-program-fetch4-pcie.mbtx","--","restore",root+"/pcie-v1"])
+      @fs.write_file(root+"/program-selection-v1.json",({"status":"PASS","attempt":attempt+"-v1","vm_full_receipt":full,"bit_sha256":@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(root+"/physical-v1/pblaze3.bit").binary())),"scope":"Original complete programming gates passed, FPGA DONE/CRC checked, PCIe restored. Original failed preflight remains unchanged."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+    }
+    "benchmark" | "benchmark-retry" | "benchmark-upload-retry" => {
+      let upload_retry=mode=="benchmark-upload-retry"
+      let retry=mode!="benchmark"
+      let run_tag=if upload_retry {"v3"} else if retry {"v2"} else {"v1"}
+      let fixture=if retry {root+"/qualification-adaptive-v3.json"} else {previous+"/qualification-adaptive-v2.json"}
+      if retry {
+        assert_eq(@fs.read_file(root+"/qualify-benchmark-v1.exit").text().trim(),"1")
+        assert_true(@fs.read_file(root+"/candidate-run-v1/cold/client-errors.log").text().contains("/assets/11/address"))
+        assert_true(@fs.exists(root+"/fixture-v3/PASS"))
+      }
+      if upload_retry {
+        assert_eq(@fs.read_file(root+"/qualify-benchmark-retry-v1.exit").text().trim(),"1")
+        assert_true(@fs.read_file(root+"/candidate-run-v2/cold/client-errors.log").text().contains("1193148416 != 1192099840"))
+        assert_true(@fs.exists(root+"/flux-upload-repair-v1/PASS"))
+        assert_true(@json.parse(@fs.read_file(root+"/flux-upload-identity-v1.json").text()) is {"status":"PASS",..})
+        let client="/work/src/moonbit1-migration-20261128/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe"
+        assert_eq(@fs.read_file(root+"/flux-upload-repair-v1/client.sha256").text(),@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(client).binary()))+"  "+client+"\n")
+      }
+      assert_true(@fs.exists(root+"/pcie-v1/RESTORED"))
+      guard @json.parse(@fs.read_file(root+"/program-selection-v1.json").text()) is {"status":"PASS","attempt":String(attempt),"bit_sha256":String(bit),..} else {fail("successful programming selection")}
+      assert_true(["program-v1","program-retry-v1"].contains(attempt))
+      assert_eq(@fs.read_file(root+"/"+attempt+".exit").text().trim(),"0")
+      assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(root+"/physical-v1/pblaze3.bit").binary())),bit)
+      moon(mode,["run","scripts/pblaze3-credit-benchmark.mbtx","--","new-image",root+"/physical-v1",root+"/audit-v1",root+"/board-v1",root+"/digital-receipt-v1",root+"/baseline-run-v1/performance.json",root+"/candidate-run-"+run_tag,"/work/builds/pblaze3-row-write4-20261201-a1/transport-policy-v1/bridge.tcl","/work/builds/pblaze3-mig-profile-20261119-b1/pblaze3_xdma",fixture])
+      moon(if upload_retry {"measured-upload-retry"} else if retry {"measured-retry"} else {"measured"},["run","scripts/pblaze3-twenty-measured.mbtx","--",root+"/baseline-run-v1/performance.json",root+"/candidate-run-"+run_tag+"/performance.json",previous+"/plan-v1.json",root+"/measured-"+run_tag+".json"])
+    }
+    "baseline" => {
+      // Collect the immediate control only after all candidate gates pass,
+      // before programming; build load has then stopped. Reuse resident E13.
+      assert_true(@fs.exists(root+"/READY_FOR_BOARD"))
+      assert_false(@fs.exists(root+"/program-v1.exit") || @fs.exists(root+"/pcie-v1"))
+      let accepted="/work/builds/pblaze3-weight-supply-20261206-a1"
+      moon("baseline",["run","scripts/pblaze3-credit-benchmark.mbtx","resident-baseline",accepted+"/physical-v1",accepted+"/audit-v1",accepted+"/board-v2",accepted+"/digital-receipt-v1",accepted+"/candidate-run-v2/performance.json",root+"/baseline-run-v1","/work/builds/pblaze3-row-write4-20261201-a1/transport-policy-v1/bridge.tcl","/work/builds/pblaze3-mig-profile-20261119-b1/pblaze3_xdma",accepted+"/qualification-e13-v1.json"])
+    }
+    _ => fail("unsupported stage")
+  }
+}

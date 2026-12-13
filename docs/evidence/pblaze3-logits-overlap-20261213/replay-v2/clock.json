@@ -1,0 +1,8 @@
+{
+  "board_nominal_scheduler_hz": 133333333,
+  "scheduler_requested_hz": 120000000,
+  "scheduler_half_period_ps": 4167,
+  "array_requested_hz": 282352941,
+  "array_half_period_ps": 1771,
+  "scope": "Functional clock-ratio replay only. Testbench DDR pacing is cycle based and must not predict physical MIG performance."
+}

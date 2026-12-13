@@ -1,0 +1,33 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/core/json"}
+----
+async fn main {
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  for name in @fs.readdir(root, sort=true) {
+    if !name.has_prefix("physical-run-") { continue }
+    let path = root + "/" + name
+    let mut words = 0.0
+    let mut trials = 0
+    let phases : Array[String] = []
+    if @fs.exists(path + "/benchmark") {
+      for phase in @fs.readdir(path + "/benchmark", sort=true) {
+        if !phase.has_prefix("validation-") { continue }
+        let progress = path + "/benchmark/" + phase + "/progress.json"
+        if !@fs.exists(progress) { continue }
+        // A progress file can be in the middle of a write. Never interpret
+        // an incomplete snapshot as a correctness or performance result.
+        let value : Json = try @json.parse(@fs.read_file(progress).text()) catch { _ => null }
+        if value is Array(rows) {
+          phases.push(phase + ":" + rows.length().to_string())
+          trials += 1
+          for row in rows { if row is {"exact_logit_words": Number(n, ..), ..} { words += n } }
+        }
+      }
+    }
+    let state = if @fs.exists(path + "/profile-report.json") { "PROFILE_PASS" } else if @fs.exists(path + "/PASS") { "MODEL_PASS" } else { "IN_PROGRESS" }
+    // Repeated physical replays compare their captured binaries to trial 0
+    // directly and need not write progress.json. These are progress records,
+    // not the final count of independently captured and compared logit rows.
+    println(name + " " + state + " progress_logged_logit_words=" + words.to_string() + " progress_files=" + trials.to_string() + " " + phases.join(" "))
+  }
+}

@@ -1,6 +1,6 @@
 ///|
-fn monitor_harness() -> Harness raise {
-  let hw = @pblaze3_layer.mig_monitor()
+fn monitor_harness(classify_metadata~ : Bool = false) -> Harness raise {
+  let hw = @pblaze3_layer.mig_monitor(classify_metadata~)
   let sim = @sim.Simulator::prepare(hw)
   for node in hw.nodes() {
     if node.kind() is Input(name) {
@@ -13,7 +13,7 @@ fn monitor_harness() -> Harness raise {
       )
     }
   }
-  let h = Harness::{ sim, }
+  let h = Harness::{ sim, write_admission_edges: 0, csr_read_extra_edges: 0, }
   h.set("reset", 1, 1UL)
   h.tick()
   h.set("reset", 1, 0UL)

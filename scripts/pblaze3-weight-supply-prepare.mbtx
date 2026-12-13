@@ -1,0 +1,84 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn once(s : String,a : String,b : String) -> String raise {
+  assert_eq(s.split(a).count(),2,msg=a);s.replace(old=a,new=b)
+}
+async fn inventory(root : String) -> Map[String,Bytes] {
+  let files : Map[String,Bytes]=Map([])
+  for row in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((sum,name)) && !name.contains("/") && name!="." && name!=".." && !files.contains(name.to_owned()) else { fail("inventory") }
+    let bytes=@fs.read_file(root+"/"+name.to_owned()).binary()
+    assert_eq(hash(bytes),sum.to_owned());files[name.to_owned()]=bytes
+  };files
+}
+async fn main {
+  guard @env.args()[1:] is [digital,legacy,output,bench] && !@fs.exists(output) && !@fs.exists(bench) else { fail("DIGITAL LEGACY FRESH_BOARD FRESH_TB") }
+  let campaign="/work/builds/pblaze3-program-fetch4-20261202-a1"
+  let base=campaign+"/board-v1"
+  assert_eq(hash(@fs.read_file(base+"/SHA256SUMS").binary()),"cbe074d5d917b85706fefb0eaa9fb0a6387b773e2e8928b6aabe32a78892e9d0")
+  let files=inventory(base);let generated=inventory(digital);let old=inventory(legacy)
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] { assert_eq(files[name],old[name],msg="default byte identity "+name) }
+  let marker="module ordered_packet_fifo "
+  let a=@utf8.decode(files["core.sv"]).split(marker).to_array()
+  let b=@utf8.decode(generated["core.sv"]).split(marker).to_array()
+  assert_eq(a.length(),2);assert_eq(b.length(),2);assert_eq(a[1],b[1],msg="ordered arithmetic/CDC exact")
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) && @json.parse(@utf8.decode(files["board.json"])) is Object(board) && @json.parse(@utf8.decode(generated["job.json"])) is Object(candidate) else { fail("metadata") }
+  assert_eq(candidate["paired_e13"],Json(true));assert_eq(candidate["program_fetch4"],Json(true))
+  assert_eq(candidate["weight_memory_encoding"],Json("e13-e14-context16-k256-subtile64/v1"))
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] { files[name]=generated[name] }
+  let wrapper=once(@utf8.decode(generated["pblaze3_layer_system.sv"]),"FREQ_HZ 33333333","FREQ_HZ 150000000")
+  let wrapper=once(wrapper,"(s_axi_awaddr - 32'h40000000)","(s_axi_awaddr - 32'h80100000)")
+  let wrapper=once(wrapper,"(s_axi_araddr - 32'h40000000)","(s_axi_araddr - 32'h80100000)")
+  files["pblaze3_layer_system.sv"]=@utf8.encode(wrapper)
+  for fields in [job,board] {
+    for (key,value) in candidate { if key.has_prefix("paired_") || key=="weight_memory_encoding" || key=="supported_matrix_descriptor_flags" { fields[key]=value } }
+    fields["context16_bridge_byte_identical_to_baseline"]=Json(false)
+    fields["bridge_proof_baseline"]=Json("UNQUALIFIED_NEW_PAIRED_E13_BRIDGE")
+    fields["external_matrix_flags"]=Json(6)
+    fields["supported_matrix_descriptor_flags"]=Json([6,7])
+    fields["paired_e13_capability"]=Json("45313331")
+  }
+  job["sources"]=Json(["core.sv","controller.sv","bridge.sv","pblaze3_layer_system.sv"].map(name=>({"path":name,"sha256":hash(files[name])}:Json)))
+  files["job.json"]=@utf8.encode(Json(job).stringify(indent=2)+"\n")
+  files["board.json"]=@utf8.encode(Json(board).stringify(indent=2)+"\n")
+  files["paired-e13-source-identity.json"]=@utf8.encode(({
+    "status":"PREPARED_NOT_QUALIFIED","baseline":base,"digital":digital,"legacy":legacy,
+    "legacy_rtl_and_ir_exact":true,"ordered_array_and_cdc_exact":true,
+    "scope":"New paired decoder, physical burst ownership, logical controller framing and explicit matrix encoding admission require fresh qualification. Arithmetic and CDC match baseline exactly."
+  }:Json).stringify(indent=2)+"\n")
+  @fs.mkdir(output)
+  let names=files.keys().to_array();names.sort();let sums=StringBuilder()
+  for name in names { @fs.write_file(output+"/"+name,files[name],create_mode=CreateNew);sums.write_string(hash(files[name])+"  "+name+"\n") }
+  @fs.write_file(output+"/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+  let text=@fs.read_file(campaign+"/fetch4-tb-v1.sv").text()
+  assert_eq(text.split("if(packed_layout==4) begin").count(),3)
+  let text=text.replace_all(old="if(packed_layout==4) begin",new="if(packed_layout==4 || packed_layout==7) begin")
+  let text=once(text,"word=at<0 ? 16'h2800 : {weights[at+1],weights[at]};","word=at<0 ? (packed_layout==7 ? 16'h3000 : 16'h2800) : {weights[at+1],weights[at]};")
+  let text=once(text,"if(exponent<80 || exponent>143)","if(exponent<(packed_layout==7 ? 96:80) || exponent>(packed_layout==7 ? 127:143))")
+  let text=once(text,"((exponent-80)<<8)","((exponent-(packed_layout==7 ? 96:80))<<8)")
+  let text=once(text,"int slot,offset,index,shift,codes;","int slot,offset,index,shift,codes,slot_bytes,code_bits;\n slot_bytes=packed_layout==7 ? 2048:1024;code_bits=packed_layout==7 ? 13:14;")
+  let text=once(text,"slot=physical_byte/1024; offset=physical_byte%1024;","slot=physical_byte/slot_bytes; offset=physical_byte%slot_bytes;")
+  let text=once(text,"if(offset>=896)","if(offset>=(packed_layout==7 ? 1664:896))")
+  let text=once(text,"index=(offset*8)/14; shift=(offset*8)%14;","index=(offset*8)/code_bits; shift=(offset*8)%code_bits;")
+  let text=once(text,"codes=e14_code(slot*1024+index*2);","codes=e14_code(slot*slot_bytes+index*2);")
+  let text=once(text,"if(index<511) codes|=e14_code(slot*1024+(index+1)*2)<<14;","if(index<slot_bytes/2-1) codes|=e14_code(slot*slot_bytes+(index+1)*2)<<code_bits;")
+  let text=once(text,"packed_layout==4 ? e14_byte","(packed_layout==4 || packed_layout==7) ? e14_byte")
+  let text=once(text,"cycles>2000000","cycles>4000000")
+  let text=once(text,"addr%1024!=0","addr%(packed_layout==7 ? 2048:1024)!=0")
+  let text=once(text,"slot=(addr-weight_base)/1024;","slot=(addr-weight_base)/(packed_layout==7 ? 2048:1024);")
+  let text=once(text,"if(arlen==7 || arlen==6)","if(packed_layout==7 && arlen!=12) $fatal(1,\"E13 must issue thirteen physical beats\");\n     if(arlen==7 || arlen==6 || arlen==12)")
+  let text=once(text,"if(packed_order!=4) return;","if(packed_order!=4 && packed_order!=7) return;")
+  let text=once(text,"packed_order==4 ? n*k/64*7/8 : n*k/64","packed_order==7 ? n*k/64*13/16 : packed_order==4 ? n*k/64*7/8 : n*k/64")
+  let text=once(text,"? n*k/512 : 0)","? n*k/(packed_order==7 ? 1024:512) : 0)")
+  let text=once(text,"if(e141!==32'h45313434)","if(e141!==32'h45313331)")
+  let suite="matrix(512,7,1);matrix(64,7);matrix(128,7);matrix(384,7);matrix(512,7);matrix(1024,7);matrix(2048,7);matrix(64,4);\n"
+  let text=once(text,"if($test$plusargs(\"e14_vendor\")) begin",suite+"if($test$plusargs(\"e14_vendor\")) begin")
+  let text=once(text,"matrix(2048,4,0,k);","matrix(2048,4,0,k);matrix(128,7,0,k);matrix(512,7,0,k);matrix(1024,7,0,k);matrix(2048,7,0,k);")
+  let text=once(text,"capability=45313434","capability=45313331")
+  let text=once(text,"$display(\"PASS E142 focused vendor replay\");","$display(\"PASS E13 paired exact matrix and mixed E144 vendor replay\");\n     $display(\"PASS E142 focused vendor replay\");")
+  let text=once(text,"$display(\"PASS complete ordered system replay\");","$display(\"E13_PAIRED_EXACT_ORDERED_FULL_REPLAY_PASS\");\n   $display(\"PASS complete ordered system replay\");")
+  @fs.write_file(bench,text,create_mode=CreateNew)
+  println("E13_PAIRED_EXACT_LEGACY_AND_NEW_BOARD_PREPARED_NOT_QUALIFIED")
+}

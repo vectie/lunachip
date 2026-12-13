@@ -72,9 +72,11 @@ Detailed documents are under docs/.
 The [PBlaze3 2 GiB port](docs/PBLAZE3_PORT.md) adds a PCIe/XDMA target for
 the existing Qwen reference layer. Its [arrival runbook](docs/PBLAZE3_BRINGUP.md)
 covers the prepared DDR diagnostics, high-address workloads and complete-layer
-campaign. Physical board qualification is pending; the PRX100 results remain
-the measured performance reference. The [software preparation follow-up](docs/PBLAZE3_SOFTWARE_PREPARATION.md)
-tracks checks and host tooling that can be completed before the card arrives.
+campaign. The [optimization ledger](docs/PBLAZE3_OPTIMIZATION_STATUS.md)
+tracks the on-board Qwen3-0.6B measurements and all six development directions.
+The two-vector verifier with CPU draft overlap reached **12.757 tokens/s**
+in the six-prompt Q8 draft campaign. The [three-vector prototype](docs/PBLAZE3_TRIPLE24.md)
+has separate simulation and timing evidence.
 
 ## System placement
 

@@ -1,0 +1,19 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  for tag in ["v3","v6"] {
+    println("ROUTE "+tag)
+    let log=root+"/route-"+tag+".console.log"
+    if @fs.exists(log) {
+      let rows=@fs.read_file(log).text().trim_end().split("\n").to_array()
+      for row in rows[(rows.length()-8).max(0):] {println(row)}
+    }
+    let exit=root+"/route-"+tag+".exit"
+    if @fs.exists(exit) {println("EXIT "+@fs.read_file(exit).text().trim().to_owned())}
+  }
+  let check=@shell.Cmd("ssh",["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240","builder@127.0.0.1","ps -eo pid,etimes,time,pcpu,rss,comm --sort=-pcpu"]).output()
+  check.check()
+  for row in check.stdout().split("\n") {if row.contains("PID") || row.contains("vivado") || row.contains("xsimk") {println(row)}}
+}

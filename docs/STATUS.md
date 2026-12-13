@@ -5,11 +5,14 @@ stricter than a feature checklist: a phase remains in progress until every gate
 in `PLAN.md` has direct evidence.
 
 The [PBlaze3 2 GiB preparation](PBLAZE3_PORT.md) adds a second target with
-PCIe/XDMA transport and an explicit eight-by-256-MiB memory profile. Both
-smoke and accelerator bitstreams pass actual Vivado 2026.1 physical-build gates;
-native/offline results and scoped CDC review are recorded there. Real-board
-DDR, PCIe and accelerator acceptance follow the [arrival runbook](PBLAZE3_BRINGUP.md).
-Existing PRX100 performance evidence and phase status remain as recorded below.
+PCIe/XDMA transport and an explicit eight-by-256-MiB memory profile.
+The [experiment ledger](PBLAZE3_OPTIMIZATION_STATUS.md) connects the original
+[arrival runbook](PBLAZE3_BRINGUP.md) to the December 12 [Qwen3-0.6B board
+results](PBLAZE3_MATRIX_WINDOW.md). Concurrent CPU drafting with the two-vector
+verifier reached 12.757 tokens/s across six short prompts using Q8_0 drafts.
+The [three-vector work](PBLAZE3_TRIPLE24.md) covers an isolated array and
+host publication logic. The phase ledger and original PRX100 results below
+retain their respective scopes.
 
 ## Phase ledger
 

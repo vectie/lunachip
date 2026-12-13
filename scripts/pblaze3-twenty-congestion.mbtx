@@ -1,0 +1,34 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let script=root+"/congestion-v1.tcl"
+  assert_false(@fs.exists(script))
+  let tcl=
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {CHECKPOINT FRESH_OUTPUT}}
+    #|lassign $argv checkpoint output
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {5d36c96deec1ec6b6cbd80a40f8a93bc36712b39f7180684a51cfbe2fc08f23d}} {error {placed checkpoint identity}}
+    #|file mkdir $output
+    #|set f [open $output/identity.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|puts $f {READ_ONLY_PLACEMENT_ESTIMATE. Not routed timing or a programming receipt.}
+    #|close $f
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $checkpoint
+    #|report_design_analysis -congestion -file $output/congestion.rpt
+    #|report_utilization -hierarchical -file $output/hierarchy.rpt
+    #|close_design
+  @fs.write_file(script,tcl+"\n",create_mode=CreateNew)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),script,peer+":"+root+"-congestion-v1.tcl"]).run()
+  let command=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-congestion-v1.tcl","-tclargs",root+"-route-v3/placed.dcp",root+"-congestion-v1"]
+  let code=@shell.Cmd("ssh",ssh+[peer,command.map(quote).join(" ")],stdout=ToFile(root+"/congestion-v1.log"),stderr=ToFile(root+"/congestion-v1.stderr")).status()
+  @fs.write_file(root+"/congestion-v1.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),peer+":"+root+"-congestion-v1/",root+"/congestion-v1/"]).run()
+  println("READ_ONLY_PLACEMENT_CONGESTION_REPORTED")
+}

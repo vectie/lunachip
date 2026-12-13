@@ -1,0 +1,203 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/x/crypto",
+}
+
+///|
+fn hash(b : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(b))
+}
+
+///|
+async fn inventory(root : String) -> Map[String, Bytes] {
+  let files : Map[String, Bytes] = Map([])
+  for row in @fs.read_file(root + "/SHA256SUMS").text().split("\n") {
+    if row.is_empty() {
+      continue
+    }
+    guard row.split_once("  ") is Some((digest, path)) &&
+      !path.contains("/") &&
+      path != "." &&
+      path != ".." else {
+      fail("flat inventory")
+    }
+    let bytes = @fs.read_file(root + "/" + path.to_owned()).binary()
+    assert_eq(hash(bytes), digest.to_owned())
+    files[path.to_owned()] = bytes
+  }
+  files
+}
+
+///|
+fn actual_sources(files : Map[String, Bytes]) -> Json {
+  let sources : Array[Json] = []
+  for
+    name in ["core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv"] {
+    sources.push({ "path": name, "sha256": hash(files[name]) })
+  }
+  ToJson::to_json(sources)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [base, digital, out] && !@fs.exists(out) else {
+    fail(
+      "ACCEPTED_BOARD_BUNDLE FUSED_DIGITAL_EXPORT NEW_BUNDLE | audit-metadata BUNDLE NEW_REPORT",
+    )
+  }
+  if base == "audit-metadata" {
+    let files = inventory(digital)
+    guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) else {
+      fail("job metadata")
+    }
+    let actual = actual_sources(files)
+    let report : Json = {
+      "status": "ACTUAL_INVENTORY_VERIFIED",
+      "bundle": digital,
+      "inventory_sha256": hash(@fs.read_file(digital + "/SHA256SUMS").binary()),
+      "declared_sources": job["sources"],
+      "actual_sources": actual,
+      "declared_sources_match": job["sources"] == actual,
+      "scope": "Every actual file matches SHA256SUMS. Historical job.sources may be stale; this report preserves it and supplies actual RTL identities without changing the bundle or physical evidence.",
+    }
+    @fs.write_file(
+      out,
+      report.stringify(indent=2) + "\n",
+      create_mode=CreateNew,
+    )
+    return
+  }
+  let files = inventory(base)
+  let fused = inventory(digital)
+  let digital_job = @json.parse(@utf8.decode(fused["job.json"]))
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) &&
+    job["axi_lite_base"] == Json("0x80100000") &&
+    digital_job
+    is {
+      "fused_swiglu": true,
+      "lossless_e14": true,
+      "weight_memory_encoding": "e14-80-143-slot1024/v1",
+      "weight_slot_payload_bytes": 896,
+      "axi_lite_base": "0x40000000",
+      ..
+    } else {
+    fail("E141 digital export required")
+  }
+  // PCIe/MIG shell, clocks, geometry and logical row/bank mapping are retained.
+  // E141 changes all three canonical modules, including the AXI gearbox.
+  for
+    name in [
+      "core.sv", "core.lcir", "controller.sv", "controller.lcir", "bridge.sv", "bridge.lcir",
+    ] {
+    files[name] = fused[name]
+  }
+  // Canonical port identifiers contain node ordinals: adding decode logic
+  // moves input ordinals even though the logical interface is unchanged.
+  // Regenerate both instances together, preserving the routed clock metadata.
+  let wrapper = @utf8.decode(fused["pblaze3_layer_system.sv"])
+  assert_eq(wrapper.split("FREQ_HZ 33333333").count(), 2)
+  let wrapper = wrapper.replace(old="FREQ_HZ 33333333", new="FREQ_HZ 120000000")
+  // The digital simulation aperture and physical PCIe aperture differ.
+  // Instance-line regeneration must preserve this board-specific translation
+  // as well as clock metadata; structural_lines intentionally ignores the
+  // instance port identifiers and therefore cannot validate these constants.
+  let mut wrapper = wrapper
+  for channel in ["aw", "ar"] {
+    let simulated = "(s_axi_" + channel + "addr - 32'h40000000)"
+    let physical = "(s_axi_" + channel + "addr - 32'h80100000)"
+    assert_eq(wrapper.split(simulated).count(), 2)
+    assert_eq(
+      @utf8.decode(files["pblaze3_layer_system.sv"]).split(physical).count(),
+      2,
+      msg="qualified board must use PCIe address translation",
+    )
+    wrapper = wrapper.replace(old=simulated, new=physical)
+  }
+  assert_false(wrapper.contains("32'h40000000"))
+  for channel in ["aw", "ar"] {
+    assert_eq(
+      wrapper.split("(s_axi_" + channel + "addr - 32'h80100000)").count(),
+      2,
+    )
+  }
+  fn structural_lines(text : String) -> Array[String] {
+    text
+    .split("\n")
+    .filter(l => {
+      !l.contains(" core_i(") &&
+      !l.contains(" control_i(") &&
+      !l.contains(" bridge_i(")
+    })
+    .map(l => l.to_owned())
+    .to_array()
+  }
+  assert_eq(
+    structural_lines(wrapper),
+    structural_lines(@utf8.decode(files["pblaze3_layer_system.sv"])),
+  )
+  files["pblaze3_layer_system.sv"] = @utf8.encode(wrapper)
+  job["sources"] = actual_sources(files)
+  job["fused_swiglu"] = true
+  job["fused_swiglu_capability"] = "SWG1"
+  job["lossless_e14"] = true
+  job["weight_memory_encoding"] = "e14-80-143-slot1024/v1"
+  job["weight_slot_payload_bytes"] = 896
+  job["lossless_e14_capability"] = "E141"
+  if digital_job is { "short_reduction_feedback": true, .. } {
+    guard digital_job
+      is {
+        "ordered_reduction_issue_interval": 2,
+        "scheduler_reduction_retire_edges": 7,
+        ..
+      } else {
+      fail("unexpected reduction schedule")
+    }
+    job["short_reduction_feedback"] = true
+    job["ordered_reduction_issue_interval"] = 2
+    job["scheduler_reduction_retire_edges"] = 7
+  }
+  job["fusion_source_job"] = "fusion-source-digital-job.json"
+  files["fusion-source-digital-job.json"] = fused["job.json"]
+  files["job.json"] = @utf8.encode(Json::object(job).stringify(indent=2) + "\n")
+  files["fusion-source-digital-inventory.txt"] = @fs.read_file(
+    digital + "/SHA256SUMS",
+  ).binary()
+  files["fusion-source-board-inventory.txt"] = @fs.read_file(
+    base + "/SHA256SUMS",
+  ).binary()
+  files["pblaze3-e14-build.mbtx"] = @fs.read_file(
+    "scripts/pblaze3-e14-build.mbtx",
+  ).binary()
+  let reference =
+    #|if {[info exists ::env(PBLAZE3_REFERENCE_DCP)]} {
+    #| set reference [file normalize $::env(PBLAZE3_REFERENCE_DCP)]
+    #| if {[lindex [exec sha256sum $reference] 0] ne "0f2e6192f95a578d418f390feacfe08bd5aba157e6c6f34d957226b182fd44dc"} {error {reference must be accepted map109}}
+    #| set_property INCREMENTAL_CHECKPOINT $reference [get_runs impl_1]
+    #| puts "FUSION_INCREMENTAL_REFERENCE=$reference"
+    #|}
+  let recipe = @utf8.decode(files["build.tcl"])
+  let marker = "launch_runs synth_1 -jobs $jobs"
+  assert_eq(recipe.split(marker).count(), 2)
+  files["build.tcl"] = @utf8.encode(
+    if recipe.contains("FUSION_INCREMENTAL_REFERENCE=") {
+      recipe
+    } else {
+      recipe.replace(old=marker, new=reference + "\n" + marker)
+    },
+  )
+  @fs.mkdir(out)
+  let names = files.keys().to_array()
+  names.sort()
+  let sums = StringBuilder()
+  for name in names {
+    @fs.write_file(out + "/" + name, files[name], create_mode=CreateNew)
+    sums.write_string(hash(files[name]) + "  " + name + "\n")
+  }
+  @fs.write_file(out + "/SHA256SUMS", sums.to_string(), create_mode=CreateNew)
+  println("PREPARED_E141_BOARD_BUNDLE physical qualification pending")
+}

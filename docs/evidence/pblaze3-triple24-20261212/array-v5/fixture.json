@@ -1,0 +1,7 @@
+{
+  "checkpoint": "/work/models/qwen3-0.6b-c1899de/model.safetensors",
+  "header_sha256": "1119c4d33e17f4cd2d3fbebbc4176d40555e61361cb44076319167621f4034d4",
+  "q_proj_first_512_sha256": "7c98232dfd33f1fa1030f0a81025b70cd140a8ed44f7db182174c2954f22f0de",
+  "embedding_rows_0_1_2_sha256": "b9e2d86953f18a98959e0bf32fc7ccc905921ce78d7b50d0fb3d18fa6ce4857c",
+  "scope": "First 512 rows of Qwen3-0.6B layer 0 Q projection times three raw embedding vectors, used as a matrix fixture. Independent ascending-K FP32 multiply and add. No normalization or full inference."
+}

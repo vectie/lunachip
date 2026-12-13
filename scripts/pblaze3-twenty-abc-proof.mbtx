@@ -1,0 +1,29 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [mode] && ["e14","adaptive","negative"].contains(mode) else {fail("e14|adaptive|negative")}
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let source=root+(match mode {"e14"=>"/e14-bridge-formal-trace-input-v2";"adaptive"=>"/bridge-formal-trace-input-v3";_=>"/bridge-negative-trace-input-v3"})
+  let input=root+"/abc-"+mode+"-input-v1"
+  let output=root+"/abc-"+mode+"-v1"
+  assert_false(@fs.exists(input) || @fs.exists(output))
+  @fs.mkdir(input)
+  let inventory=StringBuilder()
+  for name in @fs.readdir(source,sort=true) {
+    let original=@fs.read_file(source+"/"+name).binary()
+    inventory.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(original))+"  "+source+"/"+name+"\n")
+    if name=="job.sby" {
+      let text=@fs.read_file(source+"/"+name).text()
+      assert_eq(text.split("smtbmc bitwuzla\n").count(),2)
+      assert_true(text.contains("mode bmc\ndepth 40\n"))
+      @fs.write_file(input+"/"+name,text.replace(old="smtbmc bitwuzla\n",new="abc bmc3\n"),create_mode=CreateNew)
+    } else {@fs.write_file(input+"/"+name,original,create_mode=CreateNew)}
+  }
+  @fs.write_file(input+"/original-inputs.sha256",inventory.to_string(),create_mode=CreateNew)
+  @fs.write_file(input+"/solver-change.txt","Only the BMC backend changes from smtbmc/bitwuzla to ABC bmc3 within the same pinned toolchain image. DUT, harness, clocks, assumptions, assertions, reset and depth40 are unchanged. This independent experiment does not replace a required gate until the full result and negative control have been inspected.\n",create_mode=CreateNew)
+  let result=@shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx","--",if mode=="negative" {"negative"} else {"formal"},input,"/work/cache/pblaze3-adaptive-abc-"+mode,output],stdout=ToFile(root+"/abc-"+mode+"-gate-v1.log"),stderr=ToFile(root+"/abc-"+mode+"-gate-v1.stderr")).status()
+  @fs.write_file(root+"/abc-"+mode+"-gate-v1.exit",result.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(result,0)
+  println("PASS independent ABC depth40 "+mode)
+}

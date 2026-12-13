@@ -1,0 +1,176 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+fn digest(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+
+fn once(s : String, a : String, b : String) -> String raise {
+  assert_eq(s.split(a).count(),2,msg=a)
+  s.replace(old=a,new=b)
+}
+
+async fn main {
+  guard @env.args()[1:] is [mode] && ["preflight","seal"].contains(mode) else {fail("preflight | seal")}
+  let source="/work/src/moonbit1-migration-20261128"
+  let name="pblaze3-triple24-20261212-a1"
+  let root="/work/builds/"+name
+  let out=root+"/finish-v1"
+  let flux=source+"/lunaflux"
+  let hashes : Map[String,String]=Map([])
+  async fn read(path : String) -> String {
+    let b=@fs.read_file(root+"/"+path)
+    hashes[path]=digest(b.binary())
+    b.text()
+  }
+  async fn require(path : String, needle : String) -> Unit {
+    assert_true(read(path).contains(needle),msg=path)
+  }
+  let design=digest(@fs.read_file(root+"/array-v3/design.sv").binary())
+  let original=@fs.read_file("/work/builds/pblaze3-gemv2-20261212-a1/board-v1/core.sv").text()
+  let lane18=read("lane18-v1/design.sv")
+  assert_true(original.contains(lane18),msg="ordered 18-slot reference must match G2R1")
+  for version in ["v2","v3","v4","v5"] {
+    let dir=root+"/array-"+version
+    @shell.Cmd("sha256sum",["--quiet","--check","PASS"],cwd=dir).run()
+    assert_eq(digest(@fs.read_file(dir+"/design.sv").binary()),design)
+  }
+  require("array-v5/replay.log","TRIPLE64_PASS")
+  require("array-v5/replay.log","packets=8192 issues=24576 span=24576 exact_words=1536")
+  require("array-v5/replay.log","packets=2048 issues=6144 span=24558 exact_words=384")
+  assert_eq(read("array-v5/build.stderr"),"")
+  for dir in ["route-v2","route-v3","clock-v1","bram-v1"] {
+    assert_eq(read(dir+"/exit"),"0\n")
+  }
+  require("route-v2/timing.rpt","Timing constraints are not met.")
+  require("route-v3/measured.txt","FIXTURE launch 1131 capture 2062")
+  require("clock-v1/input.sha256",design+"  design.sv")
+  require("clock-v1/input.sha256",digest(@fs.read_file(root+"/route-v3/fixture.sv").binary())+"  fixture.sv")
+  for path in ["route-v3/timing.rpt","clock-v1/282.353.rpt","clock-v1/300.rpt"] {
+    require(path,"All user specified timing constraints are met.")
+    require(path,"checking unconstrained_internal_endpoints (0)")
+  }
+  require("clock-v1/320.rpt","Timing constraints are not met.")
+  let checks : Array[Json]=[]
+  for (dir,key,outcome) in [
+    ("v2","synth","Found and reported 0 problems."),
+    ("v2","negative_weight","SAT proof finished - model found: FAIL!"),
+    ("v2","negative_phase","SAT proof finished - model found: FAIL!"),
+    ("v2","negative_credit","SAT proof finished - model found: FAIL!"),
+    ("v2","payload","Induction step proven: SUCCESS!"),
+    ("v3","induction","Induction step proven: SUCCESS!"),
+    ("v3","control","SAT proof finished - no model found: SUCCESS!"),
+  ] {
+    let p="proof-"+dir+"/"+key+"/"
+    require(p+"proof.log",outcome)
+    assert_eq(read(p+"proof.exit"),"0\n")
+    let rtl_hash=digest(@fs.read_file(root+"/"+p+"design.sv").binary())
+    if key=="synth" {assert_eq(rtl_hash,design)}
+    if key!="synth" && key!="induction" {
+      assert_eq(rtl_hash,digest(@fs.read_file(root+"/issue-v1/design.sv").binary()))
+    }
+    checks.push({"case":key,"path":p,"rtl_sha256":rtl_hash,"command":read(p+"proof.ys"),"outcome":outcome})
+  }
+  require("proof-v2/control/proof.stderr","proof did time out")
+  require("trajectory-v2/native.log","Total tests: 72, passed: 72, failed: 0")
+  @shell.Cmd("cmp",["--silent",flux+"/integration/lunachip_qwen/speculative_frontier.mbt",
+    root+"/trajectory-v2/speculative_frontier.mbt"]).run()
+  for q in ["Q4_K_M","Q8_0"] {
+    @shell.Cmd("sha256sum",["--check","--quiet",root+"/draft-v1/"+q+"/inputs.sha256"],cwd=flux).run()
+    let prior="/work/builds/pblaze3-matrix-window-20261212-a1/draft-"+q+"-t10-v1/result.json"
+    guard @json.parse(@fs.read_file(prior).text()) is {"records":Array(old),..} &&
+      @json.parse(read("draft-v1/"+q+"/receipt.json")) is
+        {"status":"PASS","records":Array(measured),..} else {fail("draft identity")}
+    let triples=old.filter(x=>x is {"width":3,..})
+    for enabled in [false,true] {
+      let actual=measured.filter(x=>x is {"lookahead":flag,..} && flag==Json(enabled))
+      assert_eq(actual.length(),triples.length())
+      let mut reuse=false
+      for i,row in actual {
+        guard row is Object(now) && triples[i] is Object(before) else {fail("record")}
+        for key in ["trial","case","position","emitted"] {
+          assert_eq(now[key],before[key],msg=q+" "+key)
+        }
+        assert_eq(now["proposals"],before.get("proposals").unwrap_or(Json::array([])))
+        assert_eq(now["used"],Json(reuse))
+        reuse=now["cached"] is Number(n,..) && n>0
+      }
+      assert_false(reuse)
+    }
+  }
+  for path in ["trajectory-v2/receipt.json","draft-v1/summary.json","bram-v1/receipt.json","scratch-v1/receipt.json"] {
+    guard @json.parse(read(path)) is {"status":"PASS",..} else {fail(path)}
+  }
+  guard @json.parse(read("budget-v1.json")) is {"descriptors":971,"packets":9312256,
+    "results":[_,_,_,{"draft":"q8","width":3,"trace":{"windows":75,"positions":222,"outputs":216,..},..}],..} else {fail("traffic")}
+  require("flux-phase-v2/test.log","Total tests: 5596, passed: 5596, failed: 0")
+  require("chip-phase-v1/test.log","TRIPLE24 width=3 stalls=true packets=512 issues=1536 span=3696 retired=1536")
+  for path in ["route-v3/paths.rpt","route-v3/utilization.rpt","clock-v1/clocks.tsv","array-v5/fixture.json",
+    "trajectory-v2/receipt.json","scratch-v1/programs.json","proof-v3/receipt.json","bram-v1/leaves.tsv"] {
+    ignore(read(path))
+  }
+  let paths=[
+    "lunachip/README.mbt.md","lunachip/docs/STATUS.md","lunachip/cmd/pblaze3/throughput_probe.mbt",
+    "lunachip/designs/qwen_layer/ordered_mac_lane.mbt","lunachip/designs/qwen_layer/triple_vector_issue.mbt",
+    "lunachip/designs/qwen_layer/triple_vector_issue_test.mbt","lunachip/designs/qwen_layer/pkg.generated.mbti",
+    "lunachip/scripts/pblaze3-context16-phase.mbtx","lunachip/scripts/pblaze3-gemv2-retain.mbtx",
+    "lunaflux/integration/lunachip_qwen/speculative_frontier.mbt",
+    "lunaflux/integration/lunachip_qwen/triple_frontier_wbtest.mbt",
+    "lunaflux/integration/lunachip_qwen/pkg.generated.mbti",
+    "lunaflux/cmd/lunachip_qwen/triple_draft.mbt","lunaflux/cmd/lunachip_qwen/triple_draft_wbtest.mbt",
+    "lunaflux/cmd/lunachip_qwen/speculative_trials.mbt","lunaflux/cmd/lunachip_qwen/main.mbt",
+    "lunaflux/docs/LUNACHIP_BACKEND.md","lunaflux/docs/PBLAZE3_DUAL_VECTOR.md"
+  ]
+  for doc in ["OPTIMIZATION_STATUS","TRIPLE24","DUAL_VECTOR_NEXT","PERFORMANCE_JOURNEY","MATRIX_WINDOW","TWENTY_TPS"] {
+    paths.push("lunachip/docs/PBLAZE3_"+doc+".md")
+  }
+  for script in ["array","bram","budget","clock","proof","route","finish"] {
+    paths.push("lunachip/scripts/pblaze3-triple24-"+script+".mbtx")
+  }
+  for script in ["draft","replay","scratch"] {
+    paths.push("lunaflux/scripts/pblaze3-triple24-"+script+".mbtx")
+  }
+  let sources : Map[String,String]=Map([])
+  for path in paths {sources[path]=digest(@fs.read_file(source+"/"+path).binary())}
+  let retain=@fs.read_file("scripts/pblaze3-gemv2-retain.mbtx").text()
+  let retain=once(retain,"pblaze3-gemv2-20261212-a1",name)
+  let retain=once(retain,"kept.contains(\"gemv-benefit-v1.json\") && kept.contains(\"source-v1/SOURCE_PHASE_PASS\")",
+    "kept.contains(\"finish-v1/sources.json\") && kept.contains(\"array-v5/PASS\") && kept.contains(\"chip-phase-v1/PASS\")")
+  let retain=once(retain,"Includes G2R1 attempts, RTL, logs, solver models/traces, source delta and model logits.",
+    "Includes triple-issuer and array attempts, CPU draft traces, address checks, reports and proofs. No triple hardware execution or new full logits.")
+  let retain=once(retain,"DUV1_RECOVERY_VERIFIED","TRIPLE24_RECOVERY_VERIFIED")
+  if mode=="preflight" {
+    println("PROTOTYPE_INPUTS_PASS. Full native test job checked separately before sealing.")
+    return
+  }
+  for dir in ["chip-phase-v1","flux-phase-v2"] {
+    for step in ["info","fmt","check","test"] {assert_eq(read(dir+"/"+step+".exit"),"0\n")}
+    require(dir+"/PASS","deny-warn")
+  }
+  require("chip-phase-v1/test.log","failed: 0.")
+  @fs.mkdir(out)
+  @fs.mkdir(out+"/source")
+  @shell.Cmd("rsync",["-aR"]+paths+[out+"/source/"],cwd=source).run()
+  for path in paths {assert_eq(sources[path],digest(@fs.read_file(out+"/source/"+path).binary()))}
+  @fs.write_file(out+"/sources.json",Json(sources).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @shell.Cmd("moon",["version","--all"],stdout=ToFile(out+"/versions.txt")).run()
+  @fs.write_file(out+"/evidence.json",Json(hashes).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(out+"/formal.json",({"cases":checks,"scope":"Induction uses initial zero state and observation-only taps for control. A direct uninstrumented bounded run covers 10 clocks after reset. No fairness, arithmetic or CDC proof. Separate 52-clock run timed out."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  let tests=read("chip-phase-v1/test.log").split("\n").filter(s=>s.has_prefix("Total tests: ") || s.has_prefix("TRIPLE24 ")).map(s=>s.to_owned()).to_array()
+  let data : Json={"status":"ISOLATED_TRIPLE24_PROTOTYPE","physical_execution":false,
+    "full_model_logits":false,"measured_triple_tokens_per_second":Json::null(),
+    "baseline":"pblaze3-matrix-window-20261212-a1/result-v1.json","rtl_sha256":design,
+    "simulation":"array-v5/replay.log","timing":"route-v3/measured.txt","fixed_route":"clock-v1/clocks.tsv",
+    "programs":"scratch-v1/receipt.json","leaf_synthesis":"bram-v1/receipt.json","draft":"draft-v1/summary.json",
+    "formal":"finish-v1/formal.json","sources":"finish-v1/sources.json","evidence":"finish-v1/evidence.json",
+    "native_chip":tests,"native_flux":"flux-phase-v2/test.log",
+    "failed_or_incomplete":["array-v1 missing export","array-v2 testbench warning","route-v1 Tcl failure",
+      "route-v2 input hold","clock-v1/320 setup","proof-v1 implicit memory expansion","proof-v2/control timeout","trajectory-v1 test package warning"]}
+  @fs.write_file(root+"/closeout.json",data.stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(out+"/retain.mbtx",retain,create_mode=CreateNew)
+  @shell.Cmd("moon",["run",out+"/retain.mbtx","v1"],cwd=source+"/lunachip").run()
+}

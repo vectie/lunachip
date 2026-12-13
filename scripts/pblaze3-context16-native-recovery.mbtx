@@ -1,0 +1,89 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn hash(bytes : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(bytes)) }
+
+fn compiled(name : String) -> Bool {
+  [".mbt", ".mbti", ".mbt.md", ".c", ".h"].any(x => name.has_suffix(x)) ||
+    ["moon.mod", "moon.pkg", "moon.lock", "moon.mod.json", "moon.pkg.json"].contains(name)
+}
+
+async fn verify_sources(root : String, relative : String, prior : Map[String,String]) -> Int {
+  let mut count = 0
+  for name in @fs.readdir(root + "/" + relative, sort=true) {
+    if name.has_prefix(".") || ["_build","target","artifacts","node_modules","cache","caches","vendor"].contains(name) { continue }
+    let path = if relative == "" { name } else { relative + "/" + name }
+    if path == "docs/evidence" { continue }
+    match @fs.kind(root + "/" + path, follow_symlink=false) {
+      Directory => count += verify_sources(root,path,prior)
+      Regular if compiled(name) => {
+        assert_eq(prior.get(path), Some(hash(@fs.read_file(root + "/" + path).binary())), msg=path)
+        count += 1
+      }
+      _ => ()
+    }
+  }
+  count
+}
+
+async fn main {
+  guard @env.args()[1:] is [repo, phase, inventory, fixture_source, retest, output] && !@fs.exists(output) else {
+    fail("UNCHANGED_REPOSITORY ORIGINAL_FULL_PHASE PRE_PHASE_SOURCE_INVENTORY RETAINED_FIXTURE_SOURCE PACKAGE_RETEST_LOG FRESH_RECEIPT")
+  }
+  let inputs = [inventory, retest]
+  for command in ["info","fmt","check","test"] {
+    let code = @fs.read_file(phase + "/" + command + ".exit").text().trim()
+    assert_eq(code, if command == "test" { "2" } else { "0" })
+    for suffix in [".log",".stderr",".exit"] { inputs.push(phase + "/" + command + suffix) }
+  }
+  let full = @fs.read_file(phase + "/test.log").text()
+  assert_true(full.trim().has_suffix("Total tests: 1475, passed: 1471, failed: 4."))
+  let failed = full.split("\n").filter(x => x.contains("] test ") && x.contains(" failed: ")).to_array()
+  assert_eq(failed.length(),4)
+  for i,line in failed {
+    assert_true(line.has_prefix("[vectie/lunachip] test validation/phase6_evidence/receipt_test.mbt:" + ["51","84","109","170"][i] + " "))
+    assert_true(line.has_suffix("failed: moonbitlang/x/fs.IOError.IOError"))
+  }
+  assert_eq(@fs.read_file(retest).text().trim(), "Total tests: 6, passed: 6, failed: 0.")
+  let prior : Map[String,String] = Map([])
+  for line in @fs.read_file(inventory).text().trim().split("\n") {
+    guard line.split_once("  ") is Some((digest,path)) else { fail("source inventory") }
+    prior[path.to_owned()] = digest.to_owned()
+    if compiled(path.to_owned().split("/").to_array().last().unwrap().to_owned()) {
+      assert_eq(hash(@fs.read_file(repo + "/" + path.to_owned()).binary()),digest.to_owned())
+    }
+  }
+  let count = verify_sources(repo,"",prior)
+  assert_true(count>1500)
+  let fixtures : Map[String,Json] = Map([])
+  for name in ["original-cover.lcft","validated-witness.json"] {
+    let source = fixture_source + "/" + name
+    let dest = repo + "/validation/phase6_evidence/fixtures/" + name
+    assert_eq(@fs.read_file(source).binary(),@fs.read_file(dest).binary())
+    fixtures[name] = Json(hash(@fs.read_file(dest).binary()))
+    inputs.push(source); inputs.push(dest)
+  }
+  @fs.mkdir(output)
+  let manifest : Json = {
+    "schema":"lunachip.native-fixture-recovery/v1","status":"PASS",
+    "original_full_phase":phase,"source_inventory":inventory,"compiled_source_files_verified":count,
+    "original_total":1475,"original_passed":1471,"original_failed_missing_fixture":4,
+    "retested_package":"validation/phase6_evidence","retested_total":6,"retested_passed":6,"retested_failed":0,
+    "completed_unique_tests":1475,"unresolved_failures":0,
+    "retest_log":retest,"fixture_sha256":Json(fixtures),
+    "scope":"Initial complete native run plus targeted re-execution after restoring two missing immutable fixtures. Every compiled source remains identical; all four original failures are in this six-test package. Original failed logs are retained unchanged. No claim that the original full command returned success.",
+  }
+  @fs.write_file(output + "/native-recovery.json", manifest.stringify(indent=2)+"\n")
+  inputs.push(output + "/native-recovery.json")
+  let lines = StringBuilder()
+  for path in inputs { lines.write_string(hash(@fs.read_file(path).binary())+"  "+path+"\n") }
+  @fs.write_file(output + "/inputs.sha256",lines.to_string())
+  @fs.write_file(output + "/PASS","1475 unique tests covered: initial full run 1471 passed, four missing-fixture failures resolved by unchanged six-test package replay.\n")
+  println("NATIVE_UNCHANGED_SOURCE_FIXTURE_RECOVERY_PASS tests1475 unresolved0")
+}

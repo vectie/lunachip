@@ -43,6 +43,12 @@ MoonSuite product.
 
 ## Validation
 
+The Mac workspace is for editing, reading and file transport only (user
+instruction, 2026-11-20). Run all builds, checks, tests, simulations and Vivado
+jobs on `192.168.2.191` or its existing build VM. Keep active compiler caches
+on that host's NVMe; put verified recovery archives on its archive HDD.
+Do not recreate a local compiler cache or validation VM.
+
 Use targeted checks while working. At a completed phase boundary run:
 
 ~~~sh

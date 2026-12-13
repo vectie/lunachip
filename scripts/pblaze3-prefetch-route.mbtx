@@ -1,0 +1,38 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [template,checkpoint_sha,output] && !@fs.exists(output) &&
+    checkpoint_sha.length()==64 && checkpoint_sha.iter().all(c=>(c>='0'&&c<='9')||(c>='a'&&c<='f')) else {
+    fail("QUALIFIED_E142_FLOORPLAN_RECIPE NEW_OPTIMIZED_DCP_SHA256 FRESH_TCL")
+  }
+  let source=@fs.read_file(template).text()
+  let old="2267c0d4396fceba2b0d8f4e19fbeda7a93619981be8df8311a634dd3c2448d8"
+  assert_eq(source.split(old).count(),2)
+  assert_eq(source.split("write_checkpoint routed-candidate.dcp").count(),2)
+  assert_true(source.contains("{SLICE_X75Y50:SLICE_X104Y99}"))
+  assert_true(source.contains("{SLICE_X44Y0:SLICE_X78Y49}"))
+  let finish=
+    #|write_checkpoint first-routed.dcp
+    #|report_timing_summary -max_paths 16 -file first-routed-timing.rpt
+    #|set setup [get_timing_paths -delay_type max -max_paths 1]
+    #|set hold [get_timing_paths -delay_type min -max_paths 1]
+    #|if {[llength $setup]!=1 || [llength $hold]!=1} {error {missing first-route timing}}
+    #|if {[get_property SLACK $setup]<0 || [get_property SLACK $hold]<0} {
+    #| puts $log {Applying the qualified post-route retiming recipe; full acceptance remains required.}; flush $log
+    #| phys_opt_design -directive AlternateFlowWithRetiming
+    #|}
+    #|write_checkpoint routed-candidate.dcp
+  let result=source.replace(old~,new=checkpoint_sha)
+    .replace(old="write_checkpoint routed-candidate.dcp",new=finish)
+  for gate in ["DDR_CARRY_REMAP_SCOPE_PASS","physical_clock_guard $log",
+    "pblaze_assert_transport_reset_boundary routed $log","ROUTED_FULLY",
+    "get_property SLACK $p]<0","write_checkpoint accepted.dcp"] {
+    assert_eq(result.split(gate).count(),source.split(gate).count())
+  }
+  @fs.write_file(output,result,create_mode=CreateNew)
+}

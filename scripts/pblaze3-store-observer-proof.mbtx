@@ -1,0 +1,155 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn width(name : String) -> Int {
+  if ["clock", "reset", "commit", "configure", "begin", "finish", "failed", "pending", "clear"].contains(name) { 1 } else { 32 }
+}
+
+async fn main {
+  guard @env.args()[1:] is [native, output, .. previous] && previous.length() <= 1 && output.has_prefix("/work/builds/") && !@fs.exists(output) else {
+    fail("NATIVE_TRACE FRESH_PROOF [IDENTICAL_COMPLETED_FORMAL]")
+  }
+  let text = @fs.read_file(native).text()
+  assert_true(text.trim().has_suffix("Total tests: 1, passed: 1, failed: 0."))
+  let ports : Map[String, String] = Map([])
+  let mut top = ""
+  for line in text.split("\n") {
+    if line.has_prefix("STORE-OBSERVER-TOP ") { top = line[19:].trim().to_owned() }
+    if line.has_prefix("STORE-OBSERVER-PORT ") {
+      guard line.split(" ").to_array() is [_, name, id] else { fail("mapping") }
+      ports[name.to_owned()] = id.to_owned()
+    }
+  }
+  assert_true(top != "")
+  let names = ports.keys().to_array()
+  names.sort()
+  let parts = text.split("STORE-OBSERVER-SV-BEGIN\n").to_array()
+  assert_eq(parts.length(), 2)
+  let ends = parts[1].split("STORE-OBSERVER-SV-END").to_array()
+  assert_eq(ends.length(), 2)
+  @fs.mkdir(output)
+  @fs.write_file(output + "/proof.sv", ends[0].to_owned())
+  let tb = StringBuilder()
+  tb.write_string("`timescale 1ns/1ps\nmodule store_tb;\n")
+  for name in names { tb.write_string("logic [\{width(name)-1}:0] t_" + name + ";\n") }
+  tb.write_string(top + " dut(" + names.map(n => "." + ports[n] + "(t_" + n + ")").join(",") + ");\ninitial begin\n")
+  let mut edges = 0
+  let mut checks = 0
+  for line in text.split("\n") {
+    if line.has_prefix("STORE-OBSERVER-SET ") {
+      guard line.split(" ").to_array() is [_, name, w, value] else { fail("set") }
+      assert_eq(@string.parse_int(w), width(name.to_owned()))
+      ignore(@string.parse_uint64(value))
+      tb.write_string("t_" + name.to_owned() + "=" + w.to_owned() + "'d" + value.to_owned() + ";\n")
+    } else if line == "STORE-OBSERVER-EDGE" {
+      tb.write_string("#1; t_clock=1; #1;\n")
+      edges += 1
+    } else if line.has_prefix("STORE-OBSERVER-CHECK ") {
+      guard line.split(" ").to_array() is [_, name, value] else { fail("check") }
+      ignore(@string.parse_uint64(value))
+      tb.write_string("if(t_" + name.to_owned() + "!==\{width(name.to_owned())}'d" + value.to_owned() +
+        ") $fatal(1,\"edge \{edges} " + name.to_owned() + "\");\n")
+      checks += 1
+      if name == "csr_76" { tb.write_string("t_clock=0; #1;\n") }
+    }
+  }
+  assert_true(edges > 10000 && checks == edges * 4)
+  tb.write_string("$display(\"STORE_OBSERVER_DIFFERENTIAL_PASS edges=\{edges} checks=\{checks}\"); $finish;\nend\nendmodule\n")
+  @fs.write_file(output + "/tb.sv", tb.to_string())
+  let formal =
+    #|module store_formal(input wire clk, output wire checked, output wire negative);
+    #|reg [5:0] tick=0;
+    #|always @(posedge clk) if(tick!=33) tick<=tick+1;
+    #|(* anyconst *) reg [31:0] x0,x1,x2,x3;
+    #|(* anyconst *) reg fail_first,bad_order;
+    #|wire reset=tick<2;
+    #|wire configure=tick==2 || tick==3;
+    #|wire [31:0] config_address=tick==2 ? 32'h44 : 32'h48;
+    #|wire [31:0] config_data=tick==2 ? 4 : 32'h1000;
+    #|wire begin_fill=tick==9 || (fail_first && tick==18);
+    #|wire finish=(tick==14 && !fail_first) || (tick==23 && fail_first);
+    #|wire failed=tick==14 && fail_first;
+    #|wire sample=tick==5 || tick==6 || tick==9 || tick==10 || (fail_first && (tick==18 || tick==19));
+    #|wire [1:0] slot=tick==5 ? 0 : tick==6 ? 1 : (tick==9 || tick==18) ? 2 : 3;
+    #|wire [31:0] address=32'h1000+4*{30'b0,slot} + (bad_order && tick==9 ? 4 : 0);
+    #|wire [31:0] original=slot==0 ? x0 : slot==1 ? x1 : slot==2 ? x2 : x3;
+    #|wire [31:0] value=(fail_first && (tick==9 || tick==10)) ? ~original : original;
+    #|wire [31:0] result;
+    #|wire pending;
+    #|function automatic [31:0] key(input [31:0] x);
+    #| key=x[30:0]==0 ? 32'h80000000 : x[31] ? ~x : x^32'h80000000;
+    #|endfunction
+    #|reg [31:0] maximum,expected;
+    #|always @* begin
+    #| maximum=key(x0);expected=0;
+    #| if(key(x1)>maximum) begin maximum=key(x1);expected=1;end
+    #| if(key(x2)>maximum) begin maximum=key(x2);expected=2;end
+    #| if(key(x3)>maximum) begin maximum=key(x3);expected=3;end
+    #| if(x0[30:23]==255 || x1[30:23]==255 || x2[30:23]==255 || x3[30:23]==255 || (!fail_first && bad_order)) expected=32'hffffffff;
+    #|end
+    #|assign checked=tick==13 ? (result==32'hffffffff && pending) : tick==28 ? (result==expected && !pending) : 1'b1;
+    #|assign negative=tick==28 ? result==(expected^32'b1) : 1'b1;
+  let connections : Map[String, String] = {
+    "clock": "clk", "reset": "reset", "configure": "configure", "config_address": "config_address",
+    "config_data": "config_data", "begin": "begin_fill", "finish": "finish", "failed": "failed",
+    "commit": "sample", "address": "address", "value": "value", "csr_76": "result", "pending": "pending",
+  }
+  @fs.write_file(output + "/formal.sv", formal + "\n" + top + " dut(" +
+    names.map(n => "." + ports[n] + "(" + connections.get(n).unwrap_or("") + ")").join(",") + ");\nendmodule\n")
+  let yosys = "ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let verilator = "docker.io/verilator/verilator@sha256:c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299"
+  for (image, digest) in [(yosys, "5a4191a1b674e2ca9eff5af1929f0fd217c95cce45a641259ce09274ecdde44a"),
+    (verilator, "ccc16904fb51ec6ef45cec7c4ac30e239eb5e9a62b9ef3156a2b9b5b1fb09423")] {
+    let id = @shell.Cmd("podman", ["--storage-driver=vfs", "image", "inspect", "--format", "{{.Id}}", image]).output()
+    id.check()
+    assert_true(id.stdout().trim() == digest || id.stdout().trim() == "sha256:" + digest)
+  }
+  let common = ["--storage-driver=vfs", "run", "--rm", "--network=none", "--read-only",
+    "--cap-drop=ALL", "--security-opt=no-new-privileges", "--tmpfs", "/tmp", "-w", "/work"]
+  for (name, prop, option, marker) in [
+    ("bounded", "checked", "-verify", "SAT proof finished - no model found: SUCCESS!"),
+    ("negative", "negative", "-falsify", "SAT proof finished - model found: FAIL!"),
+  ] {
+    let command = "read_verilog -formal -sv proof.sv formal.sv; prep -flatten -top store_formal; opt -full; check -assert; sat -seq 34 -timeout 300 -set-init-zero -prove " + prop + " 1 " + option + " -show-inputs -show-outputs"
+    @fs.write_file(output + "/" + name + ".ys", command + "\n")
+    if previous is [prior] {
+      for file in ["proof.sv", "formal.sv", name + ".ys"] {
+        assert_eq(@fs.read_file(output + "/" + file).binary(), @fs.read_file(prior + "/" + file).binary())
+      }
+      let log = @fs.read_file(prior + "/" + name + ".log").text()
+      assert_true(log.contains(marker))
+      @fs.write_file(output + "/" + name + ".log", log)
+      @fs.write_file(output + "/" + name + "-reference.sha256",
+        hash(@fs.read_file(prior + "/" + name + ".log").binary()) + "  " + prior + "/" + name + ".log\n")
+    } else {
+      let result = @shell.Cmd("podman", common + ["-v", output + ":/work:ro", "--entrypoint=yosys", yosys, "-Q", "-T", "-p", command]).output()
+      @fs.write_file(output + "/" + name + ".log", result.stdout() + result.stderr())
+      result.check()
+      assert_true(result.stdout().contains(marker))
+    }
+    println("PASS " + name)
+  }
+  let cache = "/work/cache/pblaze3-verilator/store-observer"
+  if !@fs.exists(cache) { @fs.mkdir(cache) }
+  for name in ["proof.sv", "tb.sv"] { @fs.write_file(cache + "/" + name, @fs.read_file(output + "/" + name).binary()) }
+  let compile = @shell.Cmd("podman", common + ["-v", cache + ":/work", "-e", "CCACHE_DIR=/work/ccache", "--entrypoint=verilator", verilator,
+    "--binary", "--timing", "--timescale", "1ns/1ps", "--top-module", "store_tb", "-j", "4", "--output-split", "10000", "proof.sv", "tb.sv"]).output()
+  @fs.write_file(output + "/compile.log", compile.stdout() + compile.stderr())
+  compile.check()
+  let replay = @shell.Cmd("podman", common + ["-v", cache + ":/work:ro", "--entrypoint=/work/obj_dir/Vstore_tb", verilator]).output()
+  @fs.write_file(output + "/replay.log", replay.stdout() + replay.stderr())
+  replay.check()
+  assert_true(replay.stdout().contains("STORE_OBSERVER_DIFFERENTIAL_PASS"))
+  let sums = StringBuilder()
+  for path in [native, "scripts/pblaze3-store-observer-proof.mbtx", output + "/proof.sv", output + "/tb.sv", output + "/formal.sv"] {
+    sums.write_string(hash(@fs.read_file(path).binary()) + "  " + path + "\n")
+  }
+  @fs.write_file(output + "/inputs.sha256", sums.to_string())
+  @fs.write_file(output + "/PASS", "STORE_OBSERVER_BMC34_SYMBOLIC_WORDS_SUCCESS_ROLLBACK_ORDER_FINITE_NEGATIVE_AND_DIFFERENTIAL_PASS\nBounded four-word workload, not unbounded controller proof.\n")
+  println("STORE_OBSERVER_FOCUSED_PROOF_AND_REPLAY_PASS")
+}

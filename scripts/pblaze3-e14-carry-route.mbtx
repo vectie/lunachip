@@ -1,0 +1,112 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard args is [template, output, ..] &&
+    (args.length() == 2 || args is [_, _, "placed"]) &&
+    !@fs.exists(output) else {
+    fail("ALIGNED_ROUTE_TEMPLATE FRESH_CARRY_REMAP_DRIVER [placed]")
+  }
+  let original = @fs.read_file(template).text()
+  let marker = "physical_clock_guard $log\n# opt_design already removes"
+  assert_eq(original.split(marker).count(), 2)
+  let remap =
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {5ffa7a2f10b8fbd3c970411ef61a19649892f6594b60fb5a896540fae4caf93d}} {error {exact aligned optimized checkpoint required}}
+    #|set base {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst}
+    #|set selected {}
+    #|foreach name {next_word0_carry next_word0_carry__0} {
+    #| set cell [get_cells -quiet $base/$name]
+    #| if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {CARRY4} || [get_property DONT_TOUCH $cell] ni {{} 0 false FALSE}} {error {exact unfixed two-cell carry chain required}}
+    #| lappend selected $cell
+    #|}
+    #|set allcarry [get_cells -hier -filter {REF_NAME == CARRY4}]
+    #|set before [llength $allcarry]
+    #|foreach cell $allcarry {
+    #| set property [get_property CARRY_REMAP $cell]
+    #| if {$property ni {{} 0}} {error {unexpected prior carry remapping property}}
+    #|}
+    #|set sequential [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]
+    #|puts $log "E141_DDR_CARRY_REMAP selected=$selected carry_before=$before sequential_before=$sequential"; flush $log
+    #|set_property CARRY_REMAP 2 $selected
+    #|opt_design -property_opt_only
+    #|foreach name {next_word0_carry next_word0_carry__0} {
+    #| if {[llength [get_cells -quiet $base/$name]]} {error {selected carry cell was not remapped}}
+    #|}
+    #|set after [llength [get_cells -hier -filter {REF_NAME == CARRY4}]]
+    #|set sequential_after [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]
+    #|if {$after!=$before-2 || $sequential_after!=$sequential} {error {unexpected remapping scope or sequential change}}
+    #|puts $log "DDR_CARRY_REMAP_SCOPE_PASS carry_after=$after sequential_after=$sequential_after"; flush $log
+    #|write_checkpoint carry-remapped.dcp
+  let script = original.replace(old=marker, new=remap + "\n" + marker)
+  let mut script = script.replace(
+    old="set_param general.maxThreads 8",
+    new="set_param general.maxThreads 4",
+  )
+  if args.length() == 3 {
+    script = script.replace(
+      old="Ordinary placement from completed synthesis/optimization; no incremental-license feature.",
+      new="Scoped carry remapping from the best retained lookahead route; reuse partial placement and preserve routes, without an incremental-license feature.",
+    )
+    script = script.replace(
+      old="5ffa7a2f10b8fbd3c970411ef61a19649892f6594b60fb5a896540fae4caf93d",
+      new="4a0bbc6d1e0e7bedcee0acb23bc2135eb43ddb8f7fdc3f099a4667105a373734",
+    )
+    script = script.replace(
+      old="exact aligned optimized checkpoint required",
+      new="exact best lookahead retimed checkpoint required",
+    )
+    let before = "set base {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst}"
+    assert_eq(script.split(before).count(), 2)
+    script = script.replace(
+      old=before,
+      new="if {![report_route_status -boolean_check ROUTED_FULLY]} {error {fully routed input required}}\n" +
+        before,
+    )
+    let property = "set_property CARRY_REMAP 2 $selected"
+    assert_eq(script.split(property).count(), 2)
+    script = script.replace(
+      old=property,
+      new=(
+        #|foreach cell $selected {
+        #| puts $log "CARRY_UNPLACE cell=$cell loc=[get_property LOC $cell] bel=[get_property BEL $cell] loc_fixed=[get_property IS_LOC_FIXED $cell] bel_fixed=[get_property IS_BEL_FIXED $cell]"
+        #|}
+        #|# Opt 31-512 rejects remapping the placed chain. Release only these
+        #|# two physical locations; no clock, exception or DONT_TOUCH changes.
+        #|unplace_cell $selected
+        #|set_property CARRY_REMAP 2 $selected
+      ),
+    )
+    let flow = "place_design -directive Explore\nwrite_checkpoint placed.dcp\nphys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp\nroute_design -directive Explore\nwrite_checkpoint routed-candidate.dcp"
+    assert_eq(script.split(flow).count(), 2)
+    script = script.replace(
+      old=flow,
+      new=(
+        #|# Standard partially placed flow reuses existing placement; no
+        #|# read_checkpoint -incremental or Advanced Flow ECO is requested.
+        #|place_design -directive Quick
+        #|write_checkpoint placed.dcp
+        #|route_design -preserve
+        #|route_design -finalize
+        #|write_checkpoint routed-candidate.dcp
+        #|close_design
+        #|open_checkpoint routed-candidate.dcp
+        #|puts $log {REOPENED_FINALIZED_CARRY_REMAP_CANDIDATE}; flush $log
+      ),
+    )
+  }
+  for
+    gate in [
+      "physical_clock_guard $log", "pblaze_assert_transport_reset_boundary routed $log",
+      "get_property SLACK $p]<0", "write_checkpoint accepted.dcp",
+    ] {
+    assert_eq(script.split(gate).count(), original.split(gate).count())
+  }
+  assert_true(script.contains("error {incomplete final route}"))
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

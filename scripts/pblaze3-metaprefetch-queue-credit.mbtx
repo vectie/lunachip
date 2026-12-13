@@ -1,0 +1,147 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(bytes : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(bytes))}
+fn template(text : String) -> String raise {
+  let rows : Array[String]=[]
+  for row in text.split("\n") {if row.strip_prefix("    #|") is Some(value) {rows.push(value.to_owned())}}
+  assert_true(rows.length()>5)
+  rows.join("\n")
+}
+async fn main {
+  guard @env.args()[1:] is [profile] && ["e13","e14"].contains(profile) else {fail("e13|e14")}
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let source=root+"/"+profile+"-partition-input-v1-0"
+  let rest_input=root+"/credit-split-"+profile+"-rest-input-v1"
+  let rest_gate=root+"/credit-split-"+profile+"-rest-v1"
+  let output=root+"/queue-credit-"+profile+"-receipt-v1"
+  assert_false(@fs.exists(output))
+  let retained : Map[String,String]=Map([])
+  async fn read(path : String) -> Bytes {let bytes=@fs.read_file(path).binary();retained[path]=hash(bytes);bytes}
+  async fn gate(input : String,dir : String,mode : String) -> Unit {
+    guard @json.parse(@fs.read_file(dir+"/receipt.json").text()) is {"status":"PASS","mode":String(m),"input":String(i),"image":String(image),"inputs_sha256":Object(hashes),..} else {fail("complete gate "+dir)}
+    assert_eq(m,mode);assert_eq(i,input);assert_eq(image,"ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775")
+    assert_eq(hashes.length(),@fs.readdir(input).length())
+    for name,digest in hashes {assert_eq(Json(hash(read(input+"/"+name))),digest)}
+    assert_eq(@fs.read_file(dir+"/result/status").text().trim().split(" ").to_array()[0],if mode=="negative" {"FAIL"} else {"PASS"})
+    assert_true(@fs.read_file(dir+"/version.stdout").text().has_prefix("Yosys 0.68"))
+    for name in ["receipt.json","image.txt","version.stdout","formal.stdout","formal.exit","result/status"] {ignore(read(dir+"/"+name))}
+  }
+  // Reconstruct the theorem literally from the retained first-party templates.
+  let queue_driver="/work/src/moonbit1-migration-20261128/lunachip/scripts/pblaze3-twenty-queue-lemma.mbtx"
+  let induction_driver="/work/src/moonbit1-migration-20261128/lunachip/scripts/pblaze3-twenty-queue-induction.mbtx"
+  ignore(read(queue_driver));ignore(read(induction_driver))
+  let queue=template(@fs.read_file(queue_driver).text())+"\n"
+  let invariants=template(@fs.read_file(induction_driver).text())
+  assert_eq(queue.split("assume(").count(),2)
+  assert_true(queue.contains("assume(!pop || count!=0);"))
+  assert_false(invariants.contains("assume"))
+  let queue_job="[options]\nmode bmc\ndepth 40\ntimeout 7200\nexpect pass\n[engines]\nsmtbmc bitwuzla\n[script]\nread_verilog -formal -sv formal.sv\nprep -top constant_length_queue\n[files]\nformal.sv\n"
+  for mode in ["formal","negative"] {
+    let input="/work/builds/pblaze3-twenty-tps-20261206-a1"+"/constant-queue-"+mode+"-input-v2"
+    let dir="/work/builds/pblaze3-twenty-tps-20261206-a1"+"/constant-queue-"+mode+"-v2"
+    let base=if mode=="negative" {queue.replace(old="lengths[tail]<=expected_length;",new="lengths[tail]<=(expected_length^4'd1);")} else {queue}
+    assert_eq(@fs.read_file(input+"/formal.sv").text(),base.replace(old="endmodule",new=invariants+"\nendmodule"))
+    let expected_job=queue_job.replace(old="mode bmc\n",new="mode prove\n")
+    assert_eq(@fs.read_file(input+"/job.sby").text(),if mode=="negative" {expected_job.replace(old="expect pass\n",new="expect fail\n")} else {expected_job})
+    gate(input,dir,mode)
+    if mode=="formal" {assert_true(@fs.read_file(dir+"/formal.stdout").text().contains("Temporal induction successful."))}
+    else {
+      let failures=@fs.read_file(dir+"/formal.stdout").text().split("\n").filter(row=>row.contains("Assert failed in")).to_array()
+      assert_true(!failures.is_empty() && failures.all(row=>row.contains("formal.sv:19.") || row.contains("formal.sv:29.")))
+      assert_true(failures.any(row=>row.contains("formal.sv:19.")))
+      ignore(read(dir+"/result/engine_0/trace.vcd"))
+    }
+  }
+  let production=read(root+"/board-v1/bridge.sv")
+  assert_eq(read(source+"/dut.sv"),production)
+  let original=@fs.read_file(source+"/formal.sv").text()
+  let monitor=
+    #|reg [3:0] f_lengths [0:15];
+    #|reg [3:0] f_head=0,f_tail=0,f_beat=0;
+    #|wire f_complete=m_axi_rvalid && m_axi_rready && m_axi_rlast &&
+    #| f_beat==f_lengths[f_head] && m_axi_rresp==0 && !bridge_poisoned;
+    #|always @(posedge clock) begin
+    #| if(reset) begin f_head<=0;f_tail<=0;f_beat<=0;end
+    #| else begin
+    #|  if(m_axi_arvalid && m_axi_arready) begin f_lengths[f_tail]<=m_axi_arlen[3:0];f_tail<=f_tail+1;end
+    #|  if(m_axi_rvalid && m_axi_rready && !bridge_poisoned) begin
+    #|   if(f_complete) begin f_head<=f_head+1;f_beat<=0;end
+    #|   else f_beat<=f_beat+1;
+    #|  end
+    #| end
+    #|end
+    #|reg [1:0] f_boot=0;
+    #|always @(posedge clock) if(f_boot<2) f_boot<=f_boot+1;
+    #|wire reset=f_boot<2;
+  assert_eq(original.split(monitor).count(),2)
+  assert_eq(original.split("f_lengths").count(),4)
+  assert_true(original.contains("reg [4:0] f_read=0;"))
+  assert_true(original.contains("if(reset) begin f_owner<=0; f_read<=0; f_aw<=0; f_w<=0; end"))
+  assert_true(original.contains("case ({m_axi_arvalid && m_axi_arready, f_complete})\n      2'b10: f_read <= f_read+1;\n      2'b01: f_read <= f_read-1;\n    endcase"))
+  assert_eq(original.split("f_read <= ").count(),3)
+  assert_true(original.contains("if(m_axi_rvalid && m_axi_rready) assert(f_read!=0);"))
+  let length=if profile=="e13" {"12"} else {"6"}
+  assert_true(original.contains("assert(m_axi_araddr["+(if profile=="e13" {"10"} else {"9"})+":0]==0 && m_axi_arlen=="+length+" && count_ar<limit_ar);"))
+  let fragments=original.split("assert(").to_array()
+  assert_eq(original.split("assert").count(),fragments.length())
+  let parts : Array[(String,String)]=[]
+  for fragment in fragments[1:] {
+    let text=fragment.to_owned();let mut depth=1;let mut end=0
+    while depth>0 {let c=text.get_char(end).unwrap();if c=='(' {depth+=1} else if c==')' {depth-=1};end+=1}
+    let expression=text[:end-1].to_owned();let suffix=text[end:].to_owned()
+    assert_true(suffix.has_prefix(";"));parts.push((expression,suffix))
+  }
+  assert_eq(parts.filter(p=>p.0=="f_read<=16").length(),1)
+  assert_eq(original,fragments[0].to_owned()+parts.map(p=>"assert("+p.0+")"+p.1).join(""))
+  let assertions=parts.filter(p=>p.0!="1'b1").length()
+  let expected_rest=fragments[0].to_owned()+parts.map(p=>"assert("+(if p.0=="f_read<=16" {"1'b1"} else {p.0})+")"+p.1).join("")
+  assert_eq(@fs.read_file(rest_input+"/formal.sv").text(),expected_rest)
+  let job=@fs.read_file(source+"/job.sby").text()
+  assert_true(job.contains("mode bmc\ndepth 40\n") && job.contains("smtbmc bitwuzla\n"))
+  assert_eq(job.split("expect pass\n").count(),2)
+  for name in @fs.readdir(source,sort=true) {
+    ignore(read(source+"/"+name))
+    if name!="formal.sv" {assert_eq(read(rest_input+"/"+name),read(source+"/"+name))}
+  }
+  gate(rest_input,rest_gate,"formal")
+  for mode in ["negative","formal"] {
+    let name="queue-credit-"+profile+"-"+mode
+    let input=root+"/"+name+"-input-v1"
+    let dir=root+"/"+name+"-v1"
+    assert_false(@fs.exists(input) || @fs.exists(dir))
+    let selected=fragments[0].to_owned()+parts.map(p=>{
+      if p.0=="f_read<=16" {"assert("+(if mode=="negative" {"f_read<=4"} else {p.0})+")"+p.1}
+      else {"assume("+p.0+")"+p.1}
+    }).join("")
+    assert_eq(selected.split("f_beat==f_lengths[f_head]").count(),2)
+    let normalized=selected.replace(old="f_beat==f_lengths[f_head]",new="f_beat==4'd"+length)
+    @fs.mkdir(input)
+    for file in @fs.readdir(source,sort=true) {
+      if file=="formal.sv" {@fs.write_file(input+"/"+file,normalized,create_mode=CreateNew)}
+      else if file=="job.sby" {@fs.write_file(input+"/"+file,if mode=="negative" {job.replace(old="expect pass\n",new="expect fail\n")} else {job},create_mode=CreateNew)}
+      else {@fs.write_file(input+"/"+file,@fs.read_file(source+"/"+file).binary(),create_mode=CreateNew)}
+    }
+    @fs.write_file(input+"/queue-binding.json",({"profile":profile,"mode":mode,"parent":source,"constant_length":length,"dependencies_sha256":Json(retained),"binding":"push=AR handshake, pop=f_complete, count=f_read, same modulo16 pointers/modulo32 count, two-cycle reset and uninitialized queue. Rest proof independently establishes fixed ARLEN and R handshake implies nonzero count, so every pop is nonempty. Constant queue theorem proves the selected length equals ARLEN whenever a receive can occur. Replace only that monitor read; production DUT unchanged. All additional assumptions are independently proved rest properties; no credit assumption in antecedent."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+    let code=@shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx","--",mode,input,"/work/cache/pblaze3-"+name,dir],stdout=ToFile(root+"/"+name+"-gate-v1.log"),stderr=ToFile(root+"/"+name+"-gate-v1.stderr")).status()
+    @fs.write_file(root+"/"+name+"-gate-v1.exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0)
+    assert_eq(@fs.read_file(input+"/formal.sv").text(),normalized)
+    assert_eq(read(input+"/dut.sv"),production)
+    gate(input,dir,mode)
+    if mode=="negative" {
+      let rows=normalized.split("\n").to_array()
+      let lines=Array::makei(rows.length(),i=>(i+1,rows[i])).filter(p=>p.1.trim()=="assert(f_read<=4);")
+      assert_eq(lines.length(),1)
+      let failures=@fs.read_file(dir+"/formal.stdout").text().split("\n").filter(row=>row.contains("Assert failed in")).to_array()
+      assert_true(!failures.is_empty() && failures.all(row=>row.contains("formal.sv:"+lines[0].0.to_string()+".")))
+      ignore(read(dir+"/result/engine_0/trace.vcd"))
+    }
+    println("PASS normalized queue credit "+profile+" "+mode)
+  }
+  for path,digest in retained {assert_eq(hash(@fs.read_file(path).binary()),digest)}
+  @fs.mkdir(output)
+  @fs.write_file(output+"/receipt.json",({"status":"PASS","schema":"lunachip.constant-queue-control/v1","profile":profile,"parent":source,"bridge_sha256":hash(production),"depth":40,"nonconstant_assertions":assertions,"input_sha256":Json(retained),"scope":"Acyclic composition: exact original non-credit control assertions independently pass BMC40 with no credit assumption; fixed-length monitor queue theorem passes base plus induction with no capacity bound; exact monitor update binding justifies replacement of the selected queue length by6/12. Only independently proved guarded rest assertions become assumptions. Actual production DUT and original environmental assumptions unchanged. Remaining credit BMC40 and same-profile16-to4 negative both pass. Queue negative flips a written length bit. Original control conjunction established only at depth40; no physical/model-speed or whole-bridge unbounded claim."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","EXACT_CONTROL_BMC40_FIXED_QUEUE_PROVED_ABSTRACTION_AND_NEGATIVE_PASS\n",create_mode=CreateNew)
+  println("EXACT_CONTROL_BMC40_FIXED_QUEUE_PROVED_ABSTRACTION_AND_NEGATIVE_PASS "+profile)
+}

@@ -1,0 +1,61 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env",
+  "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(bytes : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(bytes)) }
+async fn main {
+  guard @env.args()[1:] is [campaign,..options] && campaign=="/work/builds/pblaze3-comm-writeback-20261206-a1" && options.length()<=1 else {fail("EXACT_CAMPAIGN [v1|v2|v3]")}
+  let tag=options.get(0).unwrap_or("v1")
+  let fixture=if tag!="v1" {campaign+"/qualification-adaptive-v3.json"} else {"/work/builds/pblaze3-twenty-tps-20261206-a1/qualification-adaptive-v2.json"}
+  assert_true(["v1","v2","v3"].contains(tag))
+  let run=campaign+"/candidate-run-"+tag
+  let root=campaign+"/candidate-diagnostic-"+tag
+  assert_false(@fs.exists(root))
+  assert_true(@fs.exists(run+"/PASS"))
+  guard @json.parse(@fs.read_file(run+"/performance.json").text()) is {
+    "status":"PASS","adaptive_weights":true,"full_logits_checked":24,"full_logits_entries":151936,"reference":String(reference),..
+  } else {fail("complete independent headline run required first")}
+  guard @json.parse(@fs.read_file(run+"/warm1/benchmark/manifest.json").text()) is {"association_label":String(label),..} else {fail("model association")}
+  let image=campaign+"/physical-v1"
+  let bridge="/work/builds/pblaze3-row-write4-20261201-a1/transport-policy-v1/bridge.tcl"
+  let helper="/work/builds/pblaze3-mig-profile-20261119-b1/pblaze3_xdma"
+  let client="/work/src/moonbit1-migration-20261128/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe"
+  let options : Map[String,String]={"PBLAZE3_CONTIGUOUS_WEIGHTS":"1","PBLAZE3_SUBTILE_WEIGHTS":"1","PBLAZE3_ADAPTIVE_WEIGHTS":"1","PBLAZE3_MIG_PROFILE":"1"}
+  @fs.mkdir(root)
+  @fs.write_file(root+"/driver.mbtx",@fs.read_file("scripts/pblaze3-writeback-diagnostic.mbtx").binary(),create_mode=CreateNew)
+  let inputs=StringBuilder()
+  for path in [image+"/pblaze3.bit",campaign+"/board-v1/SHA256SUMS",campaign+"/digital-receipt-v1/SIMULATION_COMPLETE",
+    run+"/performance.json",bridge,helper,client,fixture] {
+    inputs.write_string(hash(@fs.read_file(path).binary())+"  "+path+"\n")
+  }
+  @fs.write_file(root+"/inputs.sha256",inputs.to_string(),create_mode=CreateNew)
+  async fn run(name : String,script : String,args : Array[String]) -> Unit {
+    @fs.write_file(root+"/"+name+".command.json",({"program":"moon","arguments":Json(["run","scripts/"+script+".mbtx","--"]+args),"environment":Json(options)}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+    let exit=@shell.Cmd("moon",["run","scripts/"+script+".mbtx","--"]+args,env=options,
+      stdout=ToFile(root+"/"+name+".log"),stderr=ToFile(root+"/"+name+".stderr")).status()
+    @fs.write_file(root+"/"+name+".exit",exit.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(exit,0,msg=name)
+  }
+  let warm=root+"/warm"
+  run("warm","pblaze3-context16-board",["benchmark-warm",image,bridge,helper,client,
+    "/work/builds/pblaze3-resident-20261030-a1/model-inputs/device-contract.json","/work/models/qwen3-0.6b-c1899de",label,
+    fixture,warm,"Hello","4","6229","/dev/xdma0"])
+  run("cycles","pblaze3-context16-cycles",[warm+"/benchmark/benchmark-result.json",warm+"/transport/profile.tsv",root+"/cycles.json",campaign+"/board-v1/job.json"])
+  run("mig","pblaze3-mig-profile-report",[warm+"/benchmark/benchmark-result.json",warm+"/transport/mig-profile.tsv",root+"/cycles.json",root+"/mig.json"])
+  let hashes : Map[String,String]=Map([])
+  for position in 0..<4 {
+    let ref_path=reference+"/trial0-p\{position}-logits.bin"
+    let expected=@fs.read_file(ref_path).binary();assert_eq(expected.length(),151936*4)
+    hashes[ref_path]=hash(expected)
+    for trial in 0..<3 {
+      let path=warm+"/benchmark/trial\{trial}-p\{position}-logits.bin"
+      let actual=@fs.read_file(path).binary();assert_eq(actual,expected,msg=path)
+      hashes[path]=hash(actual)
+    }
+  }
+  guard @json.parse(@fs.read_file(root+"/mig.json").text()) is {"status":"PASS","adaptive_weights":true,"tokens":12,"physical_weight_bytes":"10802380800","scope_byte_difference_from_scheduler":"0",..} else {fail("adaptive MIG receipt must reconcile measured physical beats with all payload and metadata bytes")}
+  @fs.write_file(root+"/logits.json",({"status":"PASS","full_logits_checked":12,"entries_each":151936,"sha256":Json(hashes),
+    "scope":"Separate MIG-monitor run after the headline benchmark. Every full output is byte-identical to the original retained reference. Measured scoped MIG beats exactly reconcile12x900198400 physical bytes, including metadata. Diagnostic elapsed times are excluded from the headline performance result."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(root+"/PASS","ADAPTIVE_MIG_DIAGNOSTIC_CREDITS_AND_12_COMPLETE_LOGITS_PASS\n",create_mode=CreateNew)
+  println("ADAPTIVE_MIG_DIAGNOSTIC_CREDITS_AND_12_COMPLETE_LOGITS_PASS")
+}

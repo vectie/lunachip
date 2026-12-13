@@ -1,0 +1,82 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [mode, campaign, tag] && campaign.has_prefix("/work/builds/") &&
+    !tag.contains("/") else { fail("MODE CAMPAIGN FRESH_TAG") }
+  let root = "/work/src/moonbit1-migration-20261128/"
+  async fn run(label : String, repo : String, args : Array[String]) -> Unit {
+    let log = campaign + "/" + label + "-" + tag
+    assert_false(@fs.exists(log + ".log"))
+    println("START " + label)
+    let code = @shell.Cmd("moon", args, cwd=root+repo,
+      stdout=ToFile(log+".log"), stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit", code.to_string()+"\n", create_mode=CreateNew)
+    assert_eq(code, 0, msg=label)
+    println("PASS " + label)
+  }
+  match mode {
+    "exports" => {
+      for kind in ["export", "legacy"] {
+        run(kind, "lunachip", ["run", "--target", "native", "--release", "cmd/pblaze3", "--",
+          "export-inference-ordered-array-fast-scheduler", campaign+"/"+kind+"-"+tag,
+          "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1" + (if kind == "export" { "-contiguous" } else { "" })])
+      }
+      run("board", "lunachip", ["run", "scripts/pblaze3-contiguous-prepare.mbtx", "--",
+        "/work/builds/pblaze3-store-observer-20261202-b1/board-v1", campaign+"/export-"+tag,
+        campaign+"/legacy-"+tag, "/work/builds/pblaze3-store-observer-20261202-a1/store1-tb-v1.sv",
+        campaign+"/board-"+tag,campaign+"/contiguous-tb-"+tag+".sv"])
+    }
+    "chip" => {
+      run("chip-check", "lunachip", ["check", "--target", "native", "--deny-warn"])
+      for (label, file) in [
+        ("admission", "designs/qwen_layer/context16_test.mbt"),
+        ("prefetch", "designs/qwen_layer/stripe_prefetch_test.mbt"),
+        ("request", "validation/pblaze3_axi/e14_request_wbtest.mbt"),
+        ("bridge", "validation/pblaze3_axi/e14_bridge_wbtest.mbt"),
+      ] { run(label, "lunachip", ["test", "--target", "native", "--deny-warn", "--release", file]) }
+    }
+    "flux" => {
+      run("flux-check", "lunaflux", ["check", "--target", "native", "--deny-warn"])
+      for (label, file) in [
+        ("packing", "integration/lunachip_qwen/context16_wbtest.mbt"),
+        ("plan", "tests/lunachip_adapter/contiguous_weights_wbtest.mbt"),
+      ] { run(label, "lunaflux", ["test", "--target", "native", "--deny-warn", "--release", file]) }
+      run("flux-build", "lunaflux", ["build", "--target", "native", "--release", "cmd/lunachip_qwen"])
+    }
+    "export" | "legacy" => run(mode, "lunachip", ["run", "--target", "native", "--release", "cmd/pblaze3", "--",
+      "export-inference-ordered-array-fast-scheduler", campaign+"/"+mode+"-"+tag,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1" + (if mode == "export" { "-contiguous" } else { "" })])
+    "fixtures" => {
+      for kind in ["contiguous-request-formal", "contiguous-request-negative", "contiguous-bridge-replay", "contiguous-bridge-formal", "contiguous-bridge-negative"] {
+        run(kind, "lunachip", ["run", "--target", "native", "--release", "cmd/pblaze3_axi", "--", kind, campaign+"/"+kind+"-"+tag])
+      }
+    }
+    "model-proof" => {
+      let output = campaign+"/model-proof-"+tag+".json"
+      assert_false(@fs.exists(output))
+      @shell.Cmd(root+"lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe", [
+        "e143-proof", "/work/models/qwen3-0.6b-c1899de", output],
+        stdout=ToFile(campaign+"/model-proof-"+tag+".log"),
+        stderr=ToFile(campaign+"/model-proof-"+tag+".stderr")).run()
+      println("PASS complete model inverse")
+    }
+    "prepare" => {
+      guard @json.parse(@fs.read_file("/work/builds/pblaze3-store-observer-20261202-a1/flux-prepare-v2/manifest.json").text()) is { "association_label": String(label), .. } else { fail("association") }
+      @shell.Cmd(root+"lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe", [
+        "prepare-fast", "/work/builds/pblaze3-resident-20261030-a1/model-inputs/device-contract.json",
+        "/work/models/qwen3-0.6b-c1899de", label, campaign+"/flux-prepare-"+tag, "Hello", "4"],
+        env={"PBLAZE3_CONTEXT16":"1", "PBLAZE3_CONTIGUOUS_WEIGHTS":"1", "PBLAZE3_LOSSLESS_E14":"1",
+          "PBLAZE3_FUSED_SWIGLU":"1", "PBLAZE3_ALIGN_MATRIX_1K":"1", "PBLAZE3_TOKEN_QUEUE":"1", "PBLAZE3_GREEDY_QUEUE":"1"},
+        stdout=ToFile(campaign+"/flux-prepare-"+tag+".log"),
+        stderr=ToFile(campaign+"/flux-prepare-"+tag+".stderr")).run()
+    }
+    _ => fail("unsupported work mode")
+  }
+}

@@ -1,0 +1,64 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env"}
+----
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && !tag.contains("/") else {fail("MODE FRESH_TAG")}
+  let root="/work/builds/pblaze3-scratch-20261211-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  let chip=source+"/lunachip"
+  async fn run(label : String, args : Array[String], repo : String) -> Unit {
+    let stem=root+"/"+label+"-"+tag
+    assert_false(@fs.exists(stem+".log"))
+    let code=@shell.Cmd("moon",args,cwd=source+"/"+repo,stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+    @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label);println("PASS "+label)
+  }
+  match mode {
+    "tooling"=>{
+      for name in @fs.readdir("scripts",sort=true) {
+        if name.has_prefix("pblaze3-scratch-") && name.has_suffix(".mbtx") {
+          let code=@shell.Cmd("moon",["check","--deny-warn","--no-mbti","scripts/"+name],cwd=chip).status();assert_eq(code,0,msg=name)
+        }
+      }
+    }
+    "freeze"=>{
+      let old="/work/builds/pblaze3-stream512-20261211-a1/source-v1"
+      let code=@shell.Cmd("moon",["run","scripts/pblaze3-prefetch-source.mbtx",chip,source+"/lunaflux",old,old,root+"/source-"+tag],cwd=chip).status();assert_eq(code,0)
+    }
+    "verify-source"=>{
+      assert_true(@fs.exists(root+"/NATIVE_PHASE_PASS-v2"))
+      for repo in ["lunachip","lunaflux"] {
+        let code=@shell.Cmd("moon",["run","scripts/pblaze3-source-freeze-receipt.mbtx",source+"/"+repo,root+"/source-"+tag+"/"+repo+"/CURRENT_SOURCE_SHA256SUMS",root+"/"+repo+"-phase-test-v2.log",root+"/"+repo+"-source-receipt-"+tag],cwd=chip).status();assert_eq(code,0)
+      }
+      @fs.write_file(root+"/source-"+tag+"/SOURCE_PHASE_PASS","Frozen functional source and final complete native phase match.\n",create_mode=CreateNew)
+    }
+    "check"=>for repo in ["lunachip","lunaflux"] {
+      run(repo+"-fmt",["fmt"],repo)
+      run(repo+"-info",["info","--target","native"],repo)
+      run(repo+"-check",["check","--target","native","--deny-warn"],repo)
+    }
+    "targeted"=>{
+      run("chip-tests",["test","--target","native","--release","--deny-warn","designs/qwen_layer/shared_load_test.mbt","designs/qwen_layer/dual_vector_core_test.mbt","targets/pblaze3_layer"],"lunachip")
+      run("flux-tests",["test","--target","native","--release","--deny-warn","device/lunachip","integration/lunachip_qwen","cmd/lunachip_qwen"],"lunaflux")
+    }
+    "export"=>{
+      run("old-export",["run","--target","native","--release","--deny-warn","cmd/pblaze3","--","export-inference-ordered-array-fast-scheduler",root+"/old-export-"+tag,"dual-vector-stream512"],"lunachip")
+      for name in ["core.sv","controller.sv","bridge.sv","ordered-array.sv","pblaze3_layer_system.sv"] {
+        assert_eq(@fs.read_file(root+"/old-export-"+tag+"/"+name).binary(),@fs.read_file("/work/builds/pblaze3-stream512-20261211-a1/export-v1/"+name).binary(),msg="default RTL preserved: "+name)
+      }
+      run("export",["run","--target","native","--release","--deny-warn","cmd/pblaze3","--","export-inference-ordered-array-fast-scheduler",root+"/export-"+tag,"dual-vector-stream512-load-share"],"lunachip")
+      @fs.write_file(root+"/BASELINE_RTL_PASS-"+tag,"Default S512 RTL byte-identical.\n",create_mode=CreateNew)
+    }
+    "phase"=>{
+      for repo in ["lunachip","lunaflux"] {
+        for (label,args) in [("info",["info"]),("fmt",["fmt"]),("check",["check","--target","native","--deny-warn"]),("test",["test","--target","native","--release","--deny-warn"])] {
+          run(repo+"-phase-"+label,args,repo)
+        }
+      }
+      run("client",["build","--target","native","--release","--deny-warn","cmd/lunachip_qwen"],"lunaflux")
+      @fs.write_file(root+"/NATIVE_PHASE_PASS-"+tag,"Both repositories completed native phase and client build.\n",create_mode=CreateNew)
+    }
+    _=>fail("mode")
+  }
+  @fs.write_file(root+"/driver-"+mode+"-"+tag+".mbtx",@fs.read_file(chip+"/scripts/pblaze3-scratch-work.mbtx").binary(),create_mode=CreateNew)
+}

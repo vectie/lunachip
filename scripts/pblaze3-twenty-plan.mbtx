@@ -1,0 +1,81 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn word(b : Bytes,at : Int) -> UInt64 {b[at].to_uint64()|(b[at+1].to_uint64()<<8)|(b[at+2].to_uint64()<<16)|(b[at+3].to_uint64()<<24)}
+fn n(j : Json) -> UInt64 raise {match j {String(s)=>@string.parse_uint64(s);Number(v,..)=>v.to_uint64();_=>fail("integer")}}
+async fn canonical(root : String,step : Json) -> Array[Array[UInt64]] {
+  guard step is {"programs":Array(programs),..} else {fail("programs")}
+  let result : Array[Array[UInt64]]=[]
+  for program in programs {
+    guard program is {"file":String(file),..} && !file.contains("/") else {fail("file")}
+    let bytes=@fs.read_file(root+"/"+file).binary()
+    assert_eq(bytes.length()%64,0)
+    for i in 0..<(bytes.length()/64) {
+      let op=Array::makei(16,k=>word(bytes,i*64+k*4))
+      if op[0]==0UL {continue}
+      if op[0]!=4UL {result.push(op);continue}
+      assert_true(op[4]>0UL && op[4]<=2048UL && op[4]%64UL==0UL)
+      assert_true([6UL,7UL,8UL].contains(op[10]))
+      let mut group=1024UL;while op[4]%group!=0UL {group/=2UL}
+      for g in 0..<(op[4]/group).to_uint().reinterpret_as_int() {
+        let part=op.copy();part[1]+=g.to_uint64()*group;part[4]=group
+        part[8]+=g.to_uint64()*group*op[5]*2UL;part[10]=6UL
+        result.push(part)
+      }
+    }
+  };result
+}
+async fn main {
+  guard @env.args()[1:] is [root,output] && !@fs.exists(output) else {fail("ADAPTIVE_PREPARE FRESH_REPORT")}
+  let baseline="/work/builds/pblaze3-weight-supply-20261206-a1/candidate-run-v2/warm1/benchmark"
+  guard @json.parse(@fs.read_file(root+"/manifest.json").text()) is {"adaptive_weights":true,"steps":Array(steps),..} && steps.length()>=4 else {fail("four adaptive positions")}
+  guard @json.parse(@fs.read_file(baseline+"/manifest.json").text()) is {"paired_e13":true,"steps":Array(old_steps),..} && old_steps.length()>=4 else {fail("accepted baseline plans")}
+  guard @json.parse(@fs.read_file(root+"/adaptive-weights.json").text()) is Array(groups) && groups.length()==487 else {fail("complete matrix groups")}
+  let map=@fs.read_file(root+"/adaptive-metadata.bin").binary();assert_eq(map.length(),1048576)
+  let expected : Map[UInt64,(UInt64,UInt64)]=Map([])
+  for group in groups {
+    guard group is {"address":a,"rows":r,"columns":k,..} else {fail("group")}
+    assert_false(expected.contains(n(a)));expected[n(a)]=(n(r),n(k))
+  }
+  let results : Array[Json]=[];let hashes : Map[String,String]=Map([])
+  for position,step in steps[:4] {
+    guard step is {"programs":Array(programs),..} else {fail("programs")}
+    let seen : Map[UInt64,Bool]=Map([])
+    let mut logical=0UL;let mut encoded=0UL;let mut metadata=0UL;let mut matrices=0;let mut descriptors=0
+    let counts=Array::make(3,0)
+    for program in programs {
+      guard program is {"file":String(file),..} && !file.contains("/") else {fail("file")}
+      let bytes=@fs.read_file(root+"/"+file).binary();hashes[file]=@crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+      assert_eq(bytes.length()%64,0);assert_eq(word(bytes,bytes.length()-64),0UL);descriptors+=bytes.length()/64
+      for i in 0..<(bytes.length()/64) {
+        if word(bytes,i*64)!=4UL {continue}
+        let address=word(bytes,i*64+32);let rows=word(bytes,i*64+16);let columns=word(bytes,i*64+20)
+        assert_eq(word(bytes,i*64+40),8UL)
+        assert_true(rows>0UL && rows<=2048UL && rows%64UL==0UL && address%2048UL==0UL)
+        assert_true(address+rows*columns*2UL<=0x7ff00000UL)
+        let mut group=1024UL;while rows%group!=0UL {group/=2UL}
+        for g in 0..<(rows/group).to_uint().reinterpret_as_int() {
+          let start=address+g.to_uint64()*group*columns*2UL
+          assert_false(seen.contains(start));assert_eq(expected.get(start),Some((group,columns)));seen[start]=true
+        }
+        let first=(address/2048UL).to_uint().reinterpret_as_int();let slots=(rows*columns/1024UL).to_uint().reinterpret_as_int()
+        for slot in first..<(first+slots) {
+          let tag=map[slot].to_int();let kind=tag>>6
+          assert_true(kind<3 && (tag&63)<=[48,32,0][kind]);counts[kind]+=1
+          encoded+=(12+kind).to_uint64()*128UL
+        }
+        let batch=if rows%1024UL==0UL {256} else {16};let mut offset=0
+        while offset<slots {metadata+=(((first+offset)%128+batch+127)/128*128).to_uint64();offset+=batch}
+        matrices+=1;logical+=rows*columns*2UL
+      }
+    }
+    assert_eq(seen.length(),expected.length());assert_eq(logical,1191968768UL)
+    assert_eq(encoded,899398656UL);assert_eq(counts,[539657,42358,1])
+    assert_eq(canonical(root,step),canonical(baseline,old_steps[position]),msg="exact original ordered instructions after group expansion and encoding normalization")
+    results.push({"position":position,"descriptors_including_halts":descriptors,"matrix_descriptors":matrices,
+      "logical_bytes":logical,"encoded_payload_bytes":encoded,"metadata_read_bytes":metadata,"physical_bytes":encoded+metadata,"tile_counts":Json(counts)})
+  }
+  @fs.write_file(output,({"status":"PASS","positions":Json(results),"program_sha256":Json(hashes),"baseline":baseline,
+    "scope":"All actual serialized matrix groups exactly once per position; independent metadata rounding and payload accounting. Expanded original instruction order and all non-matrix words match accepted E13. No physical performance claim."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("ADAPTIVE_FULL_MODEL_PROGRAM_ORDER_UNIQUE_WEIGHTS_AND_TOTAL_TRAFFIC_PASS")
+}

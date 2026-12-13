@@ -1,0 +1,77 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/x@0.5.9/crypto"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is ["v4"] else {fail("v4: exact board-v2 RTL with qualified 133/291 MHz clock adaptation")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let trial=root+"/postroute-clock133mac291-v1"
+  let board=root+"/board-v2"
+  let digest="e6f086ee5258695d1ae1f4e72bb3bee2cf6c6fcf1ec13f7b65d1b8c1c8efdd19"
+  assert_eq(@fs.read_file(trial+"/exit").text().trim(),"0")
+  assert_eq(@fs.read_file(trial+"/mode.txt").text().trim(),"clock133mac291")
+  let outcome=@fs.read_file(trial+"/reports/outcome.txt").text()
+  assert_true(outcome.contains("TIMING_AND_ROUTE_CANDIDATE_PASS=1\n"))
+  assert_true(outcome.contains(digest+"  candidate.dcp\n"))
+  assert_eq(hash(@fs.read_file(board+"/SHA256SUMS").binary()),"58ef0212268fc20fa625426e253469b5131704f218f61dfaf9c12d84fd8ff1a1")
+  for name in ["digital-v2/PASS","digital-v4/PASS","replay-v3/PASS","xsim-v3/SIMULATION_COMPLETE"] {assert_true(@fs.exists(root+"/"+name),msg=name)}
+  let output=root+"/clock-image-v4";assert_false(@fs.exists(output));@fs.mkdir(output)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-speculative-clock-image.mbtx").binary(),create_mode=CreateNew)
+  let tcl=
+    #|if {[version -short] ne {2026.1} || $argc!=4} {error {BASE_BOARD CLOCK_CANDIDATE SHA256 FRESH_OUTPUT}}
+    #|lassign $argv bundle checkpoint digest output
+    #|foreach name {bundle checkpoint output} {set $name [file normalize [set $name]]}
+    #|if {[file exists $output]} {error {fresh physical output required}}
+    #|proc contents {p} {set f [open $p];try {return [read $f]} finally {close $f}}
+    #|cd $bundle;exec sha256sum --quiet -c SHA256SUMS
+    #|if {[lindex [exec sha256sum $bundle/SHA256SUMS] 0] ne {58ef0212268fc20fa625426e253469b5131704f218f61dfaf9c12d84fd8ff1a1}} {error {exact board-v2 source required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne $digest} {error {exact clock-only candidate required}}
+    #|set recipe [contents $bundle/build.tcl]
+    #|source $bundle/pcie-gates.tcl
+    #|foreach name {exact_property same_physical_net physical_clock_guard} {
+    #| set at [string first "proc $name " $recipe];set body ""
+    #| if {$at<0} {error "missing guard $name"}
+    #| foreach line [split [string range $recipe $at end] "\n"] {append body $line "\n";if {[info complete $body]} {break}}
+    #| if {$name eq {physical_clock_guard}} {
+    #|  foreach marker {6.666666666666667 3.333333333333333 150000000 300000000} {if {[string first $marker $body]<0} {error "missing nominal clock guard $marker"}}
+    #|  set body [string map {6.666666666666667 7.500 3.333333333333333 3.4375 150000000 133333333 300000000 290909091 {150 MHz} {133.333 MHz} {150/300 target} {133.333/290.909 clock adaptation}} $body]
+    #| }
+    #| eval $body
+    #|}
+    #|file mkdir $output;cd $output
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $checkpoint
+    #|if {[get_property PART [current_design]] ne {xc7k325tffg900-2}} {error {part}}
+    #|set mmcm [get_cells pblaze3_i/clocks/inst/mmcm_adv_inst]
+    #|if {[llength $mmcm]!=1 || [get_property CLKOUT1_DIVIDE $mmcm]!=9 || [get_property CLKOUT0_DIVIDE_F $mmcm]!=4.125} {error {actual clock dividers}}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {incomplete route}}
+    #|set log [open frequency.txt {WRONLY CREAT EXCL}]
+    #|puts $log [exec sha256sum $bundle/SHA256SUMS $checkpoint [info script]]
+    #|puts $log {DUV1_CLOCK_ADAPTATION_V4 BASE_RTL=board-v2; requested base=150/300MHz; actual=400MHz/3 and 3200MHz/11; no data logic, routing or timing-exception changes}
+    #|physical_clock_guard $log
+    #|pblaze_assert_transport_reset_boundary routed $log
+    #|foreach delay {max min} {
+    #| set p [get_timing_paths -delay_type $delay -max_paths 1]
+    #| if {[llength $p]!=1 || [get_property SLACK $p]<0} {error "reopened $delay failed"}
+    #| puts $log "$delay SLACK=[get_property SLACK $p] FROM=[get_property STARTPOINT_PIN $p] TO=[get_property ENDPOINT_PIN $p]"
+    #|}
+    #|puts $log {ACCEPT MAC_HZ=290909091 SCHEDULER_HZ=133333333 MIG_UI_HZ=200000000}
+    #|close $log
+    #|write_checkpoint accepted.dcp
+    #|report_timing -max_paths 32 -file worst-setup.rpt
+    #|report_timing -delay_type min -max_paths 16 -file worst-hold.rpt
+    #|set final [string first {report_utilization -hierarchical -file utilization.rpt} $recipe]
+    #|if {$final<0} {error {complete original finalization required}}
+    #|eval [string range $recipe $final end]
+  @fs.write_file(output+"/finalize.tcl",tcl,create_mode=CreateNew)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let script=root+"-clock-image-v4.tcl"
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),output+"/finalize.tcl",peer+":"+script]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",script,"-tclargs",root+"-board-v2",root+"-postroute-clock133mac291-v1/candidate.dcp",digest,root+"-route-v4"]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(output+"/console.log"),stderr=ToFile(output+"/console.stderr")).status()
+  @fs.write_file(root+"/route-v4.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0,msg="clock-only image full physical finalization")
+  println("DUV1_CLOCK_IMAGE_V4_CREATED_REOPENED_AUDIT_AND_BOARD_RUN_REQUIRED")
+}

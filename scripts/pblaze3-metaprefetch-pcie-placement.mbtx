@@ -1,0 +1,87 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let output=root+"/pcie-placement-v1"
+  let remote=root+"-pcie-placement-v1"
+  let checkpoint=root+"-route-v9/routed-candidate.dcp"
+  let digest="8f9bba2847ece5a33d429931c2437e82c538b9edb93b407775cccf750fba4165"
+  assert_eq(@fs.read_file(root+"/route-v9.exit").text().trim(),"1")
+  assert_eq(@fs.read_file(root+"/local-route-v9/remaining-negative.txt").text().trim().split("\n").count(),1)
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let tcl="set input {"+checkpoint+"}\nset output {"+remote+"}\nset expected {"+digest+"}\n"+(
+    #|if {[version -short] ne {2026.1} || [file exists $output]} {error {pinned version and fresh output}}
+    #|if {[lindex [exec sha256sum $input] 0] ne $expected} {error {checkpoint differs}}
+    #|file mkdir $output; cd $output; set_param general.maxThreads 2
+    #|open_checkpoint $input
+    #|set f [open inventory.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $input [info script]]
+    #|proc topnet {pin} {
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $net]!=1} {error {one canonical net required}}
+    #| return [get_property NAME $net]
+    #|}
+    #|set paths [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 2 -nworst 1]
+    #|if {[llength $paths]!=1} {error {exact one failing endpoint required}}
+    #|set endpoint [get_property ENDPOINT_PIN $paths]
+    #|if {$endpoint ne {pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_pcie_req/dma_pcie_rq/rreq_head_rcb_ok_ff_reg[0]/D}} {error {unexpected last endpoint}}
+    #|report_timing -of_objects $paths -file critical-path.rpt
+    #|set groups [dict create]
+    #|foreach role {endpoint source} pin [list $endpoint [get_property STARTPOINT_PIN $paths]] {
+    #| set cell [get_cells -of_objects [get_pins $pin]]
+    #| if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {FDRE}} {error {one FDRE required}}
+    #| if {[get_property ASYNC_REG $cell] ni {{} 0 false FALSE}} {error {synchronizer excluded}}
+    #| set clk [get_clocks -of_objects [get_pins $cell/C]]
+    #| if {[llength $clk]!=1 || abs([get_property PERIOD $clk]-4.0)>0.00051} {error {250 MHz PCIe clock required}}
+    #| report_property -all $cell -file $role.txt
+    #| set inputs [dict create]
+    #| foreach suffix {C CE D R Q} {dict set inputs $suffix [topnet [get_pins $cell/$suffix]]}
+    #| set loc [get_property LOC $cell]
+    #| if {![regexp {^SLICE_X([0-9]+)Y([0-9]+)$} $loc all x y]} {error {slice location required}}
+    #| puts $f [list REGISTER $role $cell $loc [get_bels -of_objects $cell] $inputs]
+    #| set candidates {}; set ranked {}
+    #| for {set dx -4} {$dx<=4} {incr dx} {
+    #|  for {set dy -6} {$dy<=6} {incr dy} {
+    #|   set site [get_sites -quiet SLICE_X[expr {$x+$dx}]Y[expr {$y+$dy}]]
+    #|   if {[llength $site]!=1 || [get_property NAME $site] eq $loc} {continue}
+    #|   set occupants [get_cells -quiet -of_objects $site]; set compatible 1
+    #|   foreach p [get_pins -quiet -of_objects $occupants -filter {REF_PIN_NAME == C || REF_PIN_NAME == CLK || REF_PIN_NAME == WCLK}] {
+    #|    if {[topnet $p] ne [dict get $inputs C]} {set compatible 0; break}
+    #|   }
+    #|   if {!$compatible} {continue}
+    #|   foreach other [get_cells -quiet -of_objects $site -filter {REF_NAME =~ FD* || REF_NAME =~ LD*}] {
+    #|    if {[get_property REF_NAME $other] ne {FDRE}} {set compatible 0; break}
+    #|    foreach suffix {C CE R} {if {[topnet [get_pins $other/$suffix]] ne [dict get $inputs $suffix]} {set compatible 0}}
+    #|   }
+    #|   if {!$compatible} {continue}
+    #|   foreach suffix {AFF BFF CFF DFF A5FF B5FF C5FF D5FF} {
+    #|    set bel [get_bels -quiet $site/$suffix]
+    #|    if {[llength $bel]==1 && ![llength [get_cells -quiet -of_objects $bel]]} {
+    #|     set distance [expr {abs($dx)+abs($dy)}]
+    #|     lappend ranked [list $distance [get_property NAME $bel] [get_clock_regions -of_objects $site]]
+    #|    }
+    #|   }
+    #|  }
+    #| }
+    #| foreach item [lsort -integer -index 0 $ranked] {puts $f [list CANDIDATE $role {*}$item]; lappend candidates [lindex $item 1]}
+    #| dict set groups $role [dict create cell [get_property NAME $cell] loc $loc bel [get_property NAME [get_bels -of_objects $cell]] nets $inputs candidates $candidates]
+    #| flush $f
+    #|}
+    #|set d [open groups.dat {WRONLY CREAT EXCL}]; puts $d $groups; close $d
+    #|puts $f {READ_ONLY_PCIE_ENDPOINT_PLACEMENT_CANDIDATES_NOT_TIMING_ACCEPTANCE}; close $f
+    #|if {[lindex [exec sha256sum $input] 0] ne $expected} {error {input modified}}
+  )+"\n"
+  @fs.write_file(output+"/inspect.tcl",tcl,create_mode=CreateNew)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-pcie-placement.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),output+"/inspect.tcl",peer+":"+remote+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",remote+".tcl"]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(output+"/console.log"),stderr=ToFile(output+"/console.stderr")).status()
+  @fs.write_file(output+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),peer+":"+remote+"/",output+"/"]).run()
+  assert_eq(code,0)
+  assert_true(@fs.read_file(output+"/inventory.txt").text().contains("READ_ONLY_PCIE_ENDPOINT_PLACEMENT_CANDIDATES_NOT_TIMING_ACCEPTANCE"))
+}

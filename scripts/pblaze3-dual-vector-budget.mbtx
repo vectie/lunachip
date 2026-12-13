@@ -1,0 +1,49 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/string" }
+----
+fn number(j : Json) -> Double raise {
+  match j {Number(n,..)=>n;String(s)=>@string.parse_int64(s).to_double();_=>fail("number")}
+}
+async fn main {
+  guard @env.args()[1:] is [baseline,output] && !@fs.exists(output) else {fail("BASELINE_PERFORMANCE FRESH_BUDGET")}
+  guard @json.parse(@fs.read_file(baseline).text()) is Object(p) &&
+    p["status"]==Json("PASS") && p["scheduler_hz"]==Json(150000000) &&
+    p["tokens"]==Json(24) && p["full_logits_checked"]==Json(24) &&
+    p["weight_bytes_per_output"]==Json(900198400) else {fail("qualified DPF1 baseline")}
+  let fpga=number(p["mean_start_to_done_ms"])
+  let host=number(p["host_ms_per_output"])
+  let issue=9312256.0/150000.0
+  let full_slots_issue=2.0*9312256.0/(300000.0*16.0/18.0)
+  let shape_path="/work/builds/pblaze3-dual-vector-20261210-a1/shape-budget-v1.json"
+  guard @json.parse(@fs.read_file(shape_path).text()) is {"fixed_phase_issue_ms_at_300MHz":Number(pair_issue,..),..} else {fail("shape budget")}
+  let mig_path="/work/builds/pblaze3-descriptor-prefetch-20261209-a1/on-diagnostic-v1/mig.json"
+  guard @json.parse(@fs.read_file(mig_path).text()) is {"status":"PASS","tokens":12,"taps":{"mig":{"ms_per_output":{"scope":Number(mig_scope,..),..},..},..},..} else {fail("measured MIG window")}
+  let transfer=900198400.0/12800000.0
+  let residual=fpga-62.218848333333334-number(p["weight_wait_ms_per_output"])
+  let round_scenario=pair_issue.max(transfer)+2.0*residual+(host-fpga)
+  let observed_service_scenario=pair_issue.max(mig_scope)+2.0*residual+(host-fpga)
+  let scenarios : Array[Json]=[]
+  for acceptance in [0.0,0.25,0.5,0.75,0.8,0.9,1.0] {
+    let outputs=1.0+acceptance
+    scenarios.push({"draft_acceptance":acceptance,"outputs_per_verify":outputs,
+      "bytes_per_emitted_token_if_every_round_proposes":900198400.0/outputs,
+      "max_round_ms_for_20_tps_including_all_costs":outputs*50.0,
+      "serial_nonmatrix_budget_round_ms":round_scenario,
+      "serial_nonmatrix_scenario_tps":outputs*1000.0/round_scenario,
+      "old_MIG_window_proxy_round_ms":observed_service_scenario,
+      "old_MIG_window_proxy_tps":outputs*1000.0/observed_service_scenario,
+      "additional_round_ms_saving_needed_for_20":(round_scenario-outputs*50.0).max(0.0)})
+  }
+  @fs.write_file(output,({"schema":"lunachip.dual-vector-budget/v2","status":"ANALYSIS_NOT_PERFORMANCE",
+    "baseline":baseline,"baseline_tps":number(p["generated_tokens_s"]),"baseline_fpga_ms":fpga,
+    "shared_weight_bytes_per_verify":900198400,"vector_packets_per_verify":18624512,
+    "same_150MHz_issue_ms_per_pair":2.0*issue,
+    "ideal_full_16_slot_issue_ms_per_pair":full_slots_issue,
+    "shape_adjusted_300MHz_issue_ms_per_pair":pair_issue,"shape_budget":shape_path,
+    "measured_single_vector_MIG_scope_ms":mig_scope,"measured_MIG_source":mig_path,
+    "DDR_service_floor_ms_per_pair":transfer,"baseline_residual_ms_per_token":residual,
+    "acceptance_scenarios":Json(scenarios),"same_image_resources":{"LUT":146641,"FF":197060,"BRAM36_equivalent":392.5,"DSP":138},
+    "existing_array_hierarchy_resources":{"LUT":40919,"FF":87722,"DSP":64},
+    "scope":"Budget only. Two scenarios: ideal DDR payload service, or the old measured single-vector MIG window used as a proxy. Neither predicts the new double-vector MIG behavior. Assumes full matrix/service overlap, serial doubled residual and one old host gap. New control, draft latency, rollback, coverage and timing unmeasured. Residual includes drain/writeback/other and is not an independently measured vector engine cost. Current Hello history-lookup coverage separately measured by recorded-trace audit as zero."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("DUAL_VECTOR_CONDITIONAL_BUDGET_RECORDED")
+}

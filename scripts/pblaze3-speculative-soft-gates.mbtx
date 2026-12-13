@@ -1,0 +1,21 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+async fn main {
+  guard @env.args()[1:] is [repo,tag] && ["lunaflux","lunachip"].contains(repo) && !tag.contains("/") else {fail("REPO TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1/"+repo+"-soft-"+tag
+  assert_false(@fs.exists(root));@fs.mkdir(root)
+  let cwd="/work/src/moonbit1-migration-20261128/"+repo
+  let commands=[("fmt",["fmt"]),("check",["check","--target","native","--deny-warn"])]
+  for (name,args) in commands {
+    let code=@shell.Cmd("moon",args,cwd~,stdout=ToFile(root+"/"+name+".log"),stderr=ToFile(root+"/"+name+".stderr")).status()
+    @fs.write_file(root+"/"+name+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=name)
+  }
+  let args=if repo=="lunaflux" {["test","--target","native","--release","--deny-warn","device/lunachip/paired_contexts_wbtest.mbt"]} else {["test","--target","native","--release","--deny-warn","designs/qwen_layer/paired_vector_issue_test.mbt"]}
+  let code=@shell.Cmd("moon",args,cwd~,stdout=ToFile(root+"/test.log"),stderr=ToFile(root+"/test.stderr")).status()
+  @fs.write_file(root+"/test.exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg="test")
+  if repo=="lunaflux" {
+    @shell.Cmd("moon",["build","--target","native","--release","--deny-warn","cmd/lunachip_qwen"],cwd~,stdout=ToFile(root+"/build.log"),stderr=ToFile(root+"/build.stderr")).run()
+  }
+  @fs.write_file(root+"/PASS","Scoped work checks; not a whole phase gate.\n",create_mode=CreateNew)
+}

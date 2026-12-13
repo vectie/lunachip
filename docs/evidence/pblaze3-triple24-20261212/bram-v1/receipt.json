@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "board_rtl_sha256": "763a13af986fc559cd797bdfd9282f86ab8d6bc07dff2265225f93721f2a66fe",
+  "board_resources_sha256": "37fa3f9656c0dee65d658aa1a82a5c482af4b43761169dd2a52ba56da9d58ac4",
+  "board_RAMB36_equivalent": 357.5,
+  "full_width_three_estimate": 421.5,
+  "compact_three_estimate": 373.5,
+  "compact_remaining": 71.5,
+  "old_mirror_invalid_rows": 2048,
+  "xor2047_mirror_bijective_rows": 6144,
+  "scope": "Vivado synthesis on unchanged individual G2R1 RAM leaves. Estimates hold all other resources fixed. Three 2048x32 leaves per word bank, four banks, two operand copies per context. Segment selection, read tag, address admission, result and crossing storage remain unqualified."
+}

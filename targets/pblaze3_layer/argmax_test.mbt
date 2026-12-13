@@ -23,6 +23,28 @@ fn Harness::store_logit(
 }
 
 ///|
+test "pipelined argmax holds host DONE until the final committed observation retires" {
+  let h = Harness::new(pipeline_argmax=true)
+  assert_eq(h.read(0x2acUL), (0UL, 0x41475031UL))
+  assert_eq(h.write(0x44UL, 2UL), 0UL)
+  assert_eq(h.write(0x48UL, 0x1000UL), 0UL)
+  h.set("c_done", 1, 1UL)
+  h.store_logit(0x1000UL, 0x3f800000UL)
+  assert_eq(h.read(0x4cUL), (0UL, 0xffffffffUL))
+  h.store_logit(0x1004UL, 0x40000000UL)
+  // The AXI read samples status while the last candidate is still pending.
+  // It must not expose the core's sticky DONE before the argmax result exists.
+  assert_eq(h.read(8UL), (0UL, 3UL))
+  assert_eq(h.read(8UL), (0UL, 5UL))
+  assert_eq(h.read(0x4cUL), (0UL, 1UL))
+  assert_eq(h.read(0x2b0UL), (0UL, 0UL))
+  assert_eq(h.write(0x48UL, 0x1000UL), 0UL)
+  h.store_logit(0x1000UL, 0x7f7fffffUL, fault=2UL)
+  h.store_logit(0x1004UL, 0x40000000UL)
+  assert_eq(h.read(0x4cUL), (0UL, 0xffffffffUL))
+}
+
+///|
 test "committed FP32 scores: first maximum, signed zero, invalid and incomplete streams" {
   let h = Harness::new()
   assert_eq(h.read(0x94UL), (0UL, 1UL))

@@ -1,0 +1,60 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let output=root+"/pin-inspection-v1"
+  let remote=root+"-pin-inspection-v1"
+  let checkpoint=root+"-route-v2/routed-candidate.dcp"
+  let digest="92e8c3ba6bdad9f02c23c05036f359651627561b2b5a42855a9fde0507d42522"
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let tcl="set input {"+checkpoint+"}\nset output {"+remote+"}\nset expected {"+digest+"}\n"+(
+    #|if {[version -short] ne {2026.1}} {error {pinned Vivado required}}
+    #|if {[file exists $output]} {error {fresh report required}}
+    #|if {[lindex [exec sha256sum $input] 0] ne $expected} {error {checkpoint differs}}
+    #|file mkdir $output; cd $output
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $input
+    #|set f [open inventory.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $input [info script]]
+    #|set names [list {pblaze3_i/accelerator/inst/core_i/layer_memory_40/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_2/ADDRBWRADDR[13]} {pblaze3_i/accelerator/inst/core_i/lc_n10999_reg/D} {pblaze3_i/accelerator/inst/core_i/lc_n2642_reg[11]/D}]
+    #|set i 0
+    #|foreach name $names {
+    #| set p [get_pins $name]
+    #| puts $f [list PIN $p [get_property CLASS $p] [get_property NAME $p]]
+    #| report_property -all $p -file pin-$i.txt
+    #| set bels [get_bel_pins -of_objects $p]
+    #| set sites [get_site_pins -of_objects $p]
+    #| puts $f [list BEL_PINS $bels SITE_PINS $sites]
+    #| set j 0
+    #| foreach s $sites {report_property -all $s -file site-$i-$j.txt; incr j}
+    #| puts $f [list VIA_BEL [get_site_pins -of_objects $bels]]
+    #| incr i
+    #|}
+    #|flush $f
+    #|set paths [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 4]
+    #|foreach path $paths {
+    #| puts $f [list PATH $path]
+    #| foreach p [get_pins -of_objects $path] {
+    #|  puts $f [list PATH_PIN object=$p class=[get_property CLASS $p] name=[get_property NAME $p] direction=[get_property DIRECTION $p]]
+    #| }
+    #| foreach n [get_nets -of_objects $path] {
+    #|  puts $f [list PATH_NET object=$n class=[get_property CLASS $n] name=[get_property NAME $n]]
+    #| }
+    #|}
+    #|puts $f {READ_ONLY_PIN_MAPPING_COMPLETE}; close $f
+    #|if {[lindex [exec sha256sum $input] 0] ne $expected} {error {input modified}}
+  )+"\n"
+  @fs.write_file(output+"/inspect.tcl",tcl,create_mode=CreateNew)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-pin-inspect.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),output+"/inspect.tcl",peer+":"+remote+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",remote+".tcl"]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(output+"/console.log"),stderr=ToFile(output+"/console.stderr")).status()
+  @fs.write_file(output+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),peer+":"+remote+"/",output+"/"]).run()
+  assert_eq(code,0)
+  assert_true(@fs.read_file(output+"/inventory.txt").text().contains("READ_ONLY_PIN_MAPPING_COMPLETE"))
+}

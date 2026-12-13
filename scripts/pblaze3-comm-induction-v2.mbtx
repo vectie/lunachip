@@ -1,0 +1,95 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn registers(text : String) -> Array[Array[String]] {
+  text.split("\n").filter(s=>s.has_prefix("NODE ") && s.contains(" reg ")).map(s=>s.split(" ").map(t=>t.to_owned()).to_array()).to_array()
+}
+fn width(row : Array[String]) -> String raise {
+  let w=@string.parse_int64(row[2].split(":").to_array()[1].to_owned()).to_int()
+  if w==1 {""} else {"["+(w-1).to_string()+":0] "}
+}
+fn observed(source : String,regs : Array[Array[String]]) -> String raise {
+  guard source.split_once(");\n") is Some((header,body)) else {fail("module header")}
+  let ports=regs.mapi((i,r)=>"output wire "+width(r)+"observe_"+i.to_string()).join(",\n")
+  let assigns=regs.mapi((i,r)=>{
+    assert_true(source.contains("lc_n"+r[1]+";"),msg="retained register value "+r[1])
+    "assign observe_"+i.to_string()+"=lc_n"+r[1]+";\n"
+  }).join("")
+  assert_eq(body.split("endmodule\n").count(),2)
+  header.to_owned().trim_end().to_owned()+",\n"+ports+"\n);\n"+body.to_owned().replace(old="endmodule\n",new=assigns+"endmodule\n")
+}
+async fn main {
+  guard @env.args()[1:] is [mode] && ["formal","negative"].contains(mode) else {fail("formal|negative")}
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let previous="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let source=root+"/equivalence-"+mode+"-input-v1"
+  let input=root+"/equivalence-induction-"+mode+"-input-v2"
+  let output=root+"/equivalence-induction-"+mode+"-v2"
+  assert_false(@fs.exists(input) || @fs.exists(output))
+  let old=registers(@fs.read_file(previous+"/board-v3/bridge.lcir").text())
+  let next=registers(@fs.read_file(root+"/board-v1/bridge.lcir").text())
+  assert_eq(old.length(),459);assert_eq(next.length(),394)
+  assert_eq(old[294][1],"5359");assert_eq(old[359][1],"10840");assert_eq(next[294][1],"5362")
+  for i in 0..<294 {assert_eq(old[i][1],next[i][1]);assert_eq(old[i][2],next[i][2])}
+  for i in 294..<394 {assert_eq(old[i+65][2],next[i][2])}
+  let obs=StringBuilder()
+  let mut formal=@fs.read_file(source+"/formal.sv").text()
+  for (prefix,regs) in [("old",old),("new",next)] {
+    for i,r in regs {obs.write_string("wire "+width(r)+prefix+"_state_"+i.to_string()+";\n")}
+    let marker="bridge_"+prefix+" "+prefix+"_dut(\n"
+    guard formal.split_once(marker) is Some((head,tail)) && tail.split_once(");\n") is Some((ports,body)) else {fail("exact production instance")}
+    let extra=regs.mapi((i,_)=>".observe_"+i.to_string()+"("+prefix+"_state_"+i.to_string()+")").join(",\n")
+    formal=head.to_owned()+marker+ports.to_owned().trim_end().to_owned()+",\n"+extra+"\n);\n"+body.to_owned()
+  }
+  formal=formal.replace(old="reg [1:0] boot=0;\n",new=obs.to_string()+"reg [1:0] boot=0;\n")
+  // Uninitialized unchanged storage is nondeterministic, not zero. Relate
+  // each candidate initial value to the same arbitrary original value.
+  // The original protocol theorem quantified over every such original
+  // initial state, so this total state mapping permits property transport.
+  // Do not constrain inputs or initialized/reset state to make a proof pass.
+  let coupled : Array[Int]=[]
+  let initial_relation=StringBuilder()
+  for i,r in next {
+    if r[6]=="-" {
+      assert_true(i<294)
+      assert_eq(r,old[i],msg="exact unchanged resetless register and D reference")
+      coupled.push(i)
+      initial_relation.write_string("initial assume(old_state_"+i.to_string()+"==new_state_"+i.to_string()+");\n")
+    }
+  }
+  assert_true(!coupled.is_empty())
+  let invariants=StringBuilder()
+  fn equal(old_index : Int,new_index : Int,condition : String) -> String {
+    (if condition=="" {""} else {"if("+condition+") "})+"assert(old_state_"+old_index.to_string()+"==new_state_"+new_index.to_string()+");\n"
+  }
+  for i in 0..<294 {invariants.write_string(equal(i,i,""))}
+  let mode_index=next.search_by(r=>r[1]=="1000").unwrap()
+  let fault_index=next.search_by(r=>r[1]=="2166").unwrap()
+  let mode_signal="new_state_"+mode_index.to_string()
+  fn selected(old_fixed : Int,old_adaptive : Int,new_index : Int,condition : String) -> String {
+    (if condition=="" {""} else {"if("+condition+") "})+"assert(new_state_"+new_index.to_string()+"==("+mode_signal+" ? old_state_"+old_adaptive.to_string()+" : old_state_"+old_fixed.to_string()+"));\n"
+  }
+  invariants.write_string(selected(294,359,294,""))
+  invariants.write_string("if(new_state_294!=0) assert(new_state_295==("+mode_signal+" ? old_state_360 : 8'h50));\n")
+  invariants.write_string(selected(295,361,296,""))
+  invariants.write_string(selected(296,362,297,"new_state_296"))
+  for i in 0..<30 {invariants.write_string(selected(297+i,363+i,298+i,"new_state_294!=0"))}
+  for i in 0..<32 {invariants.write_string(selected(327+i,393+i,328+i,"new_state_296"))}
+  for i in 360..<394 {invariants.write_string(equal(i+65,i,if i>=361 && i<=392 {"new_state_"+fault_index.to_string()+"==0"} else {""}))}
+  assert_eq(formal.split("end\nendmodule\n").count(),2)
+  formal=formal.replace(old="end\nendmodule\n",new=invariants.to_string()+"end\nendmodule\n")
+  assert_false(formal.contains("assume") || formal.contains("restrict"))
+  formal=formal.replace(old="endmodule\n",new=initial_relation.to_string()+"endmodule\n")
+  @fs.mkdir(input)
+  for (prefix,regs) in [("old",old),("new",next)] {@fs.write_file(input+"/"+prefix+".sv",observed(@fs.read_file(source+"/"+prefix+".sv").text(),regs),create_mode=CreateNew)}
+  @fs.write_file(input+"/formal.sv",formal,create_mode=CreateNew)
+  let expected=if mode=="formal" {"pass"} else {"fail"}
+  @fs.write_file(input+"/job.sby","[options]\nmode prove\ndepth 6\ntimeout 7200\nexpect "+expected+"\n[engines]\nsmtbmc bitwuzla\n[script]\nread_verilog -formal -sv old.sv new.sv formal.sv\nprep -top bridge_equivalence -flatten\nopt -full\n[files]\nold.sv\nnew.sv\nformal.sv\n",create_mode=CreateNew)
+  let parents : Map[String,String]=Map([])
+  for path in [source+"/old.sv",source+"/new.sv",source+"/formal.sv",previous+"/board-v3/bridge.lcir",root+"/board-v1/bridge.lcir","scripts/pblaze3-comm-induction-v2.mbtx"] {parents[path]=hash(@fs.read_file(path).binary())}
+  @fs.write_file(input+"/binding.json",({"mode":mode,"parent_sha256":Json(parents),"old_registers":Json(old),"new_registers":Json(next),"invariants":invariants.to_string(),"initial_relation":initial_relation.to_string(),"initially_coupled_unchanged_resetless_registers":Json(coupled),"external_assertions":87,"additional_assertions":394,"input_assumptions":0,"scope":"Production modules only gain read-only observation outputs. The original87 port assertions and394 relational state facts are ASSERTIONS. Only initial values of exact unchanged resetless registers are paired, with each value still arbitrary; no zero initialization or runtime input assumptions. This total mapping from candidate to original initial storage preserves the original universal protocol theorem. Prove mode requires BOTH base case and temporal induction; no black boxes. Conditional comparisons reflect inactive scratch and fault-masked words."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx",mode,input,"/work/cache/pblaze3-comm-induction-"+mode,output],stdout=ToFile(root+"/equivalence-induction-"+mode+"-gate-v2.log"),stderr=ToFile(root+"/equivalence-induction-"+mode+"-gate-v2.stderr")).status()
+  @fs.write_file(root+"/equivalence-induction-"+mode+"-gate-v2.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0);println("COMPLETE_PORT_AND_RELATIONAL_STATE_INDUCTION_"+mode)
+}

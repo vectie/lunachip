@@ -1,0 +1,32 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [profile] && ["e14","e13","adaptive","negative"].contains(profile) else {fail("CONTROL_PROFILE_OR_NEGATIVE")}
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let source=root+(if profile=="negative" {"/bridge-negative-trace-input-v3"} else {"/"+profile+"-partition-input-v1-0"})
+  let input=root+"/yices-"+profile+"-input-v1"
+  let output=root+"/yices-"+profile+"-v1"
+  assert_false(@fs.exists(input) || @fs.exists(output))
+  @fs.mkdir(input)
+  let inventory=StringBuilder()
+  for name in @fs.readdir(source,sort=true) {
+    let bytes=@fs.read_file(source+"/"+name).binary()
+    inventory.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(bytes))+"  "+source+"/"+name+"\n")
+    if name=="job.sby" {
+      let text=@fs.read_file(source+"/"+name).text()
+      assert_eq(text.split("smtbmc bitwuzla\n").count(),2)
+      assert_true(text.contains("mode bmc\ndepth 40\n"))
+      @fs.write_file(input+"/"+name,text.replace(old="smtbmc bitwuzla\n",new="smtbmc yices\n"),create_mode=CreateNew)
+    } else {@fs.write_file(input+"/"+name,bytes,create_mode=CreateNew)}
+  }
+  @fs.write_file(input+"/original-inputs.sha256",inventory.to_string(),create_mode=CreateNew)
+  @fs.write_file(input+"/solver-change.txt","Only SMT backend changes to Yices2.7.0 in the same pinned image. Identical production DUT, all harness bytes, original assumptions, assertions, clocks, reset and depth40. Positive inputs are the complete original control group0; all response data groups remain required. Full original negative control is independently checked with this backend. No physical/performance claim.\n",create_mode=CreateNew)
+  let image="ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  @shell.Cmd("podman",["--storage-driver=vfs","run","--rm","--network=none","--read-only","--cap-drop=ALL","--security-opt=no-new-privileges","--entrypoint","yices-smt2",image,"--version"],stdout=ToFile(root+"/yices-"+profile+"-version-v1.log")).run()
+  assert_true(@fs.read_file(root+"/yices-"+profile+"-version-v1.log").text().has_prefix("Yices 2.7.0\n"))
+  let label=root+"/yices-"+profile+"-gate-v1"
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx","--",if profile=="negative" {"negative"} else {"formal"},input,"/work/cache/pblaze3-control-yices-"+profile,output],stdout=ToFile(label+".log"),stderr=ToFile(label+".stderr")).status()
+  @fs.write_file(label+".exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0);println("PASS Yices depth40 "+profile)
+}

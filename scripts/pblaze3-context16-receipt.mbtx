@@ -1,0 +1,576 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn hash(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+async fn main {
+  guard @env.args()[1:]
+    is [
+      bundle,
+      replay,
+      yosys,
+      vendor,
+      identity,
+      model,
+      chip_phase,
+      flux_phase,
+      admission,
+      output,
+      .. multiply_proof,
+    ] &&
+    multiply_proof.length() <= 1 &&
+    !@fs.exists(output) else {
+    fail(
+      "BOARD REPLAY YOSYS COPIED_VENDOR IDENTITY MODEL_PROOF CHIP_PHASE FLUX_PHASE ADMISSION_LOG FRESH_RECEIPT [MULTIPLY_PROOFS]",
+    )
+  }
+  let inventory = @fs.read_file(bundle + "/SHA256SUMS").binary()
+  for row in @fs.read_file(bundle + "/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, name)) && !name.contains("/") else {
+      fail("flat inventory")
+    }
+    assert_eq(
+      hash(@fs.read_file(bundle + "/" + name.to_owned()).binary()),
+      digest.to_owned(),
+    )
+  }
+  let job = @json.parse(@fs.read_file(bundle + "/job.json").text())
+  guard job
+    is {
+      "context16": true,
+      "matrix_contexts": 16,
+      "matrix_stripe_max_columns": 256,
+      "ordered_reduction_issue_interval": 2,
+      "external_matrix_flags": matrix_flags,
+      "jtag_inference_core_hz": Number(core_hz, ..),
+      ..
+    } else {
+    fail("E142 profile")
+  }
+  let hz = core_hz.to_int()
+  let contiguous = job is { "contiguous_weights": true, .. }
+  let adaptive = job is {"adaptive_weights":true,"supported_matrix_descriptor_flags":[6,7,8],..}
+  let paired = adaptive || job is {"paired_e13":true,"supported_matrix_descriptor_flags":[6,7],..}
+  let accumulator_writeback = job is {"reduction_writeback_from_accumulator":true,..}
+  let subtile = job is { "subtile_weights": true, "matrix_ready_columns":64, "matrix_retirement_columns":256, .. }
+  assert_eq(matrix_flags, Json(if subtile { 6 } else if contiguous { 5 } else { 4 }))
+  assert_eq(core_hz, hz.to_double())
+  let half_ps = match hz {
+    120000000 => 4167
+    150000000 => 3333
+    200000000 => 2500
+    240000000 => 2083
+    _ => fail("E142 clock profile")
+  }
+  guard @json.parse(@fs.read_file(replay + "/clock.json").text())
+    is {
+      "scheduler_requested_hz": clock_hz,
+      "scheduler_half_period_ps": clock_half,
+      "array_requested_hz": 300000000,
+      "array_half_period_ps": 1667,
+      ..
+    } else {
+    fail("clock-ratio replay receipt")
+  }
+  assert_eq(clock_hz, Json(hz))
+  assert_eq(clock_half, Json(half_ps))
+  guard @json.parse(@fs.read_file(replay + "/replay.command.json").text())
+    is { "arguments": Array(replay_args), .. } else {
+    fail("replay command")
+  }
+  assert_true(
+    replay_args.contains(Json("+core_half_ps=" + half_ps.to_string())),
+  )
+  assert_true(replay_args.contains(Json("+mac_half_ps=1667")))
+  let cache = "/work/cache/pblaze3-verilator"
+  for
+    name in ["core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv"] {
+    assert_eq(
+      @fs.read_file(bundle + "/" + name).binary(),
+      @fs.read_file(cache + "/" + name).binary(),
+    )
+  }
+  let expected = hash(inventory) + "  " + bundle + "/SHA256SUMS"
+  for root in [replay, yosys] {
+    assert_true(@fs.exists(root + "/PASS"))
+    assert_eq(
+      @fs.read_file(root + "/inputs.sha256").text().split("\n").to_array()[0],
+      expected,
+    )
+    for row in @fs.read_file(root + "/inputs.sha256").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest, path)) else {
+        fail("validation input")
+      }
+      assert_eq(
+        hash(@fs.read_file(path.to_owned()).binary()),
+        digest.to_owned(),
+      )
+    }
+  }
+  let replay_inputs = @fs.read_file(replay + "/inputs.sha256")
+    .text()
+    .split("\n")
+    .to_array()
+  guard replay_inputs[1].split_once("  ") is Some((bench_hash, bench_path)) else {
+    fail("replay bench identity")
+  }
+  assert_eq(
+    hash(@fs.read_file(cache + "/fused-system-tb.sv").binary()),
+    bench_hash.to_owned(),
+  )
+  assert_eq(
+    @fs.read_file(bench_path.to_owned()).binary(),
+    @fs.read_file(cache + "/fused-system-tb.sv").binary(),
+  )
+  let log = @fs.read_file(replay + "/replay.log").text()
+  for
+    marker in [
+      "PASS complete ordered system replay", "PASS reduction feedback II=2 pairs=",
+      "PASS E142 exact physical bytes and complete ordered matrix replay", "PASS N=1024 K=3072 packed=4",
+      "PASS N=2048 K=3072 packed=4", "PASS 2048 full Q words stored in 32 AXI bursts",
+      "PASS SWG1 alias rejection, NaN fault, no late writes and in-flight reset",
+    ] {
+    assert_true(log.contains(marker), msg=marker)
+  }
+  for marker in ["FATAL", "Fatal", "ERROR", "%Error"] {
+    assert_false(log.contains(marker))
+  }
+  let files = [
+    bundle + "/SHA256SUMS",
+    replay + "/PASS",
+    replay + "/inputs.sha256",
+    replay + "/replay.log",
+    replay + "/build.log",
+    replay + "/build.stderr",
+    yosys + "/PASS",
+    yosys + "/inputs.sha256",
+    yosys + "/core.log",
+    yosys + "/controller.log",
+    yosys + "/bridge.log",
+    vendor + "/SIMULATION_COMPLETE",
+    vendor + "/inputs.sha256",
+    vendor + "/simulate.console",
+    vendor + "/e142.console",
+    identity + "/identity.json",
+    identity + "/inputs.sha256",
+    model,
+    admission,
+    cache + "/obj_dir/Vordered_system_tb__verFiles.dat",
+    cache + "/obj_dir/Vordered_system_tb",
+    cache + "/fused-system-tb.sv",
+    replay + "/clock.json",
+    replay + "/replay.command.json",
+  ]
+  let model_proof=@json.parse(@fs.read_file(model).text())
+  guard model_proof
+    is {
+      "status": "PASS",
+      "matrices": 197,
+      "original_bytes": "1191968768",
+      "physical_payload_bytes": String(physical_bytes),
+      ..
+    } else {
+    fail("model proof")
+  }
+  let encoding=match model_proof {
+    {"encoding":String(value),..}=>value
+    {"layout":String(value),..} if adaptive=>value
+    _=>fail("explicit model proof encoding")
+  }
+  assert_eq(physical_bytes,if adaptive {"899398656"} else if paired {"970178560"} else {"1042972672"})
+  assert_eq(encoding, if adaptive {"adaptive-12-13-14-context16-k256-subtile64/v1"} else if paired {"e13-e14-context16-k256-subtile64/v1"} else if subtile { "e14-context16-k256-subtile64/v1" } else if contiguous { "e14-context16-k256-contiguous/v1" } else { "e14-context16-k256-pair-half/v1" })
+  if subtile {
+    assert_true(log.contains("E144_SUBTILE_COMPLETE_ORDERED_REPLAY_PASS descriptor=6 capability="+(if adaptive {"45313231"} else if paired {"45313331"} else {"45313434"})))
+    // The vendor-focused branch exits before the full-replay marker; its
+    // common prelude checks E144 CSR capability. Below, exact bench hashes
+    // bind that same prelude and independent inverse to both simulators.
+    assert_true(@fs.read_file(vendor+"/e142.console").text().contains("PASS E142 focused vendor replay"))
+    assert_true(@fs.read_file(admission).text().contains("E144_PARTIAL_READY_ORDERED_BANK_READ_RESET_GAPS_AND_CREDIT_PASS"))
+    if paired {
+      assert_true(log.contains("E13_PAIRED_EXACT_ORDERED_FULL_REPLAY_PASS"))
+      assert_true(@fs.read_file(vendor+"/e142.console").text().contains("PASS E13 paired exact matrix and mixed E144 vendor replay"))
+      guard @json.parse(@fs.read_file(identity+"/identity.json").text()) is {
+        "paired_e13":true,"fresh_bridge_formal_and_replay":true,"bridge_identity_reused_from_E143":false,
+        "subtile_readiness_test_pass":true,"e13_decoder_exhaustive_pass":true,"e13_logical_controller_pass":true,"e144_fallback_fresh_bmc40":true,..
+      } else {fail("fresh paired bridge, controller, decoder and scheduler qualification required")}
+    } else { guard @json.parse(@fs.read_file(identity+"/identity.json").text()) is {
+      "subtile_weights":true,"bridge_identity_reused_from_E143":true,"subtile_readiness_test_pass":true,..
+    } else { fail("exact E144 readiness and inherited transport qualification required") } }
+  } else if contiguous {
+    assert_true(log.contains("E143_CONTIGUOUS_COMPLETE_ORDERED_REPLAY_PASS descriptor=5 capability=45313433"))
+    guard @json.parse(@fs.read_file(identity + "/identity.json").text()) is {
+      "contiguous_weights": true, "fresh_bridge_formal_and_replay": true, ..
+    } else { fail("fresh contiguous bridge qualification required") }
+  }
+  if adaptive {
+    for marker in ["ADAPTIVE_EXACT_ORDERED_FULL_REPLAY_PASS","PASS N=2048 K=3072 packed=8"] {assert_true(log.contains(marker),msg=marker)}
+    assert_true(@fs.read_file(vendor+"/e142.console").text().contains("PASS ADAPTIVE exact mixed-format metadata and matrix vendor replay"))
+    guard @json.parse(@fs.read_file(identity+"/identity.json").text()) is {
+      "adaptive_weights":true,"adaptive_all68_admission":true,"adaptive_bmc40_and_negative":true,
+      "adaptive_exact_bridge_replay":true,"adaptive_metadata_ownership_regression":true,
+      "adaptive_all_codes_and_metadata":true,"e13_fallback_fresh_bmc40":true,..
+    } else {fail("fresh adaptive codec, metadata ownership, legacy modes and exact transport qualification required")}
+  }
+  let metadata_prefetch = job is {"metadata_prefetch":true,..}
+  let descriptor_prefetch = job is {"descriptor_prefetch":true,"descriptor_prefetch_abi":"DPF1","descriptor_prefetch_max_future_stripes":1,..}
+  if metadata_prefetch {
+    guard @json.parse(@fs.read_file(identity+"/identity.json").text()) is {
+      "metadata_prefetch":true,"metadata_prefetch_native_all_offsets_and_faults":true,
+      "metadata_prefetch_mode_csr_test":true,"metadata_classifier_oracle_and_overflow_test":true,
+      "metadata_prefetch_exact_bridge_bmc40_negative_and_replay":true,
+      "metadata_prefetch_vendor_mode_readback":true,..
+    } else {fail("fresh MFP1 protocol, CSR, classifier, unchanged arithmetic and full-system qualification required")}
+    if !descriptor_prefetch {
+      assert_true(@json.parse(@fs.read_file(identity+"/identity.json").text()) is {"metadata_prefetch_core_rtl_ir_exact":true,..})
+    }
+  }
+  if job is {"descriptor_prefetch":true,..} {
+    assert_true(descriptor_prefetch)
+    guard @json.parse(@fs.read_file(identity+"/identity.json").text()) is {
+      "descriptor_prefetch":true,"descriptor_prefetch_control_formal_negative_differential":true,
+      "descriptor_prefetch_native_full_sequence":true,"descriptor_prefetch_actual_model_149":true,
+      "descriptor_prefetch_disabled_rtl_ir_exact":true,"descriptor_prefetch_bridge_and_array_exact":true,
+      "metadata_prefetch_core_rtl_ir_exact":false,..
+    } else {fail("fresh DPF1 control, source, actual-model, full sequence and cancellation qualification required")}
+    for text in [log,@fs.read_file(vendor+"/e142.console").text()] {
+      assert_true(text.contains("DPF1_COMPLETE_ORDERED_ADJACENT_METADATA_WEIGHT_NO_DUPLICATION_RESET_HEALTH_FAULT_PASS"))
+    }
+  }
+  guard @json.parse(@fs.read_file(identity + "/identity.json").text())
+    is { "status": "PASS", "bridge_sha256": String(bridge), .. } else {
+    fail("identity proof")
+  }
+  assert_eq(hash(@fs.read_file(bundle + "/bridge.sv").binary()), bridge)
+  let expanded_credit = job is { "command_credit_only_change": true, .. }
+  if expanded_credit {
+    guard @json.parse(@fs.read_file(identity + "/identity.json").text())
+      is {
+        "status": "PASS",
+        "command_credit_flow_qualified": true,
+        "flow_cases": 256,
+        ..
+      } else {
+      fail("credit20 requires exact source and XPM flow qualification")
+    }
+    assert_true(
+      @fs.read_file(identity + "/PASS")
+      .text()
+      .has_prefix("CREDIT20_EXACT_SOURCE_AND_XPM_FLOW_256_CASES_PASS"),
+    )
+    files.push(identity + "/PASS")
+    files.push(identity + "/flow-results.json")
+  }
+  if job is { "compact_request_extent": true, .. } {
+    guard @json.parse(@fs.read_file(identity + "/identity.json").text())
+      is { "status": "PASS", "compact_bridge": true, .. } else {
+      fail(
+        "compact production bridge requires exact formal/replay qualification",
+      )
+    }
+  }
+  for
+    row in @fs.read_file(identity + "/inputs.sha256").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, path)) else {
+      fail("identity input")
+    }
+    assert_eq(hash(@fs.read_file(path.to_owned()).binary()), digest.to_owned())
+  }
+  assert_true(
+    @fs.read_file(admission)
+    .text()
+    .contains(if contiguous { "E142_ADMISSION_RESET_HELD_REQUEST_BAD_LAST_PASS cases10" } else { "E142_ADMISSION_RESET_HELD_REQUEST_BAD_LAST_PASS cases" }),
+  )
+  let eager = job
+    is {
+      "eager_stripe_prefetch": true,
+      "weight_bank_release": "last-synchronous-read",
+      ..
+    }
+  if job is { "eager_stripe_prefetch": true, .. } {
+    assert_true(eager)
+    assert_true(
+      @fs.read_file(admission)
+      .text()
+      .contains("E142_EARLY_BANK_REUSE_HELD_RETIREMENT_EXACT_WEIGHTS_PASS"),
+    )
+    assert_true(log.contains("PREFETCH_PROFILE N=2048 K=1024"))
+  }
+  let memory_ports = job is { "pipeline_scheduler_memory": true, .. }
+  if accumulator_writeback {
+    guard @json.parse(@fs.read_file(identity+"/identity.json").text()) is {
+      "reduction_writeback_from_accumulator":true,
+      "reduction_writeback_local_cut_induction_and_negative":true,
+      "reduction_writeback_same_control_edges_and_ii2":true,..
+    } else {fail("fresh accumulator writeback core qualification required")}
+    assert_true(@fs.read_file(admission).text().contains("REDUCTION_ACCUMULATOR_WRITEBACK_II2_EXACT_BITS_SAME_CONTROL_EDGES_PASS"))
+    files.push(identity+"/PASS")
+  }
+  if memory_ports && job is { "lookahead_multiply_pack": true, .. } {
+    guard multiply_proof is [root] else {
+      fail("exact lookahead multiply proofs required")
+    }
+    assert_true(
+      @fs.read_file(root + "/PASS")
+      .text()
+      .has_prefix(
+        "MULTIPLY_LOOKAHEAD_ALL39_ROUND_ALL59_DISTANCE_EQUIVALENT_NO_ADDED_EDGE_PASS",
+      ),
+    )
+    for row in @fs.read_file(root + "/inputs.sha256").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest, path)) else {
+        fail("multiply proof inventory")
+      }
+      assert_eq(
+        hash(@fs.read_file(path.to_owned()).binary()),
+        digest.to_owned(),
+      )
+      files.push(path.to_owned())
+    }
+    files.push(root + "/PASS")
+    files.push(root + "/inputs.sha256")
+  }
+  if memory_ports {
+    assert_true(
+      @fs.read_file(admission)
+      .text()
+      .contains("E142_MEMORY_PORTS_REDUCTION_II2_EXACT_BITS_PASS"),
+    )
+  }
+  for phase in [chip_phase, flux_phase] {
+    assert_true(@fs.exists(phase + "/PASS"))
+    if @fs.exists(phase + "/test-mode.txt") {
+      files.push(phase + "/test-mode.txt")
+    }
+    if @fs.exists(phase + "/native-recovery.json") {
+      assert_eq(phase, chip_phase)
+      guard @json.parse(@fs.read_file(phase + "/native-recovery.json").text())
+        is {
+          "schema": "lunachip.native-fixture-recovery/v1",
+          "status": "PASS",
+          "original_total": 1475,
+          "original_passed": 1471,
+          "original_failed_missing_fixture": 4,
+          "retested_package": "validation/phase6_evidence",
+          "retested_total": 6,
+          "retested_passed": 6,
+          "retested_failed": 0,
+          "completed_unique_tests": 1475,
+          "unresolved_failures": 0,
+          "original_full_phase": String(original),
+          "retest_log": String(retest),
+          ..
+        } else {
+        fail("complete unchanged-source native fixture recovery required")
+      }
+      assert_true(
+        @fs.read_file(original + "/test.log")
+        .text()
+        .trim()
+        .has_suffix("Total tests: 1475, passed: 1471, failed: 4."),
+      )
+      assert_eq(
+        @fs.read_file(retest).text().trim(),
+        "Total tests: 6, passed: 6, failed: 0.",
+      )
+      for command in ["info", "fmt", "check"] {
+        assert_eq(
+          @fs.read_file(original + "/" + command + ".exit").text().trim(),
+          "0",
+        )
+      }
+      assert_eq(@fs.read_file(original + "/test.exit").text().trim(), "2")
+      for
+        row in @fs.read_file(phase + "/inputs.sha256").text().trim().split("\n") {
+        guard row.split_once("  ") is Some((digest, path)) else {
+          fail("native recovery input")
+        }
+        assert_eq(
+          hash(@fs.read_file(path.to_owned()).binary()),
+          digest.to_owned(),
+        )
+        files.push(path.to_owned())
+      }
+      files.push(phase + "/inputs.sha256")
+      files.push(phase + "/native-recovery.json")
+      files.push(phase + "/PASS")
+    } else {
+      for command in ["info", "fmt", "check", "test"] {
+        assert_eq(
+          @fs.read_file(phase + "/" + command + ".exit").text().trim(),
+          "0",
+        )
+        files.push(phase + "/" + command + ".log")
+        files.push(phase + "/" + command + ".stderr")
+        files.push(phase + "/" + command + ".exit")
+      }
+      assert_true(
+        @fs.read_file(phase + "/test.log")
+        .text()
+        .trim()
+        .has_suffix(", failed: 0."),
+      )
+    }
+  }
+  let vendor_receipt = @fs.read_file(vendor + "/SIMULATION_COMPLETE").text()
+  let fetch4 = job is { "program_fetch4": true, "program_fetch_words": 4,
+    "program_fetch_edges_per_descriptor": 13, "program_fetch_final_settle_edges": 1, .. }
+  if job is { "program_fetch4": true, .. } {
+    assert_true(fetch4)
+    guard @json.parse(@fs.read_file(identity + "/identity.json").text()) is {
+      "program_fetch4": true, "program_fetch4_fresh_tests": true, ..
+    } else { fail("fresh banked program qualification required") }
+    for marker in ["PROGRAM_FETCH4_EXACT_HOST_AND_DEPENDENT_BITS_PASS descriptors3 saved105",
+      "PROGRAM_FETCH4_INVALID_AND_EXHAUSTION_PASS"] {
+      assert_true(@fs.read_file(chip_phase + "/test.log").text().contains(marker),msg=marker)
+    }
+    // FETCH4 runs with vector4_suite in the full Verilator branch and the
+    // vendor scalar/fusion branch. The separate e142 vendor branch finishes
+    // after its matrix/STORE suite, before vector4_suite. Its complete matrix
+    // markers and exact shared bench/source identities remain required above.
+    for text in [log, @fs.read_file(vendor + "/simulate.console").text()] {
+      assert_true(text.contains("PASS FETCH4 exact_host_four_banks_boundaries dependent_bits fetch13 reserved_tail reset_health_all13"))
+    }
+  }
+  let vector4 = job is { "vector4": true, "elementwise_lanes": 4, .. }
+  let row4 = job is { "row_write4": true, "matrix_write_lanes": 4, .. }
+  let store_observer = job is { "store_observer": true, .. }
+  let parallel_normalize = job is { "parallel_reduction_normalize": true, .. }
+  if parallel_normalize {
+    guard @json.parse(@fs.read_file(identity + "/identity.json").text())
+      is { "parallel_reduction_normalize": true, "addition_distance_proof": String(proof), .. } else { fail("normalization equivalence proof required") }
+    assert_true(@fs.read_file(proof + "/PASS").text().has_prefix("ADDITION_DISTANCE_ALL36_BITS_EQUIVALENT_PASS"))
+    assert_true(@fs.read_file(chip_phase + "/test.log").text().contains("E142_PARALLEL_NORMALIZE_REDUCTION_II2_SAME_CYCLES_PASS"))
+    files.push(proof + "/PASS")
+  }
+  if store_observer {
+    guard @json.parse(@fs.read_file(identity + "/identity.json").text())
+      is { "store_observer": true, "store_observer_proof": String(proof), .. } else { fail("transactional STORE proof required") }
+    assert_true(@fs.read_file(proof + "/PASS").text().has_prefix(
+      "STORE_OBSERVER_BMC34_SYMBOLIC_WORDS_SUCCESS_ROLLBACK_ORDER_FINITE_NEGATIVE_AND_DIFFERENTIAL_PASS"))
+    files.push(proof + "/PASS")
+    for text in [log, @fs.read_file(vendor + "/simulate.console").text(), @fs.read_file(vendor + "/e142.console").text()] {
+      for marker in ["PASS STORE1 complete transaction payload argmax rollback health and no replay",
+        "PASS STORE1 n=2048 bad_b=0 bad_health=0 stage_edges=2048 exact_payload_and_commit",
+        "PASS STORE1 n=64 bad_b=1 bad_health=0",
+        "PASS STORE1 n=64 bad_b=0 bad_health=1"] { assert_true(text.contains(marker), msg=marker) }
+    }
+  }
+  if row4 {
+    guard @json.parse(@fs.read_file(identity + "/identity.json").text())
+      is { "row_write4": true, .. } else { fail("row4 exact source identity") }
+    for marker in [
+      "ROW4_CANONICAL_PASS n=2048 dst=8192 cancel=0 writes=512",
+      "ROW4_CANONICAL_PASS n=128 dst=8193 cancel=0 writes=128",
+      "ROW4_CANONICAL_PASS n=64 dst=8192 cancel=1 writes=0",
+      "ROW4_CANONICAL_PASS n=64 dst=8192 cancel=2 writes=0",
+    ] { assert_true(@fs.read_file(admission).text().contains(marker), msg=marker) }
+    for text in [log, @fs.read_file(vendor + "/e142.console").text()] {
+      for marker in ["PASS ROW4 n=2048 dst=4096 write_edges=512 exact_all_rows",
+        "PASS ROW4 n=128 dst=4097 write_edges=128 exact_all_rows"] {
+        assert_true(text.contains(marker), msg=marker)
+      }
+    }
+  }
+  if vector4 {
+    guard @json.parse(@fs.read_file(identity + "/identity.json").text())
+      is { "vector4": true, "ordered_array_cdc_byte_identical": true, .. } else {
+      fail("four-lane source identity required")
+    }
+    assert_true(@fs.read_file(admission).text().contains(
+      "VECTOR4_EXACT_BANKS_SCALAR_FALLBACK_REDUCTIONS_RESET_PASS"))
+    let marker = "PASS VECTOR4 exact banks lanes fallback broadcast high boundary reset and issue counts"
+    assert_true(log.contains(marker))
+    assert_true(@fs.read_file(vendor + "/simulate.console").text().contains(marker))
+  }
+  if hz != 120000000 {
+    assert_true(
+      vendor_receipt.contains(
+        "Vendor XPM E142 replay target " +
+        (hz / 1000000).to_string() +
+        "/300 MHz; half periods " +
+        half_ps.to_string() +
+        "/1667 ps.",
+      ),
+    )
+  }
+  for name in ["inputs.sha256", "simulate.console", "e142.console"] {
+    assert_true(
+      vendor_receipt.contains(
+        hash(@fs.read_file(vendor + "/" + name).binary()) + "  " + name,
+      ),
+    )
+  }
+  // Keep the actual VM producer path on line one for the existing strict
+  // programming gate. Its digest must identify this exact source inventory.
+  let vm_inventory = @fs.read_file(vendor + "/inputs.sha256")
+  .text()
+  .split("\n")
+  .to_array()[0].to_owned()
+  assert_true(vm_inventory.has_prefix(hash(inventory) + "  /work/builds/"))
+  @fs.mkdir(output)
+  let inputs = StringBuilder()
+  inputs.write_string(vm_inventory + "\n")
+  for path in files {
+    inputs.write_string(hash(@fs.read_file(path).binary()) + "  " + path + "\n")
+  }
+  @fs.write_file(output + "/inputs.sha256", inputs.to_string())
+  @fs.write_file(output + "/simulate.console", log)
+  let receipt = StringBuilder()
+  for name in ["inputs.sha256", "simulate.console"] {
+    let path = output + "/" + name
+    receipt.write_string(
+      hash(@fs.read_file(path).binary()) + "  " + path + "\n",
+    )
+  }
+  for
+    marker in [
+      "BOARD_PCIE_BASE_PASS 0x80100000", "E141_BRIDGE_DIGITAL_GATES_PASS bounded40_negative9",
+      "E142_FULL_MODEL_EXACT_ROUNDTRIP_PASS", "E142_CONTEXT16_K256_EXACT_NO_REPEAT_PASS",
+      "NATIVE_PHASE_BOTH_REPOSITORIES_PASS", "FULL_VERILATOR_SWG1_PASS 5.050 amd64 c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299",
+      "PINNED_YOSYS_SWG1_PASS 0.68 10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775",
+    ] {
+    receipt.write_string(marker + "\n")
+  }
+  if eager {
+    receipt.write_string(
+      "E142_EARLY_BANK_REUSE_HELD_RETIREMENT_EXACT_WEIGHTS_PASS\n",
+    )
+  }
+  if memory_ports {
+    receipt.write_string("E142_MEMORY_PORTS_REDUCTION_II2_EXACT_BITS_PASS\n")
+  }
+  if expanded_credit {
+    receipt.write_string("E142_CREDIT20_EXACT_SOURCE_XPM_FLOW256_PASS\n")
+  }
+  if vector4 {
+    receipt.write_string("E142_VECTOR4_EXACT_BANKS_PIPELINES_REPLAY_PASS\n")
+  }
+  receipt.write_string(
+    "E142_CLOCK_RATIO_REPLAY_PASS scheduler_hz=" +
+    hz.to_string() +
+    " array_hz=300000000\n",
+  )
+  if row4 { receipt.write_string("E142_ROW_WRITE4_EXACT_CONTEXTS_BANKS_REPLAY_PASS\n") }
+  if store_observer { receipt.write_string("E142_STORE_SINGLE_PASS_EXACT_TRANSACTION_ROLLBACK_PASS\n") }
+  if parallel_normalize { receipt.write_string("E142_PARALLEL_REDUCTION_NORMALIZE_ALL36_EXACT_II2_PASS\n") }
+  if subtile { receipt.write_string("E144_SUBTILE_READY_EXACT_BITS_ORDERED_BANKS_FULL_REPLAY_PASS\n") }
+  else if contiguous { receipt.write_string("E143_CONTIGUOUS_WEIGHTS_EXACT_FRESH_BRIDGE_FULL_REPLAY_PASS\n") }
+  if fetch4 { receipt.write_string("E144_FETCH4_EXACT_HOST_BITS_FETCH13_RESET_HEALTH_FULL_REPLAY_PASS\n") }
+  if paired {receipt.write_string("E13_PAIRED_LOSSLESS_MIXED_FORMAT_FRESH_BRIDGE_CONTROLLER_FULL_REPLAY_PASS\n")}
+  if adaptive {receipt.write_string("ADAPTIVE_LOSSLESS_FRESH_BRIDGE_CONTROLLER_FULL_REPLAY_PASS\n")}
+  if accumulator_writeback {receipt.write_string("REDUCTION_ACCUMULATOR_WRITEBACK_II2_EXACT_BITS_FULL_REPLAY_PASS\n")}
+  if metadata_prefetch {receipt.write_string("METADATA_PREFETCH_PROTOCOL_CLASSIFIER_MODE_FULL_REPLAY_PASS\n")}
+  if descriptor_prefetch {receipt.write_string("DESCRIPTOR_PREFETCH_BOUNDED_ADJACENT_EXACT_CONTROL_MODEL_FULL_REPLAY_PASS\n")}
+  @fs.write_file(output + "/SIMULATION_COMPLETE", receipt.to_string())
+  println("E142_DIGITAL_QUALIFICATION_PASS physical timing still required")
+}

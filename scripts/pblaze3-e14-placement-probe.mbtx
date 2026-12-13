@@ -1,0 +1,116 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {
+    fail("FRESH_READ_ONLY_PLACEMENT_DRIVER")
+  }
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=3} {error {QUALIFIED_REFERENCE BEST_FAILED_CHECKPOINT FRESH_REPORT}}
+    #|lassign $argv reference candidate output
+    #|foreach v {reference candidate output} {set $v [file normalize [set $v]]}
+    #|if {[file exists $output]} {error {fresh report required}}
+    #|foreach path [list $reference $candidate] digest {a1d8749a78ada429ddd0f3feb69d03b9326674029a9a9652b009dea444af1454 7f937fd3701ec8bb39be4d8d67120f432aae70813385ae3d5a99092723c92223} {
+    #| if {[lindex [exec sha256sum $path] 0] ne $digest} {error {checkpoint identity differs}}
+    #|}
+    #|file mkdir $output; cd $output
+    #|set f [open placement.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $reference $candidate [file normalize [info script]]]
+    #|puts $f {READ_ONLY_PLACEMENT_PROBE No timing qualification or programming implied.}
+    #|set_param general.maxThreads 2
+    #|set rc {pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_pcie_req/dma_pcie_rc}
+    #|set tx {pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/pcie_top_i/axi_basic_top/tx_inst/thrtl_ctl_enabled.tx_thrl_ctl_inst}
+    #|set pc {pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/pcie_top_i/pcie_7x_i}
+    #|set irq {pblaze3_i/xdma/inst/udma_wrapper/dma_top/base/IRQ_INST}
+    #|set names [list $rc/tlp_stg3_hdr_tag_reg\[1\] $rc/rclp_mem_addr\[5\]_i_44 $rc/rclp_mem_addr\[5\]_i_13 $rc/rclp_mem_addr\[5\]_i_3 $rc/rclp_mem_addr\[4\]_i_1 $pc/tready_thrtl_i_10 $tx/tready_thrtl_i_7 $tx/tready_thrtl_i_2 $tx/tready_thrtl_i_1 $tx/tready_thrtl_reg $irq/clk_int_req\[0\]_i_2 $irq/clk_int_req\[0\]_i_1]
+    #|proc topnet {pin} {
+    #| set n [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $n]!=1} {error "one net required: $pin"}
+    #| return [get_property NAME $n]
+    #|}
+    #|set reference_locs [dict create]
+    #|foreach label {reference candidate} checkpoint [list $reference $candidate] {
+    #| open_checkpoint $checkpoint
+    #| if {[get_property PART [current_design]] ne {xc7k325tffg900-2}} {error {wrong part}}
+    #| foreach name $names {
+    #|  set c [get_cells -quiet $name]
+    #|  if {[llength $c]!=1} {puts $f "MISSING label=$label cell=$name"; continue}
+    #|  set loc [get_property LOC $c]
+    #|  puts $f "CELL label=$label name=$name ref=[get_property REF_NAME $c] loc=$loc bel=[get_bels -of_objects $c] init=[get_property INIT $c]"
+    #|  if {$label eq {reference}} {dict set reference_locs $name $loc}
+    #|  foreach pin [get_pins -of_objects $c -filter {DIRECTION == IN}] {
+    #|   set net [topnet $pin]
+    #|   set drivers [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #|   puts $f "INPUT label=$label pin=$pin net=$net drivers=$drivers driver_locations=[get_property LOC [get_cells -of_objects $drivers]]"
+    #|  }
+    #| }
+    #| flush $f
+    #| if {$label eq {reference}} {close_design}
+    #|}
+    #|set original [get_cells $rc/tlp_stg3_hdr_tag_reg\[1\]]
+    #|if {[get_property REF_NAME $original] ne {FDRE}} {error {measured register differs}}
+    #|set controls [dict create]
+    #|foreach pin {C CE R} {dict set controls $pin [topnet [get_pins $original/$pin]]}
+    #|puts $f "REGISTER_CONTROLS original=$original controls=$controls"
+    #|# Only inventory free locations. No cells or routes are changed.
+    #|for {set x 125} {$x<=136} {incr x} {
+    #| for {set y 291} {$y<=310} {incr y} {
+    #|  set site [get_sites -quiet SLICE_X${x}Y${y}]
+    #|  if {[llength $site]!=1} {continue}
+    #|  set compatible 1
+    #|  # Distributed RAM and SRLs also consume the slice clock resource.
+    #|  foreach pin [get_pins -quiet -of_objects [get_cells -quiet -of_objects $site] -filter {REF_PIN_NAME == C || REF_PIN_NAME == CLK || REF_PIN_NAME == WCLK}] {
+    #|   if {[topnet $pin] ne [dict get $controls C]} {set compatible 0}
+    #|  }
+    #|  # LUTRAM/SRL primitives do not occupy a slice flip-flop control set.
+    #|  foreach c [get_cells -quiet -of_objects $site -filter {REF_NAME =~ FD* || REF_NAME =~ LD*}] {
+    #|   if {[get_property REF_NAME $c] ne {FDRE}} {set compatible 0; break}
+    #|   dict for {pin net} $controls {
+    #|    if {[topnet [get_pins $c/$pin]] ne $net} {set compatible 0}
+    #|   }
+    #|  }
+    #|  if {!$compatible} {continue}
+    #|  foreach suffix {AFF BFF CFF DFF A5FF B5FF C5FF D5FF} {
+    #|   set bel [get_bels -quiet $site/$suffix]
+    #|   if {[llength $bel]==1 && ![llength [get_cells -quiet -of_objects $bel]]} {puts $f "FREE_MATCHING_CONTROL_CANDIDATE bel=$bel Full site legality still requires place_cell."}
+    #|  }
+    #| }
+    #|}
+    #|dict for {name loc} $reference_locs {
+    #| if {![regexp {^SLICE_X([0-9]+)Y([0-9]+)$} $loc all x y]} {continue}
+    #| set c [get_cells -quiet $name]
+    #| if {[llength $c]!=1 || ![string match LUT* [get_property REF_NAME $c]]} {continue}
+    #| for {set dx -2} {$dx<=2} {incr dx} {
+    #|  for {set dy -2} {$dy<=2} {incr dy} {
+    #|   set site [get_sites -quiet SLICE_X[expr {$x+$dx}]Y[expr {$y+$dy}]]
+    #|   if {[llength $site]!=1} {continue}
+    #|   foreach letter {A B C D} {
+    #|    set a [get_bels -quiet $site/${letter}6LUT]
+    #|    set b [get_bels -quiet $site/${letter}5LUT]
+    #|    if {[llength $a]==1 && ![llength [get_cells -quiet -of_objects $a]] && ![llength [get_cells -quiet -of_objects $b]]} {puts $f "FREE_REFERENCE_NEAR_LUT cell=$name bel=$a"}
+    #|   }
+    #|  }
+    #| }
+    #|}
+    #|# Measured candidate-path midpoints, independent of the reference placement.
+    #|foreach {label x y} {tag_input 129 300 tag_middle 127 289 throttle_first 123 184 throttle_second 114 199 interrupt 117 303} {
+    #| for {set dx -3} {$dx<=3} {incr dx} {
+    #|  for {set dy -4} {$dy<=4} {incr dy} {
+    #|   set site [get_sites -quiet SLICE_X[expr {$x+$dx}]Y[expr {$y+$dy}]]
+    #|   if {[llength $site]!=1} {continue}
+    #|   foreach letter {A B C D} {
+    #|    set a [get_bels -quiet $site/${letter}6LUT]
+    #|    set b [get_bels -quiet $site/${letter}5LUT]
+    #|    if {[llength $a]==1 && ![llength [get_cells -quiet -of_objects $a]] && ![llength [get_cells -quiet -of_objects $b]]} {puts $f "FREE_CANDIDATE_NEAR_LUT region=$label bel=$a"}
+    #|   }
+    #|  }
+    #| }
+    #|}
+    #|puts $f {READ_ONLY_PLACEMENT_COMPLETE}; close $f
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

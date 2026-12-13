@@ -1,0 +1,77 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+///|
+// Resource-only experiment, outside the frozen functional candidate. Read the
+// exact emitted FIFO wrapper, changing only its vendor memory implementation.
+// No functional, CDC, timing-closure or programming receipt is produced.
+async fn main {
+  guard @env.args()[1:] is [core, output] && !@fs.exists(output) else {
+    fail("EXACT_CORE_SV FRESH_RESOURCE_PROBE")
+  }
+  let source = @fs.read_file(core).text()
+  let parts = source.split("module ordered_packet_fifo #").to_array()
+  assert_eq(parts.length(), 2)
+  let tail = parts[1].split("endmodule").to_array()
+  let fifo = "module ordered_packet_fifo #" + tail[0].to_owned() + "endmodule\n"
+  let marker = ".FIFO_MEMORY_TYPE(\"distributed\")"
+  assert_eq(fifo.split(marker).count(), 2)
+  for
+    token in [
+      "FIFO_WRITE_DEPTH(32)", "READ_MODE(\"fwft\")", "FIFO_READ_LATENCY(0)",
+    ] {
+    assert_true(fifo.contains(token))
+  }
+  @fs.mkdir(output)
+  @fs.write_file(output + "/distributed.sv", fifo, create_mode=CreateNew)
+  @fs.write_file(
+    output + "/block.sv",
+    fifo.replace(old=marker, new=".FIFO_MEMORY_TYPE(\"block\")"),
+    create_mode=CreateNew,
+  )
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=1} {error {FRESH_OUTPUT}}
+    #|set out [file normalize [lindex $argv 0]]
+    #|if {[file exists $out]} {error {fresh output required}}
+    #|file mkdir $out
+    #|set here [file dirname [file normalize [info script]]]
+    #|set_param general.maxThreads 2
+    #|foreach kind {distributed block} {
+    #| create_project -in_memory -part xc7k325tffg900-2
+    #| set_property XPM_LIBRARIES {XPM_CDC XPM_MEMORY XPM_FIFO} [current_project]
+    #| read_verilog -sv $here/$kind.sv
+    #| synth_design -top ordered_packet_fifo -mode out_of_context -part xc7k325tffg900-2 -generic WIDTH=2051
+    #| create_clock -name mac -period 3.333333333333333 [get_ports wr_clk]
+    #| create_clock -name scheduler -period 4.166666666666667 [get_ports rd_clk]
+    #| set_clock_groups -asynchronous -group [get_clocks mac] -group [get_clocks scheduler]
+    #| opt_design
+    #| report_utilization -file $out/$kind-utilization.rpt
+    #| report_timing -max_paths 10 -file $out/$kind-timing.rpt
+    #| write_checkpoint $out/$kind.dcp
+    #| close_project
+    #|}
+    #|set f [open $out/RESOURCE_PROBE_COMPLETE {WRONLY CREAT EXCL}]
+    #|puts $f {RESOURCE_ONLY_NOT_FUNCTIONAL_OR_PHYSICAL_QUALIFICATION}
+    #|puts $f [exec sha256sum $here/distributed.sv $here/block.sv [info script]]
+    #|close $f
+  @fs.write_file(output + "/probe.tcl", script + "\n", create_mode=CreateNew)
+  @fs.write_file(
+    output + "/source.sha256",
+    @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(core).binary())) +
+    "  " +
+    core +
+    "\n",
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-result-fifo-probe.mbtx").binary(),
+    create_mode=CreateNew,
+  )
+  println("RESULT_FIFO_RESOURCE_PROBE_PREPARED width2051 depth32")
+}

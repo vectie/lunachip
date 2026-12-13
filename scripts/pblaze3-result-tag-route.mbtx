@@ -1,0 +1,101 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+///|
+// Use vendor physical replication for returning-slot FFs and failing direct
+// FDRE-to-DSP operands. No manual netlist edit, clock exception or extra
+// pipeline stage is introduced. Every physical acceptance gate stays.
+async fn main {
+  guard @env.args()[1:] is [template, bundle, output] && !@fs.exists(output) else {
+    fail("STRICT_240MHZ_ROUTE_TEMPLATE BOARD_BUNDLE FRESH_SCOPED_REPLICATION_DRIVER")
+  }
+  let ir = @fs.read_file(bundle + "/core.lcir").text()
+  let lines = ir.split("\n").map(x => x.to_owned()).to_array()
+  let inputs = lines.filter(x => x.has_suffix(" uint:3 input 6d61635f726574697265645f736c6f74"))
+  assert_eq(inputs.length(), 1)
+  let input_id = inputs[0].split(" ").to_array()[1].to_owned()
+  let captures = lines.filter(x => x.contains(" uint:3 reg 0 " + input_id + " - - - - - -"))
+  assert_eq(captures.length(), 1, msg="one free-running result-slot capture")
+  let slot_net = "lc_n" + captures[0].split(" ").to_array()[1].to_owned()
+  let ir_hash = @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(bundle + "/core.lcir").binary()))
+  let original = @fs.read_file(template).text()
+  let marker = "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp"
+  assert_eq(original.split(marker).count(), 2)
+  let inserted =
+    #|phys_opt_design -directive AggressiveExplore
+    #|if {[string first {"matrix_result_capture_extra_edges": 1} [contents $bundle/job.json]]<0} {error {captured result profile required}}
+    #|if {[lindex [exec sha256sum $bundle/core.lcir] 0] ne {@IRHASH@}} {error {captured result source identity differs}}
+    #|set selected {}
+    #|set base {pblaze3_i/accelerator/inst/core_i}
+    #|set f [open result-tag-replication.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $bundle/core.sv $bundle/SHA256SUMS $checkpoint]
+    #|for {set i 0} {$i<3} {incr i} {
+    #| set name [format {%s/@SLOTNET@[%d]} $base $i]
+    #| set net [get_nets -quiet -hier -filter "NAME == \"$name\""]
+    #| if {[llength $net]!=1} {error "measured result-slot net missing: $name"}
+    #| set segments [get_nets -segments $net]
+    #| set drivers [get_pins -leaf -of_objects $segments -filter {DIRECTION == OUT}]
+    #| if {[llength $drivers]!=1 || [get_property REF_NAME [get_cells -of_objects $drivers]] ne {FDRE}} {error {measured result-slot FF driver differs}}
+    #| if {[llength [get_clocks -quiet -of_objects $net]]} {error {result data must not be a clock}}
+    #| set count [llength [get_pins -leaf -of_objects $segments -filter {DIRECTION == IN}]]
+    #| puts $f "BEFORE net=$name driver=$drivers fanout=$count"
+    #| if {$count>128} {lappend selected $net}
+    #|}
+    #|set tag_count [llength $selected]
+    #|# Measured routed bottleneck: direct FDRE -> registered DSP operand,
+    #|# zero logic levels and 24 loads, but over 5 ns of net delay. Only
+    #|# replicate actual failing direct-register operand drivers in this
+    #|# candidate; never select clocks, LUT-driven logic or other IP.
+    #|set dsp_pins {}
+    #|foreach cell [get_cells -hier -filter {REF_NAME == DSP48E1 && NAME =~ *accelerator/inst/core_i/*}] {
+    #| foreach pin [get_pins -of_objects $cell -filter {DIRECTION == IN}] {
+    #|  if {[regexp {^[AB]\[[0-9]+\]$} [get_property REF_PIN_NAME $pin]]} {lappend dsp_pins $pin}
+    #| }
+    #|}
+    #|if {![llength $dsp_pins]} {error {core DSP operand pins absent}}
+    #|report_timing -to $dsp_pins -max_paths 32 -file dsp-before-replication.rpt
+    #|foreach path [get_timing_paths -to $dsp_pins -slack_lesser_than 0 -max_paths 128] {
+    #| set pin [get_pins [get_property ENDPOINT_PIN $path]]
+    #| set net [get_nets -of_objects $pin]
+    #| if {[llength $net]!=1} {continue}
+    #| set drivers [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #| if {[llength $drivers]!=1 || [get_property REF_NAME [get_cells -of_objects $drivers]] ne {FDRE}} {continue}
+    #| if {[llength [get_clocks -quiet -of_objects $net]]} {error {DSP operand data must not be a clock}}
+    #| set count [llength [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]
+    #| if {$count<2} {continue}
+    #| puts $f "DSP_DIRECT_BEFORE net=$net driver=$drivers fanout=$count slack=[get_property SLACK $path] endpoint=$pin"
+    #| lappend selected $net
+    #|}
+    #|set selected [lsort -unique $selected]
+    #|puts $f "SELECTED_TAG_NETS $tag_count SELECTED_TOTAL_NETS [llength $selected]"
+    #|flush $f
+    #|if {[llength $selected]} {phys_opt_design -force_replication_on_nets $selected}
+    #|puts $f "REQUESTED_VENDOR_REPLICATION_NETS [llength $selected]"
+    #|report_timing -to $dsp_pins -max_paths 32 -file dsp-after-replication.rpt
+    #|foreach net [get_nets -hier -filter {NAME =~ *core_i/@SLOTNET@*}] {
+    #| set drivers [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #| set count [llength [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]
+    #| puts $f "AFTER net=$net driver=$drivers fanout=$count"
+    #|}
+    #|puts $f {VENDOR_OPTIMIZATION_ONLY_NO_EXTRA_EDGE_NOT_TIMING_ACCEPTANCE}
+    #|close $f
+    #|report_high_fanout_nets -max_nets 50 -file result-tag-high-fanout.rpt
+    #|write_checkpoint refined.dcp
+  let inserted = inserted.replace_all(old="@SLOTNET@", new=slot_net).replace(old="@IRHASH@", new=ir_hash)
+  let replacement = original.replace(old=marker, new=inserted)
+  for
+    gate in [
+      "physical_clock_guard $log", "pblaze_assert_transport_reset_boundary routed $log",
+      "error {incomplete final route}", "error \"$delay timing failed\"",
+      "write_checkpoint accepted.dcp", "SCHEDULER_HZ=240000000",
+    ] {
+    assert_eq(replacement.split(gate).count(), original.split(gate).count())
+    assert_true(original.contains(gate))
+  }
+  @fs.write_file(output, replacement, create_mode=CreateNew)
+}

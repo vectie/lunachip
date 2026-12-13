@@ -16,7 +16,33 @@ fn invalid_request(
   group64~ : @wire.Signal? = None,
   slice1k~ : @wire.Signal? = None,
   prefetch~ : @wire.Signal? = None,
+  compact_extent~ : Bool = false,
 ) -> @wire.Signal raise {
+  // This full profile has an all-68-input-bits request equivalence gate.
+  // Historical partial profiles retain their original validator below.
+  if compact_extent &&
+    wide1024 &&
+    deep_batch &&
+    strided_rows &&
+    group64 is Some(_) &&
+    slice1k is Some(_) &&
+    prefetch is Some(_) {
+    return parallel_request_invalid(
+      b,
+      address,
+      data,
+      write,
+      line,
+      burst,
+      wide,
+      wide1024~,
+      deep_batch~,
+      strided_rows~,
+      group64~,
+      slice1k~,
+      prefetch~,
+    )
+  }
   let batch = both(b, [
     wide,
     burst,
@@ -29,14 +55,23 @@ fn invalid_request(
     36,
   )
   let long = if wide1024 { Some(b.slice(data, 30, 30)) } else { None }
-  let end = b.add(
-    b.add(b.zero_extend(address, 36), b.mul_low(stride, n(b, 36, 15UL))),
-    if long is Some(flag) {
-      b.mux(flag, n(b, 36, 511UL), n(b, 36, 127UL))
-    } else {
-      n(b, 36, 127UL)
-    },
-  )
+  let end = if compact_extent {
+    compact_request_extent(
+      b,
+      b.zero_extend(address, 36),
+      stride,
+      long.unwrap_or_else(() => n(b, 1, 0UL)),
+    )
+  } else {
+    b.add(
+      b.add(b.zero_extend(address, 36), b.mul_low(stride, n(b, 36, 15UL))),
+      if long is Some(flag) {
+        b.mux(flag, n(b, 36, 511UL), n(b, 36, 127UL))
+      } else {
+        n(b, 36, 127UL)
+      },
+    )
+  }
   let end = if deep_batch {
     b.mux(
       eq(b, data, 0xe0000200UL),

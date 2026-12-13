@@ -172,6 +172,7 @@ fn run() -> Unit raise {
     ["adder-formal-negative-feedback", root] =>
       throughput_adder_formal(root, true, feedback=true)
     ["feedback-unit", root] => feedback_unit(root)
+    ["adder-pipe-unit-bounded", root] => feedback_unit(root, bounded=true)
     ["export-contiguous", root] =>
       export_target(
         root,

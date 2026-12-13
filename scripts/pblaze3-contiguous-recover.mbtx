@@ -1,0 +1,53 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [helper,output] && !@fs.exists(output) else { fail("QUALIFIED_XDMA_HELPER FRESH_RECOVERY_EVIDENCE") }
+  @fs.mkdir(output)
+  @fs.write_file(output+"/helper.sha256",@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(helper).binary()))+"  "+helper+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/recover.tcl",(
+    #|if {$argc!=1} {error {QUALIFIED_HELPER}}
+    #|set helper [open [list | [lindex $argv 0] serve /dev/xdma0] r+]
+    #|fconfigure $helper -translation binary -encoding binary -buffering none -blocking 1
+    #|proc txn {op address raw count} {
+    #| puts -nonewline $::helper [binary format iii $op $address $count]
+    #| if {$op==2} {puts -nonewline $::helper $raw}
+    #| flush $::helper
+    #| set ack [read $::helper 4]
+    #| if {[string length $ack]!=4} {error {short acknowledgement}}
+    #| binary scan $ack i n
+    #| if {$n!=$count} {error {wrong acknowledgement}}
+    #| if {$op==2} {return {}}
+    #| set raw [read $::helper $count]
+    #| if {[string length $raw]!=$count} {error {short read}}
+    #| return $raw
+    #|}
+    #|proc word {address} {binary scan [txn 1 $address {} 4] i n; return [expr {$n&0xffffffff}]}
+    #|proc put {address value} {txn 2 $address [binary format i $value] 4}
+    #|if {[word 0x80000000]!=15 || [word 0x80100000]!=0x50423330 || [word 0x801002a8]!=0x45313433} {error {healthy E143 image required}}
+    #|set before [list [word 0x80100008] [word 0x8010000c] [word 0x80100038]]
+    #|puts "BEFORE status_error_sequence=$before"
+    #|if {([lindex $before 0]&11)!=9 || [lindex $before 1]!=1} {error {only idle invalid-descriptor fault is recoverable here}}
+    #|put 0x8010029c 0
+    #|put 0x8010003c 0
+    #|txn 2 0x80120000 [binary format x64] 64
+    #|put 0x80100014 1
+    #|put 0x80100010 1
+    #|set complete 0
+    #|for {set i 0} {$i<1000} {incr i} {
+    #| set status [word 0x80100008]
+    #| if {($status&15)==5} {set complete 1; break}
+    #| after 1
+    #|}
+    #|set after [list [word 0x80100008] [word 0x8010000c] [word 0x80100038]]
+    #|puts "AFTER status_error_sequence=$after"
+    #|if {!$complete || [lindex $after 1]!=0 || [lindex $after 2]!=(([lindex $before 2]+1)&0xffffffff) || [word 0x80100014]!=1} {error {HALT recovery failed}}
+    #|close $helper
+    #|puts {E143_INVALID_LEGACY_DESCRIPTOR_RECOVERED_BY_SINGLE_HALT_PASS}
+    #|
+  ),create_mode=CreateNew)
+  @shell.Cmd("tclsh",[output+"/recover.tcl",helper],stdout=ToFile(output+"/recovery.log"),stderr=ToFile(output+"/recovery.stderr")).run()
+  assert_true(@fs.read_file(output+"/recovery.log").text().contains("E143_INVALID_LEGACY_DESCRIPTOR_RECOVERED_BY_SINGLE_HALT_PASS"))
+  @fs.write_file(output+"/PASS","E143_INVALID_LEGACY_DESCRIPTOR_RECOVERED_BY_SINGLE_HALT_PASS\n",create_mode=CreateNew)
+}

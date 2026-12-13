@@ -1,0 +1,90 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [kind, baseline, output] && !@fs.exists(output) else {
+    fail("vendor|audit|program QUALIFIED_E141_TEMPLATE FRESH_PIPE240_DRIVER")
+  }
+  let original = @fs.read_file(baseline).text()
+  let mut text = original
+  fn replace(old : String, new : String, count : Int32) -> Unit raise {
+    assert_eq(text.split(old).count(), count + 1, msg=old)
+    text = text.replace_all(old~, new~)
+  }
+  match kind {
+    "vendor" => {
+      replace("frequency120", "frequency240", 3)
+      replace("core_half_ps=4167", "core_half_ps=2083", 2)
+      replace(
+        "119.990/299.940 MHz; hardware target 120/300 MHz", "240.038/299.940 MHz; hardware target 240/300 MHz",
+        1,
+      )
+      for
+        marker in [
+          "PASS SWG1 focused vendor replay", "PASS E141 focused vendor replay", "PASS in-flight reset with outstanding matrix work",
+        ] {
+        assert_true(text.contains(marker))
+      }
+    }
+    "audit" => {
+      replace("SCHEDULER_HZ=120000000", "SCHEDULER_HZ=240000000", 1)
+      replace("clk_core 8.333333333333333", "clk_core 4.166666666666667", 2)
+      for
+        gate in [
+          "REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS", "pblaze_assert_transport_reset_boundary routed $f",
+          "synchronizer internal path is untimed or failing", "unsafe scope CDC",
+        ] {
+        assert_true(text.contains(gate), msg=gate)
+      }
+    }
+    "program" => {
+      replace("SCHEDULER_HZ=120000000", "SCHEDULER_HZ=240000000", 1)
+      let marker = "set img [file normalize [lindex $argv 0]]"
+      let checks =
+        #|foreach marker {{PASS AGP1 2048 committed burst-store scores, exact first maximum and drained DONE} {PASS reduction feedback II=4 pairs=}} {
+        #| if {[string first $marker $full_log]<0} {error "missing 240 MHz pipeline replay: $marker"}
+        #|}
+        #|if {{PIPE240_ARGMAX_BOUNDED8_DIFFERENTIAL991_PASS} ni [split $receipt "\n"]} {error {240 MHz argmax proof receipt absent}}
+        #|if {{PIPE240_GEOMETRY_AND_ACCUMULATION_PASS} ni [split $receipt "\n"]} {error {240 MHz geometry/throughput receipt absent}}
+        #|if {{PIPE240_COMMAND_BOUNDARY21_PASS} ni [split $receipt "\n"]} {error {240 MHz command pipeline receipt absent}}
+        #|if {{PIPE240_WEIGHT_FILL_CONTINUOUS_RESET_PASS} ni [split $receipt "\n"]} {error {240 MHz weight fill pipeline receipt absent}}
+        #|if {{PIPE240_MATRIX_PORTS_ORDERED_PASS} ni [split $receipt "\n"]} {error {240 MHz matrix port pipeline receipt absent}}
+        #|if {{PIPE240_HOST_ADMISSION23_PASS} ni [split $receipt "\n"]} {error {240 MHz host admission receipt absent}}
+        #|if {{PIPE240_CORE_RETURN25_PASS} ni [split $receipt "\n"]} {error {240 MHz core return receipt absent}}
+        #|if {{PIPE240_CSR_READ27_PASS} ni [split $receipt "\n"]} {error {240 MHz CSR read receipt absent}}
+        #|if {{PIPE240_MEMORY_REQUEST30_PASS} ni [split $receipt "\n"]} {error {240 MHz request boundary receipt absent}}
+        #|if {{PIPE240_MULTIPLY_ROUND_ALL39_PASS} ni [split $receipt "\n"]} {error {240 MHz multiplier rounding proof absent}}
+        #|if {{PIPE240_REQUEST_AUTHORIZATION_ALL14_PASS} ni [split $receipt "\n"]} {error {240 MHz request authorization equivalence absent}}
+        #|if {{PIPE240_CHAIN_STATISTICS_RTL_AND_COUNTER_ALL128_PASS} ni [split $receipt "\n"]} {error {240 MHz segment statistics qualification absent}}
+        #|if {{PIPE240_COMPACT_BRIDGE_AND_LOCAL_MEMORY_PORTS_PASS} ni [split $receipt "\n"]} {error {240 MHz compact extent and local memory ports qualification absent}}
+        #|if {{PIPE240_ALIGN_LOADER_INGRESS_POINTER_PASS} ni [split $receipt "\n"]} {error {240 MHz alignment loader ingress and pointer qualification absent}}
+        #|if {{PIPE240_PROGRAM_FETCH_AND_RESULT_STORAGE_PASS} ni [split $receipt "\n"]} {error {240 MHz program fetch and result storage qualification absent}}
+        #|if {{PIPE240_STREAM_HEADER_AND_ROW_GEOMETRY_PASS} ni [split $receipt "\n"]} {error {240 MHz stream header and row geometry qualification absent}}
+        #|if {{PIPE240_NATIVE_MULTIPLY_ALL48_REPLAY_PASS} ni [split $receipt "\n"]} {error {240 MHz native multiply synthesis branch qualification absent}}
+        #|if {{PIPE240_PRODUCT_NORMALIZATION_ALL59_PASS} ni [split $receipt "\n"]} {error {240 MHz product normalization proof and pipeline qualification absent}}
+        #|if {{PIPE240_RETIMED_PRODUCT_ALL83_AND_RESULT_CAPTURE_PASS} ni [split $receipt "\n"]} {error {240 MHz retimed arithmetic and result capture qualification absent}}
+        #|if {{PIPE240_DESCRIPTOR_ROUTE_PREFETCH_PASS} ni [split $receipt "\n"]} {error {240 MHz prefetched descriptor routing qualification absent}}
+        #|if {{PIPE240_MULTIPLY_EXPONENT_RESET_INDUCTION_PASS} ni [split $receipt "\n"]} {error {240 MHz exponent retiming and reset qualification absent}}
+        #|if {{PIPE240_DESCRIPTOR_BOUNDS_PREFETCH_PASS} ni [split $receipt "\n"]} {error {240 MHz prefetched descriptor bounds qualification absent}}
+      replace(marker, checks + "\n" + marker, 1)
+      for
+        gate in [
+          "REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS", "E141_BRIDGE_DIGITAL_GATES_PASS",
+          "E141_FULL_MODEL_EXACT_ROUNDTRIP_PASS",
+        ] {
+        assert_true(text.contains(gate), msg=gate)
+      }
+    }
+    _ => fail("unknown physical qualification driver")
+  }
+  assert_eq(
+    text.split("error").count(),
+    original.split("error").count() + (if kind == "program" { 23 } else { 0 }),
+  )
+  @fs.write_file(output, text, create_mode=CreateNew)
+}

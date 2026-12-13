@@ -1,0 +1,71 @@
+{
+  "status": "PASS",
+  "summary": [
+    {
+      "draft": "Q4_K_M",
+      "width": 2,
+      "windows": 120,
+      "positions": 234,
+      "outputs": 216,
+      "single": 6,
+      "double": 114,
+      "triple": 0,
+      "reject_first": 18,
+      "reject_second": 0
+    },
+    {
+      "draft": "Q4_K_M",
+      "width": 3,
+      "windows": 90,
+      "positions": 258,
+      "outputs": 216,
+      "single": 6,
+      "double": 0,
+      "triple": 84,
+      "reject_first": 15,
+      "reject_second": 12
+    },
+    {
+      "draft": "Q8_0",
+      "width": 2,
+      "windows": 114,
+      "positions": 222,
+      "outputs": 216,
+      "single": 6,
+      "double": 108,
+      "triple": 0,
+      "reject_first": 6,
+      "reject_second": 0
+    },
+    {
+      "draft": "Q8_0",
+      "width": 3,
+      "windows": 75,
+      "positions": 222,
+      "outputs": 216,
+      "single": 0,
+      "double": 3,
+      "triple": 72,
+      "reject_first": 3,
+      "reject_second": 0
+    }
+  ],
+  "input_sha256": {
+    "integration/lunachip_qwen/speculative_frontier.mbt": "bc898484a39740cf17d6a4524045c394be704bd74907b1ca0ec2b7dd17414fa0",
+    "/work/builds/pblaze3-speculative-20261210-a1/targets-v1/case0/manifest.json": "af20e2a73499cce8757c52d84b07d8d8fa6f357a4f3ba10d0e6b6f4e71f0915a",
+    "/work/builds/pblaze3-speculative-20261210-a1/targets-v1/case0/simulation-result.json": "107b3ef32d4d5d5e087acd770594565e70e92e6cbe8794e33f6be9662decf0e3",
+    "/work/builds/pblaze3-speculative-20261210-a1/targets-v1/case1/manifest.json": "b938e558ec6f59df8bd3d67b97c68d13cc2e0b6aec77471a8788935f094463e4",
+    "/work/builds/pblaze3-speculative-20261210-a1/targets-v1/case1/simulation-result.json": "abbb4bd482909d549754549ade0a3d82b6fdf39d18a4c95ebfd925bafe8899d9",
+    "/work/builds/pblaze3-speculative-20261210-a1/targets-v1/case2/manifest.json": "4c12a5adb4ed5bdf82e2b871f4af64e758e704d2fd2b657e64bf3a445d1533b4",
+    "/work/builds/pblaze3-speculative-20261210-a1/targets-v1/case2/simulation-result.json": "288aba1c61386063f18581daaf6e81c8c7d54f67bf9f88763be90dd73b523d29",
+    "/work/builds/pblaze3-speculative-20261210-a1/targets-v1/case3/manifest.json": "b2479d5bc8f6109be6768c477231cfa8b103d867e7b5259a4e5013a0778d4599",
+    "/work/builds/pblaze3-speculative-20261210-a1/targets-v1/case3/simulation-result.json": "3e35e20eaeadac93c0465de3f7d439a9fca274daf86dc0ffa4a81feed9b09664",
+    "/work/builds/pblaze3-speculative-20261210-a1/targets-v1/case4/manifest.json": "116bcd224b5b5e21359b1a6359c963d8654970cfd46cb1695e85f590d12021b4",
+    "/work/builds/pblaze3-speculative-20261210-a1/targets-v1/case4/simulation-result.json": "5cbe62d54c5b81a6ad895724d7a90ed125014b24cff4796c46132f14e6924fc7",
+    "/work/builds/pblaze3-speculative-20261210-a1/targets-v1/case5/manifest.json": "5837d82c85d5809e4e3e378feb0f80e785a7a9cd9884e384cd432240e998d83f",
+    "/work/builds/pblaze3-speculative-20261210-a1/targets-v1/case5/simulation-result.json": "060f1a9fe2bcd69a831f9a0202e033cb573c8dc28cf9e6e1b9a1fe9b87a97005",
+    "/work/builds/pblaze3-matrix-window-20261212-a1/draft-Q4_K_M-t10-v1/result.json": "d32548601fa1453a5abb5444b7340f98b95a5da4ad9838437d1edd8494f17366",
+    "/work/builds/pblaze3-matrix-window-20261212-a1/draft-Q8_0-t10-v1/result.json": "8c5bc4b53bf715be813606d7b9537bbf2e14f06b7380df9118f0a81a13add6dd"
+  },
+  "scope": "72 native publication tests. Serial target greedy prefixes, valid poison on uncommitted suffixes. No hardware, new logits or timing."
+}

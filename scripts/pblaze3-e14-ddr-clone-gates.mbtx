@@ -1,0 +1,85 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [audit, program, new_audit, new_program] &&
+    !@fs.exists(new_audit) &&
+    !@fs.exists(new_program) else {
+    fail("EXISTING_E14_AUDIT EXISTING_E14_PROGRAM FRESH_AUDIT FRESH_PROGRAM")
+  }
+  let source = @fs.read_file(audit).text()
+  let marker = "pblaze_assert_transport_reset_boundary routed $f"
+  assert_eq(source.split(marker).count(), 2)
+  assert_false(source.contains("DDR_WORD_CLONE_REOPENED_EQUIVALENCE_PASS"))
+  let checks =
+    #|set base {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst}
+    #|set declared [expr {[string first {E141_DDR_WORD_REGISTER_CLONE} [read_text $image/frequency.txt]]>=0}]
+    #|set clone [lindex [get_cells -quiet $base/e14_word_source_eco] 0]
+    #|if {!$declared && [llength $clone]} {error {unrecorded DDR word replica}}
+    #|if {$declared} {
+    #| set model {/tools/amd-2026.1/2026.1/Vivado/data/verilog/src/unisims/FDRE.v}
+    #| set defaults [read_text $model]
+    #| foreach p {IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {
+    #|  if {[string first "$p = 1'b0" $defaults]<0} {error {FDRE default semantics differ}}
+    #| }
+    #| puts $f [exec sha256sum $model]
+    #| set original [lindex [get_cells -quiet $base/current_word_1_reg\[0\]] 0]
+    #| foreach cell [list $original $clone] {
+    #|  if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {FDRE}} {error {reopened DDR word FDRE missing}}
+    #|  foreach p {INIT IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {
+    #|   set raw [get_property $p $cell]
+    #|   if {$raw eq {} && $p ne {INIT}} {continue}
+    #|   if {$raw ni {0 1'b0 false FALSE}} {error {reopened DDR initial state or inversion differs}}
+    #|  }
+    #| }
+    #| foreach pin {C CE D R} {
+    #|  set a [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $original/$pin]]
+    #|  set b [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $clone/$pin]]
+    #|  if {[llength $a]!=1 || $a ne $b || [llength [get_pins -leaf -of_objects [get_nets -segments $a] -filter {DIRECTION == OUT}]]!=1} {error {reopened DDR next-state inputs differ}}
+    #|  puts $f "REOPENED_DDR_WORD_INPUT pin=$pin net=$a"
+    #| }
+    #| set clock [get_clocks -of_objects [get_pins $original/C]]
+    #| if {[llength $clock]!=1 || $clock ne [get_clocks -of_objects [get_pins $clone/C]] || abs([get_property PERIOD $clock]-5.0)>0.00051} {error {reopened DDR word clock differs}}
+    #| set a [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $original/Q]]
+    #| set b [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $clone/Q]]
+    #| if {[llength $a]!=1 || [llength $b]!=1 || $a eq $b} {error {separate DDR outputs required}}
+    #| set old [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $a] -filter {DIRECTION == IN}]]]
+    #| set moved [get_pins -leaf -of_objects [get_nets -segments $b] -filter {DIRECTION == IN}]
+    #| set queue {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_addr_inst/cmd_queue/inst}
+    #| set expected [lsort [list $queue/current_word_adjusted_carry_i_4__0/I3 $queue/next_word0_carry_i_8__0/I2]]
+    #| if {$old ne $expected || $moved ne [get_pins $base/next_word0_carry_i_4__0/I0]} {error {reopened exact DDR 2/1 partition differs}}
+    #| foreach net [list $a $b] cell [list $original $clone] {
+    #|  if {[get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}] ne "$cell/Q"} {error {one exact DDR register driver required}}
+    #| }
+    #| puts $f {DDR_WORD_CLONE_REOPENED_EQUIVALENCE_PASS}
+    #|}
+  let extended = source.replace(old=marker, new=checks + "\n" + marker)
+  for
+    gate in [
+      "REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS", "PCIE_TAG_CLONE_REOPENED_EQUIVALENCE_PASS",
+      "CORE_REQUEST_CLONE_REOPENED_EQUIVALENCE_PASS", "REGISTERED_SCOPE_CDC3_PASS",
+      "MONITOR_PHYSICAL_PASS",
+    ] {
+    assert_true(extended.contains(gate))
+  }
+  let source = @fs.read_file(program).text()
+  let marker = "set img [file normalize [lindex $argv 0]]"
+  assert_eq(source.split(marker).count(), 2)
+  assert_true(source.contains("E141_BRIDGE_DIGITAL_GATES_PASS"))
+  assert_true(source.contains("E141_FULL_MODEL_EXACT_ROUNDTRIP_PASS"))
+  let checked_program = source.replace(
+    old=marker,
+    new=marker +
+      "\n" +
+      (
+        #|if {[string first {E141_DDR_WORD_REGISTER_CLONE} [read_text $img/frequency.txt]]>=0 && {DDR_WORD_CLONE_REOPENED_EQUIVALENCE_PASS} ni [split $physical "\n"]} {error {independent DDR word replica equivalence required}}
+      ),
+  )
+  @fs.write_file(new_audit, extended, create_mode=CreateNew)
+  @fs.write_file(new_program, checked_program, create_mode=CreateNew)
+}

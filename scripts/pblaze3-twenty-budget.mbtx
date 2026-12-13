@@ -1,0 +1,40 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn number(value : Json) -> Double raise {
+  match value { Number(n,..)=>n;String(s)=>@string.parse_int64(s).to_double();_=>fail("number") }
+}
+async fn main {
+  guard @env.args()[1:] is [baseline,plan,output] && !@fs.exists(output) else {fail("BASELINE_PERFORMANCE ACTUAL_ADAPTIVE_PLAN FRESH_BUDGET")}
+  guard @json.parse(@fs.read_file(baseline).text()) is Object(a) && a["status"]==Json("PASS") else {fail("baseline")}
+  guard @json.parse(@fs.read_file(plan).text()) is {"status":"PASS","positions":Array(positions),..} else {fail("plan")}
+  assert_eq(positions.length(),4)
+  let mut physical=0.0
+  for position in positions {
+    guard position is {"physical_bytes":bytes,..} else {fail("physical bytes")}
+    if physical==0.0 {physical=number(bytes)} else {assert_eq(physical,number(bytes))}
+  }
+  let matrix_ms=number(a["weight_bytes_per_output"])/number(a["matrix_weights_GB_s"])/1000000.0
+  let other_ms=number(a["host_ms_per_output"])-matrix_ms
+  let packets=number(a["logical_BF16_weight_bytes_per_output"])/128.0
+  assert_eq(packets,9312256.0)
+  let scenarios : Array[Json]=[]
+  for fraction in [1.0,0.5,0.0] {
+    let outside=other_ms*fraction
+    let budget=50.0-outside
+    assert_true(budget>0.0)
+    scenarios.push({"fixed_fraction_of_observed_nonmatrix_time":fraction,"assumed_nonmatrix_ms":outside,
+      "remaining_matrix_budget_ms":budget,"minimum_accepted_packet_rate_M_s":packets/budget/1000.0,
+      "minimum_useful_physical_GB_s":physical/budget/1000000.0,
+      "maximum_physical_bytes_at_current_12_8_GB_s":budget*12800000.0})
+  }
+  let hashes : Map[String,String]=Map([])
+  for path in [baseline,plan] {hashes[path]=@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))}
+  @fs.write_file(output,({"status":"PASS","physical_execution":false,"target_tokens_s":20,
+    "observed_baseline_matrix_ms":matrix_ms,"observed_baseline_host_minus_matrix_ms":other_ms,
+    "candidate_physical_bytes_per_output":physical,"logical_accepted_packets_per_output":packets,
+    "scenarios":Json(scenarios),"input_sha256":Json(hashes),
+    "scope":"Conditional budgets, not measured candidate throughput or an FPGA Fmax guarantee. Matrix and nonmatrix budgets are separated using the baseline report's matrix-time denominator. Each scenario assumes its stated outside-matrix time remains fixed, perfect compute/transfer overlap, one accepted 64-product packet per scheduler cycle, unchanged logical weights and adaptive physical bytes, no hidden overhead. Required packet rate and useful bandwidth must both be met. New fusions, reuse, encodings or wider issue can change these assumptions. No DDR or clock over-rating is authorized by these calculations."
+  }:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("CONDITIONAL_TWENTY_TPS_COMPUTE_AND_TRAFFIC_BUDGET_PASS")
+}

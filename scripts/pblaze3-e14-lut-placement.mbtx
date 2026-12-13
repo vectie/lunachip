@@ -1,0 +1,132 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, plan, output] && !@fs.exists(output) else {
+    fail(
+      "ACCEPTANCE_PRESERVING_POSTROUTE_TEMPLATE OBSERVED_PLACEMENT_JSON FRESH_TCL",
+    )
+  }
+  let original = @fs.read_file(template).text()
+  let marker = "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp"
+  assert_eq(original.split(marker).count(), 2)
+  guard @json.parse(@fs.read_file(plan).text()) is Array(entries) &&
+    entries.length() > 0 &&
+    entries.length() <= 12 else {
+    fail("one to twelve independently observed LUT placements required")
+  }
+  let rows : Array[String] = []
+  for entry in entries {
+    guard entry
+      is {
+        "cell": String(cell),
+        "from": String(from),
+        "to": String(to),
+        "ref": String(reference),
+        "init": String(init),
+        ..
+      } else {
+      fail("cell, from, to, ref, init required")
+    }
+    for literal in [cell, from, to, reference, init] {
+      assert_true(literal.length() > 0)
+      assert_true(
+        literal
+        .iter()
+        .all(c => {
+          c
+          is ('a'..<='z'
+          | 'A'..<='Z'
+          | '0'..<='9'
+          | '_'
+          | '/'
+          | '['
+          | ']'
+          | '.'
+          | '\'')
+        }),
+      )
+    }
+    assert_true(
+      ["LUT1", "LUT2", "LUT3", "LUT4", "LUT5", "LUT6"].contains(reference),
+    )
+    assert_true(from.has_prefix("SLICE_X") && to.has_prefix("SLICE_X"))
+    assert_true(to.has_suffix("6LUT"))
+    rows.push(
+      "{" +
+      [cell, from, to, reference, init].map(s => "{" + s + "}").join(" ") +
+      "}",
+    )
+  }
+  let prefix = "set placements {\n" + rows.join("\n") + "\n}\n"
+  let repair =
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {7f937fd3701ec8bb39be4d8d67120f432aae70813385ae3d5a99092723c92223}} {error {measured input checkpoint differs}}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|puts $log {E141_PCIE_LUT_PLACEMENT Same LUT functions and logical connectivity; physical placement only.}
+    #|proc signature {cell} {
+    #| set result [list [get_property REF_NAME $cell] [get_property INIT $cell]]
+    #| foreach pin [lsort [get_pins -of_objects $cell]] {
+    #|  set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|  if {[llength $net]!=1} {error {one connected LUT pin net required}}
+    #|  lappend result [list $pin [get_property NAME $net] [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net]]]]]
+    #| }
+    #| return $result
+    #|}
+    #|set cells_before [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set signatures [dict create]; set assignment {}; set nets {}; set moving {}
+    #|foreach placement $placements {
+    #| lassign $placement name from to ref init
+    #| set cell [get_cells -quiet $name]
+    #| if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne $ref || [get_property INIT $cell] ne $init || [get_bels -of_objects $cell] ne $from} {error "observed primitive differs: $name"}
+    #| set bel [get_bels -quiet $to]
+    #| set sibling [string map {6LUT 5LUT} $to]
+    #| if {[llength $bel]!=1 || [llength [get_cells -quiet -of_objects $bel]] || [llength [get_cells -quiet -of_objects [get_bels $sibling]]]} {error "observed LUT resource unavailable: $to"}
+    #| foreach resource [list $bel [get_bels $sibling]] {
+    #|  if {{IS_USED} ni [list_property $resource] || [get_property IS_USED $resource] || [get_property IS_RESERVED $resource] || [get_property PROHIBIT $resource]} {error "physical LUT resource occupied or unavailable: $resource"}
+    #| }
+    #| dict set signatures $name [signature $cell]
+    #| lappend assignment $cell $bel
+    #| lappend moving $cell
+    #| set nets [concat $nets [get_nets -segments -of_objects [get_pins -of_objects $cell]]]
+    #| # Release destination-site endpoint data routes. Routes passing through
+    #| # a site may have no endpoint there; place_cell remains the legality gate.
+    #| set neighbors [get_cells -quiet -of_objects [get_sites -of_objects $bel]]
+    #| set nets [concat $nets [get_nets -segments -of_objects [get_pins -of_objects $neighbors]]]
+    #| puts $log "LUT_PLACEMENT_BEFORE name=$name from=$from to=$to ref=$ref init=$init"
+    #|}
+    #|flush $log
+    #|set data_nets {}
+    #|foreach net [lsort -unique $nets] {
+    #| if {![llength [get_clocks -quiet -of_objects $net]]} {lappend data_nets $net}
+    #|}
+    #|route_design -unroute -nets $data_nets
+    #|unplace_cell $moving
+    #|place_cell $assignment
+    #|foreach placement $placements {
+    #| lassign $placement name from to ref init
+    #| if {[get_bels -of_objects [get_cells $name]] ne $to} {error {requested physical location differs}}
+    #|}
+    #|route_design -preserve
+    #|if {[llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$cells_before} {error {physical-only flow changed primitive count}}
+    #|dict for {name before} $signatures {
+    #| if {[signature [get_cells $name]] ne $before} {error "LUT function or complete net connectivity changed: $name"}
+    #| puts $log "LUT_PLACEMENT_AFTER name=$name bel=[get_bels -of_objects [get_cells $name]]"
+    #|}
+    #|puts $log {LUT_FUNCTION_AND_CONNECTIVITY_PRESERVED}; flush $log
+    #|write_checkpoint refined.dcp
+  let script = original.replace(old=marker, new=prefix + repair)
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate))
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

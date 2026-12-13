@@ -1,0 +1,74 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json"}
+----
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("TAG")}
+  let root="/work/builds/pblaze3-dual-vector-20261210-a1"
+  let output=root+"/formal-"+tag
+  assert_false(@fs.exists(output))
+  @shell.Cmd("moon",["run","--target","native","--release","cmd/pblaze3","--","export-throughput-probe","pair",output],
+    stdout=ToFile(root+"/formal-export-"+tag+".log"),stderr=ToFile(root+"/formal-export-"+tag+".stderr")).run()
+  guard @json.parse(@fs.read_file(output+"/probe.json").text()) is {
+    "top":String(top),"ports":Object(ports),"inputs":Object(inputs),"outputs":Object(outputs),..} else {fail("ports")}
+  let declarations : Array[String]=[]
+  let connections : Array[String]=[]
+  let wires=StringBuilder()
+  for name,width in inputs {
+    guard width is Number(w,..) && ports[name] is String(pin) else {fail("input")}
+    declarations.push("input wire [\{w.to_int()-1}:0] "+name)
+    connections.push("."+pin+"("+name+")")
+  }
+  for name,width in outputs {
+    guard width is Number(w,..) && ports[name] is String(pin) else {fail("output")}
+    wires.write_string("wire [\{w.to_int()-1}:0] "+name+";\n")
+    connections.push("."+pin+"("+name+")")
+  }
+  let text=StringBuilder()
+  text.write_string("module pair_contract("+declarations.join(",\n")+");\n"+wires.to_string())
+  text.write_string(top+" dut("+connections.join(",\n")+");\n")
+  text.write_string((
+    #|reg started=0;
+    #|reg [2:0] credit=0;
+    #|reg half=0;
+    #|reg [2:0] row=0;
+    #|reg first_ref=0,last_ref=0;
+    #|reg [31:0] a0=0,a1=0;
+    #|wire take=input_valid && input_ready;
+    #|always @(posedge clock) begin
+    #| if(reset || clear) begin credit<=0;half<=0;started<=1;end
+    #| else begin
+    #|  credit<=credit+(take?3'd2:3'd0)-(issue?3'd1:3'd0);
+    #|  if(take) half<=0; else if(issue) half<=!half;
+    #| end
+    #| if(take) begin row<=input_row;first_ref<=input_first;last_ref<=input_last;a0<=activation0;a1<=activation1;end
+    #| if(started && !reset && !clear) begin
+    #|  assert(credit<=2);
+    #|  assert(!issue || running);
+    #|  if(issue) begin
+    #|   assert(credit>0);
+    #|   assert(slot=={row,half});
+    #|   assert(phase=={1'b0,slot}+{4'b0,slot[3]});
+    #|   assert(ring==phase);
+    #|   assert(first==first_ref && last==last_ref);
+    #|   assert(activation==(half?a1:a0));
+    #|  end
+    #| end
+    #| if(reset || clear || !running) assert(!issue && !input_ready);
+    #|end
+    #|
+  ))
+  for i in 0..<32 {
+    text.write_string("reg [31:0] saved\{i}=0;\nalways @(posedge clock) begin\nif(take) saved\{i}<=weight\{i};\nif(started && !reset && !clear && issue) assert(mac_weight\{i}==saved\{i});\nend\n")
+  }
+  text.write_string("endmodule\n")
+  @fs.write_file(output+"/formal.sv",text.to_string(),create_mode=CreateNew)
+  let image="ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let command="read_verilog -formal -sv design.sv formal.sv; hierarchy -check -top pair_contract; proc; flatten; opt; async2sync; chformal -lower; check -assert; sat -seq 42 -set-init-zero -set-at 1 reset 1 -prove-asserts -verify"
+  @fs.write_file(output+"/proof.ys",command+"\n",create_mode=CreateNew)
+  let result=@shell.Cmd("podman",["--storage-driver=vfs","run","--rm","--network=none","--read-only","--cap-drop=ALL","--security-opt=no-new-privileges","-v",output+":/work:ro","-w","/work","--entrypoint=yosys",image,"-Q","-T","-e",".*","-p",command]).output()
+  @fs.write_file(output+"/proof.log",result.stdout()+result.stderr(),create_mode=CreateNew)
+  result.check()
+  assert_true(result.stdout().contains("SAT proof finished - no model found: SUCCESS!"))
+  @fs.write_file(output+"/PASS","Bounded 42-edge control proof after initial reset, arbitrary commands, stalls, clears and subsequent resets. Conservation, phase, slot, first/last, both activations and all 1024 weight bits. Not an unbounded liveness, CDC, arithmetic or board proof.\n",create_mode=CreateNew)
+  println("PAIRED_ISSUE_42_EDGE_CONSERVATION_PHASE_PAYLOAD_PASS")
+}

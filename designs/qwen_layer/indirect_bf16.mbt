@@ -28,11 +28,37 @@ fn indirect_bf16_load(
   ])
   m.put("ext", pointer, word)
   m.set("bf16_pointer", pointer, 0UL)
-  m.jump(b.bit_and(pointer, valid), 9UL)
-  let invalid = b.bit_and(pointer, b.bit_not(valid))
+  let (checked, valid, pending) = if m.pipeline_pointer_check {
+    let pending = b.register_in(m.d, pointer, reset=m.reset)
+    let verdict = b.register_in(m.d, valid, reset=m.reset)
+    // Override the generic response's state8 transition. No pointed read or
+    // scratch write is permitted before the registered span check retires.
+    m.jump(pointer, 10UL)
+    (
+      all(b, [
+        pending,
+        m.is_state(10UL),
+        indirect,
+        inputs["memory_healthy"],
+        b.bit_not(bad),
+      ]),
+      verdict,
+      pending,
+    )
+  } else {
+    (pointer, valid, b.constant(@wire.bits(1), 0UL))
+  }
+  m.jump(b.bit_and(checked, valid), 9UL)
+  let invalid = b.bit_and(checked, b.bit_not(valid))
   m.jump(invalid, 15UL)
   m.set("error", invalid, 1UL)
-  let receive = b.bit_and(ok, b.bit_not(m.v("bf16_pointer")))
+  let receive = all(b, [ok, b.bit_not(m.v("bf16_pointer")), b.bit_not(pending)])
+  if m.pipeline_pointer_check {
+    // A second response in the verdict edge has no issued request owner.
+    let extra = b.bit_and(pending, response)
+    m.jump(extra, 15UL)
+    m.set("error", extra, 4UL)
+  }
   let writing = b.bit_and(indirect, m.is_state(8UL))
   let advance = b.bit_and(
     writing,

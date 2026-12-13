@@ -1,0 +1,55 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+}
+----
+async fn main {
+  guard @env.args()[1:] is [tag] && ["v1","v2","v3"].contains(tag) else {fail("fresh tag")}
+  let root="/work/builds/pblaze3-triple24-20261212-a1"
+  let input=root+"-route-v3"
+  let output=root+"/clock-"+tag
+  let vm=root+"-clock-"+tag
+  @fs.mkdir(output)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  // Hold the routed netlist fixed. Round down to integer ps to avoid granting
+  // a longer period than the one available from the corresponding clock.
+  let script=
+    #|set_param general.maxThreads 4
+    #|if {[version -short] ne "2026.1"} {error "pinned Vivado required"}
+    #|cd [file dirname [file normalize [info script]]]
+    #|set src [lindex $argv 0]
+    #|exec sha256sum --quiet --check [file join $src PASS]
+    #|set sha [open input.sha256 {WRONLY CREAT EXCL}]
+    #|puts $sha [exec sha256sum design.sv fixture.sv [file join $src final.dcp]]
+    #|close $sha
+    #|open_checkpoint [file join $src final.dcp]
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error "incomplete routing"}
+    #|if {[llength [get_cells -hierarchical -filter {NAME =~ capture_reg* && IS_SEQUENTIAL}]]!=2062} {error "missing sink"}
+    #|set f [open clocks.tsv {WRONLY CREAT EXCL}]
+    #|puts $f "MHz_target\tperiod_ns\tWNS_ns\tWHS_ns\tfrom\tto"
+    #|foreach {label ns} {282.353 3.541 300 3.333 320 3.125} {
+    #| create_clock -name mac -period $ns [get_ports clock]
+    #| if {[llength [get_clocks]]!=1} {error "expected one clock"}
+    #| update_timing -full
+    #| set s [get_timing_paths -delay_type max -max_paths 1]
+    #| set h [get_timing_paths -delay_type min -max_paths 1]
+    #| if {[llength $s]!=1 || [llength $h]!=1} {error "missing timing path"}
+    #| puts $f "$label\t[get_property PERIOD [get_clocks mac]]\t[get_property SLACK $s]\t[get_property SLACK $h]\t[get_property STARTPOINT_PIN $s]\t[get_property ENDPOINT_PIN $s]"
+    #| flush $f
+    #| report_timing_summary -report_unconstrained -file ${label}.rpt
+    #|}
+    #|close $f
+  @fs.write_file(output+"/probe.tcl",script,create_mode=CreateNew)
+  @shell.Cmd("ssh",ssh+[peer,"mkdir "+vm]).run()
+  @shell.Cmd("rsync",["-a","-e","ssh "+ssh.join(" "),root+"/array-v3/design.sv",
+    root+"/route-v3/fixture.sv",output+"/probe.tcl",peer+":"+vm+"/"]).run()
+  let command="cmp "+vm+"/fixture.sv "+input+"/fixture.sv && /tools/amd-2026.1/2026.1/Vivado/bin/vivado -mode batch -nojournal -nolog -source "+vm+"/probe.tcl -tclargs "+input
+  let code=@shell.Cmd("ssh",ssh+[peer,command],stdout=ToFile(output+"/vivado.log"),stderr=ToFile(output+"/vivado.stderr")).status()
+  @fs.write_file(output+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--exclude=*.sv","-e","ssh "+ssh.join(" "),peer+":"+vm+"/",output+"/"]).run()
+  assert_eq(code,0)
+  println(@fs.read_file(output+"/clocks.tsv").text())
+}

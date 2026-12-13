@@ -1,0 +1,183 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [mode, input, cache, output] &&
+    ["replay", "formal", "negative"].contains(mode) &&
+    input.has_prefix("/work/") &&
+    cache.has_prefix("/work/cache/") &&
+    output.has_prefix("/work/builds/") &&
+    !@fs.exists(output) else {
+    fail("replay|formal|negative INPUT NVME_CACHE FRESH_EVIDENCE")
+  }
+  let image = if mode == "replay" {
+    "docker.io/verilator/verilator@sha256:c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299"
+  } else {
+    "ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  }
+  let expected = if mode == "replay" {
+    "ccc16904fb51ec6ef45cec7c4ac30e239eb5e9a62b9ef3156a2b9b5b1fb09423"
+  } else {
+    "5a4191a1b674e2ca9eff5af1929f0fd217c95cce45a641259ce09274ecdde44a"
+  }
+  let identity = @shell.Cmd("podman", [
+    "--storage-driver=vfs", "image", "inspect", "--format", "{{.Id}}", image,
+  ]).output()
+  identity.check()
+  let actual = identity.stdout().trim().to_owned()
+  assert_true(actual == expected || actual == "sha256:" + expected)
+  @fs.mkdir(output)
+  if !@fs.exists(cache) {
+    @fs.mkdir(cache)
+  }
+  @fs.write_file(
+    output + "/image.txt",
+    image + "\n" + actual + "\n",
+    create_mode=CreateNew,
+  )
+  let common = [
+    "--storage-driver=vfs",
+    "run",
+    "--rm",
+    "--network=none",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--pids-limit=512",
+    "--tmpfs",
+    "/tmp:rw,nosuid,nodev,size=512m",
+    "-e",
+    "CCACHE_DIR=/cache/ccache",
+    "-v",
+    input + ":/input:ro",
+    "-v",
+    cache + ":/cache",
+    "-v",
+    output + ":/out",
+    "-w",
+    "/input",
+  ]
+  async fn run(
+    label : String,
+    program : String,
+    arguments : Array[String],
+  ) -> Unit {
+    let args = common +
+      ["--user", "0:0", "--entrypoint", program, image] +
+      arguments
+    @fs.write_file(
+      output + "/" + label + ".command.json",
+      ({ "program": "podman", "arguments": Json(args) } : Json).stringify(
+        indent=2,
+      ),
+      create_mode=CreateNew,
+    )
+    let code = @shell.Cmd(
+      "podman",
+      args,
+      stdout=ToFile(output + "/" + label + ".stdout"),
+      stderr=ToFile(output + "/" + label + ".stderr"),
+    ).status()
+    @fs.write_file(
+      output + "/" + label + ".exit",
+      code.to_string(),
+      create_mode=CreateNew,
+    )
+    assert_eq(code, 0, msg=label)
+  }
+  if mode == "replay" {
+    guard @json.parse(@fs.read_file(input + "/manifest.json").text())
+      is {
+        "top_module": String(top),
+        "sources": [String(source)],
+        "harness_cpp": "harness.cpp",
+        ..
+      } else {
+      fail("single-module atomic replay manifest")
+    }
+    run("version", "verilator", ["--version"])
+    assert_true(
+      @fs.read_file(output + "/version.stdout")
+      .text()
+      .has_prefix("Verilator 5.050"),
+    )
+    run("lint", "verilator", [
+      "--lint-only",
+      "--top-module",
+      top,
+      "/input/" + source,
+    ])
+    run("build", "verilator", [
+      "--cc",
+      "--exe",
+      "--build",
+      "-j",
+      "4",
+      "--prefix",
+      "Vlunachip_model",
+      "--top-module",
+      top,
+      "-Mdir",
+      "/cache/obj",
+      "/input/" + source,
+      "/input/harness.cpp",
+    ])
+    run("replay", "/cache/obj/Vlunachip_model", [
+      "/input/stimulus.tsv", "/out/actual.tsv",
+    ])
+    assert_eq(
+      @fs.read_file(output + "/actual.tsv").binary(),
+      @fs.read_file(input + "/expected.tsv").binary(),
+      msg="all outputs at every canonical timestamp",
+    )
+  } else {
+    run("version", "yosys", ["-V"])
+    assert_true(
+      @fs.read_file(output + "/version.stdout").text().has_prefix("Yosys 0.68"),
+    )
+    run("formal", "/usr/bin/timeout", [
+      "7500s", "sby", "-f", "-d", "/out/result", "/input/job.sby",
+    ])
+    let status = @fs.read_file(output + "/result/status")
+      .text()
+      .trim()
+      .split(" ")
+      .to_array()[0]
+    assert_eq(status, if mode == "negative" { "FAIL" } else { "PASS" })
+    if mode == "negative" {
+      assert_true(@fs.exists(output + "/result/engine_0/trace.vcd"))
+    }
+  }
+  let hashes : Map[String, Json] = Map([])
+  for name in @fs.readdir(input, sort=true) {
+    let path = input + "/" + name
+    hashes[name] = Json(
+      @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary())),
+    )
+  }
+  @fs.write_file(
+    output + "/receipt.json",
+    (
+      {
+        "status": "PASS",
+        "mode": mode,
+        "input": input,
+        "cache": cache,
+        "image": image,
+        "inputs_sha256": Json::object(hashes),
+        "scope": "Digital gate only; no physical timing or performance claim.",
+      } : Json).stringify(indent=2) +
+    "\n",
+    create_mode=CreateNew,
+  )
+  println("E141_PINNED_GATE_PASS " + mode)
+}

@@ -1,0 +1,12 @@
+/work/builds/pblaze3-triple-local-20261212-a1-opt-v3/project/pblaze3.runs/pblaze3_accelerator_0_synth_1
+1f49aeb8c5c65f5039798a0d842d1c7e8dd495a4be1c2296fc2703144638a2dd  pblaze3_accelerator_0_utilization_synth.rpt
+| Slice LUTs*                | 108875 |     0 |          0 |    203800 | 53.42 |
+| Slice Registers            | 146612 |     0 |          0 |    407600 | 35.97 |
+| Block RAM Tile    |  352 |     0 |          0 |       445 | 79.10 |
+| DSPs           |  138 |     0 |          0 |       840 | 16.43 |
+/work/builds/pblaze3-logits-overlap-20261213-a1-opt-v2/project/pblaze3.runs/pblaze3_accelerator_0_synth_1
+ad15d52b1341fb886ef137ea45b2372b505f17bfb7fc4e5dbc9a230bcebf547c  pblaze3_accelerator_0_utilization_synth.rpt
+| Slice LUTs*                | 109150 |     0 |          0 |    203800 | 53.56 |
+| Slice Registers            | 147172 |     0 |          0 |    407600 | 36.11 |
+| Block RAM Tile    |  352 |     0 |          0 |       445 | 79.10 |
+| DSPs           |  138 |     0 |          0 |       840 | 16.43 |

@@ -1,0 +1,84 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn number(j : Json) -> Double raise {
+  match j {
+    Number(n, ..) => n
+    String(s) => @string.parse_int64(s).to_double()
+    _ => fail("numeric counter")
+  }
+}
+
+async fn read(path : String) -> Map[String, Json] {
+  guard @json.parse(@fs.read_file(path).text()) is Object(o) &&
+    o["status"] == "PASS" && o["tokens"] == 24 && o["scheduler_hz"] == 120000000 else {
+    fail("qualified 24-output 120 MHz report required")
+  }
+  o
+}
+
+async fn main {
+  guard @env.args()[1:] is [old_path, new_path, output] && !@fs.exists(output) else {
+    fail("BASELINE_PERFORMANCE E142_PERFORMANCE FRESH_DELTA")
+  }
+  let old = read(old_path)
+  let new = read(new_path)
+  assert_eq(new["context16"], true)
+  assert_eq(old["weight_bytes_per_output"], new["weight_bytes_per_output"])
+  guard old["cycle_totals"] is Object(a) && new["cycle_totals"] is Object(b) else {
+    fail("counter totals")
+  }
+  let parts = ["bank", "issue", "drain", "advance", "row_write", "descriptor", "data_request", "data_response", "unary", "other"]
+  for counters in [a, b] {
+    let sum = parts.fold(init=0.0, (sum, key) => sum + number(counters[key]))
+    assert_eq(sum, number(counters["core"]))
+  }
+  let per_ms = 24.0 * 120000.0
+  let partition : Map[String, Json] = Map([])
+  for key in parts {
+    partition[key] = {
+      "baseline_ms": number(a[key]) / per_ms,
+      "context16_ms": number(b[key]) / per_ms,
+      "delta_ms": (number(b[key]) - number(a[key])) / per_ms,
+    }
+  }
+  let stalls : Map[String, Json] = Map([])
+  for key in ["bank_first_wait", "bank_gap_wait", "bank_packet"] {
+    stalls[key] = {
+      "baseline_ms": number(a[key]) / per_ms,
+      "context16_ms": number(b[key]) / per_ms,
+      "delta_ms": (number(b[key]) - number(a[key])) / per_ms,
+    }
+  }
+  for counts in [a, b] {
+    assert_true(number(counts["bank"]) - number(counts["handoff"]) >=
+      number(counts["bank_first_wait"]) + number(counts["bank_gap_wait"]) + number(counts["bank_packet"]))
+  }
+  let core_delta = (number(b["core"]) - number(a["core"])) / per_ms
+  let wait_delta = number(new["weight_wait_ms_per_output"]) - number(old["weight_wait_ms_per_output"])
+  let hashes : Map[String, String] = Map([])
+  for path in [old_path, new_path] {
+    hashes[path] = @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))
+  }
+  @fs.write_file(output, ({
+    "schema": "lunachip.context16-cycle-delta/v1", "status": "PASS",
+    "tokens": 24, "scheduler_hz": 120000000,
+    "non_overlapping_core_partition": Json(partition),
+    "subsets_of_exclusive_weight_wait": Json(stalls),
+    "core_delta_ms_per_output": core_delta,
+    "exclusive_weight_wait_delta_ms_per_output": wait_delta,
+    "weight_wait_fraction_of_core_delta_percent": wait_delta / core_delta * 100.0,
+    "matrix_issue_cycles_saved_per_output": (number(a["issue"]) - number(b["issue"])) / 24.0,
+    "weight_packets_per_output": number(b["weight_packet"]) / 24.0,
+    "scope": "Partition of measured cycles against the historical accepted baseline. bank_packet counts weight packets received while execution is waiting for the complete bank. first_wait/gap_wait are separate overlapping diagnostics and are not added to this partition. These counters locate the regression category, not its microarchitectural root cause.",
+    "input_sha256": Json(hashes),
+  }:Json).stringify(indent=2) + "\n", create_mode=CreateNew)
+  println("CORE_CYCLE_PARTITION_AND_WEIGHT_WAIT_DELTA_PASS")
+}

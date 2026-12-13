@@ -1,0 +1,52 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn once(s : String, old : String, next : String) -> String raise {
+  assert_eq(s.split(old).count(),2,msg=old);s.replace(old~,new=next)
+}
+async fn inventory(root : String) -> Map[String,Bytes] {
+  let files : Map[String,Bytes]=Map([])
+  for row in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((sum,name)) && !name.contains("/") && name!="." && name!=".." && !files.contains(name.to_owned()) else {fail("inventory")}
+    let bytes=@fs.read_file(root+"/"+name.to_owned()).binary()
+    assert_eq(hash(bytes),sum.to_owned());files[name.to_owned()]=bytes
+  };files
+}
+async fn main {
+  guard @env.args()[1:] is [digital,legacy,monitor,output] && !@fs.exists(output) else {fail("DIGITAL LEGACY MONITOR FRESH_BOARD")}
+  let base="/work/builds/pblaze3-comm-writeback-20261206-a1/board-v1"
+  assert_eq(hash(@fs.read_file(base+"/SHA256SUMS").binary()),"ae5d53c66f5e8a596ddf6f26543f983afed96b47b787500a6e1de37a68e74743")
+  let files=inventory(base);let generated=inventory(digital);let old=inventory(legacy)
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] {
+    assert_eq(files[name],old[name],msg="disabled feature exactly accepted D "+name)
+  }
+  for name in ["core.sv","core.lcir"] {assert_eq(files[name],generated[name],msg="all arithmetic and array CDC unchanged "+name)}
+  for name in ["controller.sv","controller.lcir","bridge.sv","bridge.lcir"] {
+    assert_true(files[name]!=generated[name],msg="new mode "+name);files[name]=generated[name]
+  }
+  let wrapper=once(@utf8.decode(generated["pblaze3_layer_system.sv"]),"FREQ_HZ 33333333","FREQ_HZ 150000000")
+  let wrapper=once(wrapper,"(s_axi_awaddr - 32'h40000000)","(s_axi_awaddr - 32'h80100000)")
+  let wrapper=once(wrapper,"(s_axi_araddr - 32'h40000000)","(s_axi_araddr - 32'h80100000)")
+  assert_true(wrapper.contains("ddr_metadata_prefetch_enable"));files["pblaze3_layer_system.sv"]=@utf8.encode(wrapper)
+  for name in ["monitor-core.sv","monitor.lcir","monitor-cdc.xdc","pblaze3_mig_monitor.sv"] {
+    files[name]=@fs.read_file(monitor+"/"+name).binary()
+  }
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) && @json.parse(@utf8.decode(files["board.json"])) is Object(board) && @json.parse(@utf8.decode(generated["job.json"])) is Object(candidate) else {fail("metadata")}
+  assert_eq(candidate["metadata_prefetch"],Json(true))
+  assert_eq(candidate["ordered_reduction_issue_interval"],Json(2))
+  for fields in [job,board] {
+    fields["metadata_prefetch"]=true;fields["metadata_prefetch_max_outstanding"]=3
+    fields["metadata_prefetch_capability_offset"]=704;fields["metadata_prefetch_enable_offset"]=708
+    fields["metadata_prefetch_reset_enabled"]=false;fields["mig_profile_abi"]=2
+    fields["metadata_prefetch_qualification"]="REQUIRES_FRESH_BRIDGE_CONTROLLER_OBSERVER_VALIDATION"
+  }
+  job["sources"]=Json(["core.sv","controller.sv","bridge.sv","pblaze3_layer_system.sv"].map(name=>({"path":name,"sha256":hash(files[name])}:Json)))
+  files["job.json"]=@utf8.encode(Json(job).stringify(indent=2)+"\n")
+  files["board.json"]=@utf8.encode(Json(board).stringify(indent=2)+"\n")
+  files["metaprefetch-source-identity.json"]=@utf8.encode(({"status":"PREPARED_NOT_QUALIFIED","baseline":base,"digital":digital,"legacy":legacy,"monitor":monitor,"disabled_rtl_ir_exact":true,"core_array_cdc_exact":true,"scope":"Same request-local metadata cache, up to three map ARs ahead; idle-only mode CSR; passive response-tag classification. Model format and arithmetic unchanged. Fresh protocol, replay, physical and board gates required."}:Json).stringify(indent=2)+"\n")
+  @fs.mkdir(output);let names=files.keys().to_array();names.sort();let sums=StringBuilder()
+  for name in names {@fs.write_file(output+"/"+name,files[name],create_mode=CreateNew);sums.write_string(hash(files[name])+"  "+name+"\n")}
+  @fs.write_file(output+"/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+  println("METADATA_PREFETCH_BOARD_PREPARED_NOT_QUALIFIED")
+}

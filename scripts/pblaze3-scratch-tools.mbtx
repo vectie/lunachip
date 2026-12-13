@@ -1,0 +1,72 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/encoding/utf8","moonbitlang/x@0.5.9/crypto"}
+----
+fn once(s : String,a : String,b : String) -> String raise {assert_eq(s.split(a).count(),2,msg=a);s.replace(old=a,new=b)}
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && !tag.contains("/") else {fail("prepare|replay|yosys|xsim TAG")}
+  let root="/work/builds/pblaze3-scratch-20261211-a1"
+  let old="/work/builds/pblaze3-stream512-20261211-a1"
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  async fn copy(from : String,to : String) -> Unit {@shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),from,to]).run()}
+  if mode=="prepare" {
+    let bench=root+"/bench-"+tag;assert_false(@fs.exists(bench));@fs.mkdir(bench)
+    for name in ["input-q-readback.bin","prefill-t0-input-norm.bin","prefill-t0-q-raw.bin","dual-input.bin","dual-expected.bin"] {
+      @fs.write_file(bench+"/"+name,@fs.read_file(old+"/bench-v1/"+name).binary(),create_mode=CreateNew)
+    }
+    let original=@fs.read_file(old+"/bench-v1/dual-system-tb.sv").text()
+    let t=once(original,"input bit warm=0);","input bit warm=0,input bit shared=0);")
+    let t=once(t,"read_word('h2dc,v);if(v!==32'h53353132)$fatal(1,\"S512 capability\");",
+      "read_word('h2dc,v);if(v!==32'h53353132)$fatal(1,\"S512 capability\");\n read_word('h2e0,v);if(v!==32'h534c4431)$fatal(1,\"SLD1 capability\");")
+    let t=once(t,"dual_stores[i]=expected[i];dual_stores[n*4+i]=dual_expected[i];",
+      "dual_stores[i]=shared ? dual_expected[i]:expected[i];dual_stores[n*4+i]=dual_expected[i];")
+    let t=once(t,"8:v=32'h10000000;15:v=1;default:begin end endcase",
+      "8:v=32'h10000000;10:v=shared ? 3:0;15:v=shared ? 0:1;default:begin end endcase")
+    let t=once(t,"gold={expected[4*r+3],expected[4*r+2],expected[4*r+1],expected[4*r]};\n   read_word('h40000+4*(4096+r),v);",
+      "gold=shared ? {dual_expected[4*r+3],dual_expected[4*r+2],dual_expected[4*r+1],dual_expected[4*r]} : {expected[4*r+3],expected[4*r+2],expected[4*r+1],expected[4*r]};\n   read_word('h40000+4*(4096+r),v);")
+    let t=once(t,"int start_weight,start_groups,start_meta,start_bytes,slot_count,id0,id1;",
+      "int start_weight,start_groups,start_meta,start_bytes,slot_count,id0,id1,start_load;")
+    let t=once(t,"bit read_dual_input=0,dual_bad_r=0; int dual_weight_beats=0;",
+      "bit read_dual_input=0,dual_bad_r=0; int dual_weight_beats=0; int load_requests=0;")
+    let t=once(t,"remaining<=1;beat_addr<=addr-32'h10000000;",
+      "remaining<=1;beat_addr<=addr-32'h10000000;load_requests<=load_requests+1;")
+    let t=once(t,"start_weight=dual_weight_beats;start_groups=group_requests;start_meta=metadata_beats;",
+      "start_weight=dual_weight_beats;start_groups=group_requests;start_meta=metadata_beats;start_load=load_requests;")
+    let t=once(t,"if(dual_weight_beats-start_weight!=adaptive_payload_beats)",
+      "if(load_requests-start_load!=32)$fatal(1,\"SLD1 LOAD duplicated or missing\");\n if(dual_weight_beats-start_weight!=adaptive_payload_beats)")
+    let t=once(t,"$display(\"PASS DUV1 n=%0d paired=%0d warm=%0d exact both output streams no repeated weights\",n,paired,warm);",
+      "$display(\"PASS DUV1 n=%0d paired=%0d warm=%0d exact both output streams no repeated weights\",n,paired,warm);\n if(shared)$display(\"SLD1_SHARED_LOAD_EXACT_PASS n=%0d\",n);")
+    let t=once(t,"if(duv_credit_stalls==0)",
+      "duv_case(64,1,0,1,1);duv_case(512,1,0,1,1);duv_case(128,1,0,1,0);\n duv_case(512,1,1,0,1);duv_case(512,1,2,0,1);duv_case(512,1,3,0,1);\n if(duv_credit_stalls==0)")
+    @fs.write_file(bench+"/dual-system-tb.sv",t,create_mode=CreateNew)
+    @fs.write_file(bench+"/source.sha256",hash(@utf8.encode(original))+"  "+old+"/bench-v1/dual-system-tb.sv\n"+hash(@utf8.encode(t))+"  dual-system-tb.sv\n",create_mode=CreateNew)
+    let v=@fs.read_file("scripts/pblaze3-stream512-validate.mbtx").text()
+      .replace_all(old="290909091",new="282352941").replace_all(old="1719",new="1771")
+      .replace_all(old="scripts/pblaze3-stream512-validate.mbtx",new=root+"/validate-"+tag+".mbtx")
+    let v=once(v,"\"S512_LONG_STREAM_METADATA_WEIGHT_COUNTS_EXACT_PASS\",",
+      "\"SLD1_SHARED_LOAD_EXACT_PASS n=64\", \"SLD1_SHARED_LOAD_EXACT_PASS n=512\", \"S512_LONG_STREAM_METADATA_WEIGHT_COUNTS_EXACT_PASS\",")
+    let v=once(v,"{\"adaptive_stream512\": true,", "{\"shared_load\": true, \"adaptive_stream512\": true,")
+    @fs.write_file(root+"/validate-"+tag+".mbtx",v,create_mode=CreateNew)
+    let x=@fs.read_file(old+"/clock-v10/xsim.tcl").text()
+    let x=once(x,"foreach marker {{S512_LONG", "foreach marker {{SLD1_SHARED_LOAD_EXACT_PASS n=64} {SLD1_SHARED_LOAD_EXACT_PASS n=512} {S512_LONG")
+    @fs.write_file(root+"/xsim-"+tag+".tcl",x,create_mode=CreateNew)
+    copy(bench+"/",peer+":"+root+"-bench-"+tag+"/")
+    copy(root+"/xsim-"+tag+".tcl",peer+":"+root+"-xsim-"+tag+".tcl")
+  } else {
+    let stem=root+"/"+mode+"-job-"+tag;assert_false(@fs.exists(stem+".log"))
+    let (program,args)=if mode=="xsim" {
+      ("ssh",ssh+[peer,["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-xsim-"+tag+".tcl","-tclargs",root+"-board-"+tag,root+"-bench-"+tag,root+"-xsim-"+tag].map(quote).join(" ")])
+    } else {
+      assert_true(mode=="replay" || mode=="yosys")
+      ("moon",["run","--deny-warn",root+"/validate-"+tag+".mbtx",mode,root+"/board-"+tag,root+"/bench-"+tag+"/dual-system-tb.sv",root+"/"+mode+"-"+tag])
+    }
+    let code=@shell.Cmd(program,args,stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+    @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    if mode=="xsim" {copy(peer+":"+root+"-xsim-"+tag+"/",root+"/xsim-"+tag+"/")}
+    assert_eq(code,0,msg=mode)
+  }
+  @fs.write_file(root+"/tools-driver-"+mode+"-"+tag+".mbtx",@fs.read_file("scripts/pblaze3-scratch-tools.mbtx").binary(),create_mode=CreateNew)
+  println("SLD1_"+mode+"_PASS")
+}

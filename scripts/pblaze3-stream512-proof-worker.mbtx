@@ -1,0 +1,29 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/string" }
+----
+async fn main {
+  guard @env.args()[1:] is [value] else {fail("WORKER_0_THROUGH_3")}
+  let worker=@string.parse_int(value);assert_true(worker>=0 && worker<4)
+  let root="/work/builds/pblaze3-stream512-20261211-a1"
+  async fn run(label : String,script : String,args : Array[String]) -> Unit {
+    let log=root+"/"+label+"-worker-v1"
+    assert_false(@fs.exists(log+".log"));println("START "+label)
+    let code=@shell.Cmd("moon",["run","scripts/pblaze3-stream512-"+script+".mbtx"]+args,
+      stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label);println("PASS "+label)
+  }
+  if worker<2 {
+    let profile=if worker==0 {"e13"} else {"e14"}
+    run(profile+"-control-parent","partition",[profile,"0"])
+    run(profile+"-rest","credit-proof",[profile,"rest"])
+    run(profile+"-queue-credit","queue-credit",[profile])
+  } else if worker==2 {
+    for group in 0..<9 {run("adaptive-"+group.to_string(),"partition",["adaptive",group.to_string()])}
+  } else {
+    run("negative","partition",["negative","0"])
+    for profile in ["e13","e14"] {for group in 1..<9 {
+      run(profile+"-"+group.to_string(),"partition",[profile,group.to_string()])
+    }}
+  }
+}

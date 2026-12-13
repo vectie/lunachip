@@ -1,0 +1,39 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env" }
+----
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else { fail("FRESH_INSPECTION_TCL") }
+  @fs.write_file(output, (
+    #|if {[version -short] ne "2026.1" || $argc!=3} {error {BOARD EXACT_ROUTED_CHECKPOINT FRESH_REPORT}}
+    #|lassign $argv board checkpoint output
+    #|if {[file exists $output]} {error {fresh report required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {beefac24e40acc4c6ed2017a14076de4069e773d21fafab13051082c594fe99c}} {error {checkpoint identity}}
+    #|if {[lindex [exec sha256sum $board/SHA256SUMS] 0] ne {06ef8568abbf2cac6f0bf3074ad263fd3ab4b9c6757d7a91851a301a8854ec8b}} {error {source identity}}
+    #|source $board/pcie-gates.tcl
+    #|open_checkpoint $checkpoint
+    #|set f [open $output {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|set base [pblaze_reset_base]
+    #|foreach name {user_reset_out_reg user_reset_int_reg} {
+    #| set original [pblaze_reset_exact_cell $base/$name FDPE $f]
+    #| set related [lsort -unique [get_cells -quiet -include_replicated_objects $original]]
+    #| puts $f "COMPLETE_RELATED $name $related"
+    #| foreach cell $related {
+    #|  puts $f "CELL $cell"
+    #|  foreach property {REF_NAME ORIG_CELL_NAME IS_ORIG_CELL ORIG_REF_NAME PHYS_OPT_MODIFIED INIT IS_C_INVERTED IS_PRE_INVERTED IS_D_INVERTED IS_CE_INVERTED} {
+    #|   if {$property in [list_property $cell]} {puts $f [list PROPERTY $cell $property [get_property $property $cell]]}
+    #|  }
+    #|  if {$cell ne $original} {
+    #|   pblaze_reset_exact_cell $cell FDPE $f
+    #|   foreach suffix {C CE D PRE} {pblaze_reset_same_net $original/$suffix $cell/$suffix $f}
+    #|  }
+    #| }
+    #|}
+    #|set boundary [pblaze_reset_exact_pin {pblaze3_i/transport_reset_gate/Res[0]_INST_0/O}]
+    #|puts $f "COMPLETE_RESET_FANOUT [lsort [all_fanout -flat -endpoints_only -from $boundary]]"
+    #|puts $f {E143_COMPLETE_RESET_REPLICA_INVENTORY_AND_INPUT_NETS_PASS}
+    #|close $f
+    #|exit
+    #|
+  ), create_mode=CreateNew)
+}

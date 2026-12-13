@@ -1,0 +1,19 @@
+HOST_WIDTH_CLOCK_PASS REGISTERS=3061 CLOCK=clk_pll_i PERIOD=5.000
+MIG_PROFILE_CDC_STAGE=3 CELL=pblaze3_i/mig_profile/inst/observer/lc_n3_reg ASYNC_REG=1
+MIG_PROFILE_CDC_STAGE=4 CELL=pblaze3_i/mig_profile/inst/observer/lc_n4_reg ASYNC_REG=1
+MIG_PROFILE_CDC_STAGE=5 CELL=pblaze3_i/mig_profile/inst/observer/lc_n5_reg ASYNC_REG=1
+MIG_PROFILE_REGISTERED_SOURCE=pblaze3_i/accelerator/inst/control_i/lc_n3185_reg/Q CLOCK=clk_core_pblaze3_clocks_0
+PROPERTY pblaze3_i/diagnostic_clock/inst/oscillator_global REF_NAME=BUFG
+PROPERTY pblaze3_i/diagnostic_clock/inst/oscillator_input REF_NAME=IBUF
+CLOCK pblaze3_i/clocks/clk_core clk_core_pblaze3_clocks_0 PERIOD=8.333333333333334
+CLOCK pblaze3_i/mig/ui_clk clk_pll_i PERIOD=5.000
+CLOCK pblaze3_i/clocks/clk_debug clk_debug_pblaze3_clocks_0 PERIOD=10.000
+CLOCK pblaze3_i/diagnostic_clock/inst/oscillator_global/O clk_in1_50M PERIOD=20.000
+CORE_MMCM_HZ 120000000
+MAC_MMCM_HZ 282352941
+MMCM_VCO_HZ 1200000000.0
+MAC_REGISTER_CLOCK lanes=64 period=3.542 clock=clk_mac_pblaze3_clocks_0
+REGISTER_CLOCK core_i 30249 clk_core_pblaze3_clocks_0
+REGISTER_CLOCK control_i 5709 clk_core_pblaze3_clocks_0
+REGISTER_CLOCK bridge_i 11041 clk_core_pblaze3_clocks_0
+PBLAZE3_JTAG_INFERENCE_ROUTED_GUARD_COMPLETE

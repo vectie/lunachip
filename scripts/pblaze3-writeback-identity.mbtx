@@ -1,0 +1,95 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn rows(text : String) -> Map[String,String] raise {
+  let result : Map[String,String]=Map([])
+  for line in text.trim().split("\n") {
+    guard line.split_once("  ") is Some((digest,path)) && !result.contains(path.to_owned()) else {fail("unique source inventory")}
+    result[path.to_owned()]=digest.to_owned()
+  };result
+}
+fn functional(path : String) -> Bool {
+  [".mbt",".mbti",".mbt.md",".c",".h"].any(s=>path.has_suffix(s)) || ["moon.mod","moon.pkg","moon.lock","moon.mod.json","moon.pkg.json"].contains(path.split("/").last().unwrap().to_owned())
+}
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let previous="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  let output=root+"/identity-v1"
+  assert_false(@fs.exists(output));assert_true(@fs.exists(root+"/NATIVE_PHASE_COMPLETE"))
+  let sums=StringBuilder()
+  async fn retain(path : String) -> Bytes {
+    let absolute=if path.has_prefix("/") {path} else {
+      assert_true(path.has_prefix("scripts/") && !path.split("/").contains("..") && !path.split("/").contains("."))
+      source+"/lunachip/"+path
+    }
+    let b=@fs.read_file(absolute).binary();sums.write_string(hash(b)+"  "+absolute+"\n");b
+  }
+  // Every retained protocol dependency is revalidated. The old whole-system
+  // cache is deliberately not a proof input; this candidate has a fresh replay.
+  let old_inputs=retain(previous+"/identity-v1/inputs.sha256")
+  for line in @utf8.decode(old_inputs).trim().split("\n") {
+    guard line.split_once("  ") is Some((digest,path)) else {fail("protocol input")}
+    assert_true(path.has_prefix("/") || ["scripts/pblaze3-comm-induction-v4.mbtx","scripts/pblaze3-comm-induction-receipt.mbtx"].contains(path.to_owned()),msg="known inherited protocol input path")
+    assert_eq(hash(retain(path.to_owned())),digest.to_owned(),msg=path.to_owned())
+  }
+  let old_identity=retain(previous+"/identity-v1/identity.json")
+  assert_true(@utf8.decode(retain(previous+"/digital-receipt-v1/inputs.sha256")).contains(hash(old_identity)+"  "+previous+"/identity-v1/identity.json\n"))
+  guard @json.parse(@utf8.decode(old_identity)) is Object(identity) && identity["status"]==Json("PASS") else {fail("completed protocol identity")}
+  for name in ["controller.sv","controller.lcir","bridge.sv","bridge.lcir","pblaze3_layer_system.sv"] {assert_eq(retain(root+"/board-v1/"+name),retain(previous+"/board-v1/"+name),msg=name)}
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] {assert_eq(retain(root+"/legacy-v1/"+name),retain(previous+"/board-v1/"+name),msg="disabled profile "+name)}
+  let marker="module ordered_packet_fifo "
+  let a=@utf8.decode(retain(previous+"/board-v1/core.sv")).split(marker).to_array()
+  let b=@utf8.decode(retain(root+"/board-v1/core.sv")).split(marker).to_array()
+  assert_eq(a.length(),2);assert_eq(b.length(),2);assert_eq(a[1],b[1])
+  guard @json.parse(@utf8.decode(retain(root+"/board-v1/job.json"))) is {"reduction_writeback_from_accumulator":true,"ordered_reduction_issue_interval":2,"jtag_inference_core_hz":150000000,"adaptive_weights":true,..} else {fail("explicit writeback profile")}
+  let allowed=["cmd/pblaze3/main.mbt","designs/qwen_layer/deep_add_test.mbt","designs/qwen_layer/short_reduction_test.mbt"]
+  let changed : Array[String]=[]
+  for repo in ["lunachip","lunaflux"] {
+    let old=rows(@utf8.decode(retain(previous+"/source-final-v1/"+repo+"/CURRENT_SOURCE_SHA256SUMS")))
+    let next=rows(@utf8.decode(retain(root+"/source-v1/"+repo+"/CURRENT_SOURCE_SHA256SUMS")))
+    for path,digest in next {
+      if !functional(path) {continue}
+      assert_true(old.contains(path),msg="new functional source "+path)
+      if old[path]!=digest {assert_eq(repo,"lunachip");assert_true(allowed.contains(path),msg=path);changed.push(path)}
+      assert_eq(hash(@fs.read_file(source+"/"+repo+"/"+path).binary()),digest,msg="current frozen source "+path)
+    }
+    assert_eq(old.keys().filter(functional).count(),next.keys().filter(functional).count())
+  }
+  changed.sort();let sorted=allowed.copy();sorted.sort();assert_eq(changed,sorted)
+  for repo in ["chip","flux"] {
+    let freeze=root+"/"+repo+"-source-freeze-v1"
+    assert_true(@json.parse(@utf8.decode(retain(freeze+"/receipt.json"))) is {"status":"PASS",..})
+    ignore(retain(freeze+"/functional-source.sha256"))
+  }
+  assert_eq(retain(root+"/flux-source-freeze-v1/functional-source.sha256"),retain(previous+"/flux-source-freeze-v1/functional-source.sha256"))
+  for path in [root+"/chip-phase-v1/test.log",root+"/reduction-targeted-v2.log"] {
+    let log=@utf8.decode(retain(path))
+    assert_true(log.trim().has_suffix(", failed: 0."))
+    assert_true(log.contains("REDUCTION_ACCUMULATOR_WRITEBACK_II2_EXACT_BITS_SAME_CONTROL_EDGES_PASS"))
+  }
+  ignore(retain(root+"/board-v1/SHA256SUMS"));ignore(retain(root+"/board-v1/writeback-source-identity.json"))
+  let cut=root+"/writeback-cut-v1"
+  assert_eq(@utf8.decode(retain(cut+"/PASS")).trim(),"EXACT_PRODUCTION_WRITEBACK_CUT_ALL32_BITS_TEMPORAL_INDUCTION_AND_NEGATIVE_PASS")
+  for row in @utf8.decode(retain(cut+"/inputs.sha256")).trim().split("\n") {
+    guard row.split_once("  ") is Some((digest,path)) else {fail("local writeback lemma input")}
+    assert_eq(hash(retain(path.to_owned())),digest.to_owned(),msg=path.to_owned())
+  }
+  ignore(retain(cut+"/driver.mbtx"))
+  let comparison=root+"/replay-comparison-v1"
+  assert_true(@utf8.decode(retain(comparison+"/PASS")).has_prefix("WRITEBACK_FULL_SYSTEM_REPLAY_SAME_VALUES_AND_TESTBENCH_CYCLES_PASS"))
+  guard @json.parse(@utf8.decode(retain(comparison+"/receipt.json"))) is {"status":"PASS","matched_milestones":163,"inputs_sha256":Object(compared),..} else {fail("same complete replay milestones")}
+  for path,digest in compared {assert_eq(Json(hash(retain(path))),digest,msg=path)}
+  identity["reduction_writeback_from_accumulator"]=true
+  identity["reduction_writeback_same_control_edges_and_ii2"]=true
+  identity["reduction_writeback_local_cut_induction_and_negative"]=true
+  identity["reduction_writeback_complete_replay_same_cycles"]=true
+  identity["writeback_changed_functional_sources"]=Json(changed)
+  identity["scope"]="Opt-in existing accumulator-to-scratch writeback. Disabled full core exact; bridge/controller/wrapper and ordered array/CDC exact. Only CLI selection and two test files differ in functional source. All inherited protocol/flow proofs revalidated, not rerun. Fresh native tests compare raw FP32 bits, completion cycles and per-edge state/product/instruction counts, including same-edge reset and health-loss boundary. This is not an unbounded new-core equivalence proof. Fresh whole-system replay, vendor and physical gates required separately. No board performance claim."
+  @fs.mkdir(output)
+  @fs.write_file(output+"/identity.json",Json(identity).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/inputs.sha256",sums.to_string(),create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","REDUCTION_WRITEBACK_EXACT_UNCHANGED_TRANSPORT_AND_FRESH_CORE_TESTS_PASS\n",create_mode=CreateNew)
+  println("REDUCTION_WRITEBACK_IDENTITY_PASS")
+}

@@ -1,0 +1,67 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(bytes : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(bytes)) }
+async fn main {
+  guard @env.args()[1:] is [mode] && ["formal","negative"].contains(mode) else {fail("formal|negative")}
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let previous="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let input=root+"/equivalence-"+mode+"-input-v1"
+  let output=root+"/equivalence-"+mode+"-v1"
+  assert_false(@fs.exists(input) || @fs.exists(output))
+  assert_true(@fs.exists(root+"/PREPARED"))
+  let old_path=previous+"/board-v3/bridge.sv"
+  let new_path=root+"/board-v1/bridge.sv"
+  let old=@fs.read_file(old_path).text()
+  let next=@fs.read_file(new_path).text()
+  let top_lines=old.split("\n").filter(l=>l.has_prefix("module ")).to_array()
+  assert_eq(top_lines.length(),1)
+  let top=top_lines[0].split(" ").to_array()[1].to_owned()
+  let marker="module "+top+" (\n"
+  assert_eq(old.split(marker).count(),2);assert_eq(next.split(marker).count(),2)
+  let old_header=old.split(marker).to_array()[1].split(");\n").to_array()[0].to_owned()
+  let new_header=next.split(marker).to_array()[1].split(");\n").to_array()[0].to_owned()
+  assert_eq(old_header,new_header,msg="all external port names, widths and directions identical")
+  let inputs : Array[(String,String)]=[]
+  let outputs : Array[(String,String)]=[]
+  for line in old_header.trim().split("\n") {
+    let line=line.trim().to_owned().replace(old=",",new="")
+    let fields=line.split(" ").to_array()
+    let name=fields.last().unwrap().to_owned()
+    let type_index=if fields[0]=="input" {assert_eq(fields[1],"wire");2} else {1}
+    assert_eq(fields[type_index],"logic")
+    let width=if fields.length()==type_index+3 {fields[type_index+1].to_owned()+" "} else {assert_eq(fields.length(),type_index+2);""}
+    if fields[0]=="input" {inputs.push((name,width))}
+    else {assert_eq(fields[0],"output");outputs.push((name,width))}
+  }
+  assert_true(inputs.length()>32 && outputs.length()>64)
+  let clock=inputs[0].0;let reset=inputs[1].0
+  assert_true(clock.has_suffix("_b63_b6c_b6f_b63_b6b") && reset.has_suffix("_b72_b65_b73_b65_b74"))
+  let formal=StringBuilder()
+  formal.write_string("module bridge_equivalence(input wire "+clock+");\nreg [1:0] boot=0;\nalways @(posedge "+clock+") if(boot<2) boot<=boot+1;\n(* anyseq *) reg reset_again;\nwire "+reset+"=boot<2 || reset_again;\n")
+  for (name,width) in inputs[2:] {formal.write_string("(* anyseq *) reg "+width+name+";\n")}
+  for (name,width) in outputs {
+    formal.write_string("wire "+width+"old_"+name+",new_"+name+";\n")
+  }
+  for prefix in ["old","new"] {
+    let ports=inputs.map(p=>"."+p.0+"("+p.0+")")+outputs.map(p=>"."+p.0+"("+prefix+"_"+p.0+")")
+    formal.write_string("bridge_"+prefix+" "+prefix+"_dut(\n"+ports.join(",\n")+"\n);\n")
+  }
+  formal.write_string("always @(posedge "+clock+") if(boot>=2 && !"+reset+") begin\n")
+  for index,(name,_) in outputs {
+    formal.write_string("assert(old_"+name+(if mode=="negative" && index==0 {"!="} else {"=="})+"new_"+name+");\n")
+  }
+  formal.write_string("end\nendmodule\n")
+  let expected=if mode=="negative" {"fail"} else {"pass"}
+  let job="[options]\nmode bmc\ndepth 40\ntimeout 7200\nexpect "+expected+"\n[engines]\nsmtbmc bitwuzla\n[script]\nread_verilog -formal -sv old.sv new.sv formal.sv\nprep -top bridge_equivalence\n[files]\nold.sv\nnew.sv\nformal.sv\n"
+  @fs.mkdir(input)
+  @fs.write_file(input+"/old.sv",old.replace(old=marker,new="module bridge_old (\n"),create_mode=CreateNew)
+  @fs.write_file(input+"/new.sv",next.replace(old=marker,new="module bridge_new (\n"),create_mode=CreateNew)
+  @fs.write_file(input+"/formal.sv",formal.to_string(),create_mode=CreateNew)
+  @fs.write_file(input+"/job.sby",job,create_mode=CreateNew)
+  @fs.write_file(input+"/binding.json",({"old":old_path,"old_sha256":hash(@fs.read_file(old_path).binary()),"new":new_path,"new_sha256":hash(@fs.read_file(new_path).binary()),"outputs":outputs.length(),"input_protocol_assumptions":0,"depth":40,"mode":mode,"scope":"Exact complete production bridge port equivalence from two reset edges, arbitrary subsequent reset and every input including malformed transactions. Only module names change. Bounded40, not unbounded equivalence. Existing original protocol proof assumptions are a subset of this unconstrained stimulus space."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx","--",mode,input,"/work/cache/pblaze3-comm-equivalence-"+mode,output],stdout=ToFile(root+"/equivalence-"+mode+"-gate-v1.log"),stderr=ToFile(root+"/equivalence-"+mode+"-gate-v1.stderr")).status()
+  @fs.write_file(root+"/equivalence-"+mode+"-gate-v1.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  println("COMPLETE_BRIDGE_PORT_EQUIVALENCE_BMC40_"+mode)
+}

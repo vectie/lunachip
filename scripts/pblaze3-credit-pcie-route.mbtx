@@ -1,0 +1,109 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, checkpoint_sha256, output, .. profile] &&
+    (profile.is_empty() || profile == ["row4"] || profile == ["row4-preserve"] || profile == ["store1-preserve"] || profile == ["store1-auto"] || profile == ["store1-window"]) &&
+    checkpoint_sha256.length() == 64 &&
+    checkpoint_sha256
+    .iter()
+    .all(c => "0123456789abcdef".contains(c.to_string())) &&
+    !@fs.exists(output) else {
+    fail("CREDIT150_ROUTE EXACT_ROUTED_CHECKPOINT_SHA256 FRESH_TCL [row4|row4-preserve|store1-preserve|store1-auto|store1-window]")
+  }
+  let original = @fs.read_file(template).text()
+  guard original.split_once("set base {pblaze3_i/weight_width/")
+    is Some((head, _)) &&
+    original.split_once("write_checkpoint routed-candidate.dcp\n")
+    is Some((_, tail)) else {
+    fail("exact qualified route structure")
+  }
+  let row4 = profile == ["row4"] || profile == ["row4-preserve"]
+  let store1 = profile == ["store1-preserve"] || profile == ["store1-auto"] || profile == ["store1-window"]
+  if row4 {
+    assert_eq(checkpoint_sha256, "b635d72c60459b5c11052c6e9707ed9129988e7aa6898482ade6f354076b9ec8")
+  }
+  let optimized = if store1 {
+    "3296fa069abd9952cf32d1c82b9d72cb703f84866004eec5ef2e3f497cdad890"
+  } else if row4 {
+    "f3d9cd29c09a2b9d54dfc597dc9e76bc67e344929fcd7de05204e61b75ceb32a"
+  } else { "86f370d46255af4c98a784325679c1eea28a05816f9da1f5fdcbed7394bb33ea" }
+  assert_true(head.contains(optimized))
+  assert_true(tail.contains("SCHEDULER_HZ=150000000"))
+  assert_true(tail.contains("get_property SLACK $p]<0"))
+  let prefix = head
+    .to_owned()
+    .replace(old=optimized, new=checkpoint_sha256)
+    .replace(
+      old="Ordinary placement from completed synthesis/optimization; no incremental-license feature.",
+      new="Measured credit20 PCIe data-sink route repair; unchanged logical netlist and clocks.",
+    )
+    .replace(
+      old="exact E142 optimized checkpoint required",
+      new="exact credit20 routed checkpoint required",
+    )
+  let repair =
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input must be fully routed}}
+    #|physical_clock_guard $log
+    #|set paths [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 32 -nworst 1]
+    #|if {[llength $paths]!=1} {error {exactly one failing endpoint required}}
+    #|set path [lindex $paths 0]
+    #|set endpoint [get_property ENDPOINT_PIN $path]
+    #|set expected {pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/pcie_top_i/pcie_7x_i/pcie_bram_top/pcie_brams_tx/brams[0].ram/use_sdp.ramb36sdp/genblk3_0.bram36_dp_bl.bram36_tdp_bl/DIBDI[16]}
+    #|if {$endpoint ne $expected || [get_property SLACK $path]<-0.030} {error {unexpected setup failure}}
+    #|set pin [get_pins -quiet $endpoint]
+    #|if {[llength $pin]!=1 || [get_property NAME $pin] ne $endpoint || [get_property DIRECTION $pin] ne {IN}} {error {exact input sink required}}
+    #|if {[get_property REF_NAME [get_cells -of_objects $pin]] ne {RAMB36E1}} {error {RAMB36 sink required}}
+    #|set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]] || [llength [get_clocks -quiet -of_objects $pin]]} {error {one nonclock data net required}}
+    #|set drivers [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #|if {[llength $drivers]!=1 || [get_property REF_NAME [get_cells -of_objects $drivers]] ne {PCIE_2_1}} {error {PCIe hard block data driver required}}
+    #|puts $log "PCIE_DATA_ROUTE endpoint=$endpoint net=$net driver=$drivers setup=[get_property SLACK $path]"
+    #|set primitive_inventory [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set original_net [get_property NAME $net]
+    #|set original_driver [get_property NAME $drivers]
+    #|report_timing -to $pin -max_paths 8 -file selected-setup-before.rpt
+    #|report_timing -to $pin -delay_type min -max_paths 8 -file selected-hold-before.rpt
+    #|report_property $net -file selected-net.rpt
+    #|flush $log
+    #|route_design -unroute -pins $pin
+    #|route_design -auto_delay -pins $pin
+    #|if {[lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]] ne $primitive_inventory} {error {route-only primitive inventory changed}}
+    #|set net_after [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|set driver_after [get_pins -leaf -of_objects [get_nets -segments $net_after] -filter {DIRECTION == OUT}]
+    #|if {[get_property NAME $net_after] ne $original_net || [get_property NAME $driver_after] ne $original_driver} {error {route-only logical connectivity changed}}
+    #|puts $log {PCIE_SINGLE_DATA_SINK_ROUTE_ONLY_IDENTITY_PASS}; flush $log
+    #|write_checkpoint routed-candidate.dcp
+  let repair = if row4 {
+    repair.replace(old="brams[0].ram/use_sdp.ramb36sdp/genblk3_0.bram36_dp_bl.bram36_tdp_bl/DIBDI[16]",
+      new="brams[1].ram/use_sdp.ramb36sdp/genblk3_0.bram36_dp_bl.bram36_tdp_bl/DIPBDIP[1]")
+      .replace(old="SLACK $path]<-0.030", new="SLACK $path]<-0.040")
+  } else { repair }
+  let repair = if store1 {
+    repair.replace(old="pcie_brams_tx/brams[0].ram/use_sdp.ramb36sdp/genblk3_0.bram36_dp_bl.bram36_tdp_bl/DIBDI[16]",
+      new="pcie_brams_rx/brams[1].ram/use_sdp.ramb36sdp/genblk3_0.bram36_dp_bl.bram36_tdp_bl/DIBDI[25]")
+      .replace(old="SLACK $path]<-0.030", new="SLACK $path]<-0.010")
+  } else { repair }
+  let repair = if profile == ["row4-preserve"] || profile == ["store1-preserve"] {
+    repair.replace(old="route_design -auto_delay -pins $pin", new="route_design -preserve")
+  } else { repair }
+  let repair = if profile == ["store1-window"] {
+    // Vivado 2026.1 route_design help defines these as picosecond routing
+    // budgets for interconnect only, not XDC timing exceptions. Original
+    // route: slow 892 ps/setup -6 ps, fast 451 ps/hold +120 ps. The requested
+    // window leaves room at both corners; final STA must still pass unchanged.
+    repair.replace(old="route_design -auto_delay -pins $pin",
+      new="puts $log {PCIE_INTERCONNECT_ROUTING_BUDGET_PS min=380 max=850 unchanged_STA_constraints}; flush $log\nroute_design -max_delay 850 -min_delay 380 -timing_summary -pins $pin")
+  } else { repair }
+  @fs.write_file(
+    output,
+    prefix + repair + "\n" + tail.to_owned(),
+    create_mode=CreateNew,
+  )
+  println("CREDIT150_EXACT_PCIE_ROUTE_REPAIR_DRIVER_CREATED")
+}

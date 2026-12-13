@@ -1,0 +1,16 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env" }
+----
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else { fail("FRESH_FETCH4_RESET_INSPECTION_TCL") }
+  let previous=@fs.read_file("scripts/pblaze3-contiguous-reset-inspect.mbtx").text()
+  let old_checkpoint="beefac24e40acc4c6ed2017a14076de4069e773d21fafab13051082c594fe99c"
+  let old_board="06ef8568abbf2cac6f0bf3074ad263fd3ab4b9c6757d7a91851a301a8854ec8b"
+  assert_eq(previous.split(old_checkpoint).count(),2);assert_eq(previous.split(old_board).count(),2)
+  let text=previous.replace(old=old_checkpoint,new="9e1eb58f6564a22d5bfae5dcbb2a91ad0f9936d6067ed2dce61d57d199790b2c")
+    .replace(old=old_board,new="cbe074d5d917b85706fefb0eaa9fb0a6387b773e2e8928b6aabe32a78892e9d0")
+    .replace(old="E143_COMPLETE_RESET_REPLICA_INVENTORY_AND_INPUT_NETS_PASS",new="FETCH4_COMPLETE_RESET_REPLICA_INVENTORY_AND_INPUT_NETS_PASS")
+  let lines=text.split("\n").filter_map(line=>line.split_once("#|").map(pair=>pair.1.to_owned())).to_array()
+  assert_true(lines.length()>25)
+  @fs.write_file(output,lines.join("\n")+"\n",create_mode=CreateNew)
+}

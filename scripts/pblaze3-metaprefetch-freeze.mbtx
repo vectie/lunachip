@@ -1,0 +1,26 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  for repo in ["lunachip","lunaflux"] {assert_true(@fs.exists(root+"/"+repo+"-phase-v1/PASS"))}
+  async fn run(label : String,args : Array[String]) -> Unit {
+    let log=root+"/"+label
+    assert_false(@fs.exists(log+".log"))
+    let exit=@shell.Cmd("moon",args,stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",exit.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(exit,0,msg=label);println("PASS "+label)
+  }
+  run("final-check-v1",["check","--target","native","--release","--deny-warn"])
+  run("source-v2",["run","scripts/pblaze3-prefetch-source.mbtx",source+"/lunachip",source+"/lunaflux",root+"/source-v1",root+"/source-v1",root+"/source-v2"])
+  for repo in ["lunachip","lunaflux"] {
+    run(repo+"-source-freeze-v1",["run","scripts/pblaze3-source-freeze-receipt.mbtx",source+"/"+repo,root+"/source-v2/"+repo+"/CURRENT_SOURCE_SHA256SUMS",root+"/"+repo+"-phase-v1/test.log",root+"/"+repo+"-source-freeze-v1"])
+  }
+  let build=root+"/final-client-build-v1"
+  assert_false(@fs.exists(build+".log"))
+  let code=@shell.Cmd("moon",["build","--target","native","--release","--deny-warn","cmd/lunachip_qwen"],cwd=source+"/lunaflux",
+    stdout=ToFile(build+".log"),stderr=ToFile(build+".stderr")).status()
+  @fs.write_file(build+".exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0,msg="incremental client identity after source freeze")
+}

@@ -1,0 +1,131 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let checkpoint=root+"-route-v9/routed-candidate.dcp"
+  let digest="8f9bba2847ece5a33d429931c2437e82c538b9edb93b407775cccf750fba4165"
+  let output=root+"-route-v17"
+  let evidence=root+"/pcie-relocation-v5"
+  let remote=root+"-pcie-relocation-v5"
+  let probe=root+"/pcie-placement-v1/groups.dat"
+  assert_eq(hash(@fs.read_file(probe).binary()),"0a96b92dc09c70d3716453e15c0a82d2b7bde7fa8b04ceaca4e71ff5e9d565c9")
+  assert_eq(@fs.read_file(root+"/route-v9.exit").text().trim(),"1")
+  assert_eq(@fs.read_file(root+"/route-v10.exit").text().trim(),"1")
+  assert_true(@fs.read_file(root+"/route-v10.console.stderr").text().contains("SLICE_X138Y149.AFFMUX is not routable"))
+  assert_eq(@fs.read_file(root+"/route-v11.exit").text().trim(),"1")
+  assert_eq(@fs.read_file(root+"/route-v15.exit").text().trim(),"1")
+  assert_eq(@fs.read_file(root+"/route-v16.exit").text().trim(),"1")
+  assert_true(@fs.read_file(root+"/route-v16.console.stderr").text().contains("'report_property' expects exactly one object got '2'"))
+  for bel in ["BFF","CFF","DFF"] {assert_true(@fs.read_file(root+"/local-route-v11/frequency.txt").text().contains("SLICE_X138Y149."+bel+"MUX is not routable"))}
+  assert_eq(@fs.read_file(root+"/pcie-placement-v1/exit").text().trim(),"0")
+  assert_false(@fs.exists(evidence));@fs.mkdir(evidence)
+  for suffix in [".tcl",".console.log",".console.stderr",".exit"] {assert_false(@fs.exists(root+"/route-v17"+suffix))}
+  let proof=(
+    #|proc mfp1_move_topnet {pin} {
+    #| set n [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $n]!=1} {error {one canonical moved-register net required}}
+    #| return [get_property NAME $n]
+    #|}
+    #|proc mfp1_move_snapshot {name} {
+    #| set cell [get_cells -quiet $name]
+    #| if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {FDRE}} {error {exact original FDRE required}}
+    #| if {[get_property ASYNC_REG $cell] ni {{} 0 false FALSE}} {error {synchronizer relocation excluded}}
+    #| set interface [lsort [get_property REF_PIN_NAME [get_pins -of_objects $cell]]]
+    #| if {$interface ne {C CE D Q R}} {error {FDRE pin interface differs}}
+    #| set state [dict create]
+    #| foreach property {REF_NAME INIT IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED IS_CE_INVERTED ASYNC_REG} {
+    #|  if {$property in [list_property $cell]} {dict set state $property [get_property $property $cell]}
+    #| }
+    #| set nets [dict create]; set drivers [dict create]
+    #| foreach suffix {C CE D R Q} {
+    #|  set n [mfp1_move_topnet [get_pins $cell/$suffix]]
+    #|  set d [get_pins -leaf -of_objects [get_nets -segments [get_nets $n]] -filter {DIRECTION == OUT}]
+    #|  if {[llength $d]!=1} {error {unique moved-register signal driver required}}
+    #|  dict set nets $suffix $n; dict set drivers $suffix [get_property NAME $d]
+    #| }
+    #| if {[dict get $drivers Q] ne "$cell/Q"} {error {Q driver differs}}
+    #| dict set state nets $nets; dict set state drivers $drivers
+    #| dict set state sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments [get_nets [dict get $nets Q]]] -filter {DIRECTION == IN}]]]
+    #| set clk [get_clocks -of_objects [get_pins $cell/C]]
+    #| if {[llength $clk]!=1 || abs([get_property PERIOD $clk]-4.0)>0.00051} {error {250 MHz clock changed}}
+    #| return $state
+    #|}
+    #|proc mfp1_move_check {image report} {
+    #| set f [open $image/pcie-relocation-state.dat]; set spec [read $f]; close $f
+    #| set name {pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_pcie_req/axidma_rrq_arb/Fifowhead.fifoInfo/Head_reg[19]}
+    #| if {[dict get $spec source_sha256] ne {8f9bba2847ece5a33d429931c2437e82c538b9edb93b407775cccf750fba4165} || [dict get $spec cell] ne $name || [dict get $spec original_bel] ne {SLICE_X135Y122/BFF} || [dict get $spec target_bel] ne {SLICE_X131Y122/BFF}} {error {exact relocation provenance differs}}
+    #| if {[get_property NAME [get_bels -of_objects [get_cells $name]]] ne [dict get $spec target_bel]} {error {relocation location differs}}
+    #| if {[mfp1_move_snapshot $name] ne [dict get $spec state]} {error {FDRE state, inputs, drivers or complete Q fanout changed}}
+    #| puts $report {MFP1_EXACT_PCIE_REGISTER_RELOCATION_STATE_UNCHANGED_PASS}; flush $report
+    #|}
+  )+"\n"
+  let proof_digest=hash(@utf8.encode(proof))
+  let original=@fs.read_file(root+"/route-v9.tcl").text()
+  let begin="if {![report_route_status -boolean_check ROUTED_FULLY]} {error {fully routed input required}}"
+  let end="write_checkpoint routed-candidate.dcp"
+  assert_eq(original.split(begin).count(),2);assert_eq(original.split(end).count(),2)
+  let head=original.split(begin).to_array()[0].to_owned()
+    .replace(old="bfb3c7c890025d8902a6a362dffdad62f5da4e474bab5861b51fbfbdcaff5685",new=digest)
+    .replace(old="At most 96 measured negative endpoint branches, constraint-driven local reroute; unchanged cells, drivers and clocks; preserve remaining completed routes.",new="One measured PCIe FDRE physical relocation; unchanged sequential state, logical connections and clocks; preserve remaining completed routes.")
+  let body=begin+"\nset proof {"+remote+"/check.tcl}\n"+
+    "if {[lindex [exec sha256sum $proof] 0] ne {"+proof_digest+"}} {error {relocation proof identity}}\n"+
+    "source $proof\nfile copy $proof pcie-relocation-check.tcl\nset probe {"+remote+"/groups.dat}\n"+(
+    #|if {[lindex [exec sha256sum $probe] 0] ne {0a96b92dc09c70d3716453e15c0a82d2b7bde7fa8b04ceaca4e71ff5e9d565c9}} {error {read-only placement inventory differs}}
+    #|set f [open $probe]; set measured [dict get [read $f] source]; close $f
+    #|set name [dict get $measured cell]
+    #|set targets {SLICE_X131Y122/BFF}
+    #|foreach target $targets {if {$target ni [dict get $measured candidates]} {error {measured free candidate required}}}
+    #|if {[get_property NAME [get_bels -of_objects [get_cells $name]]] ne {SLICE_X135Y122/BFF}} {error {original placement differs}}
+    #|set before [mfp1_move_snapshot $name]
+    #|report_property -all [get_sites SLICE_X135Y122] -file relocation-original-site.txt
+    #|report_property -all [get_sites SLICE_X131Y122] -file relocation-target-site.txt
+    #|if {[dict get $before nets] ne [dict get $measured nets]} {error {measured register connections differ}}
+    #|set cells [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set primitive_names [get_property NAME $cells]; set primitive_types [get_property REF_NAME $cells]
+    #|set selected {}
+    #|foreach target $targets {
+    #| if {[catch {place_cell [list $name $target]} reason]} {
+    #|  puts $log [list REJECTED_BEL $target $reason]; flush $log
+    #|  if {[mfp1_move_snapshot $name] ne $before} {error {rejected placement changed register semantics}}
+    #|  if {[get_bels -quiet -of_objects [get_cells $name]] ne {SLICE_X135Y122/BFF}} {place_cell [list $name SLICE_X135Y122/BFF]}
+    #|  if {[get_bels -quiet -of_objects [get_cells $name]] ne {SLICE_X135Y122/BFF}} {error {original placement not restored}}
+    #|  continue
+    #| }
+    #| set selected $target; break
+    #|}
+    #|if {$selected eq {}} {error {no legal measured FF input mux}}
+    #|puts $log [list SELECTED_BEL $selected]; flush $log
+    #|set spec [dict create source_sha256 {8f9bba2847ece5a33d429931c2437e82c538b9edb93b407775cccf750fba4165} cell $name original_bel {SLICE_X135Y122/BFF} target_bel $selected state $before]
+    #|set f [open pcie-relocation-state.dat {WRONLY CREAT EXCL}]; puts $f $spec; close $f
+    #|puts $log [exec sha256sum $output/pcie-relocation-state.dat $output/pcie-relocation-check.tcl]; flush $log
+    #|mfp1_move_check $output $log
+    #|report_route_status -file after-move-route.rpt
+    #|route_design -preserve -no_psir
+    #|set cells [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|if {[get_property NAME $cells] ne $primitive_names || [get_property REF_NAME $cells] ne $primitive_types} {error {placement-only primitive inventory changed}}
+    #|mfp1_move_check $output $log
+    #|set remaining [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 2048 -nworst 1]
+    #|set f [open remaining-negative.txt {WRONLY CREAT EXCL}]
+    #|foreach path $remaining {puts $f [list NEGATIVE [get_property SLACK $path] [get_property STARTPOINT_PIN $path] [get_property ENDPOINT_PIN $path] [get_property LOGIC_LEVELS $path]]}
+    #|close $f
+  )+"\n"
+  let driver=head+body+end+original.split(end).to_array()[1].to_owned()
+  for gate in ["error \"$delay timing failed\"","error {incomplete final route}","pblaze_assert_transport_reset_boundary routed $log","physical_clock_guard $log"] {assert_true(driver.contains(gate))}
+  for forbidden in ["create_cell","connect_net","phys_opt_design -","place_design -","set_false_path","set_multicycle_path"] {assert_false(driver.contains(forbidden))}
+  @fs.write_file(evidence+"/check.tcl",proof,create_mode=CreateNew)
+  @fs.write_file(evidence+"/groups.dat",@fs.read_file(probe).binary(),create_mode=CreateNew)
+  @fs.write_file(evidence+"/driver.mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-pcie-move.mbtx").binary(),create_mode=CreateNew)
+  @fs.write_file(root+"/route-v17.tcl",driver,create_mode=CreateNew)
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1";let transport="ssh "+ssh.map(quote).join(" ")
+  @shell.Cmd("rsync",["-a","--checksum","-e",transport,evidence+"/",peer+":"+remote+"/"]).run()
+  @shell.Cmd("rsync",["-a","--checksum","-e",transport,root+"/route-v17.tcl",peer+":"+output+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",output+".tcl","-tclargs",root+"-board-v1",checkpoint,output]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(root+"/route-v17.console.log"),stderr=ToFile(root+"/route-v17.console.stderr")).status()
+  @fs.write_file(root+"/route-v17.exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","--exclude=.Xil","-e",transport,peer+":"+output+"/",root+"/local-route-v17/"]).run()
+  assert_eq(code,0,msg="full physical acceptance; independent relocation audit still required")
+}

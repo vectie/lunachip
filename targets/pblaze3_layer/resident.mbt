@@ -6,7 +6,7 @@ priv struct ResidentLoader {
   state : @wire.RegisterHandle
   base : @wire.RegisterHandle
   index : @wire.RegisterHandle
-  cycles : @wire.RegisterHandle
+  cycles : LoaderCounter
   busy : @wire.Signal
   request : @wire.Signal
   launch : @wire.Signal
@@ -18,11 +18,12 @@ fn resident_loader(
   b : @wire.ModuleBuilder,
   d : @wire.ClockDomain,
   reset : @wire.SynchronousReset,
+  pipeline_counter~ : Bool = false,
 ) -> ResidentLoader raise {
   let state = b.register_state_in(d, @wire.uint(3), reset~)
   let base = b.register_state_in(d, @wire.uint(32), reset~)
   let index = b.register_state_in(d, @wire.uint(15), reset~)
-  let cycles = b.register_state_in(d, @wire.uint(32), reset~)
+  let cycles = LoaderCounter::new(b, d, reset, pipeline_counter)
   {
     state,
     base,
@@ -71,16 +72,9 @@ fn ResidentLoader::commit(
       b.mux(result, b.add(r.index.value(), n(b, 15, 1UL)), r.index.value()),
     ),
   )
-  b.connect_next(
-    r.cycles,
-    b.mux(
-      accepted,
-      n(b, 32, 0UL),
-      b.mux(
-        both(b, [r.busy, b.bit_not(eq(b, r.state.value(), 4UL))]),
-        b.add(r.cycles.value(), n(b, 32, 1UL)),
-        r.cycles.value(),
-      ),
-    ),
+  r.cycles.bind(
+    b,
+    accepted,
+    both(b, [r.busy, b.bit_not(eq(b, r.state.value(), 4UL))]),
   )
 }

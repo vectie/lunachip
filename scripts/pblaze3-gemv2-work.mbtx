@@ -1,0 +1,50 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env"}
+----
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && !tag.contains("/") else {fail("MODE FRESH_TAG")}
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  let old="/work/builds/pblaze3-scratch-20261211-a1"
+  assert_true(@fs.exists(root+"/initial-source/lunachip/CURRENT_SOURCE_SHA256SUMS"))
+  @fs.write_file(root+"/driver-"+mode+"-"+tag+".mbtx",@fs.read_file("scripts/pblaze3-gemv2-work.mbtx").binary(),create_mode=CreateNew)
+  async fn run(label : String,args : Array[String],repo : String) -> Unit {
+    let stem=root+"/"+label+"-"+tag;assert_false(@fs.exists(stem+".log"))
+    let code=@shell.Cmd("moon",args,cwd=source+"/"+repo,stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+    @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=label);println("PASS "+label)
+  }
+  match mode {
+    "tooling"=>{
+      run("moon-version",["version","--all"],"lunachip")
+      @shell.Cmd("cc",["--version"],stdout=ToFile(root+"/native-cc-"+tag+".txt")).run()
+      @shell.Cmd("sha256sum",["/work/toolchains/moon-1.0.0-rc1/bin/moon","/work/toolchains/moon-1.0.0-rc1/bin/moonc","/work/toolchains/moon-1.0.0-rc1/bin/moonrun"],stdout=ToFile(root+"/moon-tools-"+tag+".sha256")).run()
+      @fs.write_file(root+"/formal-attempts-"+tag+".txt","Qualified pair: positive-v4 ABC depth150 PASS; negative-v3 SMT depth150 expected FAIL with VCD. v3/v4 DUT, wrapper, scope, assumptions and assertions identical; only BMC solver differs. Negative-v4 ABC found frame7 counterexample but witness conversion failed with hierarchical signal mismatch: not accepted as a complete negative gate. After positive-v4 PASS, inspected exact container mounts and stopped redundant positive-v3 at step83 and fixed r5/c8/e1 pilot at step101. Their external-termination logs and nonzero exits retained. No 40-case partition completion claim; all input cases retained as preparation only. No source, timing constraint or proof condition changed to obtain the PASS.\n",create_mode=CreateNew)
+    }
+    "core"=>run("core-test",["test","--target","native","--release","--deny-warn","designs/qwen_layer/gemv_two_rows_test.mbt"],"lunachip")
+    "check"=>for repo in ["lunachip","lunaflux"] {run(repo+"-fmt",["fmt"],repo);run(repo+"-info",["info","--target","native"],repo);run(repo+"-check",["check","--target","native","--deny-warn"],repo)}
+    "targeted"=>{
+      run("chip-tests",["test","--target","native","--release","--deny-warn","designs/qwen_layer/gemv_two_rows_test.mbt","designs/qwen_layer/shared_load_test.mbt","designs/qwen_layer/short_reduction_test.mbt","targets/pblaze3_layer"],"lunachip")
+      run("flux-tests",["test","--target","native","--release","--deny-warn","device/lunachip","integration/lunachip_qwen","cmd/lunachip_qwen"],"lunaflux")
+    }
+    "export"=>{
+      run("old-export",["run","--target","native","--release","--deny-warn","cmd/pblaze3","--","export-inference-ordered-array-fast-scheduler",root+"/old-export-"+tag,"dual-vector-stream512-load-share"],"lunachip")
+      for file in ["core.sv","controller.sv","bridge.sv","ordered-array.sv","pblaze3_layer_system.sv"] {assert_eq(@fs.read_file(root+"/old-export-"+tag+"/"+file).binary(),@fs.read_file(old+"/export-v2/"+file).binary(),msg="baseline unchanged "+file)}
+      run("export",["run","--target","native","--release","--deny-warn","cmd/pblaze3","--","export-inference-ordered-array-fast-scheduler",root+"/export-"+tag,"dual-vector-stream512-load-share-gemv2"],"lunachip")
+      @fs.write_file(root+"/BASELINE_RTL_PASS-"+tag,"SLD1 default RTL unchanged.\n",create_mode=CreateNew)
+    }
+    "freeze"=>@shell.Cmd("moon",["run","scripts/pblaze3-prefetch-source.mbtx",source+"/lunachip",source+"/lunaflux",old+"/source-v1",root+"/initial-source",root+"/source-"+tag]).run()
+    "verify-source"=>{
+      assert_true(@fs.exists(root+"/NATIVE_PHASE_PASS-v1"))
+      for repo in ["lunachip","lunaflux"] {
+        @shell.Cmd("moon",["run","scripts/pblaze3-source-freeze-receipt.mbtx",source+"/"+repo,root+"/source-"+tag+"/"+repo+"/CURRENT_SOURCE_SHA256SUMS",root+"/"+repo+"-phase-test-v1.log",root+"/"+repo+"-source-receipt-"+tag]).run()
+      }
+      @fs.write_file(root+"/source-"+tag+"/SOURCE_PHASE_PASS","Frozen functional source and final complete native phase match.\n",create_mode=CreateNew)
+    }
+    "phase"=>{
+      for repo in ["lunachip","lunaflux"] {for (label,args) in [("info",["info"]),("fmt",["fmt"]),("check",["check","--target","native","--deny-warn"]),("test",["test","--target","native","--release","--deny-warn"])] {run(repo+"-phase-"+label,args,repo)}}
+      run("client",["build","--target","native","--release","--deny-warn","cmd/lunachip_qwen"],"lunaflux")
+      @fs.write_file(root+"/NATIVE_PHASE_PASS-"+tag,"Both native phases and client passed.\n",create_mode=CreateNew)
+    }
+    _=>fail("mode")
+  }
+}

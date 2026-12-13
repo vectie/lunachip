@@ -1,0 +1,49 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/encoding/utf8","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(x : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(x))}
+fn once(s : String,old : String,next : String) -> String raise {
+  assert_eq(s.split(old).count(),2,msg=old);s.replace(old~,new=next)
+}
+async fn checked(root : String) -> Map[String,Bytes] {
+  let files : Map[String,Bytes]=Map([])
+  for line in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+    guard line.split_once("  ") is Some((sum,name)) && !name.contains("/") && name!="." && name!=".." else {fail("inventory")}
+    let bytes=@fs.read_file(root+"/"+name.to_owned()).binary();assert_eq(hash(bytes),sum.to_owned());files[name.to_owned()]=bytes
+  };files
+}
+async fn main {
+  guard @env.args()[1:] is [export_tag,tag] && !export_tag.contains("/") && !tag.contains("/") else {fail("EXPORT_TAG BOARD_TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let output=root+"/board-"+tag;assert_false(@fs.exists(output))
+  let baseline="/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+  let old=checked(baseline+"/board-v1")
+  let next=checked(root+"/export-"+export_tag)
+  for name in ["bridge.sv","bridge.lcir"] {assert_eq(old[name],next[name],msg="unchanged production AXI bridge")}
+  assert_eq(@fs.read_file(baseline+"/export-v1/ordered-array.sv").binary(),next["ordered-array.sv"],msg="exact ordered MAC array and broadcast")
+  let files : Map[String,Bytes]=Map([])
+  for name in ["build.tcl","pcie-gates.tcl","mig.prj","mig-original.prj","pblaze3.xdc","reset-boundary.xdc","monitor-cdc.xdc","debug-hub.xdc","monitor-core.sv","monitor.lcir","pblaze3_mig_monitor.sv","pblaze3_transport_reset.sv","pblaze3_transport_reset_core.sv","pblaze3_diagnostic_clock.sv","pblaze3_jtag_ddr_status.sv"] {files[name]=old[name]}
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir","paired-issue.lcir"] {files[name]=next[name]}
+  let wrapper=once(@utf8.decode(next["pblaze3_layer_system.sv"]),"FREQ_HZ 33333333","FREQ_HZ 150000000")
+  let wrapper=once(wrapper,"(s_axi_awaddr - 32'h40000000)","(s_axi_awaddr - 32'h80100000)")
+  let wrapper=once(wrapper,"(s_axi_araddr - 32'h40000000)","(s_axi_araddr - 32'h80100000)")
+  files["pblaze3_layer_system.sv"]=@utf8.encode(wrapper)
+  guard @json.parse(@utf8.decode(next["job.json"])) is Object(job) && @json.parse(@utf8.decode(old["board.json"])) is Object(board) else {fail("job metadata")}
+  assert_true(job["dual_vector"]==Json(true));assert_eq(job["dual_vector_abi"],Json("DUV1"))
+  for fields in [job,board] {
+    fields["descriptor_prefetch"]=false
+    fields["dual_vector"]=true;fields["dual_vector_abi"]="DUV1"
+    fields["dual_vector_capability_offset"]=716
+    fields["jtag_inference_core_hz"]=150000000
+    fields["ordered_array_hz"]=300000000
+    fields["dual_vector_qualification"]="REQUIRES_NEW_CDC_SCRATCH_OWNERSHIP_TARGET_LOGITS_AND_FULL_PHYSICAL_GATES"
+  }
+  job["sources"]=Json(["core.sv","controller.sv","bridge.sv","pblaze3_layer_system.sv"].map(name=>({"path":name,"sha256":hash(files[name])}:Json)))
+  files["job.json"]=@utf8.encode(Json(job).stringify(indent=2)+"\n")
+  files["board.json"]=@utf8.encode(Json(board).stringify(indent=2)+"\n")
+  files["dual-vector-source-identity.json"]=@utf8.encode(({"status":"PREPARED_NOT_QUALIFIED","baseline":baseline+"/board-v1","export":root+"/export-"+export_tag,"axi_bridge_exact":true,"ordered_mac_array_exact":true,"cdc_changed":true,"scratch_changed":true,"descriptor_prefetch_enabled":false,"shared_weight_max_rows":512,"scope":"DUV1 two-scratch context ABI and single/paired issue expander. No timing or physical performance claim."}:Json).stringify(indent=2)+"\n")
+  @fs.mkdir(output);let names=files.keys().to_array();names.sort();let sums=StringBuilder()
+  for name in names {@fs.write_file(output+"/"+name,files[name],create_mode=CreateNew);sums.write_string(hash(files[name])+"  "+name+"\n")}
+  @fs.write_file(output+"/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+  println("DUV1_BOARD_PREPARED_NOT_QUALIFIED")
+}

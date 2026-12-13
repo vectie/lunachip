@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "case": "synth",
+      "path": "proof-v2/synth/",
+      "rtl_sha256": "b313323774148b6547a557d2eba922a63d632942a91fb1fd662496c9c89489df",
+      "command": "read_verilog -sv -mem2reg design.sv; hierarchy -check -top triple_core; synth -top triple_core; check -assert; stat\n",
+      "outcome": "Found and reported 0 problems."
+    },
+    {
+      "case": "negative_weight",
+      "path": "proof-v2/negative_weight/",
+      "rtl_sha256": "3cdffd622def752b7e96098069863739794b50c64237878f1123164c27a656fc",
+      "command": "read_verilog -formal -sv design.sv formal.sv; hierarchy -check -top issue_contract; proc; flatten; opt; async2sync; chformal -lower; opt_clean; check -assert; sat -seq 6 -set-at 1 reset 1 -timeout 180 -set-init-zero -prove-asserts -show reset -show issue -show input_valid -show input_ready -show input_row -show input_count -show slot\n",
+      "outcome": "SAT proof finished - model found: FAIL!"
+    },
+    {
+      "case": "negative_phase",
+      "path": "proof-v2/negative_phase/",
+      "rtl_sha256": "3cdffd622def752b7e96098069863739794b50c64237878f1123164c27a656fc",
+      "command": "read_verilog -formal -sv design.sv formal.sv; hierarchy -check -top issue_contract; proc; flatten; opt; async2sync; chformal -lower; opt_clean; check -assert; sat -seq 6 -set-at 1 reset 1 -timeout 180 -set-init-zero -prove-asserts -show reset -show issue -show input_valid -show input_ready -show input_row -show input_count -show slot\n",
+      "outcome": "SAT proof finished - model found: FAIL!"
+    },
+    {
+      "case": "negative_credit",
+      "path": "proof-v2/negative_credit/",
+      "rtl_sha256": "3cdffd622def752b7e96098069863739794b50c64237878f1123164c27a656fc",
+      "command": "read_verilog -formal -sv design.sv formal.sv; hierarchy -check -top issue_contract; proc; flatten; opt; async2sync; chformal -lower; opt_clean; check -assert; sat -seq 6 -set-at 1 reset 1 -timeout 180 -set-init-zero -prove-asserts -show reset -show issue -show input_valid -show input_ready -show input_row -show input_count -show slot\n",
+      "outcome": "SAT proof finished - model found: FAIL!"
+    },
+    {
+      "case": "payload",
+      "path": "proof-v2/payload/",
+      "rtl_sha256": "3cdffd622def752b7e96098069863739794b50c64237878f1123164c27a656fc",
+      "command": "read_verilog -formal -sv design.sv formal.sv; hierarchy -check -top issue_contract; proc; flatten; opt; async2sync; chformal -lower; opt_clean; check -assert; sat -seq 2 -tempinduct -maxsteps 4 -timeout 180 -set-init-zero -prove-asserts -verify\n",
+      "outcome": "Induction step proven: SUCCESS!"
+    },
+    {
+      "case": "induction",
+      "path": "proof-v3/induction/",
+      "rtl_sha256": "96088cda30955c5c4e83bc9845d7d01d9be2d8ca49db4dba29457163199ef95c",
+      "command": "read_verilog -formal -sv design.sv formal.sv; hierarchy -check -top issue_contract; proc; flatten; opt; async2sync; chformal -lower; opt_clean; check -assert; sat -seq 2 -tempinduct -maxsteps 4 -timeout 180 -set-init-zero -prove-asserts -verify\n",
+      "outcome": "Induction step proven: SUCCESS!"
+    },
+    {
+      "case": "control",
+      "path": "proof-v3/control/",
+      "rtl_sha256": "3cdffd622def752b7e96098069863739794b50c64237878f1123164c27a656fc",
+      "command": "read_verilog -formal -sv design.sv formal.sv; hierarchy -check -top issue_contract; proc; flatten; opt; async2sync; chformal -lower; opt_clean; check -assert; sat -seq 10 -set-at 1 reset 1 -timeout 180 -set-init-zero -prove-asserts -verify\n",
+      "outcome": "SAT proof finished - no model found: SUCCESS!"
+    }
+  ],
+  "scope": "Induction uses initial zero state and observation-only taps for control. A direct uninstrumented bounded run covers 10 clocks after reset. No fairness, arithmetic or CDC proof. Separate 52-clock run timed out."
+}

@@ -1,0 +1,2138 @@
+{
+  "schema": "lunaflux.tv31-speculative-measurement/v1",
+  "physical_execution": true,
+  "status": "MEASURED_NOT_YET_VALIDATED",
+  "core_clock_hz": 120000000,
+  "draft_lookahead": true,
+  "timer_scope": "Generation wall time includes draft HTTP, CPU catchup/repair, embeddings, every PCIe chain launch, target execution, argmax and commit. Programs exceeding 65535 instructions split only at existing HALT boundaries. Raw per-launch snapshots and summed cycles are separate. FPGA prompt prefill reported separately. No reference, logit capture or weight/program upload in timer.",
+  "single_vector_controls": [
+    {
+      "tokens": [
+        32,
+        6366,
+        17654,
+        51435,
+        264,
+        2025,
+        429,
+        5646,
+        264,
+        6337,
+        13,
+        576,
+        6337,
+        702,
+        264,
+        2971
+      ],
+      "samples": [
+        {
+          "position": 3,
+          "seed": 51435,
+          "target0": 264,
+          "emitted": 1,
+          "committed_kv_end": 4,
+          "host_us": 129013.336,
+          "draft_us": 0.502,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 129006.523,
+          "cycles": {
+            "core_cycles": "15131113",
+            "loader_cycles": "236138",
+            "chain_cycles": "15367266"
+          },
+          "launches": [
+            {
+              "sequence": 927,
+              "status": 5,
+              "error": 0,
+              "count": 12854,
+              "core_cycles": "15131113",
+              "loader_cycles": "236138",
+              "instructions": 12847,
+              "products": 597311129,
+              "ddr_beats": 298440384,
+              "completed_segments": 7,
+              "chain_cycles": 15367266,
+              "after": 927
+            }
+          ]
+        },
+        {
+          "position": 4,
+          "seed": 264,
+          "target0": 2025,
+          "emitted": 1,
+          "committed_kv_end": 5,
+          "host_us": 132176.64500000002,
+          "draft_us": 0.395,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 132168.02099999995,
+          "cycles": {
+            "core_cycles": "15452706",
+            "loader_cycles": "259433",
+            "chain_cycles": "15712154"
+          },
+          "launches": [
+            {
+              "sequence": 928,
+              "status": 5,
+              "error": 0,
+              "count": 14198,
+              "core_cycles": "15452706",
+              "loader_cycles": "259433",
+              "instructions": 14191,
+              "products": 597426713,
+              "ddr_beats": 298497728,
+              "completed_segments": 7,
+              "chain_cycles": 15712154,
+              "after": 928
+            }
+          ]
+        },
+        {
+          "position": 5,
+          "seed": 2025,
+          "target0": 429,
+          "emitted": 1,
+          "committed_kv_end": 6,
+          "host_us": 134872.604,
+          "draft_us": 0.556,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 134865.405,
+          "cycles": {
+            "core_cycles": "15772167",
+            "loader_cycles": "283420",
+            "chain_cycles": "16055604"
+          },
+          "launches": [
+            {
+              "sequence": 929,
+              "status": 5,
+              "error": 0,
+              "count": 15543,
+              "core_cycles": "15772167",
+              "loader_cycles": "283420",
+              "instructions": 15535,
+              "products": 597542297,
+              "ddr_beats": 298555072,
+              "completed_segments": 8,
+              "chain_cycles": 16055604,
+              "after": 929
+            }
+          ]
+        },
+        {
+          "position": 6,
+          "seed": 429,
+          "target0": 5646,
+          "emitted": 1,
+          "committed_kv_end": 7,
+          "host_us": 137513.884,
+          "draft_us": 0.386,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 137502.16700000002,
+          "cycles": {
+            "core_cycles": "16090814",
+            "loader_cycles": "278278",
+            "chain_cycles": "16369111"
+          },
+          "launches": [
+            {
+              "sequence": 930,
+              "status": 5,
+              "error": 0,
+              "count": 16888,
+              "core_cycles": "16090814",
+              "loader_cycles": "278278",
+              "instructions": 16879,
+              "products": 597657881,
+              "ddr_beats": 298612416,
+              "completed_segments": 9,
+              "chain_cycles": 16369111,
+              "after": 930
+            }
+          ]
+        },
+        {
+          "position": 7,
+          "seed": 5646,
+          "target0": 264,
+          "emitted": 1,
+          "committed_kv_end": 8,
+          "host_us": 140476.6,
+          "draft_us": 0.613,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 140462.857,
+          "cycles": {
+            "core_cycles": "16404110",
+            "loader_cycles": "298900",
+            "chain_cycles": "16703029"
+          },
+          "launches": [
+            {
+              "sequence": 931,
+              "status": 5,
+              "error": 0,
+              "count": 18232,
+              "core_cycles": "16404110",
+              "loader_cycles": "298900",
+              "instructions": 18223,
+              "products": 597773465,
+              "ddr_beats": 298669760,
+              "completed_segments": 9,
+              "chain_cycles": 16703029,
+              "after": 931
+            }
+          ]
+        },
+        {
+          "position": 8,
+          "seed": 264,
+          "target0": 6337,
+          "emitted": 1,
+          "committed_kv_end": 9,
+          "host_us": 143346.214,
+          "draft_us": 0.757,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 143333.12,
+          "cycles": {
+            "core_cycles": "16728358",
+            "loader_cycles": "322901",
+            "chain_cycles": "17051280"
+          },
+          "launches": [
+            {
+              "sequence": 932,
+              "status": 5,
+              "error": 0,
+              "count": 19577,
+              "core_cycles": "16728358",
+              "loader_cycles": "322901",
+              "instructions": 19567,
+              "products": 597889049,
+              "ddr_beats": 298727104,
+              "completed_segments": 10,
+              "chain_cycles": 17051280,
+              "after": 932
+            }
+          ]
+        },
+        {
+          "position": 9,
+          "seed": 6337,
+          "target0": 13,
+          "emitted": 1,
+          "committed_kv_end": 10,
+          "host_us": 146492.543,
+          "draft_us": 0.738,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 146480.22400000002,
+          "cycles": {
+            "core_cycles": "17048612",
+            "loader_cycles": "383767",
+            "chain_cycles": "17432402"
+          },
+          "launches": [
+            {
+              "sequence": 933,
+              "status": 5,
+              "error": 0,
+              "count": 20922,
+              "core_cycles": "17048612",
+              "loader_cycles": "383767",
+              "instructions": 20911,
+              "products": 598004633,
+              "ddr_beats": 298784448,
+              "completed_segments": 11,
+              "chain_cycles": 17432402,
+              "after": 933
+            }
+          ]
+        },
+        {
+          "position": 10,
+          "seed": 13,
+          "target0": 576,
+          "emitted": 1,
+          "committed_kv_end": 11,
+          "host_us": 149314.713,
+          "draft_us": 0.7010000000000001,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 149302.693,
+          "cycles": {
+            "core_cycles": "17368032",
+            "loader_cycles": "407047",
+            "chain_cycles": "17775102"
+          },
+          "launches": [
+            {
+              "sequence": 934,
+              "status": 5,
+              "error": 0,
+              "count": 22266,
+              "core_cycles": "17368032",
+              "loader_cycles": "407047",
+              "instructions": 22255,
+              "products": 598120217,
+              "ddr_beats": 298841792,
+              "completed_segments": 11,
+              "chain_cycles": 17775102,
+              "after": 934
+            }
+          ]
+        },
+        {
+          "position": 11,
+          "seed": 576,
+          "target0": 6337,
+          "emitted": 1,
+          "committed_kv_end": 12,
+          "host_us": 152069.84899999993,
+          "draft_us": 1.0010000000000001,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 152063.84999999998,
+          "cycles": {
+            "core_cycles": "17675277",
+            "loader_cycles": "431053",
+            "chain_cycles": "18106355"
+          },
+          "launches": [
+            {
+              "sequence": 935,
+              "status": 5,
+              "error": 0,
+              "count": 23611,
+              "core_cycles": "17675277",
+              "loader_cycles": "431053",
+              "instructions": 23599,
+              "products": 598235801,
+              "ddr_beats": 298899136,
+              "completed_segments": 12,
+              "chain_cycles": 18106355,
+              "after": 935
+            }
+          ]
+        },
+        {
+          "position": 12,
+          "seed": 6337,
+          "target0": 702,
+          "emitted": 1,
+          "committed_kv_end": 13,
+          "host_us": 154342.227,
+          "draft_us": 0.4,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 154330.783,
+          "cycles": {
+            "core_cycles": "18003500",
+            "loader_cycles": "410101",
+            "chain_cycles": "18413628"
+          },
+          "launches": [
+            {
+              "sequence": 936,
+              "status": 5,
+              "error": 0,
+              "count": 24956,
+              "core_cycles": "18003500",
+              "loader_cycles": "410101",
+              "instructions": 24943,
+              "products": 598351385,
+              "ddr_beats": 298956480,
+              "completed_segments": 13,
+              "chain_cycles": 18413628,
+              "after": 936
+            }
+          ]
+        },
+        {
+          "position": 13,
+          "seed": 702,
+          "target0": 264,
+          "emitted": 1,
+          "committed_kv_end": 14,
+          "host_us": 157649.816,
+          "draft_us": 0.641,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 157643.662,
+          "cycles": {
+            "core_cycles": "18322136",
+            "loader_cycles": "462537",
+            "chain_cycles": "18784700"
+          },
+          "launches": [
+            {
+              "sequence": 937,
+              "status": 5,
+              "error": 0,
+              "count": 26300,
+              "core_cycles": "18322136",
+              "loader_cycles": "462537",
+              "instructions": 26287,
+              "products": 598466969,
+              "ddr_beats": 299013824,
+              "completed_segments": 13,
+              "chain_cycles": 18784700,
+              "after": 937
+            }
+          ]
+        },
+        {
+          "position": 14,
+          "seed": 264,
+          "target0": 2971,
+          "emitted": 1,
+          "committed_kv_end": 15,
+          "host_us": 160167.5,
+          "draft_us": 0.64,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 160161.919,
+          "cycles": {
+            "core_cycles": "18640569",
+            "loader_cycles": "454675",
+            "chain_cycles": "19095273"
+          },
+          "launches": [
+            {
+              "sequence": 938,
+              "status": 5,
+              "error": 0,
+              "count": 27645,
+              "core_cycles": "18640569",
+              "loader_cycles": "454675",
+              "instructions": 27631,
+              "products": 598582553,
+              "ddr_beats": 299071168,
+              "completed_segments": 14,
+              "chain_cycles": 19095273,
+              "after": 938
+            }
+          ]
+        }
+      ],
+      "host_us": 1737451.26,
+      "prefill_us": 369908.881,
+      "counter_before": [
+        9174739,
+        5381539,
+        37670773,
+        0,
+        4785548,
+        444397013,
+        242764800,
+        1231732062,
+        528035621,
+        115220477,
+        0,
+        13667572,
+        605732998
+      ],
+      "counter_after": [
+        9266419,
+        5433979,
+        38037853,
+        0,
+        4836620,
+        451120601,
+        245276160,
+        1245256062,
+        536291321,
+        116572889,
+        0,
+        13875436,
+        614938823
+      ],
+      "profile_before_request": 1604,
+      "profile_after_request": 1653
+    },
+    {
+      "tokens": [
+        32,
+        6366,
+        17654,
+        51435,
+        264,
+        2025,
+        429,
+        5646,
+        264,
+        6337,
+        13,
+        576,
+        6337,
+        702,
+        264,
+        2971
+      ],
+      "samples": [
+        {
+          "position": 3,
+          "seed": 51435,
+          "target0": 264,
+          "emitted": 1,
+          "committed_kv_end": 4,
+          "host_us": 128930.807,
+          "draft_us": 0.5680000000000001,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 128922.196,
+          "cycles": {
+            "core_cycles": "15130843",
+            "loader_cycles": "236100",
+            "chain_cycles": "15366958"
+          },
+          "launches": [
+            {
+              "sequence": 950,
+              "status": 5,
+              "error": 0,
+              "count": 12854,
+              "core_cycles": "15130843",
+              "loader_cycles": "236100",
+              "instructions": 12847,
+              "products": 597311129,
+              "ddr_beats": 298440384,
+              "completed_segments": 7,
+              "chain_cycles": 15366958,
+              "after": 950
+            }
+          ]
+        },
+        {
+          "position": 4,
+          "seed": 264,
+          "target0": 2025,
+          "emitted": 1,
+          "committed_kv_end": 5,
+          "host_us": 132079.533,
+          "draft_us": 0.459,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 132069.221,
+          "cycles": {
+            "core_cycles": "15452845",
+            "loader_cycles": "259395",
+            "chain_cycles": "15712255"
+          },
+          "launches": [
+            {
+              "sequence": 951,
+              "status": 5,
+              "error": 0,
+              "count": 14198,
+              "core_cycles": "15452845",
+              "loader_cycles": "259395",
+              "instructions": 14191,
+              "products": 597426713,
+              "ddr_beats": 298497728,
+              "completed_segments": 7,
+              "chain_cycles": 15712255,
+              "after": 951
+            }
+          ]
+        },
+        {
+          "position": 5,
+          "seed": 2025,
+          "target0": 429,
+          "emitted": 1,
+          "committed_kv_end": 6,
+          "host_us": 135074.884,
+          "draft_us": 0.733,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 135068.32,
+          "cycles": {
+            "core_cycles": "15772200",
+            "loader_cycles": "283327",
+            "chain_cycles": "16055544"
+          },
+          "launches": [
+            {
+              "sequence": 952,
+              "status": 5,
+              "error": 0,
+              "count": 15543,
+              "core_cycles": "15772200",
+              "loader_cycles": "283327",
+              "instructions": 15535,
+              "products": 597542297,
+              "ddr_beats": 298555072,
+              "completed_segments": 8,
+              "chain_cycles": 16055544,
+              "after": 952
+            }
+          ]
+        },
+        {
+          "position": 6,
+          "seed": 429,
+          "target0": 5646,
+          "emitted": 1,
+          "committed_kv_end": 7,
+          "host_us": 137360.363,
+          "draft_us": 0.36,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 137355.507,
+          "cycles": {
+            "core_cycles": "16090961",
+            "loader_cycles": "278252",
+            "chain_cycles": "16369232"
+          },
+          "launches": [
+            {
+              "sequence": 953,
+              "status": 5,
+              "error": 0,
+              "count": 16888,
+              "core_cycles": "16090961",
+              "loader_cycles": "278252",
+              "instructions": 16879,
+              "products": 597657881,
+              "ddr_beats": 298612416,
+              "completed_segments": 9,
+              "chain_cycles": 16369232,
+              "after": 953
+            }
+          ]
+        },
+        {
+          "position": 7,
+          "seed": 5646,
+          "target0": 264,
+          "emitted": 1,
+          "committed_kv_end": 8,
+          "host_us": 139967.796,
+          "draft_us": 0.271,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 139963.109,
+          "cycles": {
+            "core_cycles": "16404626",
+            "loader_cycles": "298902",
+            "chain_cycles": "16703547"
+          },
+          "launches": [
+            {
+              "sequence": 954,
+              "status": 5,
+              "error": 0,
+              "count": 18232,
+              "core_cycles": "16404626",
+              "loader_cycles": "298902",
+              "instructions": 18223,
+              "products": 597773465,
+              "ddr_beats": 298669760,
+              "completed_segments": 9,
+              "chain_cycles": 16703547,
+              "after": 954
+            }
+          ]
+        },
+        {
+          "position": 8,
+          "seed": 264,
+          "target0": 6337,
+          "emitted": 1,
+          "committed_kv_end": 9,
+          "host_us": 142758.87899999996,
+          "draft_us": 0.249,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 142754.41599999997,
+          "cycles": {
+            "core_cycles": "16727690",
+            "loader_cycles": "322885",
+            "chain_cycles": "17050596"
+          },
+          "launches": [
+            {
+              "sequence": 955,
+              "status": 5,
+              "error": 0,
+              "count": 19577,
+              "core_cycles": "16727690",
+              "loader_cycles": "322885",
+              "instructions": 19567,
+              "products": 597889049,
+              "ddr_beats": 298727104,
+              "completed_segments": 10,
+              "chain_cycles": 17050596,
+              "after": 955
+            }
+          ]
+        },
+        {
+          "position": 9,
+          "seed": 6337,
+          "target0": 13,
+          "emitted": 1,
+          "committed_kv_end": 10,
+          "host_us": 146058.256,
+          "draft_us": 0.303,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 146051.428,
+          "cycles": {
+            "core_cycles": "17048800",
+            "loader_cycles": "383808",
+            "chain_cycles": "17432631"
+          },
+          "launches": [
+            {
+              "sequence": 956,
+              "status": 5,
+              "error": 0,
+              "count": 20922,
+              "core_cycles": "17048800",
+              "loader_cycles": "383808",
+              "instructions": 20911,
+              "products": 598004633,
+              "ddr_beats": 298784448,
+              "completed_segments": 11,
+              "chain_cycles": 17432631,
+              "after": 956
+            }
+          ]
+        },
+        {
+          "position": 10,
+          "seed": 13,
+          "target0": 576,
+          "emitted": 1,
+          "committed_kv_end": 11,
+          "host_us": 149310.164,
+          "draft_us": 0.363,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 149296.83000000002,
+          "cycles": {
+            "core_cycles": "17368147",
+            "loader_cycles": "407057",
+            "chain_cycles": "17775227"
+          },
+          "launches": [
+            {
+              "sequence": 957,
+              "status": 5,
+              "error": 0,
+              "count": 22266,
+              "core_cycles": "17368147",
+              "loader_cycles": "407057",
+              "instructions": 22255,
+              "products": 598120217,
+              "ddr_beats": 298841792,
+              "completed_segments": 11,
+              "chain_cycles": 17775227,
+              "after": 957
+            }
+          ]
+        },
+        {
+          "position": 11,
+          "seed": 576,
+          "target0": 6337,
+          "emitted": 1,
+          "committed_kv_end": 12,
+          "host_us": 152153.016,
+          "draft_us": 0.643,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 152140.669,
+          "cycles": {
+            "core_cycles": "17675224",
+            "loader_cycles": "431016",
+            "chain_cycles": "18106265"
+          },
+          "launches": [
+            {
+              "sequence": 958,
+              "status": 5,
+              "error": 0,
+              "count": 23611,
+              "core_cycles": "17675224",
+              "loader_cycles": "431016",
+              "instructions": 23599,
+              "products": 598235801,
+              "ddr_beats": 298899136,
+              "completed_segments": 12,
+              "chain_cycles": 18106265,
+              "after": 958
+            }
+          ]
+        },
+        {
+          "position": 12,
+          "seed": 6337,
+          "target0": 702,
+          "emitted": 1,
+          "committed_kv_end": 13,
+          "host_us": 154714.605,
+          "draft_us": 0.723,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 154701.586,
+          "cycles": {
+            "core_cycles": "18003697",
+            "loader_cycles": "410119",
+            "chain_cycles": "18413843"
+          },
+          "launches": [
+            {
+              "sequence": 959,
+              "status": 5,
+              "error": 0,
+              "count": 24956,
+              "core_cycles": "18003697",
+              "loader_cycles": "410119",
+              "instructions": 24943,
+              "products": 598351385,
+              "ddr_beats": 298956480,
+              "completed_segments": 13,
+              "chain_cycles": 18413843,
+              "after": 959
+            }
+          ]
+        },
+        {
+          "position": 13,
+          "seed": 702,
+          "target0": 264,
+          "emitted": 1,
+          "committed_kv_end": 14,
+          "host_us": 157568.32200000001,
+          "draft_us": 0.67,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 157556.28100000002,
+          "cycles": {
+            "core_cycles": "18321758",
+            "loader_cycles": "462606",
+            "chain_cycles": "18784391"
+          },
+          "launches": [
+            {
+              "sequence": 960,
+              "status": 5,
+              "error": 0,
+              "count": 26300,
+              "core_cycles": "18321758",
+              "loader_cycles": "462606",
+              "instructions": 26287,
+              "products": 598466969,
+              "ddr_beats": 299013824,
+              "completed_segments": 13,
+              "chain_cycles": 18784391,
+              "after": 960
+            }
+          ]
+        },
+        {
+          "position": 14,
+          "seed": 264,
+          "target0": 2971,
+          "emitted": 1,
+          "committed_kv_end": 15,
+          "host_us": 160252.083,
+          "draft_us": 0.626,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 160239.872,
+          "cycles": {
+            "core_cycles": "18640243",
+            "loader_cycles": "454700",
+            "chain_cycles": "19094972"
+          },
+          "launches": [
+            {
+              "sequence": 961,
+              "status": 5,
+              "error": 0,
+              "count": 27645,
+              "core_cycles": "18640243",
+              "loader_cycles": "454700",
+              "instructions": 27631,
+              "products": 598582553,
+              "ddr_beats": 299071168,
+              "completed_segments": 14,
+              "chain_cycles": 19094972,
+              "after": 961
+            }
+          ]
+        }
+      ],
+      "host_us": 1736243.416,
+      "prefill_us": 369930.904,
+      "counter_before": [
+        9416979,
+        5519139,
+        38633973,
+        0,
+        4908748,
+        455485813,
+        249461760,
+        1264196270,
+        541097093,
+        118244957,
+        0,
+        14008340,
+        620833253
+      ],
+      "counter_after": [
+        9508659,
+        5571579,
+        39001053,
+        0,
+        4959820,
+        462209401,
+        251973120,
+        1277720270,
+        549352793,
+        119597369,
+        0,
+        14216204,
+        630039964
+      ],
+      "profile_before_request": 1775,
+      "profile_after_request": 1824
+    },
+    {
+      "tokens": [
+        32,
+        6366,
+        17654,
+        51435,
+        264,
+        2025,
+        429,
+        5646,
+        264,
+        6337,
+        13,
+        576,
+        6337,
+        702,
+        264,
+        2971
+      ],
+      "samples": [
+        {
+          "position": 3,
+          "seed": 51435,
+          "target0": 264,
+          "emitted": 1,
+          "committed_kv_end": 4,
+          "host_us": 129065.48300000001,
+          "draft_us": 0.89,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 129052.79400000001,
+          "cycles": {
+            "core_cycles": "15130975",
+            "loader_cycles": "236117",
+            "chain_cycles": "15367107"
+          },
+          "launches": [
+            {
+              "sequence": 973,
+              "status": 5,
+              "error": 0,
+              "count": 12854,
+              "core_cycles": "15130975",
+              "loader_cycles": "236117",
+              "instructions": 12847,
+              "products": 597311129,
+              "ddr_beats": 298440384,
+              "completed_segments": 7,
+              "chain_cycles": 15367107,
+              "after": 973
+            }
+          ]
+        },
+        {
+          "position": 4,
+          "seed": 264,
+          "target0": 2025,
+          "emitted": 1,
+          "committed_kv_end": 5,
+          "host_us": 132049.03099999996,
+          "draft_us": 0.673,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 132034.85899999994,
+          "cycles": {
+            "core_cycles": "15452727",
+            "loader_cycles": "259411",
+            "chain_cycles": "15712153"
+          },
+          "launches": [
+            {
+              "sequence": 974,
+              "status": 5,
+              "error": 0,
+              "count": 14198,
+              "core_cycles": "15452727",
+              "loader_cycles": "259411",
+              "instructions": 14191,
+              "products": 597426713,
+              "ddr_beats": 298497728,
+              "completed_segments": 7,
+              "chain_cycles": 15712153,
+              "after": 974
+            }
+          ]
+        },
+        {
+          "position": 5,
+          "seed": 2025,
+          "target0": 429,
+          "emitted": 1,
+          "committed_kv_end": 6,
+          "host_us": 134914.518,
+          "draft_us": 1.375,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 134900.356,
+          "cycles": {
+            "core_cycles": "15772240",
+            "loader_cycles": "283350",
+            "chain_cycles": "16055607"
+          },
+          "launches": [
+            {
+              "sequence": 975,
+              "status": 5,
+              "error": 0,
+              "count": 15543,
+              "core_cycles": "15772240",
+              "loader_cycles": "283350",
+              "instructions": 15535,
+              "products": 597542297,
+              "ddr_beats": 298555072,
+              "completed_segments": 8,
+              "chain_cycles": 16055607,
+              "after": 975
+            }
+          ]
+        },
+        {
+          "position": 6,
+          "seed": 429,
+          "target0": 5646,
+          "emitted": 1,
+          "committed_kv_end": 7,
+          "host_us": 137540.227,
+          "draft_us": 0.8150000000000001,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 137526.282,
+          "cycles": {
+            "core_cycles": "16090999",
+            "loader_cycles": "278271",
+            "chain_cycles": "16369289"
+          },
+          "launches": [
+            {
+              "sequence": 976,
+              "status": 5,
+              "error": 0,
+              "count": 16888,
+              "core_cycles": "16090999",
+              "loader_cycles": "278271",
+              "instructions": 16879,
+              "products": 597657881,
+              "ddr_beats": 298612416,
+              "completed_segments": 9,
+              "chain_cycles": 16369289,
+              "after": 976
+            }
+          ]
+        },
+        {
+          "position": 7,
+          "seed": 5646,
+          "target0": 264,
+          "emitted": 1,
+          "committed_kv_end": 8,
+          "host_us": 140193.075,
+          "draft_us": 0.669,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 140183.835,
+          "cycles": {
+            "core_cycles": "16404683",
+            "loader_cycles": "298897",
+            "chain_cycles": "16703599"
+          },
+          "launches": [
+            {
+              "sequence": 977,
+              "status": 5,
+              "error": 0,
+              "count": 18232,
+              "core_cycles": "16404683",
+              "loader_cycles": "298897",
+              "instructions": 18223,
+              "products": 597773465,
+              "ddr_beats": 298669760,
+              "completed_segments": 9,
+              "chain_cycles": 16703599,
+              "after": 977
+            }
+          ]
+        },
+        {
+          "position": 8,
+          "seed": 264,
+          "target0": 6337,
+          "emitted": 1,
+          "committed_kv_end": 9,
+          "host_us": 143074.27,
+          "draft_us": 0.46900000000000003,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 143060.711,
+          "cycles": {
+            "core_cycles": "16727914",
+            "loader_cycles": "322893",
+            "chain_cycles": "17050828"
+          },
+          "launches": [
+            {
+              "sequence": 978,
+              "status": 5,
+              "error": 0,
+              "count": 19577,
+              "core_cycles": "16727914",
+              "loader_cycles": "322893",
+              "instructions": 19567,
+              "products": 597889049,
+              "ddr_beats": 298727104,
+              "completed_segments": 10,
+              "chain_cycles": 17050828,
+              "after": 978
+            }
+          ]
+        },
+        {
+          "position": 9,
+          "seed": 6337,
+          "target0": 13,
+          "emitted": 1,
+          "committed_kv_end": 10,
+          "host_us": 146298.188,
+          "draft_us": 0.787,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 146284.759,
+          "cycles": {
+            "core_cycles": "17048559",
+            "loader_cycles": "383804",
+            "chain_cycles": "17432386"
+          },
+          "launches": [
+            {
+              "sequence": 979,
+              "status": 5,
+              "error": 0,
+              "count": 20922,
+              "core_cycles": "17048559",
+              "loader_cycles": "383804",
+              "instructions": 20911,
+              "products": 598004633,
+              "ddr_beats": 298784448,
+              "completed_segments": 11,
+              "chain_cycles": 17432386,
+              "after": 979
+            }
+          ]
+        },
+        {
+          "position": 10,
+          "seed": 13,
+          "target0": 576,
+          "emitted": 1,
+          "committed_kv_end": 11,
+          "host_us": 149239.052,
+          "draft_us": 0.734,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 149226.536,
+          "cycles": {
+            "core_cycles": "17368286",
+            "loader_cycles": "407030",
+            "chain_cycles": "17775339"
+          },
+          "launches": [
+            {
+              "sequence": 980,
+              "status": 5,
+              "error": 0,
+              "count": 22266,
+              "core_cycles": "17368286",
+              "loader_cycles": "407030",
+              "instructions": 22255,
+              "products": 598120217,
+              "ddr_beats": 298841792,
+              "completed_segments": 11,
+              "chain_cycles": 17775339,
+              "after": 980
+            }
+          ]
+        },
+        {
+          "position": 11,
+          "seed": 576,
+          "target0": 6337,
+          "emitted": 1,
+          "committed_kv_end": 12,
+          "host_us": 152465.515,
+          "draft_us": 0.76,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 152452.787,
+          "cycles": {
+            "core_cycles": "17675357",
+            "loader_cycles": "431025",
+            "chain_cycles": "18106407"
+          },
+          "launches": [
+            {
+              "sequence": 981,
+              "status": 5,
+              "error": 0,
+              "count": 23611,
+              "core_cycles": "17675357",
+              "loader_cycles": "431025",
+              "instructions": 23599,
+              "products": 598235801,
+              "ddr_beats": 298899136,
+              "completed_segments": 12,
+              "chain_cycles": 18106407,
+              "after": 981
+            }
+          ]
+        },
+        {
+          "position": 12,
+          "seed": 6337,
+          "target0": 702,
+          "emitted": 1,
+          "committed_kv_end": 13,
+          "host_us": 154540.863,
+          "draft_us": 0.722,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 154527.857,
+          "cycles": {
+            "core_cycles": "18004048",
+            "loader_cycles": "410110",
+            "chain_cycles": "18414185"
+          },
+          "launches": [
+            {
+              "sequence": 982,
+              "status": 5,
+              "error": 0,
+              "count": 24956,
+              "core_cycles": "18004048",
+              "loader_cycles": "410110",
+              "instructions": 24943,
+              "products": 598351385,
+              "ddr_beats": 298956480,
+              "completed_segments": 13,
+              "chain_cycles": 18414185,
+              "after": 982
+            }
+          ]
+        },
+        {
+          "position": 13,
+          "seed": 702,
+          "target0": 264,
+          "emitted": 1,
+          "committed_kv_end": 14,
+          "host_us": 157658.621,
+          "draft_us": 0.683,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 157643.84100000001,
+          "cycles": {
+            "core_cycles": "18322507",
+            "loader_cycles": "462611",
+            "chain_cycles": "18785145"
+          },
+          "launches": [
+            {
+              "sequence": 983,
+              "status": 5,
+              "error": 0,
+              "count": 26300,
+              "core_cycles": "18322507",
+              "loader_cycles": "462611",
+              "instructions": 26287,
+              "products": 598466969,
+              "ddr_beats": 299013824,
+              "completed_segments": 13,
+              "chain_cycles": 18785145,
+              "after": 983
+            }
+          ]
+        },
+        {
+          "position": 14,
+          "seed": 264,
+          "target0": 2971,
+          "emitted": 1,
+          "committed_kv_end": 15,
+          "host_us": 160252.343,
+          "draft_us": 0.905,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": false,
+          "target_us": 160237.367,
+          "cycles": {
+            "core_cycles": "18640734",
+            "loader_cycles": "454677",
+            "chain_cycles": "19095440"
+          },
+          "launches": [
+            {
+              "sequence": 984,
+              "status": 5,
+              "error": 0,
+              "count": 27645,
+              "core_cycles": "18640734",
+              "loader_cycles": "454677",
+              "instructions": 27631,
+              "products": 598582553,
+              "ddr_beats": 299071168,
+              "completed_segments": 14,
+              "chain_cycles": 19095440,
+              "after": 984
+            }
+          ]
+        }
+      ],
+      "host_us": 1737314.802,
+      "prefill_us": 371007.216,
+      "counter_before": [
+        9659219,
+        5656739,
+        39597173,
+        0,
+        5031948,
+        466574613,
+        256158720,
+        1296660478,
+        554158565,
+        121269437,
+        0,
+        14349108,
+        635933533
+      ],
+      "counter_after": [
+        9750899,
+        5709179,
+        39964253,
+        0,
+        5083020,
+        473298201,
+        258670080,
+        1310184478,
+        562414265,
+        122621849,
+        0,
+        14556972,
+        645140533
+      ],
+      "profile_before_request": 1946,
+      "profile_after_request": 1995
+    }
+  ],
+  "max_window_width": 3,
+  "dual_vector_trials": [],
+  "triple_vector_trials": [
+    {
+      "tokens": [
+        32,
+        6366,
+        17654,
+        51435,
+        264,
+        2025,
+        429,
+        5646,
+        264,
+        6337,
+        13,
+        576,
+        6337,
+        702,
+        264,
+        2971
+      ],
+      "samples": [
+        {
+          "position": 3,
+          "seed": 51435,
+          "proposal": 264,
+          "proposal2": 2025,
+          "target0": 264,
+          "target1": 2025,
+          "target2": 429,
+          "emitted": 3,
+          "committed_kv_end": 6,
+          "host_us": 220465.29200000002,
+          "draft_us": 51618.903,
+          "lookahead_request_us": 49607.064,
+          "lookahead_join_us": 0.643,
+          "used_lookahead": false,
+          "target_us": 168837.72899999993,
+          "cycles": {
+            "core_cycles": "19326772",
+            "loader_cycles": "667688",
+            "chain_cycles": "19994499"
+          },
+          "launches": [
+            {
+              "sequence": 942,
+              "status": 5,
+              "error": 0,
+              "count": 37848,
+              "core_cycles": "19326772",
+              "loader_cycles": "667688",
+              "instructions": 37829,
+              "products": 1792280139,
+              "ddr_beats": 299048000,
+              "completed_segments": 19,
+              "chain_cycles": 19994499,
+              "after": 942
+            }
+          ]
+        },
+        {
+          "position": 6,
+          "seed": 429,
+          "proposal": 5646,
+          "proposal2": 264,
+          "target0": 5646,
+          "target1": 264,
+          "target2": 6337,
+          "emitted": 3,
+          "committed_kv_end": 9,
+          "host_us": 182136.662,
+          "draft_us": 0.932,
+          "lookahead_request_us": 50861.285,
+          "lookahead_join_us": 1.463,
+          "used_lookahead": true,
+          "target_us": 182119.423,
+          "cycles": {
+            "core_cycles": "20738771",
+            "loader_cycles": "864164",
+            "chain_cycles": "21602984"
+          },
+          "launches": [
+            {
+              "sequence": 943,
+              "status": 5,
+              "error": 0,
+              "count": 47261,
+              "core_cycles": "20738771",
+              "loader_cycles": "864164",
+              "instructions": 47237,
+              "products": 1793320395,
+              "ddr_beats": 299220032,
+              "completed_segments": 24,
+              "chain_cycles": 21602984,
+              "after": 943
+            }
+          ]
+        },
+        {
+          "position": 9,
+          "seed": 6337,
+          "proposal": 429,
+          "proposal2": 8473,
+          "target0": 13,
+          "target1": 8473,
+          "target2": 369,
+          "emitted": 1,
+          "committed_kv_end": 10,
+          "host_us": 196491.79200000002,
+          "draft_us": 1.695,
+          "lookahead_request_us": 51206.581,
+          "lookahead_join_us": 0.715,
+          "used_lookahead": true,
+          "target_us": 196482.431,
+          "cycles": {
+            "core_cycles": "22258873",
+            "loader_cycles": "999817",
+            "chain_cycles": "23258747"
+          },
+          "launches": [
+            {
+              "sequence": 944,
+              "status": 5,
+              "error": 0,
+              "count": 56673,
+              "core_cycles": "22258873",
+              "loader_cycles": "999817",
+              "instructions": 56645,
+              "products": 1794360651,
+              "ddr_beats": 299392064,
+              "completed_segments": 28,
+              "chain_cycles": 23258747,
+              "after": 944
+            }
+          ]
+        },
+        {
+          "position": 10,
+          "seed": 13,
+          "proposal": 576,
+          "proposal2": 6337,
+          "target0": 576,
+          "target1": 6337,
+          "target2": 702,
+          "emitted": 3,
+          "committed_kv_end": 13,
+          "host_us": 234339.09,
+          "draft_us": 33683.37,
+          "lookahead_request_us": 33328.603,
+          "lookahead_join_us": 1.87,
+          "used_lookahead": false,
+          "target_us": 200636.483,
+          "cycles": {
+            "core_cycles": "22694114",
+            "loader_cycles": "1093173",
+            "chain_cycles": "23787348"
+          },
+          "launches": [
+            {
+              "sequence": 945,
+              "status": 5,
+              "error": 0,
+              "count": 59811,
+              "core_cycles": "22694114",
+              "loader_cycles": "1093173",
+              "instructions": 59781,
+              "products": 1794707403,
+              "ddr_beats": 299449408,
+              "completed_segments": 30,
+              "chain_cycles": 23787348,
+              "after": 945
+            }
+          ]
+        },
+        {
+          "position": 13,
+          "seed": 702,
+          "proposal": 264,
+          "target0": 264,
+          "target1": 2971,
+          "emitted": 2,
+          "committed_kv_end": 15,
+          "host_us": 181889.861,
+          "draft_us": 1.748,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": true,
+          "target_us": 181876.765,
+          "cycles": {
+            "core_cycles": "20764923",
+            "loader_cycles": "830344",
+            "chain_cycles": "21595314"
+          },
+          "launches": [
+            {
+              "sequence": 946,
+              "status": 5,
+              "error": 0,
+              "count": 47089,
+              "core_cycles": "20764923",
+              "loader_cycles": "830344",
+              "instructions": 47066,
+              "products": 1197049522,
+              "ddr_beats": 299288960,
+              "completed_segments": 23,
+              "chain_cycles": 21595314,
+              "after": 946
+            }
+          ]
+        }
+      ],
+      "host_us": 1015964.182,
+      "prefill_us": 370041.496,
+      "counter_before": [
+        9287323,
+        5445073,
+        38115511,
+        0,
+        4841996,
+        451506554,
+        245904000,
+        1246664910,
+        537063662,
+        116693936,
+        0,
+        13887082,
+        615453581
+      ],
+      "counter_after": [
+        9396075,
+        5508045,
+        38556315,
+        0,
+        4903372,
+        455099860,
+        248833920,
+        1262787422,
+        540324752,
+        118123910,
+        0,
+        13996694,
+        620318726
+      ],
+      "profile_before_request": 1690,
+      "profile_after_request": 1738
+    },
+    {
+      "tokens": [
+        32,
+        6366,
+        17654,
+        51435,
+        264,
+        2025,
+        429,
+        5646,
+        264,
+        6337,
+        13,
+        576,
+        6337,
+        702,
+        264,
+        2971
+      ],
+      "samples": [
+        {
+          "position": 3,
+          "seed": 51435,
+          "proposal": 264,
+          "proposal2": 2025,
+          "target0": 264,
+          "target1": 2025,
+          "target2": 429,
+          "emitted": 3,
+          "committed_kv_end": 6,
+          "host_us": 220630.187,
+          "draft_us": 52054.397000000004,
+          "lookahead_request_us": 48906.473,
+          "lookahead_join_us": 1.268,
+          "used_lookahead": false,
+          "target_us": 168565.469,
+          "cycles": {
+            "core_cycles": "19326748",
+            "loader_cycles": "667698",
+            "chain_cycles": "19994485"
+          },
+          "launches": [
+            {
+              "sequence": 965,
+              "status": 5,
+              "error": 0,
+              "count": 37848,
+              "core_cycles": "19326748",
+              "loader_cycles": "667698",
+              "instructions": 37829,
+              "products": 1792280139,
+              "ddr_beats": 299048000,
+              "completed_segments": 19,
+              "chain_cycles": 19994485,
+              "after": 965
+            }
+          ]
+        },
+        {
+          "position": 6,
+          "seed": 429,
+          "proposal": 5646,
+          "proposal2": 264,
+          "target0": 5646,
+          "target1": 264,
+          "target2": 6337,
+          "emitted": 3,
+          "committed_kv_end": 9,
+          "host_us": 182394.021,
+          "draft_us": 1.543,
+          "lookahead_request_us": 51878.996,
+          "lookahead_join_us": 1.713,
+          "used_lookahead": true,
+          "target_us": 182374.164,
+          "cycles": {
+            "core_cycles": "20738197",
+            "loader_cycles": "864246",
+            "chain_cycles": "21602492"
+          },
+          "launches": [
+            {
+              "sequence": 966,
+              "status": 5,
+              "error": 0,
+              "count": 47261,
+              "core_cycles": "20738197",
+              "loader_cycles": "864246",
+              "instructions": 47237,
+              "products": 1793320395,
+              "ddr_beats": 299220032,
+              "completed_segments": 24,
+              "chain_cycles": 21602492,
+              "after": 966
+            }
+          ]
+        },
+        {
+          "position": 9,
+          "seed": 6337,
+          "proposal": 429,
+          "proposal2": 8473,
+          "target0": 13,
+          "target1": 8473,
+          "target2": 369,
+          "emitted": 1,
+          "committed_kv_end": 10,
+          "host_us": 196332.82,
+          "draft_us": 1.877,
+          "lookahead_request_us": 52905.862,
+          "lookahead_join_us": 1.246,
+          "used_lookahead": true,
+          "target_us": 196320.111,
+          "cycles": {
+            "core_cycles": "22258819",
+            "loader_cycles": "999839",
+            "chain_cycles": "23258715"
+          },
+          "launches": [
+            {
+              "sequence": 967,
+              "status": 5,
+              "error": 0,
+              "count": 56673,
+              "core_cycles": "22258819",
+              "loader_cycles": "999839",
+              "instructions": 56645,
+              "products": 1794360651,
+              "ddr_beats": 299392064,
+              "completed_segments": 28,
+              "chain_cycles": 23258715,
+              "after": 967
+            }
+          ]
+        },
+        {
+          "position": 10,
+          "seed": 13,
+          "proposal": 576,
+          "proposal2": 6337,
+          "target0": 576,
+          "target1": 6337,
+          "target2": 702,
+          "emitted": 3,
+          "committed_kv_end": 13,
+          "host_us": 234207.995,
+          "draft_us": 33980.346,
+          "lookahead_request_us": 34151.592000000004,
+          "lookahead_join_us": 1.1480000000000001,
+          "used_lookahead": false,
+          "target_us": 200214.42599999998,
+          "cycles": {
+            "core_cycles": "22694536",
+            "loader_cycles": "1092987",
+            "chain_cycles": "23787584"
+          },
+          "launches": [
+            {
+              "sequence": 968,
+              "status": 5,
+              "error": 0,
+              "count": 59811,
+              "core_cycles": "22694536",
+              "loader_cycles": "1092987",
+              "instructions": 59781,
+              "products": 1794707403,
+              "ddr_beats": 299449408,
+              "completed_segments": 30,
+              "chain_cycles": 23787584,
+              "after": 968
+            }
+          ]
+        },
+        {
+          "position": 13,
+          "seed": 702,
+          "proposal": 264,
+          "target0": 264,
+          "target1": 2971,
+          "emitted": 2,
+          "committed_kv_end": 15,
+          "host_us": 181651.56,
+          "draft_us": 1.17,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": true,
+          "target_us": 181638.632,
+          "cycles": {
+            "core_cycles": "20764596",
+            "loader_cycles": "830383",
+            "chain_cycles": "21595026"
+          },
+          "launches": [
+            {
+              "sequence": 969,
+              "status": 5,
+              "error": 0,
+              "count": 47089,
+              "core_cycles": "20764596",
+              "loader_cycles": "830383",
+              "instructions": 47066,
+              "products": 1197049522,
+              "ddr_beats": 299288960,
+              "completed_segments": 23,
+              "chain_cycles": 21595026,
+              "after": 969
+            }
+          ]
+        }
+      ],
+      "host_us": 1015865.899,
+      "prefill_us": 371170.18200000003,
+      "counter_before": [
+        9529563,
+        5582673,
+        39078711,
+        0,
+        4965196,
+        462595354,
+        252600960,
+        1279129118,
+        550125134,
+        119718416,
+        0,
+        14227850,
+        630554498
+      ],
+      "counter_after": [
+        9638315,
+        5645645,
+        39519515,
+        0,
+        5026572,
+        466188660,
+        255530880,
+        1295251630,
+        553386224,
+        121148390,
+        0,
+        14337462,
+        635418877
+      ],
+      "profile_before_request": 1861,
+      "profile_after_request": 1909
+    },
+    {
+      "tokens": [
+        32,
+        6366,
+        17654,
+        51435,
+        264,
+        2025,
+        429,
+        5646,
+        264,
+        6337,
+        13,
+        576,
+        6337,
+        702,
+        264,
+        2971
+      ],
+      "samples": [
+        {
+          "position": 3,
+          "seed": 51435,
+          "proposal": 264,
+          "proposal2": 2025,
+          "target0": 264,
+          "target1": 2025,
+          "target2": 429,
+          "emitted": 3,
+          "committed_kv_end": 6,
+          "host_us": 220663.07699999993,
+          "draft_us": 52091.792,
+          "lookahead_request_us": 49923.965000000004,
+          "lookahead_join_us": 0.775,
+          "used_lookahead": false,
+          "target_us": 168562.44499999995,
+          "cycles": {
+            "core_cycles": "19326674",
+            "loader_cycles": "667681",
+            "chain_cycles": "19994394"
+          },
+          "launches": [
+            {
+              "sequence": 988,
+              "status": 5,
+              "error": 0,
+              "count": 37848,
+              "core_cycles": "19326674",
+              "loader_cycles": "667681",
+              "instructions": 37829,
+              "products": 1792280139,
+              "ddr_beats": 299048000,
+              "completed_segments": 19,
+              "chain_cycles": 19994394,
+              "after": 988
+            }
+          ]
+        },
+        {
+          "position": 6,
+          "seed": 429,
+          "proposal": 5646,
+          "proposal2": 264,
+          "target0": 5646,
+          "target1": 264,
+          "target2": 6337,
+          "emitted": 3,
+          "committed_kv_end": 9,
+          "host_us": 182330.922,
+          "draft_us": 1.1400000000000001,
+          "lookahead_request_us": 48133.389,
+          "lookahead_join_us": 1.6420000000000001,
+          "used_lookahead": true,
+          "target_us": 182312.306,
+          "cycles": {
+            "core_cycles": "20738437",
+            "loader_cycles": "864124",
+            "chain_cycles": "21602610"
+          },
+          "launches": [
+            {
+              "sequence": 989,
+              "status": 5,
+              "error": 0,
+              "count": 47261,
+              "core_cycles": "20738437",
+              "loader_cycles": "864124",
+              "instructions": 47237,
+              "products": 1793320395,
+              "ddr_beats": 299220032,
+              "completed_segments": 24,
+              "chain_cycles": 21602610,
+              "after": 989
+            }
+          ]
+        },
+        {
+          "position": 9,
+          "seed": 6337,
+          "proposal": 429,
+          "proposal2": 8473,
+          "target0": 13,
+          "target1": 8473,
+          "target2": 369,
+          "emitted": 1,
+          "committed_kv_end": 10,
+          "host_us": 196126.201,
+          "draft_us": 1.541,
+          "lookahead_request_us": 54125.54,
+          "lookahead_join_us": 0.811,
+          "used_lookahead": true,
+          "target_us": 196115.77000000002,
+          "cycles": {
+            "core_cycles": "22258856",
+            "loader_cycles": "999837",
+            "chain_cycles": "23258750"
+          },
+          "launches": [
+            {
+              "sequence": 990,
+              "status": 5,
+              "error": 0,
+              "count": 56673,
+              "core_cycles": "22258856",
+              "loader_cycles": "999837",
+              "instructions": 56645,
+              "products": 1794360651,
+              "ddr_beats": 299392064,
+              "completed_segments": 28,
+              "chain_cycles": 23258750,
+              "after": 990
+            }
+          ]
+        },
+        {
+          "position": 10,
+          "seed": 13,
+          "proposal": 576,
+          "proposal2": 6337,
+          "target0": 576,
+          "target1": 6337,
+          "target2": 702,
+          "emitted": 3,
+          "committed_kv_end": 13,
+          "host_us": 235050.401,
+          "draft_us": 34299.928,
+          "lookahead_request_us": 32794.31,
+          "lookahead_join_us": 0.9490000000000001,
+          "used_lookahead": false,
+          "target_us": 200740.528,
+          "cycles": {
+            "core_cycles": "22694226",
+            "loader_cycles": "1093145",
+            "chain_cycles": "23787432"
+          },
+          "launches": [
+            {
+              "sequence": 991,
+              "status": 5,
+              "error": 0,
+              "count": 59811,
+              "core_cycles": "22694226",
+              "loader_cycles": "1093145",
+              "instructions": 59781,
+              "products": 1794707403,
+              "ddr_beats": 299449408,
+              "completed_segments": 30,
+              "chain_cycles": 23787432,
+              "after": 991
+            }
+          ]
+        },
+        {
+          "position": 13,
+          "seed": 702,
+          "proposal": 264,
+          "target0": 264,
+          "target1": 2971,
+          "emitted": 2,
+          "committed_kv_end": 15,
+          "host_us": 181229.479,
+          "draft_us": 1.338,
+          "lookahead_request_us": 0,
+          "lookahead_join_us": 0,
+          "used_lookahead": true,
+          "target_us": 181222.452,
+          "cycles": {
+            "core_cycles": "20764559",
+            "loader_cycles": "830381",
+            "chain_cycles": "21594987"
+          },
+          "launches": [
+            {
+              "sequence": 992,
+              "status": 5,
+              "error": 0,
+              "count": 47089,
+              "core_cycles": "20764559",
+              "loader_cycles": "830381",
+              "instructions": 47066,
+              "products": 1197049522,
+              "ddr_beats": 299288960,
+              "completed_segments": 23,
+              "chain_cycles": 21594987,
+              "after": 992
+            }
+          ]
+        }
+      ],
+      "host_us": 1016101.252,
+      "prefill_us": 370477.34500000003,
+      "counter_before": [
+        9771803,
+        5720273,
+        40041911,
+        0,
+        5088396,
+        473684154,
+        259297920,
+        1311593326,
+        563186606,
+        122742896,
+        0,
+        14568618,
+        645655010
+      ],
+      "counter_after": [
+        9880555,
+        5783245,
+        40482715,
+        0,
+        5149772,
+        477277460,
+        262227840,
+        1327715838,
+        566447696,
+        124172870,
+        0,
+        14678230,
+        650519575
+      ],
+      "profile_before_request": 2032,
+      "profile_after_request": 2080
+    }
+  ]
+}

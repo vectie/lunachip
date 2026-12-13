@@ -1,14 +1,17 @@
 ///|
 // Each constant right shift folds its own discarded bits into bit zero.
 // This avoids reconstructing the original operand through a second variable
-// shifter. Any 11-bit distance >=32 reduces the entire 27-bit operand to sticky.
+// shifter. Addition uses an eight-bit distance; packing uses eleven bits.
+// Any distance >=32 reduces the entire 27-bit operand to sticky.
 fn compact_jam27(
   b : @wire.ModuleBuilder,
   x : @wire.Signal,
   amount : @wire.Signal,
 ) -> @wire.Signal raise {
   assert_eq(x.signal_type(), @wire.uint(27))
-  assert_eq(amount.signal_type(), @wire.uint(11))
+  let distance_width = amount.signal_type().width().bits()
+  assert_true(distance_width == 8 || distance_width == 11)
+  assert_eq(amount.signal_type(), @wire.uint(distance_width))
   let mut value = x
   for i in 0..<5 {
     let distance = 1 << i
@@ -23,7 +26,10 @@ fn compact_jam27(
       value,
     )
   }
-  let oversized = b.not_equal(field(b, amount, 10, 5), u(b, 6, 0UL))
+  let oversized = b.not_equal(
+    field(b, amount, distance_width - 1, 5),
+    u(b, distance_width - 5, 0UL),
+  )
   b.mux(
     oversized,
     b.zero_extend(

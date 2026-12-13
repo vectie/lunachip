@@ -1,0 +1,40 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let prior="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let output=root+"/partition-drivers-v1"
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  let inventory=StringBuilder()
+  for name in ["partition","credit-proof","queue-credit","partition-receipt"] {
+    let path="scripts/pblaze3-twenty-"+name+".mbtx"
+    let original=@fs.read_file(path).text()
+    inventory.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))+"  "+path+"\n")
+    let mut next=original.replace_all(old=prior,new=root)
+      .replace_all(old="/board-v3/bridge.sv",new="/board-v1/bridge.sv")
+      .replace_all(old="e14-bridge-formal-trace-input-v2",new="e14-bridge-formal-scoped-v1")
+      .replace_all(old="e13-bridge-formal-trace-input-v2",new="e13-bridge-formal-scoped-v1")
+      .replace_all(old="bridge-formal-trace-input-v3",new="bridge-formal-scoped-v1")
+      .replace_all(old="bridge-negative-trace-input-v3",new="bridge-negative-scoped-v1")
+    if name=="partition" {
+      let anchor="  let label=profile+\"-partition-\"+index+\"-gate-v1\""
+      assert_eq(next.split(anchor).count(),2)
+      next=next.replace(old=anchor,new="  if group==0 && [\"e13\",\"e14\"].contains(profile) {println(\"PREPARED complete control parent for rest and proved-queue checks\");return}\n"+anchor)
+    }
+    if name=="queue-credit" {
+      // The constant-queue theorem contains no production DUT. Revalidate its
+      // exact original templates and sealed proof, rather than rerunning it.
+      for prefix in ["let input=root+\"/constant-queue-","let dir=root+\"/constant-queue-"] {
+        assert_eq(next.split(prefix).count(),2)
+        next=next.replace(old=prefix,new=prefix.replace(old="root+",new="\""+prior+"\"+"))
+      }
+    }
+    let target="scripts/pblaze3-metaprefetch-"+name+".mbtx"
+    assert_false(@fs.exists(target))
+    @fs.write_file(target,next,create_mode=CreateNew)
+    @fs.write_file(output+"/"+name+".mbtx",next,create_mode=CreateNew)
+  }
+  @fs.write_file(output+"/templates.sha256",inventory.to_string(),create_mode=CreateNew)
+  @fs.write_file(output+"/scope.txt","New production RTL and original complete harnesses; same depth40, assumptions and fixed tool. Conjunctive property partitions. E13/E14 rest proved anew before exact monitor binding to retained generic queue induction and fresh credit/negative proofs. No physical rebuild; no unfinished proof counts as PASS.\n",create_mode=CreateNew)
+}

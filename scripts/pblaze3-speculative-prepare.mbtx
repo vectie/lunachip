@@ -1,0 +1,75 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json"}
+----
+// Offline assessment tools only. Production LunaFlux retains MoonBit control.
+async fn main {
+  guard @env.args()[1:] is [stage] else {fail("source|transported-source|build|converter|convert|quantize")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let commit="88405c1afe4557e6e90e078650d94d61a3a568aa"
+  let src=root+"/llama.cpp-"+commit
+  async fn run(label : String,program : String,args : Array[String]) -> Unit {
+    let stem=root+"/"+label
+    assert_false(@fs.exists(stem+".log"))
+    let code=@shell.Cmd(program,args,stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+    @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label)
+    println("PASS "+label)
+  }
+  match stage {
+    "source" => {
+      assert_false(@fs.exists(root));@fs.mkdir(root)
+      @fs.write_file(root+"/prepare.mbtx",@fs.read_file("scripts/pblaze3-speculative-prepare.mbtx").binary(),create_mode=CreateNew)
+      @fs.write_file(root+"/prompts.json",({"schema":"lunachip.draft-heldout/v1","generation":12,"prompts":[
+        "The capital of France is", "1, 2, 3, 4,", "def square(x):\n    return",
+        "春天的花园里，", "Once upon a time,", "A computer processor executes"
+      ],"selection":"Fixed before observing target or draft outputs; raw completion prompts; no training or tuning on this set."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+      run("download-source","curl",["-fL","--retry","3","--max-time","300","https://codeload.github.com/ggml-org/llama.cpp/tar.gz/"+commit,"-o",root+"/llama-source.tar.gz"])
+      run("source-sha256","sha256sum",[root+"/llama-source.tar.gz"])
+      run("extract-source","tar",["-xzf",root+"/llama-source.tar.gz","-C",root])
+      run("source-license","cp",[src+"/LICENSE",root+"/llama-LICENSE"])
+    }
+    "transported-source" => {
+      assert_false(@fs.exists(src))
+      run("source-sha256","sha256sum",[root+"/llama-source-transport.tar.gz"])
+      run("extract-source","tar",["-xzf",root+"/llama-source-transport.tar.gz","-C",root])
+      run("source-license","cp",[src+"/LICENSE",root+"/llama-LICENSE"])
+    }
+    "build" => {
+      assert_true(@fs.exists(root+"/source-sha256.exit"))
+      run("cmake-configure","cmake",["-S",src,"-B",root+"/llama-build","-DCMAKE_BUILD_TYPE=Release","-DGGML_CUDA=OFF","-DGGML_NATIVE=ON","-DGGML_VULKAN=OFF","-DLLAMA_BUILD_TESTS=OFF","-DLLAMA_CURL=OFF"])
+      run("cmake-build","cmake",["--build",root+"/llama-build","--parallel","8","--target","llama-server","llama-quantize","llama-bench"])
+    }
+    "converter" => {
+      run("venv-create","python3",["-m","venv",root+"/offline-converter"])
+      run("torch-install",root+"/offline-converter/bin/pip",["install","--index-url","https://download.pytorch.org/whl/cpu","torch==2.11.0"])
+      run("converter-install",root+"/offline-converter/bin/pip",["install","-r",src+"/requirements/requirements-convert_legacy_llama.txt"])
+      run("converter-freeze",root+"/offline-converter/bin/pip",["freeze"])
+    }
+    "converter-transported" => {
+      let wheel=root+"/torch-2.11.0+cpu-cp310-cp310-manylinux_2_28_x86_64.whl"
+      run("torch-wheel-sha256","sha256sum",[wheel])
+      run("torch-local-install",root+"/offline-converter/bin/pip",["install",wheel])
+      run("converter-install",root+"/offline-converter/bin/pip",["install","-r",src+"/requirements/requirements-convert_legacy_llama.txt"])
+      run("converter-freeze",root+"/offline-converter/bin/pip",["freeze"])
+    }
+    "convert" => {
+      let model=root+"/conversion-input";assert_false(@fs.exists(model));@fs.mkdir(model)
+      for name in ["config.json","tokenizer.json","model.safetensors"] {
+        run("link-"+name,"ln",["-s","/work/models/qwen3-0.6b-c1899de/"+name,model+"/"+name])
+      }
+      run("tokenizer-config","curl",["-fL","--retry","2","--max-time","60","https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/tokenizer_config.json","-o",model+"/tokenizer_config.json"])
+      run("convert-bf16",root+"/offline-converter/bin/python",[src+"/convert_hf_to_gguf.py",model,"--outtype","bf16","--outfile",root+"/target-source-bf16.gguf"])
+    }
+    "quantize" => {
+      for kind in ["Q4_K_M","Q8_0"] {
+        run("quantize-"+kind,root+"/llama-build/bin/llama-quantize",[root+"/target-source-bf16.gguf",root+"/draft-"+kind+".gguf",kind,"8"])
+      }
+      run("draft-sha256","sha256sum",[root+"/target-source-bf16.gguf",root+"/draft-Q4_K_M.gguf",root+"/draft-Q8_0.gguf",root+"/conversion-input/tokenizer_config.json"])
+    }
+    "convert-transported" => {
+      run("tokenizer-config-sha256","sha256sum",[root+"/conversion-input/tokenizer_config.json"])
+      run("convert-bf16",root+"/offline-converter/bin/python",[src+"/convert_hf_to_gguf.py",root+"/conversion-input","--outtype","bf16","--outfile",root+"/target-source-bf16.gguf"])
+    }
+    _=>fail("unknown stage")
+  }
+}

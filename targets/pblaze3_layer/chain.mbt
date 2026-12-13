@@ -21,6 +21,9 @@ fn token_chain(
   active : @wire.RegisterHandle,
   loader : ResidentLoader,
   c : Map[String, @wire.Signal],
+  draining : @wire.Signal,
+  core_launch~ : @wire.Signal? = None,
+  statistics_pending~ : @wire.RegisterHandle? = None,
 ) -> TokenChain raise {
   let total = b.register_state_in(d, @wire.uint(16), reset~)
   let remaining = b.register_state_in(d, @wire.uint(16), reset~)
@@ -39,6 +42,7 @@ fn token_chain(
   let accept = both(b, [
     writable,
     healthy,
+    b.bit_not(draining),
     eq(b, a.address, 0x10UL),
     eq(b, a.data, 2UL),
     b.bit_not(eq(b, total.value(), 0UL)),
@@ -54,6 +58,7 @@ fn token_chain(
     b.bit_not(c["fault"]),
     b.bit_not(protocol),
     healthy,
+    b.bit_not(draining),
   ])
   let more = b.greater_than(remaining.value(), n(b, 16, 2048UL))
   let advance = b.bit_and(end_segment, more)
@@ -72,7 +77,10 @@ fn token_chain(
     b.mux(
       b.bit_or(end_segment, stop),
       n(b, 1, 0UL),
-      b.bit_or(running.value(), b.bit_and(active.value(), loader.launch)),
+      b.bit_or(
+        running.value(),
+        b.bit_and(active.value(), core_launch.unwrap_or(loader.launch)),
+      ),
     ),
   )
   update(
@@ -82,39 +90,68 @@ fn token_chain(
     b.mux(accept, total.value(), b.sub(remaining.value(), n(b, 16, 2048UL))),
   )
   let registers = [(0x98UL, total.value()), (0x9cUL, n(b, 32, 0x43484e31UL))]
-  let cycles = b.register_state_in(d, @wire.uint(64), reset~)
-  let segment_cycles = u(b, b.concat(c["cycles_high"], c["cycles_low"]))
-  let latch = b.bit_or(accept, end_segment)
-  update(
-    b,
-    cycles,
-    latch,
-    b.mux(accept, n(b, 64, 0UL), b.add(cycles.value(), segment_cycles)),
-  )
-  registers.push((0x21cUL, b.slice(cycles.value(), 31, 0)))
-  registers.push((0x220UL, b.slice(cycles.value(), 63, 32)))
-  for
-    (offset, delta) in [
-      (0x224UL, c["instructions"]),
-      (0x228UL, c["products"]),
-      (0x22cUL, c["ddr_beats"]),
-      (0x230UL, loader.cycles.value()),
-      (0x238UL, n(b, 32, 1UL)),
-    ] {
-    let sum = b.register_state_in(d, @wire.uint(32), reset~)
+  if statistics_pending is Some(p) {
+    for
+      pair in chain_statistics(
+        b,
+        d,
+        reset,
+        accept,
+        end_segment,
+        [
+          (0x21cUL, u(b, b.concat(c["cycles_high"], c["cycles_low"]))),
+          (0x224UL, c["instructions"]),
+          (0x228UL, c["products"]),
+          (0x22cUL, c["ddr_beats"]),
+          (0x230UL, loader.cycles.value()),
+          (0x238UL, n(b, 32, 1UL)),
+        ],
+        p,
+      ) {
+      registers.push(pair)
+    }
+  } else {
+    let cycles = b.register_state_in(d, @wire.uint(64), reset~)
+    let segment_cycles = u(b, b.concat(c["cycles_high"], c["cycles_low"]))
+    let latch = b.bit_or(accept, end_segment)
     update(
       b,
-      sum,
+      cycles,
       latch,
-      b.mux(accept, n(b, 32, 0UL), b.add(sum.value(), delta)),
+      b.mux(accept, n(b, 64, 0UL), b.add(cycles.value(), segment_cycles)),
     )
-    registers.push((offset, sum.value()))
+    registers.push((0x21cUL, b.slice(cycles.value(), 31, 0)))
+    registers.push((0x220UL, b.slice(cycles.value(), 63, 32)))
+    for
+      (offset, delta) in [
+        (0x224UL, c["instructions"]),
+        (0x228UL, c["products"]),
+        (0x22cUL, c["ddr_beats"]),
+        (0x230UL, loader.cycles.value()),
+        (0x238UL, n(b, 32, 1UL)),
+      ] {
+      let sum = b.register_state_in(d, @wire.uint(32), reset~)
+      update(
+        b,
+        sum,
+        latch,
+        b.mux(accept, n(b, 32, 0UL), b.add(sum.value(), delta)),
+      )
+      registers.push((offset, sum.value()))
+    }
   }
   let elapsed = b.register_state_in(d, @wire.uint(32), reset~)
   update(
     b,
     elapsed,
-    b.bit_or(accept, active.value()),
+    b.bit_or(
+      accept,
+      if statistics_pending is Some(p) {
+        b.bit_or(active.value(), p.value())
+      } else {
+        active.value()
+      },
+    ),
     b.mux(accept, n(b, 32, 0UL), b.add(elapsed.value(), n(b, 32, 1UL))),
   )
   registers.push((0x23cUL, elapsed.value()))

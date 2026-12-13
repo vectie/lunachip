@@ -1,0 +1,68 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [mode, campaign, suffix] &&
+    campaign.has_prefix("/work/builds/") else { fail("target|flux|export CAMPAIGN UNIQUE_SUFFIX") }
+  if !@fs.exists(campaign) { @fs.mkdir(campaign) }
+  let root = "/work/src/moonbit1-migration-20261128/"
+  async fn run(label : String, repo : String, args : Array[String]) -> Unit {
+    let log = campaign + "/" + label + "-" + suffix
+    assert_false(@fs.exists(log + ".log"))
+    println("START " + label)
+    let env : Map[String, String] = if label == "observer" { {"LUNACHIP_STORE_OBSERVER_PRINT": "1"} } else if label == "distance" {
+      {"LUNACHIP_ADDITION_DISTANCE_PRINT": "1"}
+    } else { {} }
+    let code = @shell.Cmd("moon", args, cwd=root + repo, env~,
+      stdout=ToFile(log + ".log"), stderr=ToFile(log + ".stderr")).status()
+    @fs.write_file(log + ".exit", code.to_string() + "\n")
+    assert_eq(code, 0, msg=label)
+    println("PASS " + label)
+  }
+  match mode {
+    "normalize-schedule" => run("reduction", "lunachip", ["test", "--target", "native", "--deny-warn", "--release",
+      "designs/qwen_layer/short_reduction_test.mbt"])
+    "normalize" => {
+      run("check", "lunachip", ["check", "--target", "native", "--deny-warn"])
+      run("distance", "lunachip", ["test", "--target", "native", "--deny-warn", "--release",
+        "designs/qwen_layer/addition_distance_wbtest.mbt"])
+      run("reduction", "lunachip", ["test", "--target", "native", "--deny-warn", "--release",
+        "designs/qwen_layer/short_reduction_test.mbt"])
+    }
+    "target" => {
+      run("check", "lunachip", ["check", "--target", "native", "--deny-warn"])
+      run("observer", "lunachip", ["test", "--target", "native", "--deny-warn", "--release",
+        "targets/pblaze3_layer/store_observer_wbtest.mbt"])
+      run("core", "lunachip", ["test", "--target", "native", "--deny-warn", "--release",
+        "designs/qwen_layer/store_observer_test.mbt"])
+    }
+    "flux" | "prepare" => {
+      if mode == "flux" {
+        run("flux-check", "lunaflux", ["check", "--target", "native", "--deny-warn"])
+        run("flux-target", "lunaflux", ["test", "--target", "native", "--deny-warn", "--release",
+          "tests/lunachip_adapter/store_pass_plan_wbtest.mbt"])
+        run("flux-build", "lunaflux", ["build", "--target", "native", "--release", "cmd/lunachip_qwen"])
+      }
+      guard @json.parse(@fs.read_file("/work/builds/pblaze3-row-write4-20261201-a1/flux-prepare-v1/manifest.json").text())
+        is { "association_label": String(label), .. } else { fail("baseline association") }
+      @shell.Cmd(root + "lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe", [
+        "prepare-fast", "/work/builds/pblaze3-resident-20261030-a1/model-inputs/device-contract.json",
+        "/work/models/qwen3-0.6b-c1899de", label,
+        campaign + "/flux-prepare-" + suffix, "Hello", "4"],
+        env={"PBLAZE3_CONTEXT16": "1", "PBLAZE3_LOSSLESS_E14": "1", "PBLAZE3_FUSED_SWIGLU": "1",
+          "PBLAZE3_ALIGN_MATRIX_1K": "1", "PBLAZE3_TOKEN_QUEUE": "1", "PBLAZE3_GREEDY_QUEUE": "1"},
+        stdout=ToFile(campaign + "/flux-prepare-" + suffix + ".log"),
+        stderr=ToFile(campaign + "/flux-prepare-" + suffix + ".stderr")).run()
+    }
+    "export" => run("export", "lunachip", ["run", "--target", "native", "--release", "cmd/pblaze3", "--",
+      "export-inference-ordered-array-fast-scheduler", campaign + "/digital-" + suffix,
+      "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4-store1"])
+    _ => fail("unknown mode")
+  }
+}

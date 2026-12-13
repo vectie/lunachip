@@ -1,0 +1,32 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [report,inventory,output] && !@fs.exists(output) else {
+    fail("BUS_SKEW_REPORT INPUTS_SHA256 FRESH_REVIEW_JSON")
+  }
+  let text=@fs.read_file(report).text()
+  assert_false(text.contains("VIOLATED"))
+  let slacks : Array[Double]=[]
+  for line in text.split("\n") {
+    if line.has_prefix("Slack (") {
+      guard line.split(" ").filter(x=> !x.is_empty()).to_array()
+        is ["Slack","(MET)",":",value,..] && value.has_suffix("ns") else {fail("unmet or unknown skew row")}
+      let n=@string.parse_double(value.strip_suffix("ns").unwrap())
+      assert_true(n>=0.0);slacks.push(n)
+    }
+  }
+  assert_eq(slacks.length(),36,msg="four DUV1 and 32 inherited bus skew constraints")
+  for fifo in ["commands","results"] {
+    for direction in ["rd","wr"] {
+      assert_true(text.contains("matrix_i/"+fifo+"/storage/gnuram_async_fifo.xpm_fifo_base_inst/gen_cdc_pntr."+direction+"_pntr_cdc_inst/src_gray_ff_reg"))
+    }
+  }
+  let inputs=@fs.read_file(inventory).text()
+  guard inputs.split("\n").next().unwrap().split_once("  ") is Some((sum,path)) && sum.length()==64 else {fail("checkpoint identity")}
+  slacks.sort()
+  let value : Json={"status":"PASS","report_sha256":hash(@fs.read_file(report).binary()),"inputs_sha256":hash(@fs.read_file(inventory).binary()),"checkpoint_sha256":sum.to_owned(),"checkpoint":path.to_owned(),"constraint_count":slacks.length(),"minimum_slack_ns":slacks[0],"scope":"Bus skew only; setup/hold/CDC/reset qualification required separately."}
+  @fs.write_file(output,value.stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("DUV1_ALL_36_BUS_SKEW_CONSTRAINTS_PASS")
+}

@@ -1,0 +1,119 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [test_log, source_root, output] &&
+    !@fs.exists(output) else {
+    fail("PRINTED_NATIVE_TEST_LOG CHIP_SOURCE_ROOT NEW_PROOF_DIRECTORY")
+  }
+  let text = @fs.read_file(test_log).text()
+  assert_true(text.contains("Total tests: 1, passed: 1, failed: 0."))
+  fn marker(prefix : String) -> String raise {
+    let matches = text.split("\n").filter(l => l.has_prefix(prefix)).to_array()
+    assert_eq(matches.length(), 1)
+    let value = matches[0][prefix.length():].trim().to_owned()
+    assert_true(
+      !value.is_empty() &&
+      value
+      .to_array()
+      .all(c => {
+        (c >= 'a' && c <= 'z') ||
+        (c >= 'A' && c <= 'Z') ||
+        (c >= '0' && c <= '9') ||
+        c == '_'
+      }),
+    )
+    value
+  }
+  let top = marker("LOAD-LINE-PROOF-TOP ")
+  let port = marker("LOAD-LINE-PROOF-PORT ")
+  let parts = text.split("LOAD-LINE-SV-BEGIN\n").to_array()
+  assert_eq(parts.length(), 2)
+  let ends = parts[1].split("LOAD-LINE-SV-END").to_array()
+  assert_eq(ends.length(), 2)
+  let sv = ends[0].to_owned()
+  let image = "ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let identity = @shell.Cmd("podman", [
+    "--storage-driver=vfs", "image", "inspect", "--format", "{{.Id}}", image,
+  ]).output()
+  identity.check()
+  let config = identity.stdout().trim().to_owned()
+  assert_true(
+    [
+      "5a4191a1b674e2ca9eff5af1929f0fd217c95cce45a641259ce09274ecdde44a", "sha256:5a4191a1b674e2ca9eff5af1929f0fd217c95cce45a641259ce09274ecdde44a",
+    ].contains(config),
+  )
+  @fs.mkdir(output)
+  @fs.write_file(output + "/proof.sv", sv, create_mode=CreateNew)
+  @fs.write_file(output + "/native.log", text, create_mode=CreateNew)
+  for name in ["load_line.mbt", "load_line_wbtest.mbt"] {
+    @fs.write_file(
+      output + "/" + name,
+      @fs.read_file(source_root + "/designs/qwen_layer/" + name).binary(),
+      create_mode=CreateNew,
+    )
+  }
+  let command = "read_verilog -sv -noautowire proof.sv; hierarchy -check -top " +
+    top +
+    "; proc; opt; check -assert; sat -verify -prove " +
+    port +
+    " 1 -show-inputs -show-outputs"
+  @fs.write_file(output + "/proof.ys", command + "\n", create_mode=CreateNew)
+  let result = @shell.Cmd("podman", [
+    "--storage-driver=vfs",
+    "run",
+    "--rm",
+    "--network=none",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "-v",
+    output + ":/work:ro",
+    "-w",
+    "/work",
+    "--entrypoint=yosys",
+    image,
+    "-Q",
+    "-T",
+    "-e",
+    ".*",
+    "-p",
+    command,
+  ]).output()
+  let log = result.stdout() + result.stderr()
+  @fs.write_file(output + "/yosys.log", log, create_mode=CreateNew)
+  result.check()
+  assert_true(log.contains("SAT proof finished - no model found: SUCCESS!"))
+  let inventory = StringBuilder()
+  for
+    name in [
+      "proof.sv", "proof.ys", "native.log", "load_line.mbt", "load_line_wbtest.mbt",
+      "yosys.log",
+    ] {
+    inventory.write_string(
+      @crypto.bytes_to_hex_string(
+        @crypto.sha256(@fs.read_file(output + "/" + name).binary()),
+      ) +
+      "  " +
+      name +
+      "\n",
+    )
+  }
+  @fs.write_file(
+    output + "/SHA256SUMS",
+    inventory.to_string(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/PASS",
+    "Pinned Yosys SAT: emitted production predicate equals the original 32-bit predicate for every 1 <= n <= 4096 and 0 <= i < n. This proves the bounded combinational expression; the LOAD state invariant is separately justified by decoder/cursor transitions and system replay.\n",
+    create_mode=CreateNew,
+  )
+}

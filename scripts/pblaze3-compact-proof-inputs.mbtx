@@ -1,0 +1,52 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [digital, canonical, output] && !@fs.exists(output) else {
+    fail("DIGITAL_EXPORT CANONICAL_BRIDGE_FIXTURE FRESH_ACTUAL_BRIDGE_FIXTURE")
+  }
+  let ordinary = @fs.read_file(digital + "/bridge-ordinary.sv").binary()
+  let actual = @fs.read_file(digital + "/bridge.sv").binary()
+  let formal = @fs.exists(canonical + "/dut.sv")
+  assert_eq(
+    @fs.read_file(canonical + (if formal { "/dut.sv" } else { "/bridge.sv" })).binary(),
+    ordinary,
+    msg="fixture must originate from exactly the same canonical bridge",
+  )
+  @fs.mkdir(output)
+  let replaced = []
+  for name in @fs.readdir(canonical, sort=true) {
+    let bytes = @fs.read_file(canonical + "/" + name).binary()
+    let bytes = if name.has_suffix(".sv") && bytes == ordinary {
+      replaced.push(name)
+      actual
+    } else {
+      bytes
+    }
+    @fs.write_file(output + "/" + name, bytes, create_mode=CreateNew)
+  }
+  assert_eq(replaced.length(), if formal { 1 } else { 2 })
+  @fs.write_file(
+    output + "/actual-bridge-source.json",
+    (
+      {
+        "canonical_fixture": canonical,
+        "digital_export": digital,
+        "canonical_sv_sha256": @crypto.bytes_to_hex_string(
+          @crypto.sha256(ordinary),
+        ),
+        "actual_sv_sha256": @crypto.bytes_to_hex_string(@crypto.sha256(actual)),
+        "replaced_files": ToJson::to_json(replaced),
+        "scope": "Same canonical circuit and unchanged properties/stimulus; prove and replay the exact optimized synthesis RTL. Canonical IR identity in the fixture retains its original semantic project label.",
+      } : Json).stringify(indent=2) +
+    "\n",
+    create_mode=CreateNew,
+  )
+}

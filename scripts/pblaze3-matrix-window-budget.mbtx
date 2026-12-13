@@ -1,0 +1,75 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn numeric(value : Json) -> Double raise {
+  match value {Number(n,..)=>n; String(s)=>@string.parse_double(s); _=>fail("number")}
+}
+async fn main {
+  let base="/work/builds/pblaze3-gemv2-20261212-a1"
+  let root="/work/builds/pblaze3-matrix-window-20261212-a1"
+  let sources : Map[String,String]=Map([])
+  async fn read(path : String) -> Json {
+    let blob=@fs.read_file(path)
+    sources[path]=@crypto.bytes_to_hex_string(@crypto.sha256(blob.binary()))
+    @json.parse(blob.text())
+  }
+  let outputs : Array[Json]=[]
+  for (draft,quant) in [("q4","Q4_K_M"),("q8","Q8_0")] {
+    let counts : Map[String,Double]=Map([])
+    let mut bytes=0.0; let mut windows=0.0; let mut tokens=0.0
+    let mut measured_matrix=0.0; let mut draft_ms=0.0; let mut wall_ms=0.0
+    for i in 0..<6 {
+      let dir=base+"/physical-run-"+draft+"-c\{i}-v1"
+      guard read(dir+"/profile-report.json") is {"status":"PASS","core_clock_hz":133333333,"results":{"speculative":Object(p),..},..} && p["core_counts"] is Object(c) else {fail("profile")}
+      guard read(dir+"/benchmark/speculative-result.json") is {"status":"PASS","speculative":Object(s),..} else {fail("timing")}
+      let n=numeric(p["committed_tokens"])
+      tokens+=n; windows+=numeric(p["target_windows"]); bytes+=numeric(p["actual_MIG_weight_bytes"])
+      measured_matrix+=n*numeric(p["matrix_stage_ms_per_token"])
+      draft_ms+=numeric(s["draft_wall_us"])/1000.0; wall_ms+=numeric(s["host_us"])/1000.0
+      for key in ["issue","bank","handoff","drain","advance","row_write"] {
+        counts[key]=counts.get(key).unwrap_or(0.0)+numeric(c[key])
+      }
+    }
+    assert_eq(tokens,216.0); assert_eq(bytes,windows*900413440.0)
+    let packets=9312256.0; let hz=133333333.0; let fast=282352941.0
+    let den=tokens*hz/1000.0
+    let phases : Map[String,Double]=Map([])
+    phases["packet_issue"]=windows*packets/den
+    phases["command_credit"]=(counts["issue"]-windows*packets)/den
+    phases["exclusive_weight_wait"]=(counts["bank"]-counts["handoff"])/den
+    for key in ["handoff","drain","advance","row_write"] {phases[key]=counts[key]/den}
+    let matrix=measured_matrix/tokens
+    let mut sum=0.0; for _,x in phases {sum+=x}
+    assert_true((sum-matrix).abs()<0.000001)
+    guard read(root+"/draft-"+quant+"-t10-v1/result.json") is {"status":"PASS","records":Array(records),..} else {fail("draft trace")}
+    let widths : Array[Json]=[]
+    for width in [2,3,4] {
+      let mut rounds=0; let mut positions=0; let mut committed=0
+      let mut requests=0.0; let mut proposals=0
+      for r in records {
+        guard r is Object(o) else {fail("record")}
+        if numeric(o["width"]).to_int()!=width {continue}
+        let issued=match o.get("proposals") {Some(Array(xs))=>xs.length();None=>0;_=>fail("proposals")}
+        rounds+=1; positions+=1+issued; proposals+=issued
+        committed+=numeric(o["emitted"]).to_int()
+        if o.get("request_ms") is Some(time) {requests+=numeric(time)}
+      }
+      assert_eq(committed.to_double(),tokens)
+      if width==2 {assert_eq(rounds.to_double(),windows)}
+      let per_pass=rounds.to_double()/tokens
+      let memory=900413440.0*per_pass/12800000.0
+      let ingress=packets*per_pass/hz*1000.0
+      let mac=positions.to_double()*packets/tokens/fast*1000.0
+      widths.push({"width":width,"windows":rounds,"positions":positions,"proposals":proposals,"committed":committed,
+        "request_ms_per_output":requests/tokens,"MB_weights_per_output":900.41344*per_pass,
+        "memory_floor_ms":memory,"scheduler_ingress_floor_ms":ingress,"MAC_floor_ms_ideal_packing":mac,
+        "matrix_lower_bound_ms":memory.max(ingress).max(mac),"matrix_max_possible_saving_ms":matrix-memory.max(ingress).max(mac)})
+    }
+    outputs.push({"draft":draft,"tokens":tokens,"windows":windows,"measured_matrix_ms":matrix,
+      "exclusive_matrix_parts_ms":Json(phases),"matrix_bandwidth_percent":bytes/tokens/matrix/128000.0,
+      "measured_wall_ms":wall_ms/tokens,"measured_draft_wait_ms":draft_ms/tokens,
+      "same_bytes_faster_issue_max_saving_ms":matrix-bytes/tokens/12800000.0,"widths":widths})
+  }
+  @fs.write_file(root+"/budget.json",({"results":outputs,"input_sha256":Json(sources),
+    "scope":"Six held-out prompts, 12 outputs, three trials. Width 2 physical matrix counter decomposition. Widths 2–4 measured CPU requests, serial target greedy oracle. Wide hardware bounds allow perfect 64-lane packing, full 12.8 GB/s, simultaneous transfer and arithmetic, one 128-byte decoded packet per scheduler edge; exclude drain, tails, vector ops, host work and draft cost. They are optimistic lower bounds on matrix time, not throughput predictions."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+}

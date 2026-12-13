@@ -1,0 +1,67 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env" }
+----
+
+async fn main {
+  guard @env.args()[1:] is [base, output] && !@fs.exists(output) else {
+    fail("ACCEPTED_E142_TESTBENCH FRESH_VECTOR4_TESTBENCH")
+  }
+  let original = @fs.read_file(base).text()
+  let insertion =
+    #|int vector_issue_edges=0;
+    #|always @(posedge clock) if(!reset && dut.d_state==29) vector_issue_edges++;
+    #|task automatic vector4_case(input int op,n,a,b,dst,flags);
+    #| logic [31:0] v,expected_v;
+    #| int before_issue,expected_issue;
+    #| for(int i=0;i<n;i++) begin
+    #|  wr('h40000+4*(a+i),32'h3f800000+32768*i);
+    #|  if(flags==0) wr('h40000+4*(b+i),32'h40000000+32768*i);
+    #| end
+    #| if(flags==1) wr('h40000+4*b,32'h3f000000);
+    #| wr('h40000+4*(dst-1),32'h43abcdef);
+    #| if(dst+n<32768) wr('h40000+4*(dst+n),32'h43abcdef);
+    #| instruction(0,op,dst,a,b,n,flags,32'h3f000000);
+    #| instruction(1,0,0,0,0,0);
+    #| before_issue=vector_issue_edges;
+    #| finish_program(2);
+    #| repeat(4) @(negedge clock);
+    #| expected_issue=((a|dst|n)%4==0 && (flags!=0 || b%4==0)) ? n/4 : n;
+    #| if(vector_issue_edges-before_issue!=expected_issue) $fatal(1,"VECTOR4 issue edges got %0d want %0d",vector_issue_edges-before_issue,expected_issue);
+    #| for(int i=0;i<n;i++) begin
+    #|  read_word('h40000+4*(dst+i),v);
+    #|  if(op==2) expected_v=32'h40400000+49152*i;
+    #|  else if(op==3) expected_v=32'h3f000000+32768*i;
+    #|  else expected_v=32'h3f800000+32768*i;
+    #|  if(v!==expected_v) $fatal(1,"VECTOR4 op=%0d n=%0d lane=%0d got=%h expected=%h",op,n,i,v,expected_v);
+    #| end
+    #| read_word('h40000+4*(dst-1),v); if(v!==32'h43abcdef) $fatal(1,"VECTOR4 lower canary");
+    #| if(dst+n<32768) begin read_word('h40000+4*(dst+n),v); if(v!==32'h43abcdef) $fatal(1,"VECTOR4 upper canary"); end
+    #| $display("PASS VECTOR4 op=%0d n=%0d flags=%0d issue_edges=%0d exact_all_words",op,n,flags,expected_issue);
+    #|endtask
+    #|task automatic vector4_suite;
+    #| logic [31:0] v;
+    #| vector4_case(2,64,128,256,32704,0);
+    #| vector4_case(3,64,128,5003,8192,1);
+    #| vector4_case(3,64,128,0,8192,2);
+    #| vector4_case(1,4,128,256,8192,0);
+    #| vector4_case(2,65,128,256,8192,0);
+    #| vector4_case(2,64,129,257,8193,0);
+    #| for(int i=0;i<64;i++) wr('h40000+4*(8192+i),32'h43abcdef);
+    #| instruction(0,3,8192,128,0,64,2,32'h3f000000);
+    #| instruction(1,0,0,0,0,0); wr('h14,2); wr('h10,1);
+    #| wait(dut.d_state==29); @(negedge clock); reset=1;
+    #| repeat(24) @(negedge clock); reset=0; repeat(256) @(negedge clock);
+    #| for(int i=0;i<64;i++) begin read_word('h40000+4*(8192+i),v); if(v!==32'h43abcdef) $fatal(1,"VECTOR4 late reset write lane %0d",i); end
+    #| $display("PASS VECTOR4 exact banks lanes fallback broadcast high boundary reset and issue counts");
+    #|endtask
+  let marker = "task automatic finish_program(input int count,input int error_code=0);"
+  assert_eq(original.split(marker).count(), 2)
+  let result = original.replace(old=marker, new=insertion + "\n" + marker)
+  let focused = "if($test$plusargs(\"fused\")) begin\n logic [31:0] v,canary;"
+  assert_eq(result.split(focused).count(), 3)
+  let result = result.replace(old=focused, new="vector4_suite();\n" + focused)
+  let complete = "   // In-place vector ADD, with both operands changing on every issue edge."
+  assert_eq(result.split(complete).count(), 2)
+  let result = result.replace(old=complete, new="   vector4_suite();\n" + complete)
+  @fs.write_file(output, result, create_mode=CreateNew)
+}

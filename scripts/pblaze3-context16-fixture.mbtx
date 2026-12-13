@@ -1,0 +1,89 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn number(value : Json) -> UInt32 raise {
+  match value {
+    Number(n, ..) => n.to_uint()
+    String(s) => @string.parse_uint(s)
+    _ => fail("word")
+  }
+}
+
+async fn main {
+  guard @env.args()[1:] is [baseline, output] && !@fs.exists(output) else { fail("ACCEPTED_SCALAR_AND_RAW_MATRIX_FIXTURE FRESH_E142_FIXTURE") }
+  guard @json.parse(@fs.read_file(baseline).text()) is Object(fields) &&
+    fields["program_words"] is Array(original) && fields["assets"] is Array(assets) &&
+    fields["outputs"] is Array(outputs) else { fail("fixture") }
+  assert_eq(fields["schema"], "lunachip.adapter-fixture/v1")
+  for i, op in [14U, 4U, 15U, 14U, 4U, 15U] { assert_eq(number(original[i*16]), op) }
+  let program : Array[UInt32] = []
+  for row in [
+    [14U, 0U, 0U, 0U, 1024U, 0U, 1U, 0U, 0x7fff1000U, 0U, 0U, 0U, 0U, 0U, 0U, 0U],
+    [4U, 4096U, 0U, 0U, 64U, 1024U, 1U, 0U, 0x50000000U, 0U, 4U, 0U, 0U, 0U, 0U, 0U],
+    [15U, 0U, 4096U, 0U, 64U, 0U, 1U, 0U, 0x40000004U, 0U, 0U, 0U, 0U, 0U, 0U, 0U],
+  ] { for word in row { program.push(word) } }
+  let retained_loads : Map[UInt32, Bool] = Map([])
+  for i in 6..<(original.length()/16) {
+    assert_true(number(original[i*16]) != 4U)
+    if number(original[i*16]) == 14U { retained_loads[number(original[i*16+8])] = true }
+    for j in 0..<16 { program.push(number(original[i*16+j])) }
+  }
+  let packed = Array::make(64*1024*2, b'\x00')
+  for physical_row in 0..<64 {
+    for slot in 0..<2 {
+      let mut buffer = 0U
+      let mut bits = 0
+      let mut at = physical_row*2048+slot*1024
+      for i in 0..<512 {
+        let row = physical_row%32*2+i/256
+        // weight[row,col] = 1 + row/128; activation[col]=1.
+        let code = (47U << 8) | row.reinterpret_as_uint()
+        buffer = buffer | (code << bits)
+        bits += 14
+        while bits >= 8 {
+          packed[at] = (buffer & 255U).to_byte()
+          at += 1
+          buffer = buffer >> 8
+          bits -= 8
+        }
+      }
+    }
+  }
+  fn word_at(bytes : Array[Byte], i : Int32) -> UInt32 {
+    bytes[4*i].to_uint() | (bytes[4*i+1].to_uint()<<8) | (bytes[4*i+2].to_uint()<<16) | (bytes[4*i+3].to_uint()<<24)
+  }
+  let next_assets : Array[Json] = [{"address":Json(0x7fff1000UL), "words":Json(Array::make(1024, 0x3f800000U))}]
+  for chunk in 0..<8 {
+    next_assets.push({"address":Json((0x50000000U + chunk.reinterpret_as_uint()*16384U).to_string()),
+      "words":Json(Array::makei(4096, i => word_at(packed, chunk*4096+i)))})
+  }
+  for asset in assets {
+    guard asset is {"address":address, ..} else { fail("asset") }
+    if retained_loads.contains(number(address)) { next_assets.push(asset) }
+  }
+  let expected = Array::makei(64, r => Float::from_double((1024+8*r).to_double()).reinterpret_as_uint())
+  let next_outputs : Array[Json] = [{"address":"1073741828", "words":Json(expected)}]
+  for entry in outputs[2:] { next_outputs.push(entry) }
+  let encoded = Array::make(program.length()*4, b'\x00')
+  for i, word in program { for j in 0..<4 { encoded[4*i+j] = (word>>(8*j)).to_byte() } }
+  fields["program_words"] = Json(program)
+  fields["source_program"] = Json(@crypto.bytes_to_hex_string(@crypto.sha256(Bytes::from_array(encoded[:]))))
+  fields["assets"] = Json(next_assets)
+  fields["outputs"] = Json(next_outputs)
+  fields["e142_fixture_scope"] = "Replace unsupported legacy raw external matrices with exact E142 64x1024 paired layout; retain every non-matrix descriptor/output. All sixteen contexts independently covered by full RTL replay and subsequent complete Qwen logits."
+  fields["legacy_fixture_sha256"] = Json(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(baseline).binary())))
+  // Old component identities no longer describe this intentionally new program.
+  fields.remove("component_programs")
+  fields.remove("component_descriptor_sha256")
+  let json = Json::object(fields).stringify(indent=2) + "\n"
+  @fs.write_file(output, json, create_mode=CreateNew)
+  assert_true(@fs.file_size(output) <= 1048576L)
+  println("E142_FIXTURE_PREPARED matrix64x1024 plus retained scalar operators; physical execution pending")
+}

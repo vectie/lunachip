@@ -15,6 +15,7 @@ fn registered_add_tail(
   initial_exp : @wire.Signal,
   bounded~ : Bool = false,
   stage_normalized~ : Bool = false,
+  parallel_normalize~ : Bool = false,
 ) -> @wire.Signal raise {
   fn reg(v : @wire.Signal) -> @wire.Signal raise {
     b.register_in(d, v, reset~)
@@ -43,7 +44,12 @@ fn registered_add_tail(
     // An exact sum of binary32 operands is an integer multiple of the
     // smallest subnormal. Limit cancellation shifts at biased exponent one.
     let exp9 = b.truncate(b.reinterpret(exponent, @wire.uint(11)), 9)
-    let (magnitude, adjusted) = addition_normalize(b, sig, exp9)
+    let (magnitude, adjusted) = addition_normalize(
+      b,
+      sig,
+      exp9,
+      parallel_count=parallel_normalize,
+    )
     // Optional normalization edge, with exception, signed zero and ordinary
     // results at the same age. Callers explicitly account for this latency.
     let (magnitude, adjusted, sign, zero, invalid, infinity, special) = if stage_normalized {
@@ -62,7 +68,7 @@ fn registered_add_tail(
     let result = b.mux(
       zero,
       cat(b, sign, u(b, 31, 0UL)),
-      addition_pack(b, sign, adjusted, magnitude),
+      addition_pack_lookahead(b, sign, adjusted, magnitude),
     )
     return b.mux(
       invalid,

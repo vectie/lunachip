@@ -1,0 +1,51 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [baseline, output] && !@fs.exists(output) else {
+    fail("QUALIFIED_E141_REDUCE2_BENCH FRESH_PIPE240_BENCH")
+  }
+  let mut text = @fs.read_file(baseline).text()
+  fn once(old : String, new : String) -> Unit raise {
+    assert_eq(text.split(old).count(), 2, msg=old)
+    text = text.replace(old~, new~)
+  }
+  once(
+    "if(cycles-reduction_last_issue!=2) $fatal(1,\"reduction feedback II=%0d expected 2\",cycles-reduction_last_issue);",
+    "if(cycles-reduction_last_issue!=4) $fatal(1,\"reduction feedback II=%0d expected 4\",cycles-reduction_last_issue);\n    if(core_half_ps!=2083 || (cycles-reduction_last_issue)*2*core_half_ps>2*2*4167) $fatal(1,\"ordered accumulation throughput regressed\");",
+  )
+  once(
+    "PASS reduction feedback II=2 pairs=%0d", "PASS reduction feedback II=4 pairs=%0d",
+  )
+  once(
+    "wr('h14,2); wr('h10,1);\n   do begin read_word(8,c); if(c[3]) $fatal(1,\"STORE fault\");",
+    "wr('h44,2048); wr('h48,32'h60000000);\n   read_word('h2ac,c); if(c!==32'h41475031) $fatal(1,\"AGP1 missing\");\n   wr('h14,2); wr('h10,1);\n   do begin read_word(8,c); if(c[3]) $fatal(1,\"STORE fault\");",
+  )
+  once(
+    "$display(\"PASS 2048 full Q words stored in 32 AXI bursts\");",
+    (
+      #|$display("PASS 2048 full Q words stored in 32 AXI bursts");
+      #|   begin
+      #|     logic [31:0] best,key,word,observed;
+      #|     int winner;
+      #|     best=0; winner=0;
+      #|     for(int i=0;i<2048;i++) begin
+      #|       word={expected[4*i+3],expected[4*i+2],expected[4*i+1],expected[4*i]};
+      #|       if(word[30:23]==255) $fatal(1,"nonfinite reference score");
+      #|       key=word[30:0]==0 ? 32'h80000000 : (word[31] ? ~word : word^32'h80000000);
+      #|       if(i==0 || key>best) begin best=key; winner=i; end
+      #|     end
+      #|     read_word('h4c,observed);
+      #|     if(observed!==32'(winner)) $fatal(1,"AGP1 score %h expected %d",observed,winner);
+      #|     read_word('h2b0,observed); if(observed!==0) $fatal(1,"DONE before argmax drained");
+      #|     $display("PASS AGP1 2048 committed burst-store scores, exact first maximum and drained DONE");
+      #|   end
+    ),
+  )
+  @fs.write_file(output, text, create_mode=CreateNew)
+}

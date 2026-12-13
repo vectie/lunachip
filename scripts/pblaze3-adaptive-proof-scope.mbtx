@@ -1,0 +1,25 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [input,output] && !@fs.exists(output) else {fail("ACTUAL_FORMAL_INPUT FRESH_TRACE_SCOPE")}
+  let dut=@fs.read_file(input+"/dut.sv").text()
+  let dut_name=dut.split("\n").find_first(line=>line.has_prefix("module ")).unwrap().split(" ").to_array()[1].to_owned()
+  assert_true(dut_name.has_prefix("lc_m0_") && dut_name.iter().all(c=>c=='_' || c is ('a'..='z') || c is ('0'..='9')))
+  let job=@fs.read_file(input+"/job.sby").text()
+  let anchor="prep -top pblaze3_axi_formal"
+  assert_eq(job.split(anchor).count(),2)
+  // Yosys rename -hide changes only public debug names. Assertions, inputs,
+  // state and logic are unchanged. Keep top observers and DUT ports visible.
+  let renamed=job.replace(old=anchor,new="rename -hide "+dut_name+"/w:lc_n*\n"+anchor)
+  @fs.mkdir(output)
+  let sums=StringBuilder()
+  for name in @fs.readdir(input,sort=true) {
+    let bytes=@fs.read_file(input+"/"+name).binary()
+    sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(bytes))+"  "+input+"/"+name+"\n")
+    if name=="job.sby" {@fs.write_file(output+"/"+name,renamed,create_mode=CreateNew)}
+    else {@fs.write_file(output+"/"+name,bytes,create_mode=CreateNew)}
+  }
+  @fs.write_file(output+"/trace-scope-inputs.sha256",sums.to_string(),create_mode=CreateNew)
+  println("DEBUG_NAMES_ONLY_ALL_PROPERTIES_AND_PRODUCTION_RTL_UNCHANGED")
+}

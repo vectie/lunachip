@@ -1,0 +1,57 @@
+----
+import {"moonbitlang/async@0.22.11","moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is [tag,script,..arguments] && !tag.contains("/") &&
+    ["scripts/pblaze3-speculative-benchmark.mbtx","scripts/pblaze3-speculative-suite.mbtx","scripts/pblaze3-speculative-campaign.mbtx"].contains(script) else {
+    fail("FRESH_TAG BENCHMARK_OR_SUITE_SCRIPT ARGUMENTS...")
+  }
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let output=root+"/isolation-"+tag;assert_false(@fs.exists(output));@fs.mkdir(output)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240","builder@127.0.0.1"]
+  let pid="2410283"
+  let expected="/tools/amd-2026.1/2026.1/Vivado/bin/unwrapped/lnx64.o/vivado -mode batch -nojournal -nolog -source "+root+"-route-v3.tcl -tclargs "+root+"-board-v3 "+root+"-opt-v3/project/pblaze3.runs/impl_1/pblaze3_wrapper_opt.dcp "+root+"-route-v3"
+  async fn command(label : String,args : Array[String]) -> String {
+    let result=@shell.Cmd("ssh",ssh+[args.map(quote).join(" ")]).output()
+    @fs.write_file(output+"/"+label+".stdout",result.stdout(),create_mode=CreateNew)
+    @fs.write_file(output+"/"+label+".stderr",result.stderr(),create_mode=CreateNew)
+    result.check();result.stdout()
+  }
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-speculative-quiet.mbtx").binary(),create_mode=CreateNew)
+  let processes=command("before",["ps","-eo","pid=,stat=,args="])
+  let mut found=false
+  for line in processes.split("\n") {
+    if line.contains("/Vivado/bin/unwrapped/") && line.contains("/vivado ") {
+      let words=line.trim().split(" ").filter(x=> !x.is_empty()).to_array()
+      assert_true(words.length()>=3 && words[0]==pid && words[2:].join(" ")==expected,msg="other Vivado process would contaminate CPU draft timing")
+      assert_false(words[1].contains("T"),msg="do not take ownership of an already paused process")
+      found=true
+    }
+  }
+  async fn resume_route() -> Unit {
+    if found {
+      ignore(command("resume",["kill","-CONT",pid]))
+      @fs.write_file(output+"/RESUMED","Only the exact owned route-v3 Vivado process was resumed.\n",create_mode=CreateNew)
+    }
+  }
+  {
+    // Keep the guest and JTAG server alive; pause only our routing process.
+    // Error/cancellation paths resume it before propagating the failure.
+    errdefer @async.protect_from_cancel(()=>resume_route())
+    if found {
+      ignore(command("pause",["kill","-STOP",pid]))
+      let status=command("paused-state",["ps","-p",pid,"-o","stat="])
+      assert_true(status.trim().has_prefix("T"),msg="route process must be stopped before timing")
+      @fs.write_file(output+"/PAUSED","Exact owned Vivado route-v3 process stopped; guest and all other processes remain running.\n",create_mode=CreateNew)
+    } else {
+      @fs.write_file(output+"/NO_ACTIVE_ROUTE","No unwrapped Vivado build process was present.\n",create_mode=CreateNew)
+    }
+    @fs.write_file(output+"/command.json",Json(["moon","run",script]+arguments.to_owned()).stringify(indent=2)+"\n",create_mode=CreateNew)
+    let code=@shell.Cmd("moon",["run",script]+arguments.to_owned(),stdout=ToFile(output+"/console.log"),stderr=ToFile(output+"/console.stderr")).status()
+    @fs.write_file(output+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg="isolated physical benchmark")
+  }
+  @async.protect_from_cancel(()=>resume_route())
+  println("DUV1_ISOLATED_BENCHMARK_COMPLETE_ROUTE_RESUMED")
+}

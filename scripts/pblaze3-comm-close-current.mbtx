@@ -1,0 +1,27 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  assert_false(@fs.exists(root+"/failure-closeout-v1.json"))
+  for tag in ["v1","v2"] { assert_eq(@fs.read_file(root+"/route-"+tag+".exit").text().trim(),"1") }
+  for name in ["physical-v1/BUILD_COMPLETE","candidate-run-v1/PASS","program-v1.exit"] { assert_false(@fs.exists(root+"/"+name)) }
+  let ssh="ssh -i /data/lunachip-prx100/vm/id_ed25519 -o UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts -p 22240"
+  assert_false(@fs.exists(root+"/failed-route-v2"))
+  @shell.Cmd("rsync",["-a","--checksum","-e",ssh,"builder@127.0.0.1:"+root+"-route-v2/",root+"/failed-route-v2/"]).run()
+  assert_true(@fs.read_file(root+"/failed-route-v2/frequency.txt").text().contains("max SLACK=-0.124 "))
+  let paths : Array[String]=[]
+  for tag in ["v1","v2"] {
+    let path=root+"/failed-route-"+tag+"/.Xil"
+    if @fs.exists(path) { assert_eq(@fs.readdir(path).length(),0); paths.push(path) }
+  }
+  @fs.write_file(root+"/empty-cache-removals-v1.json",({"paths":Json(paths),"verified_entries_each":0,"unique_files_removed":0,"scope":"Only empty unsealed Vivado cache directories; rmdir rejects nonempty directories. No files removed. All retained files will be checked against the HDD recovery copy."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  if !paths.is_empty() { @shell.Cmd("rmdir",paths).run() }
+  @shell.Cmd("moon",["run","scripts/pblaze3-prefetch-source.mbtx",source+"/lunachip",source+"/lunaflux",root+"/source-v1",root+"/source-v1",root+"/source-final-v1"]).run()
+  let inputs : Map[String,String]=Map([])
+  for name in ["source-final-v1/lunachip/CURRENT_SOURCE_SHA256SUMS","source-final-v1/lunaflux/CURRENT_SOURCE_SHA256SUMS","digital-receipt-v1/SIMULATION_COMPLETE","identity-v1/inputs.sha256","induction-equivalence-v1/receipt.json","board-v1/SHA256SUMS","route-v1.tcl","route-v2.tcl","failed-route-v1/routed-candidate.dcp","failed-route-v2/routed-candidate.dcp","failed-route-v2/frequency.txt","failed-route-v2/after-replication-timing.rpt"] { inputs[root+"/"+name]=hash(@fs.read_file(root+"/"+name).binary()) }
+  @fs.write_file(root+"/failure-closeout-v1.json",({"schema":"lunachip.failed-physical-closeout/v1","campaign_status":"FAILED_PHYSICAL","programmed":false,"new_model_performance":false,"last_route":"v2","setup_ns":-0.124,"hold_ns":0.023,"tns_ns":-0.646,"failing_setup_endpoints":9,"inputs_sha256":Json(inputs),"next_candidate":"/work/builds/pblaze3-comm-writeback-20261206-a1","scope":"Complete digital qualification; legal routing fails setup. V2 reused the completed routed V1 DCP and did not rerun synthesis, placement or route_design. No qualified bitstream, programming or new board performance. Subsequent HDD PASS means verified byte-identical recovery only."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("FAILED_SHARED_DECODER_CAMPAIGN_CLOSED")
+}

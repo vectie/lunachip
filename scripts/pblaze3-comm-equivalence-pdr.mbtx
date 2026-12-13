@@ -1,0 +1,27 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [mode] && ["formal","negative"].contains(mode) else {fail("formal|negative")}
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let source=root+"/equivalence-"+mode+"-input-v1"
+  let input=root+"/equivalence-pdr-"+mode+"-input-v1"
+  let output=root+"/equivalence-pdr-"+mode+"-v1"
+  assert_false(@fs.exists(input) || @fs.exists(output));@fs.mkdir(input)
+  let sums=StringBuilder()
+  for name in @fs.readdir(source,sort=true) {
+    let bytes=@fs.read_file(source+"/"+name).binary()
+    sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(bytes))+"  "+source+"/"+name+"\n")
+    if name=="job.sby" {
+      let old=@fs.read_file(source+"/"+name).text()
+      for marker in ["mode bmc\n","depth 40\n","smtbmc bitwuzla\n","prep -top bridge_equivalence\n"] {assert_eq(old.split(marker).count(),2)}
+      let next=old.replace(old="mode bmc\n",new="mode prove\n").replace(old="smtbmc bitwuzla\n",new="abc pdr\n").replace(old="prep -top bridge_equivalence\n",new="prep -top bridge_equivalence -flatten\nopt -full\n")
+      @fs.write_file(input+"/job.sby",next,create_mode=CreateNew)
+    } else {@fs.write_file(input+"/"+name,bytes,create_mode=CreateNew)}
+  }
+  @fs.write_file(input+"/parent.sha256",sums.to_string(),create_mode=CreateNew)
+  @fs.write_file(input+"/scope.txt","Same exact two production bridges and 87 assertions, all inputs arbitrary, no added assumptions. Flatten/optimize the miter and use ABC PDR; PASS requires an unbounded proof, not reaching a partial depth. Separate same-engine negative control required. Parent BMC scope does not describe the stronger solver mode here.\n",create_mode=CreateNew)
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx",mode,input,"/work/cache/pblaze3-comm-equivalence-pdr-"+mode,output],stdout=ToFile(root+"/equivalence-pdr-"+mode+"-gate-v1.log"),stderr=ToFile(root+"/equivalence-pdr-"+mode+"-gate-v1.stderr")).status()
+  @fs.write_file(root+"/equivalence-pdr-"+mode+"-gate-v1.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0);println("COMPLETE_EXACT_PORT_EQUIVALENCE_PDR_"+mode)
+}

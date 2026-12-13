@@ -34,7 +34,7 @@ async fn planned_traffic(
   strided_rows : Bool,
   ordered : Bool,
   stripe512 : Bool,
-) -> Array[(Int64, Int64, Int64, Int64, Int64, Int64)] {
+) -> Array[(Int64, Int64, Int64, Int64, Int64, Int64, Int64)] {
   let dir = benchmark.strip_suffix("benchmark-result.json").unwrap().to_owned()
   guard @json.parse(@fs.read_file(dir + "manifest.json").text())
     is { "steps": Array(steps), .. } else {
@@ -46,6 +46,7 @@ async fn planned_traffic(
       fail("programs")
     }
     let mut weights = 0L
+    let mut physical_weights = 0L
     let mut loads = 0L
     let mut stores = 0L
     let mut staging = 0L
@@ -66,6 +67,19 @@ async fn planned_traffic(
           4L => {
             let k = word(bytes, base + 20)
             weights += 2L * n * k
+            let flags = word(bytes, base + 40)
+            assert_true([0L, 1L, 2L].contains(flags))
+            if flags == 2L {
+              assert_true(
+                stripe512 &&
+                n % 64L == 0L &&
+                [1024L, 2048L, 3072L].contains(k) &&
+                word(bytes, base + 32) % 1024L == 0L,
+              )
+              physical_weights += n * k * 7L / 4L
+            } else {
+              physical_weights += 2L * n * k
+            }
             if prefetch256 {
               let packed = word(bytes, base + 40) == 1L
               let rows = if packed || n % 32L != 0L {
@@ -84,36 +98,57 @@ async fn planned_traffic(
               let columns = if !packed &&
                 k % 256L == 0L &&
                 word(bytes, base + 32) % 512L == 0L {
-                if (full_rows && k == 1024L) || (strided_rows && (k == 2048L || k == 3072L)) {
+                if (full_rows && k == 1024L) ||
+                  (strided_rows && (k == 2048L || k == 3072L)) {
                   1024L
-                } else if stripe512 && n % 64L == 0L && word(bytes, base + 32) % 1024L == 0L && [1024L, 2048L, 3072L].contains(k) {
+                } else if stripe512 &&
+                  n % 64L == 0L &&
+                  word(bytes, base + 32) % 1024L == 0L &&
+                  [1024L, 2048L, 3072L].contains(k) {
                   512L
-                } else { 256L }
+                } else {
+                  256L
+                }
               } else {
                 64L
               }
               assert_true(n % rows == 0L && k % columns == 0L)
               let stripes = n / rows * (k / columns)
               // The physical counter records every edge spent in state 20.
-              let issue_edges = if ordered { columns * ((rows + 63L) / 64L) } else if paired { 2L*columns - (if rows == 128L { 0L } else { 1L }) } else { columns }
+              let issue_edges = if ordered {
+                columns * ((rows + 63L) / 64L)
+              } else if paired {
+                2L * columns - (if rows == 128L { 0L } else { 1L })
+              } else {
+                columns
+              }
               issues += stripes * issue_edges
               handoffs += stripes
             }
           }
-          14L => loads += if word(bytes, base+40) == 1L { 4L + 2L*n } else { 4L*n }
+          14L =>
+            loads += if word(bytes, base + 40) == 1L {
+              4L + 2L * n
+            } else {
+              4L * n
+            }
           15L => stores += 4L * n
           _ => ()
         }
       }
     }
-    traffic.push((weights, loads, stores, staging, issues, handoffs))
+    traffic.push(
+      (weights, loads, stores, staging, issues, handoffs, physical_weights),
+    )
   }
   traffic
 }
 
 ///|
 fn host_link(input : Json) -> String raise {
-  guard input is Object(fields) else { fail("hardware benchmark object required") }
+  guard input is Object(fields) else {
+    fail("hardware benchmark object required")
+  }
   match (fields.get("host_transport"), fields.get("jtag_clock_hz")) {
     (Some("pcie-xdma"), Some(Null)) => "pcie-xdma"
     (None | Some("jtag"), Some(30000000)) => "jtag"
@@ -135,8 +170,19 @@ async fn main {
       ([benchmark, profile, output, job], Some("same-image-scalar-loader.json"))
     args => (args.to_owned(), None)
   }
-  let (benchmark, profile, output, deployed_bytes, paired, full_rows, strided_rows, ordered, stripe512) = match args {
-    [benchmark, profile, output] => (benchmark, profile, output, None, false, false, false, false, false)
+  let (
+    benchmark,
+    profile,
+    output,
+    deployed_bytes,
+    paired,
+    full_rows,
+    strided_rows,
+    ordered,
+    stripe512,
+  ) = match args {
+    [benchmark, profile, output] =>
+      (benchmark, profile, output, None, false, false, false, false, false)
     [benchmark, profile, output, job] => {
       let model = @json.parse(@fs.read_file(job).text())
       let bytes = match model {
@@ -149,7 +195,23 @@ async fn main {
         { "accelerator_axi_data_bits": 256, .. } => 32L
         _ => fail("unsupported profiled accelerator width")
       }
-      (benchmark, profile, output, Some(bytes), model is { "matrix_accumulator_rows": 128, .. }, model is { "contiguous_weight_row_columns": 1024, .. }, model is { "strided_weight_rows": true, .. }, model is { "ordered_mac_row_slots": 18, "matrix_accumulator_rows": 512, .. }, model is { "matrix_stripe_max_columns": 512, "aligned_weight_burst_bytes": 1024, .. })
+      (
+        benchmark,
+        profile,
+        output,
+        Some(bytes),
+        model is { "matrix_accumulator_rows": 128, .. },
+        model is { "contiguous_weight_row_columns": 1024, .. },
+        model is { "strided_weight_rows": true, .. },
+        model
+        is { "ordered_mac_row_slots": 18, "matrix_accumulator_rows": 512, .. },
+        model
+        is {
+          "matrix_stripe_max_columns": 512,
+          "aligned_weight_burst_bytes": 1024,
+          ..
+        },
+      )
     }
     _ => fail("BENCHMARK_JSON PROFILE_TSV NEW_JSON [DEPLOYED_JOB_JSON]")
   }
@@ -158,7 +220,8 @@ async fn main {
   // client verifies the integer Hz against the physical clock report.
   let data = @json.parse(@fs.read_file(benchmark).text())
   let link = host_link(data)
-  guard data is {
+  guard data
+    is {
       "status": "PASS",
       "physical_execution": true,
       "core_clock_hz": Number(hz, ..),
@@ -166,7 +229,12 @@ async fn main {
       ..
     } &&
     trials.length() == 3 &&
-    ([25000000.0, 40000000.0, 50000000.0, 60000000.0, 75000000.0, 80000000.0, 100000000.0].contains(hz) || (ordered && hz > 0.0 && hz.to_int().to_double() == hz)) else {
+    (
+      [
+        25000000.0, 40000000.0, 50000000.0, 60000000.0, 75000000.0, 80000000.0, 100000000.0,
+      ].contains(hz) ||
+      (ordered && hz > 0.0 && hz.to_int().to_double() == hz)
+    ) else {
     fail("three qualified physical trials required")
   }
   let trials = if control is Some(file) {
@@ -194,9 +262,12 @@ async fn main {
   let totals : Map[String, Int64] = Map([])
   let output_trials : Array[Json] = []
   let prefetch256 = deployed_bytes == Some(128L)
-  let traffic = planned_traffic(benchmark, prefetch256, paired, full_rows, strided_rows, ordered, stripe512)
+  let traffic = planned_traffic(
+    benchmark, prefetch256, paired, full_rows, strided_rows, ordered, stripe512,
+  )
   let mut ordered_wait = 0L
   let mut weight_bytes = 0L
+  let mut physical_weight_bytes = 0L
   let mut load_bytes = 0L
   let mut store_bytes = 0L
   let mut staged_bytes = 0L
@@ -230,7 +301,7 @@ async fn main {
       core += integer(c)
       loader += integer(s)
       launches += xs.length().to_int64()
-      let (w, r, v, code, issues, handoffs) = traffic[index]
+      let (w, r, v, code, issues, handoffs, physical_w) = traffic[index]
       expected_issues += issues
       expected_handoffs += handoffs
       let mut observed = 0L
@@ -245,6 +316,7 @@ async fn main {
       assert_eq(w + r + v, observed)
       assert_eq(code, loaded)
       weight_bytes += w
+      physical_weight_bytes += physical_w
       load_bytes += r
       store_bytes += v
       staged_bytes += code
@@ -274,7 +346,9 @@ async fn main {
       if ordered {
         assert_true(diff["issue"] >= expected_issues)
         ordered_wait += diff["issue"] - expected_issues
-      } else { assert_eq(diff["issue"], expected_issues) }
+      } else {
+        assert_eq(diff["issue"], expected_issues)
+      }
       assert_eq(diff["handoff"], expected_handoffs)
     } else {
       assert_eq(diff["issue"], 64L * diff["handoff"])
@@ -338,6 +412,17 @@ async fn main {
   }
   let matrix_bytes = packet_bytes * packets
   assert_eq(matrix_bytes, weight_bytes)
+  if data
+    is {
+      "lossless_e14": true,
+      "matrix_physical_weight_bytes_per_token": expected,
+      ..
+    } {
+    assert_eq(physical_weight_bytes, 12L * integer(expected))
+    assert_eq(physical_weight_bytes * 8L, matrix_bytes * 7L)
+  } else {
+    assert_eq(physical_weight_bytes, matrix_bytes)
+  }
   let partition : Map[String, Int64] = {
     "weight_bank_wait": weight_stall,
     "weight_bank_handoff": totals["handoff"],
@@ -370,6 +455,8 @@ async fn main {
     "exclusive_core_and_loader_cycles": Json(partition),
     "matrix_phase_cycles": matrix,
     "matrix_weight_payload_bytes": matrix_bytes,
+    "matrix_physical_weight_payload_bytes": physical_weight_bytes,
+    "matrix_weight_byte_accounting": "Logical BF16 bytes reconcile decoded weight packets; physical bytes count AXI payload (E141 flags=2 uses seven 128-byte beats per 512 weights). Padding in DDR is not read.",
     "vector_load_bytes": load_bytes,
     "vector_store_bytes": store_bytes,
     "resident_program_staging_bytes": staged_bytes,

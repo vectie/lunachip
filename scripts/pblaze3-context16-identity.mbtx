@@ -1,0 +1,194 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn hash(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+fn modules(source : String) -> Map[String, String] raise {
+  let result : Map[String, String] = Map([])
+  let mut name = ""
+  let mut lines : Array[String] = []
+  for line in source.split("\n") {
+    if line.has_prefix("module ") {
+      assert_eq(name, "")
+      name = line[7:].split("(").to_array()[0]
+      .trim()
+      .to_owned()
+      .split(" ")
+      .to_array()[0].to_owned()
+      lines = []
+    }
+    if name != "" {
+      lines.push(line.to_owned())
+    }
+    if line == "endmodule" {
+      assert_false(result.contains(name))
+      result[name] = lines.join("\n")
+      name = ""
+    }
+  }
+  assert_eq(name, "")
+  result
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [baseline, candidate, campaign, output, .. mode] &&
+    (mode.is_empty() || mode == ["compact"]) &&
+    !@fs.exists(output) else {
+    fail(
+      "BASE_BOARD CANDIDATE_BOARD IDENTICAL_BRIDGE_CAMPAIGN FRESH_RECEIPT [compact]",
+    )
+  }
+  for root in [baseline, candidate] {
+    for row in @fs.read_file(root + "/SHA256SUMS").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest, name)) && !name.contains("/") else {
+        fail("inventory")
+      }
+      assert_eq(
+        hash(@fs.read_file(root + "/" + name.to_owned()).binary()),
+        digest.to_owned(),
+      )
+    }
+  }
+  if mode.is_empty() {
+    assert_eq(
+      @fs.read_file(baseline + "/bridge.sv").binary(),
+      @fs.read_file(candidate + "/bridge.sv").binary(),
+    )
+  }
+  let base = modules(@fs.read_file(baseline + "/core.sv").text())
+  let next = modules(@fs.read_file(candidate + "/core.sv").text())
+  let matched : Array[String] = []
+  let different : Array[String] = []
+  for name, text in next {
+    if base.get(name) == Some(text) {
+      matched.push(name)
+    } else {
+      different.push(name)
+    }
+  }
+  assert_true(matched.contains("mac_array"))
+  assert_true(
+    matched.contains(
+      "lc_m0_b71_b77_b65_b6e_b5f_b6f_b72_b64_b65_b72_b65_b64_b5f_b62_b66_b31_b36_b5f_b6d_b61_b63_b5f_b6c_b61_b6e_b65",
+    ),
+  )
+  assert_true(matched.contains("ordered_packet_fifo"))
+  assert_eq(different.length(), 3) // scheduler, result RAM16, clock-bridge metadata
+  let inputs = StringBuilder()
+  for path in [baseline + "/SHA256SUMS", candidate + "/SHA256SUMS"] {
+    inputs.write_string(hash(@fs.read_file(path).binary()) + "  " + path + "\n")
+  }
+  if mode == ["compact"] {
+    assert_true(
+      @fs.read_file(campaign + "/PASS")
+      .text()
+      .has_prefix(
+        "COMPACT_EXTENT_ALL73_REQUEST_ALL68_EXACT_BRIDGE_BMC40_REPLAY_PASS",
+      ),
+    )
+    assert_eq(
+      hash(@fs.read_file(candidate + "/bridge.sv").binary()),
+      @fs.read_file(campaign + "/bridge.sha256").text().trim().to_owned(),
+    )
+    for
+      path in [
+        campaign + "/PASS",
+        campaign + "/bridge.sha256",
+        campaign + "/inputs.sha256",
+      ] {
+      inputs.write_string(
+        hash(@fs.read_file(path).binary()) + "  " + path + "\n",
+      )
+    }
+    for
+      row in @fs.read_file(campaign + "/inputs.sha256")
+      .text()
+      .trim()
+      .split("\n") {
+      guard row.split_once("  ") is Some((digest, path)) else {
+        fail("compact proof input")
+      }
+      assert_eq(
+        hash(@fs.read_file(path.to_owned()).binary()),
+        digest.to_owned(),
+      )
+      inputs.write_string(row.to_owned() + "\n")
+    }
+  } else {
+    for name in ["formal-v2", "negative-v2", "bridge-verilator-v2"] {
+      let receipt = campaign + "/" + name + "/receipt.json"
+      guard @json.parse(@fs.read_file(receipt).text())
+        is {
+          "status": "PASS",
+          "input": String(input),
+          "inputs_sha256": Object(hashes),
+          ..
+        } else {
+        fail("bridge receipt")
+      }
+      inputs.write_string(
+        hash(@fs.read_file(receipt).binary()) + "  " + receipt + "\n",
+      )
+      for filename, expected in hashes {
+        let path = input + "/" + filename
+        let digest = hash(@fs.read_file(path).binary())
+        assert_eq(Json(digest), expected)
+        inputs.write_string(digest + "  " + path + "\n")
+      }
+      if name == "formal-v2" {
+        assert_true(
+          @fs.read_file(input + "/job.sby")
+          .text()
+          .contains("mode bmc\ndepth 40\n"),
+        )
+        assert_true(
+          @fs.read_file(campaign + "/" + name + "/formal.stdout")
+          .text()
+          .contains("DONE (PASS, rc=0)"),
+        )
+      }
+      if name == "negative-v2" {
+        let log = @fs.read_file(campaign + "/" + name + "/formal.stdout").text()
+        assert_true(log.contains("DONE (FAIL, rc=0)") && log.contains("step 9"))
+      }
+    }
+  }
+  @fs.mkdir(output)
+  @fs.write_file(output + "/inputs.sha256", inputs.to_string())
+  @fs.write_file(
+    output + "/identity.json",
+    (
+      {
+        "status": "PASS",
+        "unchanged_modules": Json(matched),
+        "changed_modules": Json(different),
+        "bridge_sha256": hash(@fs.read_file(candidate + "/bridge.sv").binary()),
+        "compact_bridge": !mode.is_empty(),
+        "scope": "Byte-identical ordered BF16/FP32 lane and array and packet FIFO against the specified base board. " +
+        (if mode.is_empty() {
+          "DDR bridge also byte-identical to base. "
+        } else {
+          "DDR bridge changed and separately qualified by exact RTL formal/replay plus all73-bit extent/all68-bit request equivalence. "
+        }) +
+        "Retained exact bridge formal, negative and replay receipts revalidated. Changed scheduler/metadata still require fresh complete RTL replay and physical gates.",
+      } : Json).stringify(indent=2),
+  )
+  println(
+    if mode.is_empty() {
+      "E142_UNCHANGED_ARITHMETIC_AND_BRIDGE_IDENTITY_PASS"
+    } else {
+      "E142_UNCHANGED_ARITHMETIC_AND_QUALIFIED_COMPACT_BRIDGE_PASS"
+    },
+  )
+}

@@ -15,6 +15,10 @@ fn memory_leaf(depth : Int32, distributed~ : Bool = false) -> MemoryLeaf raise {
   let ports : Map[String, @wire.Signal] = Map([])
   let width = if depth == 32768 {
     15
+  } else if depth == 16384 {
+    14
+  } else if depth == 8192 {
+    13
   } else if depth == 4096 {
     12
   } else if depth == 2048 {
@@ -25,6 +29,8 @@ fn memory_leaf(depth : Int32, distributed~ : Bool = false) -> MemoryLeaf raise {
     8
   } else if depth == 8 {
     3
+  } else if depth == 16 {
+    4
   } else if depth == 64 {
     6
   } else {
@@ -126,10 +132,21 @@ fn memory_style(source : String) -> String raise {
       line.has_prefix("  logic [31:0] lc_a") && line.contains(" [0:")
     })
     .count()
-  let distributed = memory_count == 259 ||
+  let distributed = memory_count == 157 ||
+    memory_count == 259 ||
     memory_count == 1027 ||
     memory_count == 2051
   let big = memory_leaf(32768)
+  let dual_scratch_bank = if source.contains(" [0:16383];") {
+    Some(memory_leaf(16384))
+  } else {
+    None
+  }
+  let scratch_bank = if source.contains(" [0:8191];") {
+    Some(memory_leaf(8192))
+  } else {
+    None
+  }
   let small = memory_leaf(32, distributed~)
   let banked = if source.contains(" [0:4095];") {
     Some(memory_leaf(4096))
@@ -144,7 +161,9 @@ fn memory_style(source : String) -> String raise {
   } else {
     None
   }
-  let slots = if source.contains(" [0:7];") {
+  let slots = if source.contains(" [0:15];") {
+    Some(memory_leaf(16, distributed=true))
+  } else if source.contains(" [0:7];") {
     Some(memory_leaf(8, distributed=true))
   } else {
     None
@@ -161,6 +180,10 @@ fn memory_style(source : String) -> String raise {
       assert_eq(fields.length(), 4)
       let depth = if fields[3] == "[0:32767];" {
         32768
+      } else if fields[3] == "[0:16383];" {
+        16384
+      } else if fields[3] == "[0:8191];" {
+        8192
       } else if fields[3] == "[0:4095];" {
         4096
       } else if fields[3] == "[0:2047];" {
@@ -171,6 +194,8 @@ fn memory_style(source : String) -> String raise {
         256
       } else if fields[3] == "[0:7];" {
         8
+      } else if fields[3] == "[0:15];" {
+        16
       } else if fields[3] == "[0:63];" {
         64
       } else {
@@ -198,7 +223,11 @@ fn memory_style(source : String) -> String raise {
       let (array, depth) = arrays[blocks]
       let leaf = if depth == 32768 {
         big
-      } else if depth == 8 {
+      } else if depth == 16384 {
+        dual_scratch_bank.unwrap()
+      } else if depth == 8192 {
+        scratch_bank.unwrap()
+      } else if depth == 8 || depth == 16 {
         slots.unwrap()
       } else if [64, 256, 512, 2048, 4096].contains(depth) {
         banked.unwrap()
@@ -259,9 +288,40 @@ fn memory_style(source : String) -> String raise {
     ) ||
     (
       arrays.length() == 132 &&
-      arrays.filter(entry => entry.1 == 8).length() == 64
+      arrays.filter(entry => entry.1 == 8 || entry.1 == 16).length() == 64
     ) ||
     arrays.length() == 131 ||
+    (
+      arrays.length() == 157 &&
+      arrays.filter(entry => entry.1 == 8192).length() == 28 &&
+      arrays.filter(entry => entry.1 == 2048).length() == 64 &&
+      arrays.filter(entry => entry.1 == 32).length() == 65
+    ) ||
+    (
+      arrays.length() == 149 &&
+      arrays.filter(entry => entry.1 == 8192).length() == 20 &&
+      arrays.filter(entry => entry.1 == 2048).length() == 64 &&
+      arrays.filter(entry => entry.1 == 16).length() == 64 &&
+      arrays.filter(entry => entry.1 == 32).length() == 1
+    ) ||
+    (
+      arrays.length() == 141 &&
+      arrays.filter(entry => entry.1 == 16384).length() == 8 &&
+      arrays.filter(entry => entry.1 == 8192).length() == 4 &&
+      arrays.filter(entry => entry.1 == 2048).length() == 64 &&
+      arrays.filter(entry => entry.1 == 16).length() == 64 &&
+      arrays.filter(entry => entry.1 == 32).length() == 1
+    ) ||
+    (
+      arrays.length() == 138 &&
+      arrays.filter(entry => entry.1 == 8192).length() == 8
+    ) ||
+    (
+      arrays.length() == 141 &&
+      arrays.filter(entry => entry.1 == 8192).length() == 12 &&
+      arrays.filter(entry => entry.1 == 32768).is_empty() &&
+      arrays.filter(entry => entry.1 == 8 || entry.1 == 16).length() == 64
+    ) ||
     arrays.length() == 259 ||
     arrays.length() == 1027 ||
     arrays.length() == 2051,
@@ -273,6 +333,8 @@ fn memory_style(source : String) -> String raise {
   big.source +
   "\n" +
   small.source +
+  (if scratch_bank is Some(mem) { "\n" + mem.source } else { "" }) +
+  (if dual_scratch_bank is Some(mem) { "\n" + mem.source } else { "" }) +
   (if slots is Some(mem) { "\n" + mem.source } else { "" }) +
   (if banked is Some(mem) { "\n" + mem.source } else { "" })
 }

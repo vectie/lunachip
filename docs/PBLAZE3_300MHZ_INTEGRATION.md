@@ -1,13 +1,163 @@
 # PBlaze3 300 MHz array integration
 
-The installed `owner120-map109` image runs a 120 MHz scheduler, 300 MHz
+The baseline `owner120-map109` image runs a 120 MHz scheduler, 300 MHz
 64-lane MAC and 200 MHz MIG with 1 KiB weight bursts. It passes whole-system
 timing (+0.006 ns setup, +0.001 ns hold) and full Qwen3-0.6B execution on `.191`.
 DDR bank interleaving raises measured throughput to **6.730568 tokens/s**,
 **9.1509%** above the original 6.166295 baseline. All 36 checked complete logits
 match bit for bit. MIG pending-read return gaps fall from 21.625 to 9.077 ms/token.
-The new image and resident model remain on the board. Results were completed
-on 2026-11-20 Asia/Shanghai; the implementation history below is retained.
+Results were completed on 2026-11-20 Asia/Shanghai; the implementation history
+below is retained. The later [fused SwiGLU campaign](PBLAZE3_FUSED_INFERENCE.md)
+qualifies `fused-pcie-retime-v1` at 6.908143 tokens/s with the same clocks and
+full bitwise logits. The subsequent [DDR ready closure campaign](PBLAZE3_READY_CLOSURE.md)
+qualifies 7.202448 tokens/s with two-cycle ordered scalar reduction; that image
+and resident model remain on `.191`. The [E14 matrix experiment](PBLAZE3_MATRIX_E14.md)
+is a later, still unqualified candidate. The resource and timing tables below
+describe the historical `owner120-map109` image named in this record.
+
+## Resource occupancy and bandwidth, recorded November 20
+
+These are the final routed `owner120-map109` counts, including PCIe, MIG,
+debug and instrumentation. They describe allocated hardware, not switching
+activity or the fraction of execution time for which a unit is busy.
+
+| Resource | Used | XC7K325T capacity | Occupancy |
+|---|---:|---:|---:|
+| LUT, including LUTRAM and SRL | 127,174 | 203,800 | 62.40% |
+| Flip-flops | 174,823 | 407,600 | 42.89% |
+| DSP48E1 | 126 | 840 | 15.00% |
+| BRAM, 36 Kb capacity equivalents | 392.5 | 445 | 88.20% |
+
+BRAM comprises 391 RAMB36 plus three RAMB18; capacity-equivalent occupancy
+does not establish physical half-block packing. Of the DSPs, 64 belong to the
+matrix array and 62 to `core_i`. The array alone also consumes 40,895 LUTs and
+88,033 FFs. Unallocated DSPs therefore cannot independently become extra
+complete floating-point lanes. DSP busy-cycle utilization was not measured.
+[Routed hierarchy report](../artifacts/pblaze3-mig-profile-20261119-b1/frequency150-physical/owner120-map109-accepted/utilization.rpt),
+[AMD CLB capacities](https://docs.amd.com/r/en-US/ug474_7Series_CLB/7-Series-FPGA-CLB-Resources),
+[AMD DS180 capacities](https://docs.amd.com/api/khub/documents/2LByHkO~nSZXcei2D55fTg/content).
+
+| Weight-bandwidth denominator | Effective bandwidth | Share of 12.8 GB/s |
+|---|---:|---:|
+| Weight-owned MIG window, separate diagnostic run | 11.618 GB/s | 90.766% |
+| Complete matrix phase | 10.872 GB/s | 84.939% |
+| End-to-end generation time | 8.023 GB/s | 62.677% |
+
+The first bandwidth is calculated from measured scoped payload/duration;
+the latter two use the 24-output headline campaign. These denominators differ.
+There is no corresponding measured percentage of DSP arithmetic capacity.
+[Bound measurement summary](evidence/pblaze3-owner120-map-20261120/owner120-map-summary.json).
+
+## Device frequency specifications and actual design clocks
+
+The build targets `xc7k325tffg900-2`. The following component specifications
+use the **-2, nominal 1.0 V** column of AMD DS182 v2.19 (2021-03-26), checked
+on 2026-11-20. They are conditional component limits, not whole-design Fmax.
+
+| Component/configuration | Specified maximum | DS182 table |
+|---|---:|---:|
+| Global clock network, BUFG | 710 MHz | 36 |
+| DSP48E1, all pipeline registers enabled | 650.20 MHz | 35 |
+| DSP multiply, two registers without MREG | 360.75 MHz | 35 |
+| BRAM, write-first/no-change; eligible read-first performance mode | 543.77 MHz | 34 |
+| BRAM, SDP read-first delayed-write with possible address overlap | 477.33 MHz | 34 |
+| MMCM output / internal VCO | 933 / 1,440 MHz | 41 |
+| FPGA JTAG TCK | 66 MHz | 71 |
+| DDR3 PHY, FF/RF package, HP bank, VCCAUX_IO=2.0 V, 4:1 controller | 1,866 MT/s | 18 |
+
+DDR3's 1,866 figure requires external VREF tracking and qualified memory/PCB;
+the table directs such designs to AMD support. The -2 HP/1.8 V entry is
+1,333 MT/s, and HR is 1,066 MT/s. MMCM VCO/output specifications do not
+override clock-network or datapath limits. Cascaded/ECC BRAM modes have
+different limits. LUT-based controllers have no universal MHz rating.
+[AMD DS182, Tables 18, 34–36, 41 and 71](https://docs.amd.com/v/u/en-US/ds182_Kintex_7_Data_Sheet).
+
+The `owner120-map109` image has the following clocks and same-domain routed
+timing margins. These margins are measured at the current placement and
+clock configuration; converting them into a new frequency is not signoff.
+
+| Clock domain | Actual frequency | Intra-clock setup / hold slack |
+|---|---:|---:|
+| Matrix MAC | 300 MHz | +0.050 / +0.048 ns |
+| Scheduler/main core | 120 MHz | +0.037 / +0.043 ns |
+| MIG UI | 200 MHz | +0.009 / +0.050 ns |
+| PCIe AXI (`userclk2`) | 250 MHz | +0.006 / +0.001 ns |
+| PCIe internal (`userclk1`) | 500 MHz | +0.026 / +0.013 ns |
+| Debug logic | 100 MHz | +5.719 / +0.064 ns |
+
+Programming JTAG was verified at 30 MHz; it is separate from the debug clock.
+The present 4:1 memory configuration corresponds to 800 MHz DDR CK,
+1,600 MT/s per data pin and a 64-bit external data bus: 12.8 GB/s ideal payload.
+Conditionally using 1,866 MT/s at the same ratio would imply 933 MHz CK,
+233.25 MHz UI and 14.928 GB/s. This is arithmetic, **not a qualified board
+setting**; this work did not verify the board rails, DRAM speed grade or signal
+integrity for that setting. The UI ratio follows the memory-controller
+configuration; changing it does not independently create DDR bandwidth.
+[AMD UG586 user interface](https://docs.amd.com/r/en-US/ug586_7Series_MIS/User-Interface),
+[actual clock checks](../artifacts/pblaze3-mig-profile-20261119-b1/frequency150-physical/owner120-map109-accepted/frequency.txt),
+[routed timing](../artifacts/pblaze3-mig-profile-20261119-b1/frequency150-physical/owner120-map109-accepted/timing.rpt).
+
+For the installed Gen2 x8 configuration, the PCIe hard-block transaction
+interface is 128 bits at 250 MHz. PG054 lists 250 MHz for this configuration
+with no optional higher transaction clock. Its internal 500 MHz domain does
+not imply a 500 MHz AXI upgrade.
+[AMD PG054 common interface, Table 2](https://docs.amd.com/r/en-US/pg054-7series-pcie/Common-Interface).
+
+For the current DSP-based MAC, 700 MHz exceeds the specified fully pipelined
+DSP limit. The earlier pure-LUT significand experiment had different hardware;
+its standalone result does not qualify this array. The historical complete
+64-lane array reached 405 MHz out of context, whereas the accepted integrated
+image is 300 MHz. The scheduler's failed 150 MHz attempt likewise establishes
+a result for that implementation, not a 120 MHz chip limit.
+[Historical standalone experiments](PBLAZE3_WEIGHT_CLOCK.md#november-16-complete-64-lane-ordered-mac-and-measured-mig-bandwidth).
+
+Source identities for this resource/timing record (SHA256):
+
+- `utilization.rpt`: `afc04b0c927bfb9af8c4d93905060dff0799e9be7f2814eacd027c4409378550`.
+- `timing.rpt`: `00500542c03ed0e23cdb62885555448da32c98a656d81e8059c98a92284b73f8`.
+- `frequency.txt`: `ba13a66ef012fd7ff382786822a53336606f1c754740ac87102cc12d7fafd737`.
+
+## 10 tokens/s target budget, November 20
+
+The 24-output map109 headline campaign averages 148.575864 ms/token end to end.
+Reaching 10 tokens/s requires 100 ms/token: 48.575864 ms less time and a
+48.5759% throughput increase. Current mutually separated time ranges are:
+
+| Range | Mean ms/token |
+|---|---:|
+| Matrix phase, including its exposed weight waits | 109.635104 |
+| FPGA execution outside that matrix phase | 34.991319 |
+| Host time outside START-to-DONE | 3.949441 |
+
+The exclusive `other_core` counter alone accounts for 26.186175 ms/token;
+this is a category to attribute, not an assertion that all its work is idle.
+Values combine warm113 and warm114 at their actual 120 MHz scheduler clock.
+[Warm113 partition](../artifacts/pblaze3-mig-profile-20261119-b1/board-measurements/owner120-map-warm113/cycles.json),
+[warm114 partition](../artifacts/pblaze3-mig-profile-20261119-b1/board-measurements/owner120-map-warm114/cycles.json).
+
+With the measured 1,191,968,768 weight bytes/token, 10 tokens/s requires
+11.919688 GB/s of useful weight traffic over the **entire generation interval**:
+93.12256% of the present 12.8 GB/s interface peak. At that peak, weight transfer
+alone occupies 93.12256 ms/token, leaving 6.87744 ms for work that cannot
+overlap it. Other DDR traffic and turnaround also consume bandwidth. The
+weight-only upper bound is 10.738536 tokens/s **under this traffic and memory
+clock assumption**, not a universal hardware or model-serving limit.
+
+The current weight-owned diagnostic takes 102.596272 ms/token, equivalent to
+9.746943 weight passes/s even before other non-overlapped work. Thus reaching
+10 requires improving that service time or reducing traffic, as well as
+reducing/overlapping other work. The current 64-lane scheduler's ideal issue
+rate is 120,000,000 / 9,312,256 = 12.886244 matrix passes/s, excluding stalls
+and every other operator. Raw issue capacity alone does not prohibit 10.
+
+As an illustrative bound, perfect peak DDR plus halving all non-matrix FPGA
+time, with unchanged host overhead and no additional overlap, gives only
+8.728467 tokens/s. This is not a prediction of a frequency change: exposed
+memory waits and physical timing can change. The next investigation should
+attribute `other_core`, then evaluate operator execution, weight prefetch
+overlap and remaining MIG gaps together. BF16/ordered FP32 bitwise agreement
+remains required. No 10-token/s result has been measured, and the budget only
+covers the current short-context fixture.
 
 ## Completed evidence
 

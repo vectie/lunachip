@@ -1,6 +1,13 @@
 ///|
-test "one host generation runs a full segment and tail with a sticky previous DONE" {
-  let h = Harness::new(chain=true)
+fn check_chain(
+  pipeline_commands : Bool,
+  pipeline_chain_statistics~ : Bool = false,
+) -> Unit raise {
+  let h = Harness::new(
+    chain=true,
+    pipeline_commands~,
+    pipeline_chain_statistics~,
+  )
   h.set("c_done", 1, 1UL)
   h.set("ddr_request_ready", 1, 1UL)
   let base = 0x7ffdffc0UL
@@ -26,6 +33,10 @@ test "one host generation runs a full segment and tail with a sticky previous DO
       h.tick()
       h.set("ddr_response_valid", 1, 0UL)
     }
+    if pipeline_commands {
+      assert_eq(h.get("start"), 0UL)
+      h.tick()
+    }
     assert_eq(h.get("start"), 1UL)
     assert_eq(h.get("program_count"), count.to_uint64())
     h.tick()
@@ -38,13 +49,47 @@ test "one host generation runs a full segment and tail with a sticky previous DO
     h.set("c_done", 1, 1UL)
     h.set("c_cycles_low", 32, 7UL)
     h.set("c_instructions", 32, count.to_uint64() - 1UL)
+    if pipeline_chain_statistics && segment == 1 {
+      h.set("s_axi_araddr", 32, 8UL)
+      h.set("s_axi_arvalid", 1, 1UL)
+    }
     h.tick()
+    if pipeline_chain_statistics && segment == 1 {
+      // The status read samples while the final event still awaits commit.
+      h.set("s_axi_arvalid", 1, 0UL)
+      h.tick()
+      assert_eq(h.get("s_axi_rvalid"), 1UL)
+      assert_eq(h.get("s_axi_rdata"), 3UL)
+      h.set("s_axi_rready", 1, 1UL)
+      h.tick()
+      h.set("s_axi_rready", 1, 0UL)
+    }
   }
   assert_eq(h.read(8UL), (0UL, 5UL))
   assert_eq(h.read(0x200UL), h.read(0x234UL))
   assert_eq(h.read(0x238UL), (0UL, 2UL))
   assert_eq(h.read(0x224UL), (0UL, 2047UL))
   assert_eq(h.read(0x21cUL), (0UL, 14UL))
-  assert_eq(h.read(0x23cUL).1, h.read(0x230UL).1 + 16UL)
+  assert_eq(
+    h.read(0x23cUL).1,
+    h.read(0x230UL).1 +
+    (if pipeline_commands { 18UL } else { 16UL }) +
+    (if pipeline_chain_statistics { 1UL } else { 0UL }),
+  )
   assert_eq(h.read(0x3cUL).1, 0x7fffffc0UL)
+}
+
+///|
+test "one host generation runs a full segment and tail with a sticky previous DONE" {
+  check_chain(false)
+}
+
+///|
+test "registered core launch keeps stale DONE disarmed across both resident segments" {
+  check_chain(true)
+}
+
+///|
+test "segment statistics drain before DONE and remain inside elapsed cycle count" {
+  check_chain(true, pipeline_chain_statistics=true)
 }

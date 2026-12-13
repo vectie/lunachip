@@ -1,0 +1,101 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn n(value : Json) -> Double raise {
+  guard value is Number(x, ..) else { fail("numeric counter") }
+  x
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [baseline, output] && !@fs.exists(output) else {
+    fail("QUALIFIED_BASELINE FRESH_ANALYSIS")
+  }
+  let bytes = @fs.read_file(baseline).binary()
+  guard @json.parse(@fs.read_file(baseline).text()) is Object(b) &&
+    b["status"] == "PASS" &&
+    b["tokens"] == 24 &&
+    b["scheduler_hz"] == 120000000 &&
+    b["full_logits_checked"] == 24 &&
+    b["weight_bytes_per_output"] == 1042972672 &&
+    b["cycle_totals"] is Object(c) else {
+    fail("7.722 baseline profile")
+  }
+  assert_true(
+    (n(b["generated_tokens_s"]) - 7.722487880363719).abs() < 0.000000001,
+  )
+  let packets = n(c["weight_packet"]) / 24.0
+  assert_eq(packets, 9312256.0)
+  let issue = n(c["issue"]) / 24.0 / 120000.0
+  let issue_floor = packets / 120000.0
+  let matrix = ["bank", "issue", "drain", "advance", "row_write"].fold(
+      init=0.0,
+      (sum, key) => sum + n(c[key]),
+    ) /
+    24.0 /
+    120000.0
+  let core = n(b["mean_start_to_done_ms"])
+  let nonmatrix = core - matrix
+  let host_gap = n(b["host_ms_per_output"]) - core
+  let memory_floor = n(b["weight_bytes_per_output"]) / 12800000.0
+  let scenarios : Array[Json] = []
+  for mhz in [120, 150, 200, 240] {
+    let ideal_issue = packets / (mhz.to_double() * 1000.0)
+    let ideal_matrix = if ideal_issue > memory_floor {
+      ideal_issue
+    } else {
+      memory_floor
+    }
+    let optimistic_nonmatrix = nonmatrix * 120.0 / mhz.to_double()
+    let optimistic_total = ideal_matrix + optimistic_nonmatrix + host_gap
+    scenarios.push({
+      "scheduler_MHz": mhz,
+      "accepted_issue_floor_ms": ideal_issue,
+      "continuous_physical_weight_floor_ms": memory_floor,
+      "optimistic_matrix_ms": ideal_matrix,
+      "optimistic_nonmatrix_ms": optimistic_nonmatrix,
+      "retained_host_gap_ms": host_gap,
+      "optimistic_total_ms": optimistic_total,
+      "optimistic_tokens_s": 1000.0 / optimistic_total,
+      "mean_decoded_issue_fraction_to_match_ideal_MIG": 12800000000.0 /
+      112.0 /
+      (mhz.to_double() * 1000000.0),
+    })
+  }
+  let matrix_only_total = memory_floor + nonmatrix + host_gap
+  @fs.write_file(
+    output,
+    (
+      {
+        "schema": "lunachip.e142-issue-capacity-scenarios/v1",
+        "status": "ANALYSIS_NOT_MEASURED",
+        "baseline": baseline,
+        "baseline_sha256": @crypto.bytes_to_hex_string(@crypto.sha256(bytes)),
+        "accepted_packets_per_output": packets,
+        "issue_ms": issue,
+        "accepted_issue_floor_ms": issue_floor,
+        "command_credit_wait_ms": issue - issue_floor,
+        "matrix_ms": matrix,
+        "nonmatrix_fpga_ms": nonmatrix,
+        "host_gap_ms": host_gap,
+        "matrix_only_ideal_tokens_s_with_rest_fixed": 1000.0 / matrix_only_total,
+        "matrix_only_ideal_total_ms_with_rest_fixed": matrix_only_total,
+        "full_group_array_packet_capacity_s": 300000000.0 * 16.0 / 18.0,
+        "ideal_MIG_physical_GB_s": 12.8,
+        "physical_bytes_per_decoded_packet": 112,
+        "scenarios": Json(scenarios),
+        "assumptions": "Optimistic scenario, not a measured result or universal architectural upper limit. Full sixteen-context group, unchanged arithmetic and payload, perfectly overlapping matrix transfer/issue, no descriptor/row-write/drain overhead in the ideal matrix, all nonmatrix FPGA time scales with scheduler clock, unchanged measured host gap. Small groups, finite buffers, CDC, fixed-clock DDR/scalar latency and refresh reduce gains; host/software optimization can invalidate the retained-host-gap assumption. The current synthetic RTL memory model is not used to predict throughput.",
+        "decision": "Try 200 MHz scheduler first, retaining all edges/II=2 and the 300 MHz array/200 MHz MIG. It accelerates nonmatrix work as well as issue, unlike wider or fast-domain matrix-only issue. It is an experiment, not a claim of 10 tokens/s or timing closure. Reassess actual critical paths and measured bandwidth before a higher target or structural dispatcher change.",
+      } : Json).stringify(indent=2) +
+    "\n",
+    create_mode=CreateNew,
+  )
+  println("ISSUE_CAPACITY_SCENARIOS_RECORDED_NOT_BOARD_MEASUREMENTS")
+}

@@ -1,0 +1,88 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+fn digest(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+
+async fn main {
+  guard @env.args()[1:] is [tag] && ["v1","v2","v3"].contains(tag) else {fail("fresh tag")}
+  let root="/work/builds/pblaze3-triple24-20261212-a1"
+  let prior="/work/builds/pblaze3-gemv2-20261212-a1"
+  let out=root+"/bram-"+tag
+  let vm=root+"-bram-"+tag
+  @fs.mkdir(out)
+  guard @json.parse(@fs.read_file(root+"/scratch-v1/receipt.json").text()) is
+    {"status":"PASS","scratch_words_per_context":24576,"positions":108,..} else {fail("program proof")}
+  // Use actual LunaWire-generated ReadOld/HoldLast leaves from G2R1 unchanged.
+  let source=@fs.read_file(prior+"/board-v1/core.sv")
+  let utilization=@fs.read_file(prior+"/physical-v1/utilization.rpt")
+  let top=utilization.text().split("\n").filter(s=>s.has_prefix("| pblaze3_wrapper ")).to_array()
+  assert_eq(top.length(),1)
+  let values=top[0].split("|").map(x=>x.trim().to_owned()).to_array()
+  assert_eq(values[8],"355");assert_eq(values[9],"5")
+  @fs.write_file(out+"/parent-utilization.txt",top[0].to_owned()+"\n",create_mode=CreateNew)
+  let tcl=StringBuilder()
+  tcl.write_string((
+    #|cd [file dirname [file normalize [info script]]]
+    #|if {[version -short] ne "2026.1"} {error "pinned Vivado required"}
+    #|set_param general.maxThreads 4
+    #|exec sha256sum --quiet --check SHA256SUMS
+    #|set f [open leaves.tsv {WRONLY CREAT EXCL}]
+    #|puts $f "words\tRAMB36\tRAMB18"
+    #|
+  ))
+  let rtl=StringBuilder()
+  let mods=source.text().split("\nmodule ").to_array()
+  for depth in [8192,2048] {
+    let marker=" [0:\{depth-1}];"
+    let selections=mods.filter(s=>s.contains(marker))
+    guard selections is [one] else {fail("unique canonical leaf \{depth}")}
+    let body=one.split("endmodule").to_array()[0].to_owned()
+    assert_true(body.contains("ram_style = \"block\"") && body.contains("lc_mem0_write0_bounds"))
+    let name=body.split(" ").to_array()[0].to_owned()
+    rtl.write_string("module "+body+"endmodule\n")
+    tcl.write_string("read_verilog -sv leaves.sv\nsynth_design -top "+name+
+      " -part xc7k325tffg900-2 -mode out_of_context\nreport_utilization -file leaf-\{depth}.rpt\n")
+    tcl.write_string("puts $f \"\{depth}\\t[llength [get_cells -hierarchical -filter {REF_NAME == RAMB36E1}]]\\t[llength [get_cells -hierarchical -filter {REF_NAME == RAMB18E1}]]\"\nflush $f\nclose_project\n")
+  }
+  tcl.write_string("close $f\n")
+  @fs.write_file(out+"/leaves.sv",rtl.to_string(),create_mode=CreateNew)
+  @fs.write_file(out+"/leaves.tcl",tcl.to_string(),create_mode=CreateNew)
+  @shell.Cmd("sha256sum",["leaves.sv","leaves.tcl"],cwd=out,stdout=ToFile(out+"/SHA256SUMS")).run()
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  @shell.Cmd("ssh",ssh+[peer,"mkdir "+vm]).run()
+  @shell.Cmd("rsync",["-a","-e","ssh "+ssh.join(" "),out+"/",peer+":"+vm+"/"]).run()
+  let cmd="/tools/amd-2026.1/2026.1/Vivado/bin/vivado -mode batch -nojournal -nolog -source "+vm+"/leaves.tcl"
+  let code=@shell.Cmd("ssh",ssh+[peer,cmd],stdout=ToFile(out+"/vivado.log"),stderr=ToFile(out+"/vivado.stderr")).status()
+  @fs.write_file(out+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--include=*.rpt","--include=leaves.tsv","--exclude=*","-e","ssh "+ssh.join(" "),peer+":"+vm+"/",out+"/"]).run()
+  assert_eq(code,0)
+  let sizes=@fs.read_file(out+"/leaves.tsv").text()
+  println(sizes)
+  assert_true(sizes.contains("8192\t8\t0\n") && sizes.contains("2048\t2\t0\n"))
+  let seen=Array::make(6144,false)
+  let mut invalid=0
+  for row in 0..<6144 {
+    if (row ^ 8191)>=6144 {invalid+=1}
+    let complement=row ^ 2047
+    assert_true(complement<6144 && !seen[complement] && (complement ^ 2047)==row)
+    seen[complement]=true
+  }
+  assert_eq(invalid,2048)
+  let base=355.0+5.0/2.0
+  let full=base+4*2*8
+  let packed=base-2*4*2*8+3*4*2*3*2
+  let report : Json={"status":"PASS","board_rtl_sha256":digest(source.binary()),
+    "board_resources_sha256":digest(utilization.binary()),"board_RAMB36_equivalent":base,
+    "full_width_three_estimate":full,"compact_three_estimate":packed,
+    "compact_remaining":445.0-packed,"old_mirror_invalid_rows":invalid,
+    "xor2047_mirror_bijective_rows":seen.length(),
+    "scope":"Vivado synthesis on unchanged individual G2R1 RAM leaves. Estimates hold all other resources fixed. Three 2048x32 leaves per word bank, four banks, two operand copies per context. Segment selection, read tag, address admission, result and crossing storage remain unqualified."}
+  @fs.write_file(out+"/receipt.json",report.stringify(indent=2)+"\n",create_mode=CreateNew)
+}

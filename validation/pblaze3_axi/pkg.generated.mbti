@@ -6,7 +6,15 @@ import {
 }
 
 // Values
-pub fn formal_bundle(negative? : Bool, streaming? : Bool, wide512? : Bool, wide1024? : Bool, deep_batch? : Bool, strided_rows? : Bool, group64_rows? : Bool, stripe512? : Bool, prefetch_row_blocks? : Bool) -> ReadOnlyArray[@prx100_projection.Artifact] raise
+pub fn adaptive_replay_bundle(metadata_prefetch? : Bool) -> ReadOnlyArray[@prx100_projection.Artifact] raise
+
+pub fn e13_replay_bundle() -> ReadOnlyArray[@prx100_projection.Artifact] raise
+
+pub fn e14_replay_bundle(compact_extent? : Bool, capture_stream_header? : Bool, contiguous_weights? : Bool) -> ReadOnlyArray[@prx100_projection.Artifact] raise
+
+pub fn e14_request_formal_bundle(negative? : Bool, compact_extent? : Bool, contiguous_weights? : Bool, paired_e13? : Bool, adaptive_weights? : Bool) -> ReadOnlyArray[@prx100_projection.Artifact] raise
+
+pub fn formal_bundle(negative? : Bool, streaming? : Bool, wide512? : Bool, wide1024? : Bool, deep_batch? : Bool, strided_rows? : Bool, group64_rows? : Bool, stripe512? : Bool, prefetch_row_blocks? : Bool, lossless_e14? : Bool, compact_extent? : Bool, capture_stream_header? : Bool, staged_response_last? : Bool, contiguous_weights? : Bool, paired_e13? : Bool, paired_requests? : Bool, adaptive_weights? : Bool, metadata_prefetch? : Bool, adaptive_requests? : Bool) -> ReadOnlyArray[@prx100_projection.Artifact] raise
 
 pub fn replay_bundle(streaming? : Bool) -> ReadOnlyArray[@prx100_projection.Artifact] raise
 

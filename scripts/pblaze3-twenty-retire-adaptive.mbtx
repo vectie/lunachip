@@ -1,0 +1,38 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let note=root+"/redundant-adaptive-stop-v1.json"
+  assert_false(@fs.exists(note))
+  for group in 0..<9 {
+    let dir=root+"/adaptive-partition-v1-"+group.to_string()
+    guard @json.parse(@fs.read_file(dir+"/receipt.json").text()) is {"status":"PASS","mode":"formal","input":String(input),"inputs_sha256":Object(hashes),..} else {fail("all nine adaptive proofs must already have completed")}
+    assert_eq(input,root+"/adaptive-partition-input-v1-"+group.to_string())
+    assert_eq(@fs.read_file(dir+"/result/status").text().trim().split(" ").to_array()[0],"PASS")
+    for name,digest in hashes {assert_eq(Json(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(input+"/"+name).binary()))),digest)}
+  }
+  let list=@shell.Cmd("podman",["--storage-driver=vfs","ps","--format","{{.ID}}" ]).output();list.check()
+  let jobs : Array[(String,String,Json)]=[]
+  for short in list.stdout().trim().split("\n") {
+    if short.is_empty() {continue}
+    let result=@shell.Cmd("podman",["--storage-driver=vfs","inspect",short.to_owned()]).output()
+    if result.exit_code()!=0 {continue}
+    guard @json.parse(result.stdout()) is [{"Id":String(id),"Mounts":Array(mounts),..}] else {fail("container inspection")}
+    for mount in mounts {
+      if mount is {"Source":String(source),"Destination":"/out",..} && [root+"/bridge-formal-v3",root+"/abc-adaptive-v1",root+"/yices-adaptive-v1"].contains(source) {jobs.push((id,source,mount))}
+    }
+  }
+  @fs.write_file(note,({"reason":"All nine exact adaptive BMC40 partition groups completed. Stop only redundant independent adaptive solver attempts to release host CPU for remaining compatibility proofs and VM. Stopped attempts are incomplete, NOT PASS. No files deleted; preserve logs. Final collection still independently validates conjunction and compatibility.","jobs":Json(jobs.map(j=>({"id":j.0,"output":j.1,"verified_mount":j.2}:Json)))}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  for (id,output,_) in jobs {
+    let check=@shell.Cmd("podman",["--storage-driver=vfs","inspect",id]).output()
+    if check.exit_code()!=0 {continue}
+    guard @json.parse(check.stdout()) is [{"Id":String(found),"Mounts":Array(mounts),..}] else {fail("reinspect")}
+    assert_eq(found,id)
+    assert_true(mounts.any(m=>m is {"Source":String(source),"Destination":"/out",..} && source==output))
+    let code=@shell.Cmd("podman",["--storage-driver=vfs","stop","--time","10",id],stdout=ToFile(output+"/intentional-stop.stdout"),stderr=ToFile(output+"/intentional-stop.stderr")).status()
+    @fs.write_file(output+"/intentional-stop.exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0)
+    println("STOPPED redundant "+output)
+  }
+}

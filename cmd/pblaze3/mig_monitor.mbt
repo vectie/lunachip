@@ -1,10 +1,20 @@
 ///|
-fn export_mig_monitor(root : String) -> Unit raise {
+fn export_mig_monitor(
+  root : String,
+  classify_metadata~ : Bool = false,
+) -> Unit raise {
   guard !@fs.path_exists(root) else { fail("fresh output directory required") }
-  let hardware = @target.mig_monitor()
-  let design = @ir.Design::single("pblaze3-mig-monitor/v1", hardware)
+  let hardware = @target.mig_monitor(classify_metadata~)
+  let design = @ir.Design::single(
+    if classify_metadata {
+      "pblaze3-mig-monitor/v2"
+    } else {
+      "pblaze3-mig-monitor/v1"
+    },
+    hardware,
+  )
   let emitted = @sv.emit_design(design) catch {
-    @sv.UnreachableNode(module_name~, node~) =>
+    UnreachableNode(module_name~, node~) =>
       fail("unreachable \{node} in \{module_name}")
     e => raise e
   }
@@ -93,6 +103,9 @@ fn export_mig_monitor(root : String) -> Unit raise {
         ("AWSIZE", 3),
         ("AWBURST", 2),
       ] {
+      if classify_metadata && prefix == "mig" && pin == "ARADDR" {
+        continue
+      }
       declarations.push(
         "(* X_INTERFACE_INFO = \"xilinx.com:interface:aximm:1.0 \{prefix.to_upper()}_MON \{pin}\" *) input wire [\{bits-1}:0] \{prefix}_\{pin.to_lower()}",
       )

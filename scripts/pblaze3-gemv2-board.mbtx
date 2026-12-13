@@ -1,0 +1,92 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/encoding/utf8","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(x : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(x))}
+fn once(s : String, old : String, next : String) -> String raise {assert_eq(s.split(old).count(),2,msg=old);s.replace(old~,new=next)}
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn normalize_port_ordinals(s : String) -> String raise {
+  let mut text=s
+  for prefix in [".lc_i",".lc_o"] {
+    let parts=text.split(prefix).to_array()
+    let out=StringBuilder();out.write_string(parts[0].to_owned())
+    for fragment in parts[1:] {
+      guard fragment.split_once("_b") is Some((ordinal,rest)) && !ordinal.is_empty() && ordinal.iter().all(c=>c>='0' && c<='9') else {fail("encoded port ordinal")}
+      out.write_string(prefix+"_b"+rest.to_owned())
+    };text=out.to_string()
+  };text
+}
+async fn inventory(root : String) -> Map[String,Bytes] {
+  let files : Map[String,Bytes]=Map([])
+  for line in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+    guard line.split_once("  ") is Some((sum,name)) && !name.contains("/") else {fail("flat inventory")}
+    let bytes=@fs.read_file(root+"/"+name.to_owned()).binary();assert_eq(hash(bytes),sum.to_owned());files[name.to_owned()]=bytes
+  };files
+}
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && !tag.contains("/") else {fail("prepare|opt|route TAG")}
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  let old="/work/builds/pblaze3-scratch-20261211-a1"
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  async fn copy(from : String,to : String) -> Unit {@shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),from,to]).run()}
+  async fn vm(label : String,args : Array[String]) -> Unit {
+    let stem=root+"/"+label+"-"+tag;assert_false(@fs.exists(stem+".log"))
+    let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+    @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=label)
+  }
+  let vivado="/tools/amd-2026.1/2026.1/Vivado/bin/vivado"
+  let board=root+"/board-"+tag
+  let vmboard=root+"-board-"+tag
+  match mode {
+    "prepare"=>{
+      assert_true(@fs.exists(root+"/BASELINE_RTL_PASS-"+tag));assert_false(@fs.exists(board))
+      let files=inventory(old+"/board-v2")
+      let next=inventory(root+"/export-"+tag)
+      assert_eq(next["ordered-array.sv"],@fs.read_file(old+"/export-v2/ordered-array.sv").binary(),msg="ordered array unchanged")
+      for name in ["bridge.sv","bridge.lcir","paired-issue.lcir"] {
+        assert_eq(next[name],files[name],msg="unchanged arithmetic/bridge: "+name)
+      }
+      for name in ["core.sv","core.lcir","controller.sv","controller.lcir"] {files[name]=next[name]}
+      let wrapper=once(@utf8.decode(next["pblaze3_layer_system.sv"]),"FREQ_HZ 33333333","FREQ_HZ 133333333")
+      let wrapper=once(wrapper,"(s_axi_awaddr - 32'h40000000)","(s_axi_awaddr - 32'h80100000)")
+      let wrapper=once(wrapper,"(s_axi_araddr - 32'h40000000)","(s_axi_araddr - 32'h80100000)")
+      assert_eq(normalize_port_ordinals(wrapper),normalize_port_ordinals(@utf8.decode(files["pblaze3_layer_system.sv"])),msg="wrapper unchanged except generated port ordinals; encoded source names and connections retained")
+      files["pblaze3_layer_system.sv"]=@utf8.encode(wrapper)
+      guard @json.parse(@utf8.decode(next["job.json"])) is Object(job) && @json.parse(@utf8.decode(files["board.json"])) is Object(info) else {fail("metadata")}
+      assert_eq(job["shared_load"],Json(true));assert_eq(job["gemv_rows2"],Json(true))
+      for fields in [job,info] {
+        fields["gemv_rows2"]=true;fields["gemv_rows2_abi"]="G2R1";fields["gemv_rows2_capability_offset"]=740;fields["gemv_rows2_aggregate_issue_interval"]=1;fields["dual_vector"]=true;fields["dual_vector_abi"]="DUV1"
+        fields["adaptive_stream512"]=true;fields["adaptive_stream512_abi"]="S512"
+        fields["adaptive_stream512_capability_offset"]=732
+        fields["shared_load"]=true;fields["shared_load_abi"]="SLD1";fields["shared_load_capability_offset"]=736
+        fields["jtag_inference_core_hz"]=133333333;fields["ordered_array_hz"]=282352941;fields["descriptor_prefetch"]=false
+      }
+      job["sources"]=Json(["core.sv","controller.sv","bridge.sv","pblaze3_layer_system.sv"].map(name=>({"path":name,"sha256":hash(files[name])}:Json)))
+      files["job.json"]=@utf8.encode(Json(job).stringify(indent=2)+"\n")
+      files["board.json"]=@utf8.encode(Json(info).stringify(indent=2)+"\n")
+      files["dual-vector-source-identity.json"]=@utf8.encode(({"status":"PREPARED_NOT_QUALIFIED","baseline":old+"/board-v2","export":root+"/export-"+tag,"ordered_mac_array_exact":true,"axi_bridge_changed":false,"cdc_wrapper_logic_exact_after_port_ordinal_normalization":true,"scope":"G2R1 scratch FP32 two-row issue; existing SLD1 and weight format retained. Same 133.333/282.353/200 MHz clocks. Wrapper generated input ordinals change with core graph; encoded source names and all connections/CDC logic remain exact. New core/controller digital and complete physical qualification required."}:Json).stringify(indent=2)+"\n")
+      @fs.mkdir(board);let names=files.keys().to_array();names.sort();let sums=StringBuilder()
+      for name in names {@fs.write_file(board+"/"+name,files[name],create_mode=CreateNew);sums.write_string(hash(files[name])+"  "+name+"\n")}
+      @fs.write_file(board+"/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+      copy(board+"/",peer+":"+vmboard+"/")
+    }
+    "opt"=>vm("opt",[vivado,"-mode","batch","-nojournal","-nolog","-source",vmboard+"/build.tcl","-tclargs",root+"-opt-"+tag,"optimize","/work/builds/pblaze3-program-fetch4-20261202-a1-opt-v1"])
+    "route"=>{
+      assert_eq(@fs.read_file(root+"/opt-"+tag+".exit").text().trim(),"0")
+      let result=@shell.Cmd("ssh",ssh+[peer,"cat "+quote(root+"-opt-"+tag+"/OPTIMIZE_COMPLETE")]).output();result.check()
+      @fs.write_file(root+"/OPTIMIZE_COMPLETE-"+tag,result.stdout(),create_mode=CreateNew)
+      let rows=result.stdout().trim().split("\n").to_array();assert_eq(rows.length(),2)
+      guard rows[0].split_once("  ") is Some((digest,path)) && path==root+"-opt-"+tag+"/project/pblaze3.runs/impl_1/pblaze3_wrapper_opt.dcp" else {fail("checkpoint")}
+      assert_eq(rows[1].to_owned(),hash(@fs.read_file(board+"/SHA256SUMS").binary())+"  "+vmboard+"/SHA256SUMS")
+      let template=@fs.read_file(old+"/route-v2.tcl").text()
+      let recipe=once(template,"37e02decec92800ef81ffdeb5227918ecfa8cffde2c5f6da0c69806b22d8b4ed",digest.to_owned())
+        .replace_all(old="3.4375",new="3.541666666666667").replace_all(old="290909091",new="282352941")
+      let script=root+"/route-"+tag+".tcl";@fs.write_file(script,recipe,create_mode=CreateNew)
+      copy(script,peer+":"+root+"-route-"+tag+".tcl")
+      vm("route",[vivado,"-mode","batch","-nojournal","-nolog","-source",root+"-route-"+tag+".tcl","-tclargs",vmboard,path.to_owned(),root+"-route-"+tag])
+    }
+    _=>fail("mode")
+  }
+  @fs.write_file(root+"/board-driver-"+mode+"-"+tag+".mbtx",@fs.read_file("scripts/pblaze3-gemv2-board.mbtx").binary(),create_mode=CreateNew)
+  println("SLD1_"+mode+"_PASS")
+}

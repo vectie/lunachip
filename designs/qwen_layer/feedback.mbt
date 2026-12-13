@@ -6,6 +6,7 @@ fn addition_normalize(
   b : @wire.ModuleBuilder,
   sig : @wire.Signal,
   exponent : @wire.Signal,
+  parallel_count~ : Bool = false,
 ) -> (@wire.Signal, @wire.Signal) raise {
   let mut probe = sig
   let decisions : Array[@wire.Signal] = []
@@ -16,11 +17,18 @@ fn addition_normalize(
       b.shift_left(probe, u(b, 5, distance.to_uint64())),
       probe,
     )
-    decisions.push(b.reinterpret(empty, @wire.uint(1)))
+    if !parallel_count {
+      decisions.push(b.reinterpret(empty, @wire.uint(1)))
+    }
   }
-  let mut leading = decisions[0]
-  for part in decisions[1:] {
-    leading = cat(b, leading, part)
+  let leading = if parallel_count {
+    parallel_addition_distance(b, sig)
+  } else {
+    let mut count = decisions[0]
+    for part in decisions[1:] {
+      count = cat(b, count, part)
+    }
+    count
   }
   let limit = b.sub(exponent, u(b, 9, 1UL))
   let subnormal = b.less_than(limit, b.zero_extend(leading, 9))

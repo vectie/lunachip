@@ -1,0 +1,55 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+async fn main {
+  guard @env.args()[1:] is [route] && ["v2-tap","m274"].contains(route) else {fail("qualified route")}
+  let root="/work/builds/pblaze3-logits-overlap-20261213-a1"
+  let slower=route=="m274"
+  let identity=if slower {"WB11_PHYSICAL_ARRAY_DIVIDER_4_375_PASS"} else {"WB11_DATA_ROUTE_ONLY_IDENTITY_PASS"}
+  let stem=root+"/route-"+route
+  assert_eq(@fs.read_file(stem+".exit").text().trim(),"0")
+  let template=@fs.read_file(stem+".tcl").text()
+  assert_true(template.contains(identity))
+  let base=root+"/drivers/"
+  let gates=root+"/gates-"+route
+  @fs.mkdir(gates)
+  for name in ["audit","program"] {
+    let old=@fs.read_file(root+"/gates-c120/"+name+".tcl").text()
+    let s=if name=="audit" {
+      old.replace(old="source $bundle/pcie-gates.tcl",new="if {{"+identity+"} ni [split [read_text $image/frequency.txt] \"\\n\"]} {error {missing closure identity}}\nsource $bundle/pcie-gates.tcl")
+    }else{old}
+    let s=if slower {
+      s.replace_all(old="282352941",new="274285714")
+       .replace_all(old="3.541666666666667",new="3.6458333333333335")
+       .replace_all(old="!=4.25",new="!=4.375")
+       .replace_all(old="clock120-digital",new="clock274-digital")
+       .replace_all(old="TV31_120_REPLAY_PASS",new="WB11_M274_REPLAY_PASS")
+    }else{s}
+    @fs.write_file(gates+"/"+name+".tcl",s,create_mode=CreateNew)
+  }
+  for name in ["checked120","xpm","cdc","trial120","benchmark120"] {
+    let old=@fs.read_file(base+name+".mbtx").text()
+    let s=old.replace(old="let route=\"v2\"",new="let route=\""+route+"\"")
+      .replace_all(old="-route-v2/",new="-route-"+route+"/")
+      .replace_all(old="gates-c120",new="gates-"+route)
+      .replace_all(old="image-c120",new="image-"+route)
+      .replace_all(old="drivers/cdc.mbtx",new="drivers/selected-cdc.mbtx")
+      .replace_all(old="drivers/benchmark120.mbtx",new="drivers/selected-benchmark120.mbtx")
+      .replace(old="\"program\"=>{",new="\"program\"=>{\n      @shell.Cmd(\"moon\",[\"run\",\"--deny-warn\",root+\"/drivers/digital.mbtx\",\"check\"]).run()")
+    let s=if slower {
+      s.replace_all(old="clock120-digital",new="clock274-digital")
+       .replace_all(old="drivers/ratio.mbtx",new="drivers/ratio274.mbtx")
+       .replace_all(old="3.542",new="3.646")
+       .replace_all(old="xsim-c120",new="xsim-m274")
+       .replace_all(old="120/282.353/200",new="120/274.286/200")
+    } else {s}
+    @fs.write_file(base+"selected-"+name+".mbtx",s,create_mode=CreateNew)
+  }
+  for mode in ["install","physical"] {@shell.Cmd("moon",["run",base+"selected-checked120.mbtx",mode]).run()}
+  let dir=root+"/physical-v2"
+  assert_true(@fs.read_file(dir+"/frequency.txt").text().contains(identity))
+  let sums=@shell.Cmd("sha256sum",["physical-v2/accepted.dcp","physical-v2/pblaze3.bit","physical-v2/pblaze3.ltx",
+    "physical-v2/diagnostic-routed.txt","physical-v2/frequency.txt","physical-v2/BUILD_COMPLETE"],cwd=root).output()
+  sums.check()
+  @fs.write_file(root+"/image-"+route+".sha256",sums.stdout(),create_mode=CreateNew)
+}

@@ -1,0 +1,38 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto"}
+----
+fn integer(j : Json) -> Int64 raise {
+  match j {Number(n, ..) => n.to_int64(); String(s) => @string.parse_int64(s); _ => fail("integer")}
+}
+async fn main {
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  let source = "/work/builds/pblaze3-speculative-20261210-a1/physical-run-q8-c0-v2/benchmark/adaptive-weights.json"
+  let bytes = @fs.read_file(source).binary()
+  guard @json.parse(@fs.read_file(source).text()) is Array(groups) else {fail("groups")}
+  let results : Array[Json] = []
+  for long in [false, true] {
+    let mut requests = 0L; let mut metadata = 0L; let mut payload = 0L
+    let mut total_slots = 0L
+    for group in groups {
+      guard group is {"address": addr, "rows": Number(rows, ..), "columns": Number(columns, ..), "tile_counts_12_13_14": Array(counts), ..} else {fail("group")}
+      let count = rows.to_int64() * columns.to_int64() / 1024L
+      assert_eq(counts.length(), 3)
+      assert_eq(counts.map(integer).fold(init=0L, (a,b)=>a+b), count)
+      for i, n in counts {payload += integer(n) * (i + 12).to_int64() * 128L}
+      let slots = if long && rows == 512.0 {128L} else {16L}
+      assert_eq(count % slots, 0L)
+      for at = 0L; at < count; at = at + slots {
+        let offset = (integer(addr) / 2048L + at) % 128L
+        metadata += (offset + slots + 127L) / 128L * 128L
+        requests += 1L
+      }
+      total_slots += count
+    }
+    assert_eq(total_slots, 582016L); assert_eq(payload, 899398656L)
+    if !long {assert_eq(metadata, 5064704L)}
+    results.push({"geometry": if long {"S512"} else {"DUV1-short"}, "logical_stream_requests_per_window": requests, "metadata_line_requests_per_window": metadata / 128L, "metadata_bytes_per_window": metadata, "payload_bytes_per_window": payload, "total_physical_weight_bytes_per_window": metadata + payload, "perfect_two_output_acceptance_bytes_per_output": (metadata + payload).to_double() / 2.0})
+  }
+  let result : Json = {"source": source, "source_sha256": @crypto.bytes_to_hex_string(@crypto.sha256(bytes)), "groups": groups.length(), "rows": results, "scope": "Static request geometry calculated from the prior full checkpoint plan. This is a byte/request budget, not measured latency or tokens/s. Physical MIG counters must reconcile."}
+  @fs.write_file(root + "/static-stream-budget.json", result.stringify(indent=2) + "\n", create_mode=CreateNew)
+  println(result.stringify(indent=2))
+}

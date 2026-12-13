@@ -1,0 +1,40 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && !tag.contains("/") else {fail("MODE TAG")}
+  let root="/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+  let previous="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  async fn run(label : String,args : Array[String]) -> Unit {
+    let log=root+"/"+label+"-"+tag;assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd("moon",args,stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label);println("PASS "+label)
+  }
+  match mode {
+    "prepare-drivers" => {
+      let sums=StringBuilder()
+      for name in ["launch","route"] {
+        let input="scripts/pblaze3-metaprefetch-"+name+".mbtx"
+        let output="scripts/pblaze3-descriptor-prefetch-"+name+".mbtx"
+        assert_false(@fs.exists(output))
+        let original=@fs.read_file(input).text();assert_true(original.contains(previous))
+        let text=original.replace_all(old=previous,new=root)
+          .replace_all(old="scripts/pblaze3-metaprefetch-",new="scripts/pblaze3-descriptor-prefetch-")
+        @fs.write_file(output,text,create_mode=CreateNew)
+        sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(input).binary()))+"  "+input+"\n")
+      }
+      @fs.write_file(root+"/physical-driver-templates-"+tag+".sha256",sums.to_string(),create_mode=CreateNew)
+    }
+    "upload" => run("upload",["run","scripts/pblaze3-descriptor-prefetch-launch.mbtx","board",root,tag])
+    "replay" | "yosys" | "xsim" => {
+      run(mode+"-job",["run","scripts/pblaze3-descriptor-prefetch-launch.mbtx",mode,root,tag])
+      if mode!="yosys" {
+        let log=if mode=="replay" {root+"/replay-"+tag+"/replay.log"} else {root+"/xsim-"+tag+"/e142.console"}
+        assert_true(@fs.read_file(log).text().contains("DPF1_COMPLETE_ORDERED_ADJACENT_METADATA_WEIGHT_NO_DUPLICATION_RESET_HEALTH_FAULT_PASS"))
+        @fs.write_file(root+"/dpf1-"+mode+"-"+tag+".pass","DPF1_COMPLETE_ORDERED_ADJACENT_METADATA_WEIGHT_NO_DUPLICATION_RESET_HEALTH_FAULT_PASS\n",create_mode=CreateNew)
+      }
+    }
+    _ => fail("unsupported job")
+  }
+}

@@ -1,0 +1,43 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let checkpoint=root+"-route-v9/routed-candidate.dcp"
+  let digest="8f9bba2847ece5a33d429931c2437e82c538b9edb93b407775cccf750fba4165"
+  let output=root+"-route-v13"
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1";let transport="ssh "+ssh.map(quote).join(" ")
+  assert_eq(@fs.read_file(root+"/route-v9.exit").text().trim(),"1")
+  assert_eq(@fs.read_file(root+"/route-v12.exit").text().trim(),"1")
+  assert_eq(@fs.read_file(root+"/local-route-v9/remaining-negative.txt").text().trim().split("\n").count(),1)
+  for suffix in [".tcl",".console.log",".console.stderr",".exit"] {assert_false(@fs.exists(root+"/route-v13"+suffix))}
+  let original=@fs.read_file(root+"/route-v2.tcl").text()
+  let old="5ab9eead76b8bddb861eed4ed5e453f3ba1e2573a858ed2085a601cbbdb7586f"
+  assert_eq(original.split(old).count(),2)
+  let command="phys_opt_design -directive AggressiveExplore"
+  assert_eq(original.split(command).count(),2)
+  let driver=original.replace(old=old,new=digest)
+    .replace(old="LOCAL_REPAIR_INPUT setup=-0.128 hold=0.015 negative_endpoints=134",new="LOCAL_REPAIR_INPUT setup=-0.005 negative_endpoints=1 source=v9; manual relocation regression rejected")
+    .replace(old="Local post-route AggressiveExplore from the inspected fully routed checkpoint; no synthesis, placement restart, incremental-license feature, or clock changes.",new="Targeted post-route PCIe clock-skew, routing and critical-pin optimization; fixed clock periods and all original physical gates retained.")
+    .replace(old=command,new=(
+      #|if {[llength [get_clocks userclk2]]!=1 || abs([get_property PERIOD [get_clocks userclk2]]-4.0)>0.00051} {error {exact PCIe clock required}}
+      #|report_clock_utilization -file before-clocks.rpt
+      #|phys_opt_design -clock_opt -routing_opt -critical_pin_opt -path_groups {userclk2}
+      #|report_clock_utilization -file after-clocks.rpt
+      #|set f [open remaining-negative.txt {WRONLY CREAT EXCL}]
+      #|foreach path [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 2048 -nworst 1] {puts $f [list NEGATIVE [get_property SLACK $path] [get_property STARTPOINT_PIN $path] [get_property ENDPOINT_PIN $path] [get_property LOGIC_LEVELS $path]]}
+      #|close $f
+    ))
+  for gate in ["error \"$delay timing failed\"","error {incomplete final route}","pblaze_assert_transport_reset_boundary routed $log","physical_clock_guard $log","ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=150000000 MIG_UI_HZ=200000000"] {assert_true(driver.contains(gate))}
+  for disallowed in ["place_design -directive","route_design -directive","opt_design -property_opt_only","place_cell","connect_net","set_multicycle_path","set_false_path"] {assert_false(driver.contains(disallowed))}
+  @fs.write_file(root+"/route-v13.tcl",driver,create_mode=CreateNew)
+  @fs.write_file(root+"/clock-repair-driver-v13.mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-clock-repair.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","-e",transport,root+"/route-v13.tcl",peer+":"+output+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",output+".tcl","-tclargs",root+"-board-v1",checkpoint,output]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(root+"/route-v13.console.log"),stderr=ToFile(root+"/route-v13.console.stderr")).status()
+  @fs.write_file(root+"/route-v13.exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","--exclude=.Xil","-e",transport,peer+":"+output+"/",root+"/local-route-v13/"]).run()
+  assert_eq(code,0,msg="all original fixed-clock physical gates")
+}

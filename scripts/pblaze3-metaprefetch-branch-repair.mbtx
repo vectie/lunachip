@@ -1,0 +1,124 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is [input_tag,digest,output_tag] &&
+    ["v1","v2","v6","v8","v19"].contains(input_tag) && ["v3","v4","v5","v6","v7","v9","v20"].contains(output_tag) &&
+    digest.length()==64 && digest.to_array().all(c=>"0123456789abcdef".contains(c.to_string())) else {
+    fail("FAILED_INPUT_TAG EXACT_DCP_SHA256 FRESH_ROUTE_TAG")
+  }
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  if input_tag=="v19" || output_tag=="v20" {
+    assert_eq(input_tag,"v19");assert_eq(output_tag,"v20")
+    assert_eq(digest,"a8898c3be2bf444aad6a2be1ce53803f58a1a36747c4b1a3ccf59afe5a464f1f")
+  }
+  let checkpoint=root+"-route-"+input_tag+"/routed-candidate.dcp"
+  let name="route-"+output_tag
+  let output=root+"-"+name
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let transport="ssh "+ssh.map(quote).join(" ")
+  assert_eq(@fs.read_file(root+"/route-"+input_tag+".exit").text().trim(),"1")
+  for suffix in [".tcl",".console.log",".console.stderr",".exit"] {
+    assert_false(@fs.exists(root+"/"+name+suffix))
+  }
+  let original=@fs.read_file(root+"/route-v1.tcl").text()
+  let begin="set base {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst}"
+  let end="write_checkpoint routed-candidate.dcp"
+  assert_eq(original.split(begin).count(),2);assert_eq(original.split(end).count(),2)
+  let head=original.split(begin).to_array()[0].to_owned()
+    .replace(old="c16ce64a9fb457f77a528361f645c46b49eb6e48418b586e7b7714be62d223ae",new=digest)
+    .replace(old="exact shared-decoder optimized checkpoint required",new="exact failed routed candidate required")
+    .replace(old="Ordinary placement from completed synthesis/optimization; no incremental-license feature.",new="At most 96 measured negative endpoint branches, constraint-driven local reroute; unchanged cells, drivers and clocks; preserve remaining completed routes.")
+  let body=(
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {fully routed input required}}
+    #|set paths [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 2048 -nworst 1]
+    #|if {![llength $paths] || [llength $paths]>=2048} {error {bounded observed negative endpoints required}}
+    #|set record [open branch-inputs.txt {WRONLY CREAT EXCL}]
+    #|set pins {}; set nets [dict create]; set drivers [dict create]
+    #|set primitives [lsort [get_property NAME [get_cells -hier -filter {IS_PRIMITIVE == 1}]]]
+    #|foreach path $paths {
+    #| set endpoint [get_pins [get_property ENDPOINT_PIN $path]]
+    #| puts $record [list NEGATIVE [get_property SLACK $path] [get_property STARTPOINT_PIN $path] $endpoint [get_property LOGIC_LEVELS $path]]
+    #| if {[llength $pins]>=96} {continue}
+    #| set candidates [list $endpoint]
+    #| if {![llength [get_site_pins -of_objects $endpoint -filter {IS_INPUT == 1}]]} {
+    #|  puts $record [list INTRASITE_ENDPOINT $endpoint]
+    #|  set candidates {}
+    #|  foreach raw [get_pins -of_objects $path] {
+    #|   if {[get_property DIRECTION $raw] eq {IN}} {lappend candidates [get_pins [get_property NAME $raw]]}
+    #|  }
+    #| }
+    #| foreach pin $candidates {
+    #|  set name [get_property NAME $pin]
+    #|  if {[llength $pins]>=96 || [dict exists $nets $name]} {continue}
+    #|  if {[get_property REF_PIN_NAME $pin] in {C CLK CLKA CLKB CLKBWRCLK CLKARDCLK USERCLK}} {continue}
+    #|  set physical [get_site_pins -of_objects $pin -filter {IS_INPUT == 1}]
+    #|  if {![llength $physical]} {continue}
+    #|  set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|  if {[llength $net]!=1} {error {one canonical branch net required}}
+    #|  set driver [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #|  if {[llength $driver]!=1} {error {one exact source required}}
+    #|  dict set nets $name [get_property NAME $net]
+    #|  dict set drivers $name [get_property NAME $driver]
+    #|  lappend pins $pin
+    #|  puts $record [list SELECTED $name $net $driver $physical]
+    #| }
+    #|}
+    #|close $record
+    #|if {![llength $pins]} {error {at least one mapped branch required}}
+    #|puts $log "BRANCH_REPAIR negative_endpoints=[llength $paths] selected=[llength $pins]"; flush $log
+    #|route_design -unroute -pins $pins
+    #|route_design -pins $pins -auto_delay
+    #|route_design -preserve -no_psir
+    #|if {[lsort [get_property NAME [get_cells -hier -filter {IS_PRIMITIVE == 1}]]] ne $primitives} {error {route-only primitive inventory changed}}
+    #|dict for {name expected} $nets {
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $name]]
+    #| set driver [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #| if {[get_property NAME $net] ne $expected || [get_property NAME $driver] ne [dict get $drivers $name]} {error {route-only connectivity changed}}
+    #|}
+    #|puts $log {ROUTE_ONLY_PRIMITIVE_INVENTORY_AND_SELECTED_DRIVERS_PASS}; flush $log
+    #|set remaining [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 2048 -nworst 1]
+    #|set f [open remaining-negative.txt {WRONLY CREAT EXCL}]
+    #|foreach path $remaining {puts $f [list NEGATIVE [get_property SLACK $path] [get_property STARTPOINT_PIN $path] [get_property ENDPOINT_PIN $path] [get_property LOGIC_LEVELS $path]]}
+    #|close $f
+  )+"\n"
+  let body=if ["v6","v7","v9","v20"].contains(output_tag) {
+    assert_eq(body.split("route_design -pins $pins -auto_delay").count(),2)
+    body.replace(old="route_design -pins $pins -auto_delay",new="# Ordinary timing-driven completion of partial nets; no interactive pre-routing.")
+  } else {body}
+  let body=if ["v7","v9","v20"].contains(output_tag) {
+    let condition="if {![llength [get_site_pins -of_objects $endpoint -filter {IS_INPUT == 1}]]} {"
+    assert_eq(body.split(condition).count(),2)
+    body.replace(old=condition,new="if {1} {")
+      .replace(old="INTRASITE_ENDPOINT",new="PATH_ALL_MAPPED_INPUTS")
+  } else {body}
+  let body=if output_tag=="v20" {
+    let proof=(
+      #|set prior {/work/builds/pblaze3-metadata-prefetch-20261208-a1-route-v19}
+      #|foreach {leaf digest} {lut-remap-check.tcl ab99035fc7185cc6b271b1322472367af559f9f13c5bcf84e9aaf6bdad80de39 lut-remap-state.dat af1888ac57d8657485113226b7940090d793147d65eaa9b5a36bca0348668711} {
+      #| if {[lindex [exec sha256sum $prior/$leaf] 0] ne $digest} {error {reviewed LUT proof identity required}}
+      #| file copy $prior/$leaf $output/$leaf
+      #| puts $log [exec sha256sum $output/$leaf]
+      #|}
+      #|source $output/lut-remap-check.tcl
+      #|mfp1_lut_check $output $log
+    )+"\n"
+    proof+body+"mfp1_lut_check $output $log\n"
+  } else {body}
+  let driver=head+body+end+original.split(end).to_array()[1].to_owned()
+  for gate in ["error \"$delay timing failed\"","error {incomplete final route}","pblaze_assert_transport_reset_boundary routed $log","physical_clock_guard $log","ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=150000000 MIG_UI_HZ=200000000"] {
+    assert_true(driver.contains(gate),msg=gate)
+  }
+  for disallowed in ["place_design -directive","phys_opt_design","route_design -directive","opt_design -property_opt_only"] {assert_false(driver.contains(disallowed))}
+  @fs.write_file(root+"/"+name+".tcl",driver,create_mode=CreateNew)
+  @fs.write_file(root+"/branch-repair-driver-"+output_tag+".mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-branch-repair.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","-e",transport,root+"/"+name+".tcl",peer+":"+output+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",output+".tcl","-tclargs",root+"-board-v1",checkpoint,output]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(root+"/"+name+".console.log"),stderr=ToFile(root+"/"+name+".console.stderr")).status()
+  @fs.write_file(root+"/"+name+".exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","--exclude=.Xil","-e",transport,peer+":"+output+"/",root+"/local-route-"+output_tag+"/"]).run()
+  assert_eq(code,0,msg="full unchanged physical acceptance")
+  assert_true(@fs.exists(root+"/local-route-"+output_tag+"/BUILD_COMPLETE"))
+}

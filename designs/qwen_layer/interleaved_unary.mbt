@@ -21,12 +21,17 @@ fn interleaved_unary_logic(
   staged_add_inputs~ : Bool = false,
   deep_add~ : Bool = false,
   compact_pack~ : Bool = false,
+  lookahead_pack~ : Bool = false,
+  staged_round~ : Bool = false,
   staged_product~ : Bool = false,
   registered_inputs~ : Bool = false,
 ) -> InterleavedUnaryPorts raise {
   assert_eq(values.length(), 4)
   assert_true(!deep_add || (bounded && staged_add_inputs))
   assert_true(!staged_product || deep_add)
+  assert_true(
+    !staged_round || (lookahead_pack && registered_inputs && deep_add),
+  )
   let busy = b.register_state_in(d, @wire.bits(1), reset~)
   let done = b.register_state_in(d, @wire.bits(1), reset~)
   let draining = b.register_state_in(d, @wire.bits(1), reset~)
@@ -45,7 +50,8 @@ fn interleaved_unary_logic(
   let requested = b.bit_and(start, b.bit_not(busy.value()))
   let active = b.bit_and(busy.value(), b.bit_not(draining.value()))
   // Five arithmetic edges plus the destination commit require six edges
-  // between successive uses of one context. Four issues, then two bubbles.
+  // between successive uses of one context. Four issues, then two bubbles;
+  // a separate round edge needs a third bubble, keeping the commit visible.
   let cooldown = if deep_add {
     Some(b.register_state_in(d, @wire.uint(2), reset~))
   } else {
@@ -154,10 +160,12 @@ fn interleaved_unary_logic(
     rhs,
     fast=true,
     compact_pack~,
+    lookahead_pack~,
+    staged_round~,
     staged_product~,
     registered_inputs~,
   )
-  let latency = if deep_add { 5 } else { 3 }
+  let latency = if staged_round { 6 } else if deep_add { 5 } else { 3 }
   let product = if deep_add {
     delay(
       product,
@@ -190,7 +198,7 @@ fn interleaved_unary_logic(
       stage_normalized=deep_add,
       pipeline=Some((d, reset)),
     ),
-    after_add,
+    after_add + (if staged_round { 1 } else { 0 }),
   )
   let result = b.mux(delay(use_add, latency), sum, product)
   let destination_lane = delay(lane.value(), latency)
@@ -204,7 +212,7 @@ fn interleaved_unary_logic(
         u(b, 2, 0UL),
         b.mux(
           b.bit_and(issue, last_lane),
-          u(b, 2, 2UL),
+          u(b, 2, if staged_round { 3UL } else { 2UL }),
           b.mux(
             b.not_equal(c.value(), u(b, 2, 0UL)),
             b.sub(c.value(), u(b, 2, 1UL)),
@@ -305,12 +313,15 @@ fn interleaved_unary_logic(
 /// unary_operator. Start is ignored while busy and completion holds until start.
 /// `deep_add` requires bounded/staged_add_inputs and increases same-context
 /// issue spacing from four to six edges without changing arithmetic order.
+/// `staged_round` adds a seventh context edge and requires registered inputs.
 /// Example: `let hardware = @qwen_layer.interleaved_unary_operator()`.
 pub fn interleaved_unary_operator(
   bounded~ : Bool = false,
   staged_add_inputs~ : Bool = false,
   deep_add~ : Bool = false,
   compact_pack~ : Bool = false,
+  lookahead_pack~ : Bool = false,
+  staged_round~ : Bool = false,
   staged_product~ : Bool = false,
   registered_inputs~ : Bool = false,
 ) -> @ir.Module raise {
@@ -338,6 +349,8 @@ pub fn interleaved_unary_operator(
     staged_add_inputs~,
     deep_add~,
     compact_pack~,
+    lookahead_pack~,
+    staged_round~,
     staged_product~,
     registered_inputs~,
   )

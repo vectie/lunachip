@@ -1,0 +1,85 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+async fn main {
+  let root="/work/builds/pblaze3-matrix-window-20261212-a1"
+  let base="/work/builds/pblaze3-gemv2-20261212-a1"
+  let sources : Map[String,String]=Map([])
+  async fn read(path : String) -> Json {
+    let f=@fs.read_file(path)
+    sources[path]=@crypto.bytes_to_hex_string(@crypto.sha256(f.binary()))
+    @json.parse(f.text())
+  }
+  guard read("/work/models/qwen3-0.6b-c1899de/config.json") is {
+    "num_hidden_layers":Number(layers,..),"hidden_size":Number(h,..),"intermediate_size":Number(intermediate,..),
+    "num_attention_heads":Number(heads,..),"num_key_value_heads":Number(kv,..),
+    "head_dim":Number(dim,..),"vocab_size":Number(vocab,..),..} else {fail("Qwen3 dimensions")}
+  let shapes : Array[(Int,Int)]=[(vocab.to_int(),h.to_int())]
+  for _ in 0..<layers.to_int() {
+    let q=(heads*dim).to_int(); let k=(kv*dim).to_int(); let d=h.to_int(); let f=intermediate.to_int()
+    shapes.append([(q,d),(k,d),(k,d),(d,q),(f,d),(f,d),(d,f)])
+  }
+  guard read(base+"/physical-run-q4-c0-v1/benchmark/adaptive-weights.json") is Array(descs) else {fail("S512 descriptors")}
+  let descriptors : Array[(Int,Int)]=[]
+  for desc in descs {
+    guard desc is {"rows":Number(r,..),"columns":Number(k,..),..} else {fail("geometry")}
+    descriptors.push((r.to_int(),k.to_int()))
+  }
+  // Verify multiplicity of each real S512 descriptor, including partial last head tile.
+  let inventory : Map[(Int,Int),Int]=Map([])
+  for d in descriptors {inventory[d]=inventory.get(d).unwrap_or(0)+1}
+  for (rows,k) in shapes {
+    for row=0;row<rows; {
+      let size=if rows-row>=512 {512} else {128}
+      assert_true(size<=rows-row)
+      let tile=(size,k)
+      assert_true(inventory.get(tile).unwrap_or(0)>0,msg="missing emitted descriptor")
+      inventory[tile]=inventory[tile]-1
+      continue row+size
+    }
+  }
+  for _,n in inventory {assert_eq(n,0)}
+  fn clocks(blocks : Array[(Int,Int)],active : Int) -> Int64 {
+    let mut clocks=0L
+    let groups=18/active
+    for (rows,k) in blocks {
+      let row_groups=(rows+63)/64
+      clocks+=((row_groups+groups-1)/groups).to_int64()*18L*k.to_int64()
+    }
+    clocks
+  }
+  let cadence : Array[(Int64,Int64)]=[(0L,0L)]
+  for width in 1..=4 {cadence.push((clocks(descriptors,width),clocks(shapes,width)))}
+  let entries : Array[Json]=[]
+  for quant in ["Q4_K_M","Q8_0"] {
+    guard read(root+"/draft-"+quant+"-t10-v1/result.json") is {"records":Array(records),..} else {fail("requests")}
+    for width in 2..=4 {
+      let mut old=0L; let mut retiled=0L; let mut outputs=0
+      for request in records {
+        guard request is Object(o) && o["width"] is Number(w,..) && o["emitted"] is Number(n,..) else {fail("request")}
+        if w.to_int()!=width {continue}
+        let active=match o.get("proposals") {Some(Array(p))=>1+p.length();None=>1;_=>fail("proposals")}
+        let (fixed,packed)=cadence[active];old+=fixed;retiled+=packed;outputs+=n.to_int()
+      }
+      assert_eq(outputs,216)
+      let divisor=282352.941*outputs.to_double()
+      entries.push({"draft":quant,"max_width":width,"fixed_S512_MAC_cadence_ms":old.to_double()/divisor,
+        "matrix_retiled_MAC_cadence_ms":retiled.to_double()/divisor})
+    }
+  }
+  let feedback=({"status":"PASS","rows":entries,"descriptors":descriptors.length(),"projections":shapes.length(),
+    "assumptions":"One 64-lane row group per issue, same 18-edge feedback recurrence, full column order retained. Whole-vector groups per ring floor(18/active); model spends 18 edges per column for each batch. Fixed S512 splits each current descriptor independently. Retiled allows every original projection to use all 18 phases with a variable row layout for the actual active width. This is an optimistic layout scenario with width-specific packing; one fixed resident layout may not achieve it for every tail. Cadence excludes pipeline startups/drains, DMA, command backpressure, output tags, intermediate operands, nonmatrix work, CPU draft and memory capacity. Not physical timing.",
+    "input_sha256":Json(sources)}:Json).stringify(indent=2)+"\n"
+  if @fs.exists(root+"/feedback.json") {assert_eq(@fs.read_file(root+"/feedback.json").text(),feedback)}
+  else {@fs.write_file(root+"/feedback.json",feedback,create_mode=CreateNew)}
+  let packets : Map[String,Int64]=Map([])
+  let names=["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"]
+  for i,shape in shapes {
+    let (rows,k)=shape
+    let name=if i==0 {"lm_head"} else {names[(i-1)%7]}
+    packets[name]=packets.get(name).unwrap_or(0L)+rows.to_int64()*k.to_int64()/64L
+  }
+  let mut total=0L; for _,n in packets {total+=n}; assert_eq(total,9312256L)
+  @fs.write_file(root+"/projection-work.json",({"packets_per_window":Json(packets),"total":total,
+    "source":"Full tensor shapes checked against actual emitted 971-descriptor S512 geometry. Each packet carries 64 BF16 coefficients. Counts attribute productive issue only; wait, credit, drain and write cycles have no per-projection counters."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+}

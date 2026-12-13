@@ -1,0 +1,249 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x/crypto",
+}
+
+///|
+fn hash(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard args is [bundle, previous, bench, output, ..] &&
+    (args.length() == 4 || args is [_, _, _, _, "pipe240", _]) &&
+    !@fs.exists(output) &&
+    output.has_prefix("/work/builds/") else {
+    fail(
+      "BOARD_BUNDLE PREVIOUS_CACHED_BOARD TESTBENCH FRESH_EVIDENCE [pipe240 PREVIOUS_TESTBENCH]",
+    )
+  }
+  let pipe240 = args.length() == 6
+  let native_multiply = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "native_multiply_synthesis": true, .. }
+  assert_true(!native_multiply || pipe240)
+  let previous_bench = if pipe240 { args[5] } else { bench }
+  if pipe240 {
+    guard @json.parse(@fs.read_file(bundle + "/job.json").text())
+      is {
+        "pipeline_argmax": true,
+        "argmax_issue_interval": 1,
+        "argmax_completion_drains_pipeline": true,
+        "ordered_reduction_issue_interval": 4,
+        "jtag_inference_core_hz": 240000000,
+        ..
+      } else {
+      fail("240 MHz pipeline profile required")
+    }
+  }
+  let cache = "/work/cache/pblaze3-verilator"
+  for root in [bundle, previous] {
+    for row in @fs.read_file(root + "/SHA256SUMS").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest, name)) &&
+        !name.contains("/") &&
+        name != "." &&
+        name != ".." else {
+        fail("flat source inventory")
+      }
+      assert_eq(
+        hash(@fs.read_file(root + "/" + name.to_owned()).binary()),
+        digest.to_owned(),
+      )
+    }
+  }
+  let image = "docker.io/verilator/verilator@sha256:c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299"
+  let identity = @shell.Cmd("podman", [
+    "--storage-driver=vfs", "image", "inspect", "--format", "{{.Id}}", image,
+  ]).output()
+  identity.check()
+  let config = identity.stdout().trim().to_owned()
+  let expected = "ccc16904fb51ec6ef45cec7c4ac30e239eb5e9a62b9ef3156a2b9b5b1fb09423"
+  assert_true(config == expected || config == "sha256:" + expected)
+  let sources = [
+    "core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv",
+  ]
+  for name in sources {
+    assert_eq(
+      @fs.read_file(cache + "/" + name).binary(),
+      @fs.read_file(previous + "/" + name).binary(),
+    )
+  }
+  assert_eq(
+    @fs.read_file(cache + "/fused-system-tb.sv").binary(),
+    @fs.read_file(previous_bench).binary(),
+  )
+  @fs.mkdir(output)
+  @fs.write_file(
+    output + "/image.txt",
+    image + "\n" + config + "\n",
+    create_mode=CreateNew,
+  )
+  // The old generated command/timestamp manifest is evidence; compiled objects
+  // are regenerable and remain in the one active cache outside the archive.
+  let metadata = @fs.read_file(
+    cache + "/obj_dir/Vordered_system_tb__verFiles.dat",
+  ).binary()
+  @fs.write_file(
+    output + "/previous-verFiles.dat",
+    metadata,
+    create_mode=CreateNew,
+  )
+  assert_eq(@fs.read_file(output + "/previous-verFiles.dat").binary(), metadata)
+  let inputs = StringBuilder()
+  for
+    path in [
+      bundle + "/SHA256SUMS",
+      previous + "/SHA256SUMS",
+      bench,
+      previous_bench,
+      "scripts/pblaze3-system-replay.mbtx",
+    ] {
+    inputs.write_string(hash(@fs.read_file(path).binary()) + "  " + path + "\n")
+  }
+  for
+    (name, digest) in [
+      (
+        "input-q-readback.bin", "7592f6e783c400f502653f77d9b483cb03e96c3061af16f538da0d695d21bc53",
+      ),
+      (
+        "prefill-t0-input-norm.bin", "272322b93b1850be287ee6801364df07684946bf9b1ddc4b0a69da1d7c26712c",
+      ),
+      (
+        "prefill-t0-q-raw.bin", "f24ebec13f888418d624e488d7592200d66578088b63950a9769eb1037d933a6",
+      ),
+    ] {
+    let path = cache + "/reference/" + name
+    assert_eq(hash(@fs.read_file(path).binary()), digest)
+    inputs.write_string(digest + "  " + path + "\n")
+  }
+  @fs.write_file(
+    output + "/inputs.sha256",
+    inputs.to_string(),
+    create_mode=CreateNew,
+  )
+  for name in sources {
+    @fs.write_file(
+      cache + "/" + name,
+      @fs.read_file(bundle + "/" + name).binary(),
+    )
+  }
+  if pipe240 {
+    @fs.write_file(cache + "/fused-system-tb.sv", @fs.read_file(bench).binary())
+  }
+  let common = [
+    "--storage-driver=vfs",
+    "run",
+    "--rm",
+    "--network=none",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--pids-limit=512",
+    "--tmpfs",
+    "/tmp:rw,nosuid,nodev,size=512m",
+    "-e",
+    "CCACHE_DIR=/work/ccache",
+    "-v",
+    cache + ":/work",
+    "-w",
+    "/work",
+    "--user",
+    "0:0",
+  ]
+  async fn run(label : String, program : String, args : Array[String]) -> Unit {
+    let directory = if label == "replay" { "/work/reference" } else { "/work" }
+    let arguments = common +
+      ["--workdir", directory, "--entrypoint", program, image] +
+      args
+    @fs.write_file(
+      output + "/" + label + ".command.json",
+      ({ "program": "podman", "arguments": Json(arguments) } : Json).stringify(
+        indent=2,
+      ) +
+      "\n",
+      create_mode=CreateNew,
+    )
+    let code = @shell.Cmd(
+      "podman",
+      arguments,
+      stdout=ToFile(output + "/" + label + ".log"),
+      stderr=ToFile(output + "/" + label + ".stderr"),
+    ).status()
+    @fs.write_file(
+      output + "/" + label + ".exit",
+      code.to_string() + "\n",
+      create_mode=CreateNew,
+    )
+    assert_eq(code, 0, msg=label)
+  }
+  run("version", "verilator", ["--version"])
+  assert_true(
+    @fs.read_file(output + "/version.log").text().has_prefix("Verilator 5.050"),
+  )
+  let build_arguments = [
+    "--binary", "--timing", "--assert", "--top-module", "ordered_system_tb", "-DLUNACHIP_SIM_GLBL",
+    "-Wno-fatal", "-j", "4", "--output-split", "10000", "core.sv", "controller.sv",
+    "bridge.sv", "pblaze3_layer_system.sv", "fused-system-tb.sv", "vendor/glbl.v",
+    "vendor/xpm_cdc/hdl/xpm_cdc_compat.sv", "vendor/xpm_memory/hdl/xpm_memory.sv",
+    "vendor/xpm_fifo/hdl/xpm_fifo.sv",
+  ]
+  if native_multiply {
+    build_arguments.push("-DSYNTHESIS")
+  }
+  run("build", "verilator", build_arguments)
+  run("replay", "/work/obj_dir/Vordered_system_tb", [
+    if pipe240 {
+      "+core_half_ps=2083"
+    } else {
+      "+core_half_ps=4167"
+    },
+    "+mac_half_ps=1667",
+    "+group32",
+    "+stripe512",
+    "+prefetch_rows",
+    "+scalar_add",
+    "+reduce",
+    "+unary",
+    "+fused",
+  ])
+  let result = @fs.read_file(output + "/replay.log").text()
+  for
+    marker in [
+      "PASS complete ordered system replay",
+      if pipe240 {
+        "PASS reduction feedback II=4 pairs="
+      } else {
+        "PASS reduction feedback II=2 pairs="
+      },
+      "PASS E141 exact physical bytes and complete ordered matrix replay",
+      "Verilator 5.050",
+    ] {
+    assert_true(result.contains(marker), msg=marker)
+  }
+  if pipe240 {
+    assert_true(
+      result.contains(
+        "PASS AGP1 2048 committed burst-store scores, exact first maximum and drained DONE",
+      ),
+    )
+  }
+  for marker in ["FATAL", "Fatal", "ERROR", "%Error"] {
+    assert_false(result.contains(marker), msg=marker)
+  }
+  @fs.write_file(
+    output + "/PASS",
+    "Pinned Verilator complete emitted-system replay; physical timing and full-model board qualification remain separate.\n" +
+    (if native_multiply {
+      "NATIVE_MULTIPLY_SYNTHESIS_BRANCH_REPLAY_PASS\n"
+    } else {
+      ""
+    }),
+    create_mode=CreateNew,
+  )
+}

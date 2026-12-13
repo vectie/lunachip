@@ -1,0 +1,147 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [native_log, output] &&
+    output.has_prefix("/work/builds/") &&
+    !@fs.exists(output) else {
+    fail("NATIVE_MULTIPLY_ROUND_EXPORT FRESH_PROOF_DIRECTORY")
+  }
+  let text = @fs.read_file(native_log).text()
+  assert_true(text.contains("Total tests: 1, passed: 1, failed: 0."))
+  let tops = text
+    .split("\n")
+    .filter(x => x.has_prefix("MULTIPLY-ROUND-TOP "))
+    .to_array()
+  assert_eq(tops.length(), 1)
+  let top = tops[0].strip_prefix("MULTIPLY-ROUND-TOP ").unwrap().to_owned()
+  let ports : Map[String, String] = Map([])
+  for line in text.split("\n") {
+    if line.has_prefix("MULTIPLY-ROUND-PORT ") {
+      guard line.split(" ").to_array() is [_, name, identifier] else {
+        fail("rounding proof port map")
+      }
+      assert_false(ports.contains(name.to_owned()))
+      ports[name.to_owned()] = identifier.to_owned()
+    }
+  }
+  assert_eq(ports.length(), 6)
+  let begin = text.split("MULTIPLY-ROUND-SV-BEGIN\n").to_array()
+  assert_eq(begin.length(), 2)
+  let end = begin[1].split("MULTIPLY-ROUND-SV-END").to_array()
+  assert_eq(end.length(), 2)
+  @fs.mkdir(output)
+  @fs.write_file(output + "/proof.sv", end[0].to_owned(), create_mode=CreateNew)
+  @fs.write_file(output + "/native.log", text, create_mode=CreateNew)
+  @fs.write_file(
+    output + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-multiply-round-proof.mbtx").binary(),
+    create_mode=CreateNew,
+  )
+  let image = "ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let inspect = @shell.Cmd("podman", [
+    "--storage-driver=vfs", "image", "inspect", "--format", "{{.Id}}", image,
+  ]).output()
+  inspect.check()
+  let expected = "5a4191a1b674e2ca9eff5af1929f0fd217c95cce45a641259ce09274ecdde44a"
+  assert_true(
+    inspect.stdout().trim() == expected ||
+    inspect.stdout().trim() == "sha256:" + expected,
+  )
+  @fs.write_file(
+    output + "/image-config.txt",
+    inspect.stdout(),
+    create_mode=CreateNew,
+  )
+  let run = [
+    "--storage-driver=vfs",
+    "run",
+    "--rm",
+    "--network=none",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "-v",
+    output + ":/work:ro",
+    "-w",
+    "/work",
+    "--entrypoint=yosys",
+    image,
+  ]
+  let version = @shell.Cmd("podman", run + ["-V"]).output()
+  version.check()
+  assert_true(version.stdout().contains("Yosys 0.68"))
+  @fs.write_file(
+    output + "/version.txt",
+    version.stdout(),
+    create_mode=CreateNew,
+  )
+  let lower = "read_verilog -sv -noautowire proof.sv; hierarchy -check -top " +
+    top +
+    "; proc; opt; check -assert; scc -expect 0; "
+  for
+    (name, command, marker) in [
+      (
+        "equivalence",
+        "sat -timeout 300 -prove " +
+        ports["equivalent"] +
+        " 1 -verify -show-inputs -show-outputs",
+        "SAT proof finished - no model found: SUCCESS!",
+      ),
+      (
+        "nonconstant",
+        "sat -timeout 300 -prove " +
+        ports["new"] +
+        " 0 -falsify -show-inputs -show-outputs",
+        "SAT proof finished - model found: FAIL!",
+      ),
+    ] {
+    let proof = lower + command
+    @fs.write_file(
+      output + "/" + name + ".ys",
+      proof + "\n",
+      create_mode=CreateNew,
+    )
+    let result = @shell.Cmd(
+      "podman",
+      run + ["-Q", "-T", "-e", ".*", "-p", proof],
+    ).output()
+    @fs.write_file(
+      output + "/" + name + ".log",
+      result.stdout() + result.stderr(),
+      create_mode=CreateNew,
+    )
+    result.check()
+    assert_true(result.stdout().contains(marker))
+  }
+  let names = [
+    "proof.sv", "native.log", "driver.mbtx", "image-config.txt", "version.txt", "equivalence.ys",
+    "equivalence.log", "nonconstant.ys", "nonconstant.log",
+  ]
+  let inventory = StringBuilder()
+  for name in names {
+    let path = output + "/" + name
+    let digest = @crypto.bytes_to_hex_string(
+      @crypto.sha256(@fs.read_file(path).binary()),
+    )
+    inventory.write_string(digest + "  " + path + "\n")
+  }
+  @fs.write_file(
+    output + "/inputs.sha256",
+    inventory.to_string(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/PASS",
+    "MULTIPLY_ROUND_ALL39_BITS_EQUIVALENT_PASS unconstrained sign1 exponent11 sig27; nonconstant witness; no sequential bound.\n",
+    create_mode=CreateNew,
+  )
+}

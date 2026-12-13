@@ -1,0 +1,67 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn digest(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn once(text : String,old : String,next : String) -> String raise {
+  assert_eq(text.split(old).count(),2,msg=old)
+  text.replace(old~,new=next)
+}
+async fn main {
+  guard @env.args()[1:] is [mode] && ["prepare","resume"].contains(mode) else {fail("prepare|resume")}
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let output=root+"/reset-equivalence-v1"
+  let proof="scripts/pblaze3-writeback-reset-proof.mbtx"
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  async fn transfer(from : String,to : String) -> Unit {
+    @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),from,to]).run()
+  }
+  assert_eq(@fs.read_file(root+"/route-v1.exit").text().trim(),"1")
+  if mode=="prepare" {
+    assert_false(@fs.exists(proof) || @fs.exists(output))
+    let template="scripts/pblaze3-program-fetch4-reset-proof.mbtx"
+    let mut text=@fs.read_file(template).text()
+    for (old,next) in [
+      ("9e1eb58f6564a22d5bfae5dcbb2a91ad0f9936d6067ed2dce61d57d199790b2c","7d29e00aaf3e5cc22bc8cf0b4d5788847b60e88752af66754b3b786926d247c5"),
+      ("cbe074d5d917b85706fefb0eaa9fb0a6387b773e2e8928b6aabe32a78892e9d0","ae5d53c66f5e8a596ddf6f26543f983afed96b47b787500a6e1de37a68e74743"),
+      ("b034a26a3243e015f69e427da6ff66441c43041a8e3aa90a88f6c3109187f345","032eb6f2adeff082cba8169cc23c77865f34088fc24a91ba65f5e17c02292aab"),
+      ("observed.split(\"\\nCELL \").count(),13","observed.split(\"\\nCELL \").count(),14"),
+      ("foreach suffix {{} _1 _2 _3 _4 _5 _6 _7 _8}","foreach suffix {{} _1 _2 _3 _4 _5 _6 _7 _8 _9}"),
+      ("set provenance [expr {$suffix eq {_1} ? {FANOUT_OPT PLACEMENT_OPT} : {FANOUT_OPT}}]","set provenance {FANOUT_OPT}"),
+      ("exact nine output copies required","exact ten output copies required"),
+      ("exact E144 fetch4 optimized checkpoint required","exact shared-decoder optimized checkpoint required"),
+      ("exact unchanged fetch4 routed checkpoint required","exact unchanged writeback routed checkpoint required"),
+      ("scripts/pblaze3-program-fetch4-reset-proof.mbtx",proof),
+    ] {text=once(text,old,next)}
+    text=text.replace_all(old="FETCH4",new="WRITEBACK").replace_all(old="NINE_OUTPUT",new="TEN_OUTPUT")
+    @fs.write_file(proof,text,create_mode=CreateNew)
+    let code=@shell.Cmd("moon",["run",proof,root+"/board-v1",root+"/route-v1.tcl",root+"/gates-v1/audit.tcl",root+"/gates-v1/program.tcl",root+"/reset-inspection-v1/complete-reset-inventory.txt",output],stdout=ToFile(root+"/reset-proof-plan-v1.log"),stderr=ToFile(root+"/reset-proof-plan-v1.stderr")).status()
+    @fs.write_file(root+"/reset-proof-plan-v1.exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0)
+    let resumed=@fs.read_file(output+"/resume.tcl").text()
+    for forbidden in ["place_design -","route_design -","phys_opt_design -","opt_design -"] {assert_false(resumed.contains(forbidden),msg=forbidden)}
+    @fs.write_file(root+"/route-v2.tcl",resumed,create_mode=CreateNew)
+    @fs.mkdir(root+"/gates-v2")
+    for name in ["audit.tcl","program.tcl"] {@fs.write_file(root+"/gates-v2/"+name,@fs.read_file(output+"/"+name).binary(),create_mode=CreateNew)}
+    let sums=StringBuilder()
+    for path in [template,proof,"scripts/pblaze3-writeback-reset-recover.mbtx",root+"/route-v1.tcl",root+"/board-v1/SHA256SUMS",root+"/gates-v1/audit.tcl",root+"/gates-v1/program.tcl",root+"/reset-inspection-v1/complete-reset-inventory.txt",output+"/reset-exact-check.tcl",output+"/resume.tcl",output+"/audit.tcl",output+"/program.tcl"] {sums.write_string(digest(@fs.read_file(path).binary())+"  "+path+"\n")}
+    @fs.write_file(output+"/inputs.sha256",sums.to_string(),create_mode=CreateNew)
+    @fs.write_file(root+"/gates-v2/inputs.sha256",sums.to_string(),create_mode=CreateNew)
+    transfer(output+"/",peer+":"+root+"-reset-equivalence-v1/")
+    transfer(root+"/gates-v2/",peer+":"+root+"-gates-v2/")
+    assert_false(@fs.exists(root+"/failed-route-v1"))
+    transfer(peer+":"+root+"-route-v1/",root+"/failed-route-v1/")
+    @fs.write_file(output+"/PREPARED","READ_ONLY_EXACT_RESET_RESUME_PREPARED_NOT_YET_VALIDATED\n",create_mode=CreateNew)
+    println("EXACT_TEN_OUTPUT_ONE_INTERNAL_RESET_REPLICA_RESUME_PREPARED")
+  } else {
+    assert_true(@fs.exists(output+"/PREPARED"))
+    assert_eq(@fs.read_file(output+"/resume.tcl").binary(),@fs.read_file(root+"/route-v2.tcl").binary())
+    assert_false(@fs.exists(root+"/route-v2.console.log"))
+    let command=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-reset-equivalence-v1/resume.tcl","-tclargs",root+"-board-v1",root+"-route-v1/routed-candidate.dcp",root+"-route-v2"]
+    let code=@shell.Cmd("ssh",ssh+[peer,command.map(quote).join(" ")],stdout=ToFile(root+"/route-v2.console.log"),stderr=ToFile(root+"/route-v2.console.stderr")).status()
+    @fs.write_file(root+"/route-v2.exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0)
+    println("UNCHANGED_ROUTED_CHECKPOINT_FULL_PHYSICAL_GATES_PASS")
+  }
+}

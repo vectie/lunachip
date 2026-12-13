@@ -1,0 +1,43 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/json","moonbitlang/core/env"}
+----
+fn number(v : Json) -> Double raise {guard v is Number(n,..) else {fail("number")};n}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let reports : Array[Json]=[]
+  for name in @fs.readdir(root,sort=true) {
+    if !name.has_prefix("draft-") || @fs.kind(root+"/"+name,follow_symlink=false) != Directory || !@fs.exists(root+"/"+name+"/result.json") {continue}
+    guard @json.parse(@fs.read_file(root+"/"+name+"/result.json").text()) is {"status":"PASS","records":Array(records),..} else {fail("complete result")}
+    let steady : Array[Double]=[]
+    let first : Array[Double]=[]
+    let mut rounds=0;let mut accepted=0;let mut tails=0;let mut emitted=0
+    let mut total=0.0
+    let per_case : Map[String,Array[Int]]=Map([])
+    for r in records {
+      guard r is Object(f) else {fail("record")}
+      let count=number(f["emitted"]).to_int();emitted+=count
+      if f["kind"]==Json("single_target_tail") {tails+=1;continue}
+      rounds+=1
+      let yes=f["accepted"]==Json(true)
+      if yes {accepted+=1}
+      let ms=number(f["request_ms"]);total+=ms
+      if f["first_round"]==Json(true) {first.push(ms)} else {steady.push(ms)}
+      let key=number(f["case"]).to_int().to_string()
+      let value=per_case.get(key).unwrap_or([0,0])
+      value[0]+=1;if yes {value[1]+=1};per_case[key]=value
+    }
+    steady.sort();first.sort()
+    let mean=steady.iter().fold(init=0.0,(a,b)=>a+b)/steady.length().to_double()
+    let pair_proxy_ms=108.1293091667
+    let serial_ms=92.3719143333
+    let serial_draft_projection=1000.0*emitted.to_double()/(rounds.to_double()*pair_proxy_ms+tails.to_double()*serial_ms+total)
+    let result : Json={"run":name,"draft_rounds":rounds,"accepted":accepted,"acceptance":accepted.to_double()/rounds.to_double(),"tail_rounds":tails,"emitted_target_tokens":emitted,
+      "draft_total_ms_including_first_prefix":total,"steady_request_mean_ms":mean,"steady_request_median_ms":steady[steady.length()/2],"first_prefix_median_ms":first[first.length()/2],"by_case_rounds_accepted":ToJson::to_json(per_case),
+      "conditional_serial_draft_projection_tps":serial_draft_projection,"projection_pair_target_ms":pair_proxy_ms,
+      "projection_only":"Uses previous architecture budget, not paired FPGA measurement; includes all measured draft requests and singleton tails, no assumed overlap; actual integration/rollback/PCIe cost remains unmeasured."}
+    reports.push(result);println(result.stringify(indent=2))
+  }
+  assert_true(!reports.is_empty())
+  @fs.write_file(root+"/draft-report-"+tag+".json",({"status":"DRAFT_ASSESSMENT_ONLY","physical_fpga_execution":false,"reports":reports}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+}

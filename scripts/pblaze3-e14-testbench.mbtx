@@ -1,0 +1,78 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [baseline, output] && !@fs.exists(output) else {
+    fail("QUALIFIED_REDUCE2_SYSTEM_BENCH FRESH_E141_BENCH")
+  }
+  let mut text = @fs.read_file(baseline).text()
+  fn once(old : String, new : String) -> Unit raise {
+    assert_eq(text.split(old).count(), 2, msg=old)
+    text = text.replace(old~, new~)
+  }
+  once("if(!packed_layout) begin", "if(packed_layout!=1) begin")
+  let functions =
+    #|function automatic int e14_code(input int logical_byte);
+    #| int at,word,exponent;
+    #| at=source_byte(logical_byte);
+    #| // Nonzero exact normal times positive-zero activation preserves the
+    #| // reference's leading zero products at K=2048/3072.
+    #| word=at<0 ? 16'h2800 : {weights[at+1],weights[at]};
+    #| exponent=(word>>7)&255;
+    #| if(exponent<80 || exponent>143) $fatal(1,"unrepresentable E141 test word %h",word);
+    #| return (word&127) | ((word>>8)&128) | ((exponent-80)<<8);
+    #|endfunction
+    #|function automatic byte unsigned e14_byte(input int physical_byte);
+    #| int slot,offset,index,shift,codes;
+    #| slot=physical_byte/1024; offset=physical_byte%1024;
+    #| if(offset>=896) $fatal(1,"E141 read consumed padding");
+    #| index=(offset*8)/14; shift=(offset*8)%14;
+    #| codes=e14_code(slot*1024+index*2);
+    #| if(index<511) codes|=e14_code(slot*1024+(index+1)*2)<<14;
+    #| return 8'((codes>>shift)&255);
+    #|endfunction
+  once(
+    " always @(negedge clock) begin",
+    functions + "\n always @(negedge clock) begin",
+  )
+  once(
+    "payload[8*i+:8]=offset<0 ? 0 : weights[offset];", "payload[8*i+:8]=packed_layout==2 ? e14_byte(beat_addr+i) : (offset<0 ? 0 : weights[offset]);",
+  )
+  once(
+    "if(arlen==7) burst1k_reads<=burst1k_reads+1;", "if(packed_layout==2 && arlen!=6) $fatal(1,\"E141 must issue seven physical beats\");\n     if(arlen==7 || arlen==6) burst1k_reads<=burst1k_reads+1;",
+  )
+  once(
+    "beats-start_beats!=n*k/64", "beats-start_beats!=(packed_order==2 ? n*k/64*7/8 : n*k/64)",
+  )
+  assert_eq(text.split("!packed_order").count(), 4)
+  text = text.split("!packed_order").join("packed_order!=1")
+  assert_false(text.contains("!packed_order"))
+  let initial = "   matrix(512,0,1); matrix(16,1);"
+  let focused =
+    #|   begin
+    #|     logic [31:0] e141;
+    #|     read_word('h2a8,e141); if(e141!==32'h45313431) $fatal(1,"E141 missing capability");
+    #|   end
+    #|   if($test$plusargs("e14_vendor")) begin
+    #|     matrix(512,2,1); matrix(64,2); matrix(384,2);
+    #|     matrix(512,2); matrix(64,0);
+    #|     $display("PASS E141 focused vendor replay"); $finish;
+    #|   end
+  once(initial, focused + "\n" + initial)
+  once(
+    "matrix(256,0); matrix(2048,0);", "matrix(256,0); matrix(2048,0); matrix(512,2,1); matrix(64,2); matrix(384,2); matrix(512,2); matrix(2048,2);",
+  )
+  once(
+    "matrix(128,0,0,k);", "matrix(128,0,0,k); matrix(128,2,0,k); matrix(512,2,0,k);",
+  )
+  once(
+    "$display(\"PASS complete ordered system replay\");", "$display(\"PASS E141 exact physical bytes and complete ordered matrix replay\");\n   $display(\"PASS complete ordered system replay\");",
+  )
+  assert_true(text.contains("BASE=32'h80100000"))
+  @fs.write_file(output, text, create_mode=CreateNew)
+}

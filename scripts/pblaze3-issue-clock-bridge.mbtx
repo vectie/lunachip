@@ -1,0 +1,149 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [digital, output, .. retained] &&
+    retained.length() <= 1 &&
+    digital.has_prefix("/work/builds/") &&
+    output.has_prefix("/work/builds/") &&
+    !@fs.exists(output) else {
+    fail("DIGITAL_EXPORT FRESH_COMPACT_BRIDGE_CAMPAIGN [RETAINED_FIXTURES]")
+  }
+  @fs.mkdir(output)
+  let paired = @json.parse(@fs.read_file(digital + "/job.json").text()) is { "paired_e13":true,.. }
+  let profile = if paired { "e13-" } else if @json.parse(@fs.read_file(digital + "/job.json").text()) is { "contiguous_weights": true, .. } { "contiguous-" } else { "pipe240-" }
+  @fs.write_file(
+    output + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-issue-clock-bridge.mbtx").binary(),
+  )
+  async fn run(label : String, args : Array[String]) -> Unit {
+    println("START " + label)
+    @fs.write_file(
+      output + "/" + label + ".command.json",
+      ToJson::to_json(args).stringify(indent=2),
+    )
+    let code = @shell.Cmd(
+      "moon",
+      args,
+      stdout=ToFile(output + "/" + label + ".log"),
+      stderr=ToFile(output + "/" + label + ".stderr"),
+    ).status()
+    @fs.write_file(output + "/" + label + ".exit", code.to_string())
+    assert_eq(code, 0, msg=label)
+    println("PASS " + label)
+  }
+  let fixtures = if retained.is_empty() { output } else { retained[0] }
+  let legacy = if paired { ["legacy-formal"] } else { [] }
+  if retained.is_empty() {
+    for
+      kind in [
+        "request-formal", "request-negative", "bridge-formal", "bridge-negative",
+        "bridge-replay",
+      ] + (if paired { ["legacy-bridge-formal"] } else { [] }) {
+      run("export-" + kind, [
+        "run",
+        "cmd/pblaze3_axi",
+        "--target",
+        "native",
+        "--release",
+        "--jobs",
+        "2",
+        "--",
+        profile + kind,
+        output + "/canonical-" + kind,
+      ])
+    }
+    for kind in ["formal", "negative", "replay"] + legacy {
+      run("actual-" + kind, [
+        "run",
+        "scripts/pblaze3-compact-proof-inputs.mbtx",
+        "--",
+        digital,
+        output + (if kind=="legacy-formal" { "/canonical-legacy-bridge-formal" } else { "/canonical-bridge-" + kind }),
+        output + "/actual-" + kind,
+      ])
+    }
+  }
+  for
+    (kind, file) in [
+      ("formal", "dut.sv"),
+      ("negative", "dut.sv"),
+      ("replay", "bridge.sv"),
+    ] + (if paired { [("legacy-formal","dut.sv")] } else { [] }) {
+    assert_eq(
+      @fs.read_file(fixtures + "/actual-" + kind + "/" + file).binary(),
+      @fs.read_file(digital + "/bridge.sv").binary(),
+    )
+  }
+  let code = @shell.Cmd(
+    "moon",
+    [
+      "test", "targets/pblaze3_axi/request_extent_wbtest.mbt", "--target", "native",
+      "--release", "--deny-warn", "--jobs", "2",
+    ],
+    env={ "LUNACHIP_REQUEST_EXTENT_PRINT": "1" },
+    stdout=ToFile(output + "/extent-native.log"),
+    stderr=ToFile(output + "/extent-native.stderr"),
+  ).status()
+  assert_eq(code, 0)
+  run("extent", [
+    "run",
+    "scripts/pblaze3-request-extent-proof.mbtx",
+    "--",
+    output + "/extent-native.log",
+    output + "/extent",
+  ])
+  @async.with_task_group(group => {
+    for kind in ["formal", "negative", "replay"] + legacy {
+      group.spawn_bg(() => {
+        run("bridge-" + kind, [
+          "run",
+          "scripts/pblaze3-e14-gate.mbtx",
+          "--",
+          if kind=="legacy-formal" { "formal" } else { kind },
+          fixtures + "/actual-" + kind,
+          "/work/cache/pblaze3-verilator/e14-" + kind,
+          output + "/bridge-" + kind,
+        ])
+      })
+    }
+    for kind in ["formal", "negative"] {
+      group.spawn_bg(() => {
+        run("request-" + kind, [
+          "run",
+          "scripts/pblaze3-e14-gate.mbtx",
+          "--",
+          kind,
+          fixtures + "/canonical-request-" + kind,
+          "/work/cache/pblaze3-verilator/e14-request-" + kind,
+          output + "/request-" + kind,
+        ])
+      })
+    }
+  })
+  run("receipt", [
+    "run",
+    "scripts/pblaze3-compact-bridge-receipt.mbtx",
+    "--",
+    digital,
+    output + "/extent",
+    output + "/request-formal",
+    output + "/request-negative",
+    output + "/bridge-formal",
+    output + "/bridge-negative",
+    output + "/bridge-replay",
+    output + "/receipt",
+  ] + (if paired { [output+"/bridge-legacy-formal"] } else { [] }))
+  @fs.write_file(
+    output + "/PASS",
+    "Exact compact production DDR bridge qualified.\n",
+  )
+}

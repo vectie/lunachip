@@ -1,0 +1,191 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn hash(b : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(b))
+}
+
+///|
+async fn verified(root : String) -> Unit {
+  for row in @fs.read_file(root + "/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, name)) && !name.contains("/") else {
+      fail("inventory")
+    }
+    assert_eq(
+      hash(@fs.read_file(root + "/" + name.to_owned()).binary()),
+      digest.to_owned(),
+    )
+  }
+}
+
+///|
+async fn main {
+  guard @env.args()[1:]
+    is [base, candidate, compact, flow_input, flow_run, output] &&
+    !@fs.exists(output) else {
+    fail(
+      "ACCEPTED_BASE CANDIDATE EXACT_COMPACT_RECEIPT FLOW_INPUT COPIED_FLOW_RUN FRESH_IDENTITY",
+    )
+  }
+  verified(base)
+  verified(candidate)
+  assert_eq(
+    hash(@fs.read_file(base + "/SHA256SUMS").binary()),
+    "577628839ef5364491eeeb37157f85ff99b9281ea2956bdd14f95d7b5b91e6ff",
+  )
+  let candidate_core = @fs.read_file(candidate + "/core.sv").text()
+  let base_core = @fs.read_file(base + "/core.sv").text()
+  assert_eq(candidate_core.split(".COMMAND_THRESHOLD(20)").count(), 2)
+  let restored = candidate_core
+    .replace(old=", parameter COMMAND_THRESHOLD=16", new="")
+    .replace(
+      old=".PROG_FULL_THRESH(COMMAND_THRESHOLD)",
+      new=".PROG_FULL_THRESH(16)",
+    )
+    .replace(
+      old=".WIDTH(17),.COMMAND_THRESHOLD(20)) commands",
+      new=".WIDTH(17)) commands",
+    )
+  assert_eq(restored, base_core)
+  for
+    name in [
+      "core.lcir", "controller.sv", "controller.lcir", "bridge.sv", "bridge.lcir",
+      "pblaze3_layer_system.sv",
+    ] {
+    assert_eq(
+      @fs.read_file(base + "/" + name).binary(),
+      @fs.read_file(candidate + "/" + name).binary(),
+      msg=name,
+    )
+  }
+  let flow_bridge = @fs.read_file(flow_input + "/bridge.sv")
+    .text()
+    .replace(old=", parameter NEAR=16", new="")
+    .replace(old=".PROG_FULL_THRESH(NEAR)", new=".PROG_FULL_THRESH(16)")
+    .replace(old=" #(parameter COMMAND_NEAR=16)", new="")
+    .replace(
+      old=".WIDTH(17),.NEAR(COMMAND_NEAR)) commands",
+      new=".WIDTH(17)) commands",
+    )
+  assert_eq(
+    flow_bridge,
+    "module ordered_packet_fifo " +
+    base_core.split("module ordered_packet_fifo ").to_array()[1].to_owned(),
+  )
+  assert_true(
+    @fs.read_file(flow_run + "/PASS")
+    .text()
+    .contains("FLOW_ONLY_256_CASES_PASS_NOT_ARITHMETIC_DDR_OR_BOARD"),
+  )
+  assert_true(
+    @fs.read_file(compact + "/PASS")
+    .text()
+    .has_prefix(
+      "COMPACT_EXTENT_ALL73_REQUEST_ALL68_EXACT_BRIDGE_BMC40_REPLAY_PASS",
+    ),
+  )
+  let bridge_hash = hash(@fs.read_file(candidate + "/bridge.sv").binary())
+  assert_eq(
+    bridge_hash,
+    @fs.read_file(compact + "/bridge.sha256").text().trim().to_owned(),
+  )
+  let inputs : Array[String] = []
+  for root in [base, candidate] {
+    inputs.push(root + "/SHA256SUMS")
+  }
+  for name in ["PASS", "bridge.sha256", "inputs.sha256"] {
+    inputs.push(compact + "/" + name)
+  }
+  for row in @fs.read_file(compact + "/inputs.sha256").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, path)) else {
+      fail("compact proof input")
+    }
+    assert_eq(hash(@fs.read_file(path.to_owned()).binary()), digest.to_owned())
+    inputs.push(path.to_owned())
+  }
+  for
+    name in ["bridge.sv", "flow.sv", "run.tcl", "driver.mbtx", "source.sha256"] {
+    inputs.push(flow_input + "/" + name)
+  }
+  for name in ["PASS", "compile.log", "elaborate.log"] {
+    inputs.push(flow_run + "/" + name)
+  }
+  let records : Array[Json] = []
+  for (core, mac) in [(3334, 1667), (3333, 1667), (5000, 2000), (2500, 1667)] {
+    for contexts in [16, 8, 2, 1] {
+      for seed in [0, 7] {
+        for pattern in [0, 1] {
+          let name = "c\{core}m\{mac}n\{contexts}s\{seed}p\{pattern}.log"
+          let path = flow_run + "/" + name
+          let log = @fs.read_file(path).text()
+          assert_true(log.contains("PASS FLOW_ONLY_NO_ARITHMETIC_OR_DDR_CLAIM"))
+          for bad in ["FATAL", "Fatal", "ERROR"] {
+            assert_false(log.contains(bad))
+          }
+          let seen : Array[Int32] = []
+          for line in log.split("\n") {
+            if !line.has_prefix("FLOW ") {
+              continue
+            }
+            let row : Map[String, Int32] = Map([])
+            for item in line.split(" ") {
+              if item.split_once("=") is Some((key, val)) {
+                row[key.to_owned()] = @string.parse_int(val.to_owned())
+              }
+            }
+            assert_true([16, 20, 24, 25].contains(row["near"]))
+            assert_false(seen.contains(row["near"]))
+            seen.push(row["near"])
+            assert_eq(row["core_half"], core)
+            assert_eq(row["mac_half"], mac)
+            assert_eq(row["contexts"], contexts)
+            assert_eq(row["seed"], seed)
+            assert_eq(row["pattern"], pattern)
+            assert_eq(row["accepted"], 16384)
+            assert_eq(row["pops"], 16384)
+            assert_true(row["max_live"] <= 32 && row["max_pending"] <= 4)
+            records.push(ToJson::to_json(row))
+          }
+          assert_eq(seen.length(), 4)
+          inputs.push(path)
+        }
+      }
+    }
+  }
+  assert_eq(records.length(), 256)
+  @fs.mkdir(output)
+  let sums = StringBuilder()
+  for path in inputs {
+    sums.write_string(hash(@fs.read_file(path).binary()) + "  " + path + "\n")
+  }
+  @fs.write_file(output + "/inputs.sha256", sums.to_string())
+  @fs.write_file(
+    output + "/identity.json",
+    (
+      {
+        "status": "PASS",
+        "bridge_sha256": bridge_hash,
+        "compact_bridge": true,
+        "command_credit_flow_qualified": true,
+        "flow_cases": 256,
+        "changed_modules": ["ordered_packet_fifo", "ordered_clock_bridge"],
+        "scope": "Only command threshold changes, inverse edit restores exact accepted core. DDR/controller/arithmetic unchanged; retained exact compact formal and numerical receipts verified. Actual XPM bridge delivery stress across clock ratios, context counts, start phases and source gaps passes, with a deliberately inactive arithmetic stub. Complete numerical vendor replay and physical gates still required.",
+      } : Json).stringify(indent=2),
+  )
+  @fs.write_file(
+    output + "/flow-results.json",
+    ToJson::to_json(records).stringify(indent=2),
+  )
+  @fs.write_file(
+    output + "/PASS",
+    "CREDIT20_EXACT_SOURCE_AND_XPM_FLOW_256_CASES_PASS_FULL_NUMERICAL_AND_PHYSICAL_GATES_SEPARATE\n",
+  )
+}

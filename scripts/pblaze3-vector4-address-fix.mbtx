@@ -1,0 +1,17 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env" }
+----
+async fn main {
+  guard @env.args()[1:] is [root] else { fail("REPOSITORY") }
+  let path = root + "/designs/qwen_layer/scratch_banks.mbt"
+  let before = @fs.read_file(path).text()
+  assert_eq(before.split("b.slice(address, 14, 2)").count(), 3)
+  let after = before.replace_all(old="b.slice(address, 14, 2)", new="field(b, address, 14, 2)")
+    .replace(old="let wide_write = b.bit_and(v.write, v.wide)", new="let wide_write = b.bit_and(v.write, v.wide)\n        let wide_owner = b.bit_and(v.owner, v.wide)")
+    .replace_all(old="b.mux(wide_write,", new="b.mux(wide_owner,")
+  @fs.write_file(path, after)
+  let path = root + "/designs/qwen_layer/vector_pipeline.mbt"
+  let text = @fs.read_file(path).text()
+  assert_eq(text.split("else { u(b, 1, 0UL) }").count(), 2)
+  @fs.write_file(path, text.replace(old="else { u(b, 1, 0UL) }", new="else { b.constant(@wire.bits(1), 0UL) }"))
+}

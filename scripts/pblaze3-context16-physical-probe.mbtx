@@ -1,0 +1,49 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {
+    fail("FRESH_READ_ONLY_PROBE_TCL")
+  }
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {CHECKPOINT FRESH_OUTPUT}}
+    #|lassign $argv checkpoint output
+    #|foreach v {checkpoint output} {set $v [file normalize [set $v]]}
+    #|if {[file exists $output]} {error {fresh evidence required}}
+    #|file mkdir $output; cd $output
+    #|set f [open physical.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|puts [help phys_opt_design]
+    #|set_param general.maxThreads 8
+    #|open_checkpoint $checkpoint
+    #|if {[get_property PART [current_design]] ne {xc7k325tffg900-2}} {error {wrong part}}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|foreach clock [get_clocks] {
+    #| set paths [get_timing_paths -quiet -group $clock -max_paths 1]
+    #| if {[llength $paths]} {puts $f "GROUP name=$clock period=[get_property PERIOD $clock] slack=[get_property SLACK $paths] from=[get_property STARTPOINT_PIN $paths] to=[get_property ENDPOINT_PIN $paths]"}
+    #|}
+    #|set parent {pblaze3_i/memory/s00_couplers/auto_us/inst/gen_upsizer.gen_full_upsizer.axi_upsizer_inst/USE_READ.read_addr_inst/GEN_CMD_QUEUE.cmd_queue}
+    #|foreach suffix {{s_axi_rdata[127]_INST_0_i_8} {s_axi_rdata[127]_INST_0_i_10}} {
+    #| set cell [get_cells -quiet $parent/$suffix]
+    #| if {[llength $cell]!=1} {error {observed critical LUT missing}}
+    #| puts $f "CELL name=$cell ref=[get_property REF_NAME $cell] init=[get_property INIT $cell] loc=[get_property LOC $cell] bel=[get_bels -of_objects $cell]"
+    #| foreach pin [get_pins -of_objects $cell] {
+    #|  set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|  if {[llength $net]!=1} {error {one canonical net required}}
+    #|  set drivers [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #|  set sinks [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]
+    #|  puts $f "PIN name=$pin net=$net drivers=$drivers driver_locs=[get_property LOC [get_cells -of_objects $drivers]] fanout=[llength $sinks]"
+    #|  if {[get_property DIRECTION $pin] eq {OUT}} {
+    #|   foreach sink $sinks {puts $f "SINK pin=$sink loc=[get_property LOC [get_cells -of_objects $sink]]"}
+    #|  }
+    #| }
+    #|}
+    #|report_timing_summary -file timing.rpt
+    #|puts $f {READ_ONLY_PHYSICAL_PROBE_PASS}; close $f
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

@@ -1,0 +1,306 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x/crypto",
+}
+
+///|
+async fn object(path : String) -> Map[String, Json] {
+  guard @json.parse(@fs.read_file(path).text()) is Object(fields) else {
+    fail(path)
+  }
+  fields
+}
+
+///|
+fn number(value : Json) -> Double raise {
+  match value {
+    Number(n, ..) => n
+    String(s) => @string.parse_int64(s).to_double()
+    _ => fail("number required")
+  }
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard args is [root, published_path, reference, image, audit, output, ..] &&
+    (args.length() == 6 || args.length() == 7) &&
+    !@fs.exists(output) else {
+    fail(
+      "COMPLETED_E141_CAMPAIGN PUBLISHED_BASELINE ORIGINAL_GOLD_LOGITS ACCEPTED_IMAGE PHYSICAL_AUDIT FRESH_SUMMARY [CANDIDATE_VALIDATION_PROFILE]",
+    )
+  }
+  let evidence = if args.length() == 7 {
+    object(args[6])
+  } else {
+    Map([
+      ("chip_check", Json(root + "/chip-check-v2.log")),
+      ("chip_test", Json(root + "/chip-test-v1.log")),
+      ("flux_check", Json(root + "/flux-check-v2.log")),
+      ("flux_test", Json(root + "/flux-test-v1.log")),
+      ("system_directory", Json(root + "/validation-v1")),
+      ("vendor_directory", Json(root + "/xsim-v1")),
+    ])
+  }
+  fn evidence_path(key : String) -> String raise {
+    guard evidence[key] is String(path) && path.has_prefix("/work/") else {
+      fail("absolute validation evidence path required: " + key)
+    }
+    path
+  }
+  let published = object(published_path)
+  let baseline = object(root + "/baseline-performance-v1.json")
+  let candidate = object(root + "/candidate-performance-v1.json")
+  assert_eq(published["generated_tokens_s"], 7.202448419762424)
+  for report in [published, baseline, candidate] {
+    assert_eq(report["status"], "PASS")
+    assert_eq(report["tokens"], 24)
+    assert_eq(report["full_logits_checked"], 24)
+    assert_eq(report["scheduler_hz"], 120000000)
+  }
+  assert_eq(baseline["lossless_e14"], false)
+  assert_eq(candidate["lossless_e14"], true)
+  assert_eq(baseline["weight_bytes_per_output"], 1191968768)
+  assert_eq(candidate["weight_bytes_per_output"], 1042972672)
+  assert_eq(candidate["logical_BF16_weight_bytes_per_output"], 1191968768)
+  let model = object(root + "/full-model-e14-v1.json")
+  assert_eq(model["status"], "PASS")
+  let physical = @fs.read_file(audit + "/monitor-physical.txt").text()
+  for
+    marker in [
+      "REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS", "MONITOR_PHYSICAL_PASS", "REGISTERED_SCOPE_CDC3_PASS",
+    ] {
+    assert_true(physical.contains(marker))
+  }
+  if @fs.read_file(image + "/frequency.txt")
+    .text()
+    .contains("E141_PCIE_TAG_REGISTER_CLONE") {
+    assert_true(physical.contains("PCIE_TAG_CLONE_REOPENED_EQUIVALENCE_PASS"))
+  }
+  if @fs.read_file(image + "/frequency.txt")
+    .text()
+    .contains("E141_CORE_REQUEST_LUT_CLONE") {
+    assert_true(
+      physical.contains("CORE_REQUEST_CLONE_REOPENED_EQUIVALENCE_PASS"),
+    )
+  }
+  if @fs.read_file(image + "/frequency.txt")
+    .text()
+    .contains("E141_DDR_WORD_REGISTER_CLONE") {
+    assert_true(physical.contains("DDR_WORD_CLONE_REOPENED_EQUIVALENCE_PASS"))
+  }
+  let software = ["chip_check", "chip_test", "flux_check", "flux_test"]
+  for key in software {
+    let log = @fs.read_file(evidence_path(key)).text()
+    let last = log.trim().split("\n").to_array().last().unwrap()
+    if key.has_suffix("test") {
+      assert_true(
+        last.has_prefix("Total tests: ") && last.has_suffix(", failed: 0."),
+      )
+    } else {
+      assert_true(last.has_prefix("Finished. moon:"))
+    }
+  }
+  let hashes : Map[String, String] = Map([])
+  let files = [
+    published_path,
+    root + "/baseline-performance-v1.json",
+    root + "/candidate-performance-v1.json",
+    root + "/full-model-e14-v1.json",
+    evidence_path("system_directory") + "/SIMULATION_COMPLETE",
+    evidence_path("vendor_directory") + "/SIMULATION_COMPLETE",
+    audit + "/monitor-physical.txt",
+    image + "/frequency.txt",
+    image + "/accepted.dcp",
+    image + "/pblaze3.bit",
+    root + "/lunachip_qwen-e14-v1",
+  ]
+  for key in software {
+    files.push(evidence_path(key))
+  }
+  if args.length() == 7 {
+    files.push(args[6])
+    for
+      (key, mode, conclusion) in [
+        ("arithmetic_positive", "formal", "DONE (PASS, rc=0)"),
+        ("arithmetic_negative", "negative", "DONE (FAIL, rc=0)"),
+      ] {
+      let directory = evidence_path(key)
+      let receipt_path = directory + "/receipt.json"
+      let receipt = object(receipt_path)
+      assert_eq(receipt["status"], "PASS")
+      assert_eq(receipt["mode"], Json(mode))
+      guard receipt["input"] is String(input) &&
+        receipt["inputs_sha256"] is Object(digests) else {
+        fail("arithmetic input identities required")
+      }
+      for name, digest in digests {
+        assert_false(name.contains("/"))
+        let path = input + "/" + name
+        assert_eq(
+          Json(
+            @crypto.bytes_to_hex_string(
+              @crypto.sha256(@fs.read_file(path).binary()),
+            ),
+          ),
+          digest,
+        )
+        files.push(path)
+      }
+      assert_true(
+        @fs.read_file(input + "/job.sby").text().contains("mode bmc\ndepth 5\n"),
+      )
+      let log = directory + "/formal.stdout"
+      assert_true(@fs.read_file(log).text().contains(conclusion))
+      if mode == "negative" {
+        assert_true(@fs.read_file(log).text().contains("step 2"))
+        files.push(directory + "/result/engine_0/trace.vcd")
+      }
+      files.push(receipt_path)
+      files.push(log)
+    }
+  }
+  let reference_manifest = object(reference + "/manifest.json")
+  files.push(reference + "/manifest.json")
+  let expected : Array[Bytes] = []
+  for position in 0..<4 {
+    let path = reference + "/trial0-p\{position}-logits.bin"
+    let bytes = @fs.read_file(path).binary()
+    assert_eq(bytes.length(), 151936 * 4)
+    expected.push(bytes)
+    files.push(path)
+  }
+  let mut compared = 0
+  for variant in ["baseline", "candidate"] {
+    for suffix in ["warm1", "warm2", "mig-v1"] {
+      let run = root + "/" + variant + "-" + suffix
+      let result_path = run + "/benchmark/benchmark-result.json"
+      let result = object(result_path)
+      assert_eq(result["status"], "PASS")
+      assert_eq(result["physical_execution"], true)
+      assert_eq(result["weight_bytes_uploaded"], "0")
+      assert_eq(result["weight_bytes_uploaded_and_readback_verified"], "0")
+      assert_eq(result["weights_resident"], true)
+      assert_eq(result["programs_resident_in_ddr"], true)
+      assert_eq(result["core_clock_hz"], 120000000)
+      assert_eq(result["lossless_e14"], Json(variant == "candidate"))
+      assert_eq(
+        @fs.exists(run + "/transport/mig-profile.tsv"),
+        suffix == "mig-v1",
+      )
+      let manifest_path = run + "/benchmark/manifest.json"
+      let manifest = object(manifest_path)
+      assert_eq(
+        manifest["source_manifest_sha256"],
+        reference_manifest["source_manifest_sha256"],
+      )
+      files.push(result_path)
+      files.push(manifest_path)
+      for trial in 0..<3 {
+        for position in 0..<4 {
+          let path = run + "/benchmark/trial\{trial}-p\{position}-logits.bin"
+          let actual = @fs.read_file(path).binary()
+          assert_eq(actual.length(), 151936 * 4)
+          assert_true(actual == expected[position], msg=path)
+          files.push(path)
+          compared += 1
+        }
+      }
+    }
+  }
+  assert_eq(compared, 72)
+  let mig : Map[String, Json] = Map([])
+  for name in ["baseline", "candidate"] {
+    let path = root + "/" + name + "-mig-report-v1.json"
+    let report = object(path)
+    assert_eq(report["status"], "PASS")
+    assert_eq(report["tokens"], 12)
+    assert_eq(report["lossless_e14"], Json(name == "candidate"))
+    mig[name] = Json(report)
+    files.push(path)
+  }
+  let metrics = [
+    "generated_tokens_s", "mean_start_to_done_cycles", "mean_start_to_done_ms", "host_ms_per_output",
+    "weight_wait_ms_per_output", "matrix_weights_GB_s", "matrix_weights_percent_of_MIG_peak",
+    "wall_weights_GB_s", "wall_weights_percent_of_MIG_peak", "matrix_logical_BF16_equivalent_GB_s",
+    "weight_bytes_per_output",
+  ]
+  let comparisons : Map[String, Json] = Map([])
+  for metric in metrics {
+    let a = number(baseline[metric])
+    let b = number(candidate[metric])
+    comparisons[metric] = {
+      "paired_baseline": a,
+      "candidate": b,
+      "difference": b - a,
+      "relative_percent": (b / a - 1.0) * 100.0,
+    }
+  }
+  let partitions : Map[String, Json] = Map([])
+  for name in ["baseline", "candidate"] {
+    let totals : Map[String, Double] = Map([])
+    let mut tokens = 0.0
+    for index in [1, 2] {
+      let path = root + "/" + name + "-warm\{index}/cycles.json"
+      let report = object(path)
+      assert_eq(report["status"], "PASS")
+      guard report["exclusive_core_and_loader_cycles"] is Object(parts) else {
+        fail("exclusive partition")
+      }
+      for key, value in parts {
+        totals[key] = totals.get(key).unwrap_or(0.0) + number(value)
+      }
+      tokens += number(report["tokens"])
+      files.push(path)
+    }
+    assert_eq(tokens, 24.0)
+    let means : Map[String, Json] = Map([])
+    for key, value in totals {
+      means[key] = {
+        "cycles_per_token": value / tokens,
+        "ms_per_token": value / tokens / 120000.0,
+      }
+    }
+    partitions[name] = Json(means)
+  }
+  for path in files {
+    hashes[path] = @crypto.bytes_to_hex_string(
+      @crypto.sha256(@fs.read_file(path).binary()),
+    )
+  }
+  let result : Json = {
+    "schema": "lunachip.pblaze3-e141-result/v1",
+    "status": "PASS",
+    "target_tokens_s": 10,
+    "target_reached": number(candidate["generated_tokens_s"]) >= 10.0,
+    "published_baseline_tokens_s": published["generated_tokens_s"],
+    "candidate_vs_published_percent": (
+      number(candidate["generated_tokens_s"]) /
+      number(published["generated_tokens_s"]) -
+      1.0
+    ) *
+    100.0,
+    "comparison": Json(comparisons),
+    "exclusive_partition": Json(partitions),
+    "diagnostic_mig": Json(mig),
+    "physical_matrix_payload_reduction_percent": 12.5,
+    "candidate_validation_profile": Json(evidence),
+    "full_bitwise_logits_comparisons": compared,
+    "logit_words_each": 151936,
+    "arithmetic": "Original BF16 weight bits, FP32 activations, separately rounded FP32 products and sums in original order. E141 changes storage only.",
+    "timer": "Resident model/program, one start per token, reference/full logits outside timer. E141 uses host 4096-byte FP32 embedding; the raw baseline uses the existing 4-byte indirect pointer. All timed host cost is included.",
+    "bandwidth": "Physical AXI payload is the numerator of MIG utilization; decoded BF16 equivalent bandwidth is separate. Diagnostic reads are excluded from headline runs.",
+    "scope": "Fixed Hello prompt, four positions per trial, six headline trials per image. This is not a long-context, concurrent-serving or batch throughput claim.",
+    "evidence_sha256": Json(hashes),
+  }
+  @fs.write_file(
+    output,
+    result.stringify(indent=2) + "\n",
+    create_mode=CreateNew,
+  )
+}

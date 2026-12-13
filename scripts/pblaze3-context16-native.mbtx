@@ -1,0 +1,39 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [root, output] && !@fs.exists(output) else {
+    fail("NVME_SOURCE_PARENT FRESH_EVIDENCE_DIRECTORY")
+  }
+  @fs.mkdir(output, recursive=true)
+  async fn run(name : String, repo : String, args : Array[String]) -> Unit {
+    println("START " + name)
+    let code = @shell.Cmd("moon", args, cwd=root + "/" + repo,
+      stdout=ToFile(output + "/" + name + ".log"),
+      stderr=ToFile(output + "/" + name + ".stderr")).status()
+    @fs.write_file(output + "/" + name + ".exit", code.to_string() + "\n")
+    assert_eq(code, 0, msg=name)
+    println("PASS " + name)
+  }
+  for repo in ["lunachip", "lunaflux"] {
+    for command in ["info", "fmt", "check"] {
+      let args = if command == "fmt" { [command] } else if command == "check" {
+        [command, "--target", "native", "--deny-warn", "--jobs", "4"]
+      } else { [command, "--target", "native"] }
+      run(repo + "-" + command, repo, args)
+    }
+  }
+  for pkg in ["integration/lunachip_qwen", "tests/lunachip_adapter"] {
+    run(pkg.replace_all(old="/", new="-"), "lunaflux",
+      ["test", pkg, "--target", "native", "--deny-warn", "--jobs", "4"])
+  }
+  run("export", "lunachip", ["run", "cmd/pblaze3", "--target", "native", "--release",
+    "--jobs", "4", "--", "export-inference-ordered-array-fast-scheduler",
+    output + "/digital", "fused-swiglu-reduce2-e142-context16"])
+  @fs.write_file(output + "/NATIVE_AND_EXPORT_PASS", "Targeted native checks and digital construction only.\n")
+}

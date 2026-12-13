@@ -1,0 +1,90 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+}
+----
+
+fn integer(j : Json) -> Int64 raise {
+  guard j is Number(n, ..) && n == n.to_int64().to_double() else { fail("integer") }
+  n.to_int64()
+}
+
+fn word(bytes : Bytes, i : Int) -> Int {
+  bytes[2*i].to_int() | (bytes[2*i+1].to_int()<<8)
+}
+
+async fn main {
+  guard @env.args()[1:] is [model, output] && !@fs.exists(output) else {
+    fail("SAFETENSORS FRESH_FEASIBILITY_REPORT")
+  }
+  let file = @fs.open(model, mode=ReadOnly)
+  defer file.close()
+  let first=file.read_exactly_at(8,position=0L)
+  let mut size=0L
+  for i in 0..<8 { size = size | (first[i].to_int64()<<(8*i)) }
+  assert_true(size>0L && size<1048576L)
+  guard @json.parse(@utf8.decode(file.read_exactly_at(size.to_int(),position=8L))) is Object(tensors) else { fail("header") }
+  let histogram=Array::make(256,0L)
+  let summaries : Array[Json]=[]
+  let sizes : Map[String,Array[Int64]]=Map([])
+  for group in [16,32,64] { for tile in [512,1024] { sizes["g\{group}-w\{tile}"]=Array::make(2049,0L) } }
+  let mut matrices=0
+  let mut total=0L
+  for name,tensor in tensors {
+    if name=="lm_head.weight" { continue }
+    guard tensor is {"dtype":"BF16","shape":[nr,nc],"data_offsets":[start,end],..} else { continue }
+    let rows=integer(nr).to_int();let columns=integer(nc).to_int()
+    assert_true(rows%64==0 && [1024,2048,3072].contains(columns))
+    assert_eq(integer(end)-integer(start),rows.to_int64()*columns.to_int64()*2L)
+    let mut low=255;let mut high=0
+    // Sixteen rows are two adjacent E144 slots at a fixed column segment.
+    for block in 0..<(rows/16) {
+      let raw=file.read_exactly_at(16*columns*2,position=8L+size+integer(start)+(block*16*columns*2).to_int64())
+      for segment in 0..<(columns/64) {
+        let words=Array::makei(1024,i=>word(raw,(i/64)*columns+segment*64+i%64))
+        for value in words { let e=(value>>7)&255; histogram[e]+=1L;low=low.min(e);high=high.max(e) }
+        for group in [16,32,64] {
+          let encoded=Array::make(2,0)
+          for base in 0..<(1024/group) {
+            let mut lo=255;let mut hi=0
+            for i in 0..<group { let e=(words[base*group+i]>>7)&255;lo=lo.min(e);hi=hi.max(e) }
+            let mut bits=0
+            while (1<<bits)<=hi-lo { bits+=1 }
+            // One byte stores E14-relative base and a 2-bit width in 3..6.
+            bits=bits.max(3)
+            assert_true(lo>=80 && hi<=143 && bits<=6)
+            encoded[base*group/512]+=1+group*(8+bits)/8
+            for i in 0..<group {
+              let original=words[base*group+i]
+              let code=(original&127)|((original>>15)<<7)|((((original>>7)&255)-lo)<<8)
+              let restored=(code&127)|((code&128)<<8)|((lo+(code>>8))<<7)
+              assert_eq(restored,original)
+            }
+          }
+          for count in encoded { sizes["g\{group}-w512"][count]+=1L }
+          sizes["g\{group}-w1024"][encoded[0]+encoded[1]]+=1L
+        }
+      }
+    }
+    matrices+=1;total+=integer(end)-integer(start)
+    summaries.push({"name":name,"rows":rows,"columns":columns,"exponent_min":low,"exponent_max":high})
+  }
+  assert_eq(matrices,197);assert_eq(total,1191968768L)
+  let candidates : Map[String,Json]=Map([])
+  for key,counts in sizes {
+    let bins : Array[Json]=[]
+    let mut max_bytes=0;let mut bytes=0L;let mut aligned=0L;let mut count=0L
+    for n,c in counts { if c!=0L { bins.push({"bytes":n,"count":c});max_bytes=n;bytes+=n.to_int64()*c;aligned+=((n+127)/128*128).to_int64()*c;count+=c } }
+    candidates[key]={"maximum_bytes":max_bytes,"tiles":count,"unaligned_bytes":bytes,"individually_128B_aligned_bytes":aligned,"bins":Json(bins)}
+  }
+  @fs.write_file(output,({
+    "schema":"lunachip.e144-codec-feasibility/v1","status":"PASS","physical_execution":false,
+    "matrix_count":matrices,"BF16_bytes":total,"E14_payload_bytes":total/8L*7L,
+    "exponent_histogram":ToJson::to_json(histogram),"matrices":Json(summaries),"candidates":ToJson::to_json(candidates),
+    "scope":"Actual E144 slot order, per-word exact field restoration; no packed payload, decoder, timing or performance claim. Variable tile sizes require transport metadata/framing not included here. Header assumes admitted E14 exponents and 3..6 delta bits.",
+  }:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("E144_CODEC_FEASIBILITY_EXACT_FIELDS_PASS")
+}

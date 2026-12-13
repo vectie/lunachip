@@ -1,0 +1,27 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/string", "moonbitlang/core/json" }
+----
+fn nodes(text : String) -> Array[Array[String]] {
+  text.split("\n").filter(s=>s.has_prefix("NODE ")).map(s=>s.split(" ").map(t=>t.to_owned()).to_array()).to_array()
+}
+fn stable(row : Array[String]) -> String {
+  if row[3]=="reg" {row[:5].to_owned().join(" ")+" "+row[6:].to_owned().join(" ")} else {row.join(" ")}
+}
+async fn main {
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let before=nodes(@fs.read_file("/work/builds/pblaze3-twenty-tps-20261206-a1/board-v3/bridge.lcir").text())
+  let after=nodes(@fs.read_file(root+"/board-v1/bridge.lcir").text())
+  let mut first=0
+  while first<before.length().min(after.length()) && stable(before[first])==stable(after[first]) {first+=1}
+  println("first changed construction node "+first.to_string())
+  let old=before.filter(r=>r[3]=="reg");let next=after.filter(r=>r[3]=="reg")
+  println("registers old="+old.length().to_string()+" new="+next.length().to_string())
+  let index=old.filter(r=>@string.parse_int64(r[1]).to_int()<first).length()
+  println("decoder first register index "+index.to_string())
+  for (label,rows) in [("old",old),("new",next)] {
+    for i in (index-15).max(0)..<(index+140).min(rows.length()) {println(label+" "+i.to_string()+" "+rows[i].join(" "))}
+  }
+  let output=root+"/state-map-v1.json"
+  assert_false(@fs.exists(output))
+  @fs.write_file(output,({"first_changed_node":first,"first_changed_register_index":index,"old_registers":Json(old),"new_registers":Json(next),"scope":"Inspection only; candidate correspondence is not a proved invariant."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+}

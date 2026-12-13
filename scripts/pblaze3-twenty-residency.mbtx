@@ -1,0 +1,23 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  assert_false(@fs.exists(root+"/flux-phase-v3"),msg="snapshot must precede full Flux phase")
+  async fn run(label : String,repo : String,args : Array[String]) -> Unit {
+    let log=root+"/residency-"+label+"-v1"
+    assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd("moon",args,cwd=source+"/"+repo,stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label);println("PASS "+label)
+  }
+  for action in ["info","fmt"] {run(action,"lunaflux",if action=="info" {["info","--target","native"]} else {[action]})}
+  run("snapshot","lunachip",["run","scripts/pblaze3-prefetch-source.mbtx","--",source+"/lunachip",source+"/lunaflux","/work/builds/pblaze3-weight-supply-20261206-a1/source-v2","/work/builds/pblaze3-weight-supply-20261206-a1/source-final-v1",root+"/source-residency-v1"])
+  assert_false(@fs.exists(root+"/flux-phase-v3"),msg="full Flux phase must use this frozen revision")
+  let metadata=@fs.read_file(root+"/flux-prepare-v1/adaptive-metadata.bin").binary()
+  assert_eq(metadata.length(),1048576)
+  for at in 0xf0000..<0xf0040 {assert_eq(metadata[at],b'\xff')}
+  @fs.write_file(root+"/resident-map-coverage-v1.txt","PASS: all 64 existing residency-record map entries unused in the complete prepared model; no encoded bytes or programs changed. Source snapshot captured before flux-phase-v3.\n",create_mode=CreateNew)
+  run("regression","lunaflux",["test","--target","native","--release","--deny-warn","cmd/lunachip_qwen/adaptive_residency_wbtest.mbt"])
+}

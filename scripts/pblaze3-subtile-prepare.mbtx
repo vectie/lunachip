@@ -1,0 +1,70 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn once(s : String, a : String, b : String) -> String raise {
+  assert_eq(s.split(a).count(),2,msg=a)
+  s.replace(old=a,new=b)
+}
+async fn inventory(root : String) -> Map[String,Bytes] {
+  let files : Map[String,Bytes] = Map([])
+  for row in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((sum,name)) && !name.contains("/") && name!="." && name!=".." && !files.contains(name.to_owned()) else { fail("inventory") }
+    let bytes=@fs.read_file(root+"/"+name.to_owned()).binary()
+    assert_eq(hash(bytes),sum.to_owned()); files[name.to_owned()]=bytes
+  }
+  files
+}
+async fn main {
+  guard @env.args()[1:] is [digital,legacy,output,bench] && !@fs.exists(output) && !@fs.exists(bench) else { fail("DIGITAL LEGACY FRESH_BOARD FRESH_TB") }
+  let campaign="/work/builds/pblaze3-contiguous-weights-20261202-a1"
+  let base=campaign+"/board-v3"
+  assert_eq(hash(@fs.read_file(base+"/SHA256SUMS").binary()),"06ef8568abbf2cac6f0bf3074ad263fd3ab4b9c6757d7a91851a301a8854ec8b")
+  let files=inventory(base);let generated=inventory(digital);let old=inventory(legacy)
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] { assert_eq(files[name],old[name],msg="E143 default byte identity "+name) }
+  for name in ["bridge.sv","bridge.lcir"] { assert_eq(files[name],generated[name],msg="unchanged E143 transport "+name) }
+  let marker="module ordered_packet_fifo "
+  let a=@utf8.decode(files["core.sv"]).split(marker).to_array()
+  let b=@utf8.decode(generated["core.sv"]).split(marker).to_array()
+  assert_eq(a.length(),2);assert_eq(b.length(),2);assert_eq(a[1],b[1],msg="ordered arithmetic/CDC exact")
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) && @json.parse(@utf8.decode(files["board.json"])) is Object(board) && @json.parse(@utf8.decode(generated["job.json"])) is Object(candidate) else { fail("metadata") }
+  assert_eq(candidate["subtile_weights"],Json(true));assert_eq(candidate["matrix_descriptor_flags"],Json(6))
+  assert_eq(candidate["weight_memory_encoding"],Json("e14-context16-k256-subtile64/v1"))
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir"] { files[name]=generated[name] }
+  let wrapper=once(@utf8.decode(generated["pblaze3_layer_system.sv"]),"FREQ_HZ 33333333","FREQ_HZ 150000000")
+  let wrapper=once(wrapper,"(s_axi_awaddr - 32'h40000000)","(s_axi_awaddr - 32'h80100000)")
+  let wrapper=once(wrapper,"(s_axi_araddr - 32'h40000000)","(s_axi_araddr - 32'h80100000)")
+  files["pblaze3_layer_system.sv"]=@utf8.encode(wrapper)
+  for fields in [job,board] {
+    fields["external_matrix_flags"]=6;fields["lossless_e14_capability"]="E144"
+    fields["context16_bridge_byte_identical_to_baseline"]=true
+    fields["compact_bridge_proof_embedded"]=false
+    fields["contiguous_requires_fresh_bridge_receipt"]=false
+    fields["bridge_proof_baseline"]=Json(campaign+"/bridge-gates-v1")
+    for key in ["contiguous_weights","subtile_weights","matrix_weight_slot_pitch_bytes","matrix_descriptor_flags","weight_memory_encoding","matrix_ready_columns","matrix_retirement_columns"] {
+      guard candidate.get(key) is Some(value) else { fail(key) };fields[key]=value
+    }
+  }
+  for name in ["compact-bridge-PASS","compact-bridge-bridge.sha256","compact-bridge-inputs.sha256"] { ignore(files.remove(name)) }
+  job["sources"]=Json(["core.sv","controller.sv","bridge.sv","pblaze3_layer_system.sv"].map(name=>({"path":name,"sha256":hash(files[name])}:Json)))
+  files["job.json"]=@utf8.encode(Json(job).stringify(indent=2)+"\n")
+  files["board.json"]=@utf8.encode(Json(board).stringify(indent=2)+"\n")
+  ignore(files.remove("contiguous-source-identity.json"))
+  files["subtile-source-identity.json"]=@utf8.encode(({
+    "status":"PREPARED_NOT_QUALIFIED","baseline":base,"digital":digital,"legacy":legacy,
+    "legacy_rtl_and_ir_exact":true,"bridge_rtl_and_ir_exact":true,"ordered_array_and_cdc_exact":true,
+    "core_controller_changed":true,"scope":"New ready-subtile bank mapping, ownership and profile semantics require fresh qualification. Exact existing transport/arithmetic are separately bound, never a proof of the changed core."
+  }:Json).stringify(indent=2)+"\n")
+  @fs.mkdir(output)
+  let names=files.keys().to_array();names.sort();let sums=StringBuilder()
+  for name in names { @fs.write_file(output+"/"+name,files[name],create_mode=CreateNew);sums.write_string(hash(files[name])+"  "+name+"\n") }
+  @fs.write_file(output+"/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+  let text=@fs.read_file(campaign+"/contiguous-tb-v3.sv").text()
+  let text=once(text,"physical_row=(index/512)%(g/2); physical_col=index%512;\n     row=group_index*g+physical_row*2+physical_col/256;\n     logical_col=(index/(g*256))*256+physical_col%256;",
+    "row=group_index*g+(index/64)%g;\n     logical_col=(index/(g*64))*64+index%64;")
+  let text=once(text,"10: val=packed_order==4 ? 5 : packed_order;","10: val=packed_order==4 ? 6 : packed_order;")
+  let text=once(text,"32'h45313433","32'h45313434")
+  let text=once(text,"E143_CONTIGUOUS_COMPLETE_ORDERED_REPLAY_PASS descriptor=5 capability=45313433 legacy_test_case=4","E144_SUBTILE_COMPLETE_ORDERED_REPLAY_PASS descriptor=6 capability=45313434 legacy_test_case=4")
+  @fs.write_file(bench,text,create_mode=CreateNew)
+  println("E144_BOARD_AND_INDEPENDENT_INVERSE_REPLAY_PREPARED_NOT_QUALIFIED")
+}

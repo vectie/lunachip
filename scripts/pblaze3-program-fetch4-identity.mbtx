@@ -1,0 +1,59 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+async fn main {
+  guard @env.args()[1:] is [campaign,board,output] && !@fs.exists(output) else { fail("CAMPAIGN BOARD FRESH_IDENTITY") }
+  let base="/work/builds/pblaze3-subtile-ready-20261202-a1"
+  let sums=StringBuilder()
+  async fn retain(path : String) -> Bytes {
+    let bytes=@fs.read_file(path).binary();sums.write_string(hash(bytes)+"  "+path+"\n");bytes
+  }
+  for root in [base+"/board-v3",board] {
+    ignore(retain(root+"/SHA256SUMS"))
+    for row in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((sum,name)) && !name.contains("/") else { fail("board inventory") }
+      assert_eq(hash(@fs.read_file(root+"/"+name.to_owned()).binary()),sum.to_owned())
+    }
+  }
+  guard @json.parse(@fs.read_file(board+"/job.json").text()) is {
+    "program_fetch4":true,"program_fetch_words":4,"program_fetch_edges_per_descriptor":13,
+    "program_fetch_final_settle_edges":1,"subtile_weights":true,"external_matrix_flags":6,..
+  } else { fail("fetch4 E144 contract") }
+  for name in ["bridge.sv","bridge.lcir","controller.sv","controller.lcir"] { assert_eq(retain(base+"/board-v3/"+name),retain(board+"/"+name)) }
+  let old=@fs.read_file(base+"/board-v3/core.sv").text().split("module ordered_packet_fifo ").to_array()
+  let next=@fs.read_file(board+"/core.sv").text().split("module ordered_packet_fifo ").to_array()
+  assert_eq(old.length(),2);assert_eq(next.length(),2);assert_eq(old[1],next[1])
+  for name in ["core.sv","core.lcir"] { ignore(retain(board+"/"+name)) }
+  ignore(retain(base+"/identity-v1/inputs.sha256"))
+  for row in @fs.read_file(base+"/identity-v1/inputs.sha256").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((sum,path)) else { fail("retained qualification") }
+    assert_eq(hash(retain(path.to_owned())),sum.to_owned())
+  }
+  ignore(retain(base+"/identity-v1/identity.json"))
+  guard @json.parse(@fs.read_file(base+"/identity-v1/identity.json").text()) is Object(identity) && identity["status"]==Json("PASS") else { fail("E144 identity") }
+  for label in ["chip","flux"] {
+    assert_true(@fs.exists(campaign+"/"+label+"-phase-v1/PASS"))
+    ignore(retain(campaign+"/"+label+"-phase-v1/PASS"));ignore(retain(campaign+"/"+label+"-phase-v1/test.log"))
+  }
+  for marker in ["PROGRAM_FETCH4_EXACT_HOST_AND_DEPENDENT_BITS_PASS descriptors3 saved105","PROGRAM_FETCH4_INVALID_AND_EXHAUSTION_PASS"] {
+    assert_true(@fs.read_file(campaign+"/chip-phase-v1/test.log").text().contains(marker),msg=marker)
+  }
+  for (repo,paths) in [
+    ("lunachip",["designs/qwen_layer/program_memory.mbt","designs/qwen_layer/program_fetch4_test.mbt","validation/pblaze3_layer/program_fetch4_wbtest.mbt"]),
+    ("lunaflux",["device/lunachip/descriptor_fetch_plan.mbt","device/lunachip/program.mbt","tests/lunachip_adapter/descriptor_fetch_plan_wbtest.mbt"]),
+  ] {
+    let inventory=campaign+"/source-v1/"+repo+"/CURRENT_SOURCE_SHA256SUMS"
+    ignore(retain(inventory))
+    for path in paths {
+      let digest=hash(retain("/work/src/moonbit1-migration-20261128/"+repo+"/"+path))
+      assert_true(@fs.read_file(inventory).text().split("\n").any(row=>row==digest+"  "+path),msg=path)
+    }
+  }
+  identity["program_fetch4"]=true;identity["program_fetch4_fresh_tests"]=true
+  identity["scope"]="Exact E144 controller, transport and ordered arithmetic/CDC reused. New four-bank instruction memory/fetch has fresh canonical, RTL/vendor and complete native qualification. No unbounded formal equivalence of the changed scheduler is claimed."
+  @fs.mkdir(output)
+  @fs.write_file(output+"/identity.json",Json(identity).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/inputs.sha256",sums.to_string(),create_mode=CreateNew)
+  println("E144_FETCH4_EXACT_INHERITED_CONTROLLER_TRANSPORT_ARITHMETIC_AND_FRESH_FETCH_SCOPE_PASS")
+}

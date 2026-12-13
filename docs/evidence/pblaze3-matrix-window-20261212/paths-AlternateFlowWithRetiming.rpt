@@ -1,0 +1,881 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
+| Date         : Sat Dec 12 03:20:19 2026
+| Host         : prx100-jammy running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_timing -max_paths 12 -file paths-AlternateFlowWithRetiming.rpt
+| Design       : pblaze3_wrapper
+| Device       : 7k325t-ffg900
+| Speed File   : -2  PRODUCTION 1.12 2017-02-17
+| Design State : Physopt postRoute
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (VIOLATED) :        -0.714ns  (required time - arrival time)
+  Source:                 pblaze3_i/accelerator/inst/control_i/lc_n99_reg[29]/C
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            pblaze3_i/accelerator/inst/bridge_i/lc_n501_reg[29]/D
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Path Group:             clk_core_pblaze3_clocks_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            6.667ns  (clk_core_pblaze3_clocks_0 rise@6.667ns - clk_core_pblaze3_clocks_0 rise@0.000ns)
+  Data Path Delay:        7.403ns  (logic 0.259ns (3.499%)  route 7.144ns (96.501%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.113ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.836ns = ( 10.503 - 6.667 ) 
+    Source Clock Delay      (SCD):    3.920ns
+    Clock Pessimism Removal (CPR):    0.197ns
+  Clock Uncertainty:      0.071ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.124ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      0.000     0.000 r  <hidden>
+    D27                                               0.000     0.000 r  clk_in1_50M
+                         net (fo=0)                   0.000     0.000    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.811     0.811 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.634     2.445    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.093     2.538 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.938     4.476    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.498    -0.022 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.469     2.447    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.093     2.540 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.380     3.920    pblaze3_i/accelerator/inst/control_i/clock
+    SLICE_X82Y250        FDRE                                         r  pblaze3_i/accelerator/inst/control_i/lc_n99_reg[29]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X82Y250        FDRE (Prop_fdre_C_Q)         0.259     4.179 r  pblaze3_i/accelerator/inst/control_i/lc_n99_reg[29]/Q
+                         net (fo=26, routed)          7.144    11.322    pblaze3_i/accelerator/inst/bridge_i/ddr_request_fill_data[29]
+    SLICE_X30Y66         FDRE                                         r  pblaze3_i/accelerator/inst/bridge_i/lc_n501_reg[29]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      6.667     6.667 r  <hidden>
+    D27                                               0.000     6.667 r  clk_in1_50M
+                         net (fo=0)                   0.000     6.667    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.735     7.402 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.523     8.925    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.083     9.008 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.778    10.786    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.195     6.591 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.336     8.927    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.083     9.010 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.493    10.503    pblaze3_i/accelerator/inst/bridge_i/clock
+    SLICE_X30Y66         FDRE                                         r  pblaze3_i/accelerator/inst/bridge_i/lc_n501_reg[29]/C
+                         clock pessimism              0.197    10.699    <hidden>
+                         clock uncertainty           -0.071    10.628    <hidden>
+    SLICE_X30Y66         FDRE (Setup_fdre_C_D)       -0.019    10.609    pblaze3_i/accelerator/inst/bridge_i/lc_n501_reg[29]
+  -------------------------------------------------------------------
+                         required time                         10.609    <hidden>
+                         arrival time                         -11.322    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.714    <hidden>
+
+Slack (VIOLATED) :        -0.712ns  (required time - arrival time)
+  Source:                 pblaze3_i/accelerator/inst/core_i/lc_n1852_reg[7]/C
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            pblaze3_i/accelerator/inst/core_i/lc_n2792_reg[8]/D
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Path Group:             clk_core_pblaze3_clocks_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            6.667ns  (clk_core_pblaze3_clocks_0 rise@6.667ns - clk_core_pblaze3_clocks_0 rise@0.000ns)
+  Data Path Delay:        7.682ns  (logic 0.204ns (2.656%)  route 7.478ns (97.344%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.468ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.008ns = ( 10.675 - 6.667 ) 
+    Source Clock Delay      (SCD):    3.737ns
+    Clock Pessimism Removal (CPR):    0.197ns
+  Clock Uncertainty:      0.071ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.124ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      0.000     0.000 r  <hidden>
+    D27                                               0.000     0.000 r  clk_in1_50M
+                         net (fo=0)                   0.000     0.000    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.811     0.811 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.634     2.445    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.093     2.538 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.938     4.476    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.498    -0.022 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.469     2.447    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.093     2.540 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.197     3.737    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X57Y227        FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n1852_reg[7]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X57Y227        FDRE (Prop_fdre_C_Q)         0.204     3.941 r  pblaze3_i/accelerator/inst/core_i/lc_n1852_reg[7]/Q
+                         net (fo=64, routed)          7.478    11.418    pblaze3_i/accelerator/inst/core_i/lc_n3007[8]
+    SLICE_X9Y21          FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n2792_reg[8]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      6.667     6.667 r  <hidden>
+    D27                                               0.000     6.667 r  clk_in1_50M
+                         net (fo=0)                   0.000     6.667    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.735     7.402 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.523     8.925    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.083     9.008 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.778    10.786    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.195     6.591 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.336     8.927    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.083     9.010 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.665    10.675    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X9Y21          FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n2792_reg[8]/C
+                         clock pessimism              0.197    10.871    <hidden>
+                         clock uncertainty           -0.071    10.800    <hidden>
+    SLICE_X9Y21          FDRE (Setup_fdre_C_D)       -0.093    10.707    pblaze3_i/accelerator/inst/core_i/lc_n2792_reg[8]
+  -------------------------------------------------------------------
+                         required time                         10.707    <hidden>
+                         arrival time                         -11.418    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.712    <hidden>
+
+Slack (VIOLATED) :        -0.709ns  (required time - arrival time)
+  Source:                 pblaze3_i/accelerator/inst/core_i/lc_n105_reg[3]/C
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            pblaze3_i/accelerator/inst/core_i/layer_memory_61/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_0/ADDRBWRADDR[6]
+                            (rising edge-triggered cell RAMB36E1 clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Path Group:             clk_core_pblaze3_clocks_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            6.667ns  (clk_core_pblaze3_clocks_0 rise@6.667ns - clk_core_pblaze3_clocks_0 rise@0.000ns)
+  Data Path Delay:        7.375ns  (logic 0.223ns (3.024%)  route 7.152ns (96.976%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.487ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.041ns = ( 10.707 - 6.667 ) 
+    Source Clock Delay      (SCD):    3.751ns
+    Clock Pessimism Removal (CPR):    0.197ns
+  Clock Uncertainty:      0.071ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.124ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      0.000     0.000 r  <hidden>
+    D27                                               0.000     0.000 r  clk_in1_50M
+                         net (fo=0)                   0.000     0.000    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.811     0.811 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.634     2.445    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.093     2.538 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.938     4.476    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.498    -0.022 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.469     2.447    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.093     2.540 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.211     3.751    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X72Y249        FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n105_reg[3]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X72Y249        FDRE (Prop_fdre_C_Q)         0.223     3.974 r  pblaze3_i/accelerator/inst/core_i/lc_n105_reg[3]/Q
+                         net (fo=140, routed)         7.152    11.126    pblaze3_i/accelerator/inst/core_i/layer_memory_61/lc_i2_b72_b65_b61_b64_b5f_b61_b64_b64_b72_b65_b73_b73[2]
+    RAMB36_X0Y6          RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_61/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_0/ADDRBWRADDR[6]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      6.667     6.667 r  <hidden>
+    D27                                               0.000     6.667 r  clk_in1_50M
+                         net (fo=0)                   0.000     6.667    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.735     7.402 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.523     8.925    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.083     9.008 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.778    10.786    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.195     6.591 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.336     8.927    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.083     9.010 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.698    10.707    pblaze3_i/accelerator/inst/core_i/layer_memory_61/lc_i0_b63_b6c_b6f_b63_b6b
+    RAMB36_X0Y6          RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_61/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_0/CLKBWRCLK
+                         clock pessimism              0.197    10.904    <hidden>
+                         clock uncertainty           -0.071    10.832    <hidden>
+    RAMB36_X0Y6          RAMB36E1 (Setup_ramb36e1_CLKBWRCLK_ADDRBWRADDR[6])
+                                                     -0.416    10.416    pblaze3_i/accelerator/inst/core_i/layer_memory_61/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_0
+  -------------------------------------------------------------------
+                         required time                         10.416    <hidden>
+                         arrival time                         -11.126    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.709    <hidden>
+
+Slack (VIOLATED) :        -0.707ns  (required time - arrival time)
+  Source:                 pblaze3_i/accelerator/inst/core_i/lc_n119_reg[1]/C
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            pblaze3_i/accelerator/inst/core_i/layer_memory_26/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/ADDRBWRADDR[12]
+                            (rising edge-triggered cell RAMB36E1 clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Path Group:             clk_core_pblaze3_clocks_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            6.667ns  (clk_core_pblaze3_clocks_0 rise@6.667ns - clk_core_pblaze3_clocks_0 rise@0.000ns)
+  Data Path Delay:        7.392ns  (logic 0.223ns (3.017%)  route 7.169ns (96.983%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.506ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.044ns = ( 10.710 - 6.667 ) 
+    Source Clock Delay      (SCD):    3.735ns
+    Clock Pessimism Removal (CPR):    0.197ns
+  Clock Uncertainty:      0.071ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.124ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      0.000     0.000 r  <hidden>
+    D27                                               0.000     0.000 r  clk_in1_50M
+                         net (fo=0)                   0.000     0.000    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.811     0.811 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.634     2.445    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.093     2.538 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.938     4.476    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.498    -0.022 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.469     2.447    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.093     2.540 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.195     3.735    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X59Y226        FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n119_reg[1]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X59Y226        FDRE (Prop_fdre_C_Q)         0.223     3.958 r  pblaze3_i/accelerator/inst/core_i/lc_n119_reg[1]/Q
+                         net (fo=133, routed)         7.169    11.126    pblaze3_i/accelerator/inst/core_i/layer_memory_26/lc_i2_b72_b65_b61_b64_b5f_b61_b64_b64_b72_b65_b73_b73[8]
+    RAMB36_X1Y7          RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_26/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/ADDRBWRADDR[12]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      6.667     6.667 r  <hidden>
+    D27                                               0.000     6.667 r  clk_in1_50M
+                         net (fo=0)                   0.000     6.667    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.735     7.402 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.523     8.925    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.083     9.008 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.778    10.786    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.195     6.591 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.336     8.927    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.083     9.010 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.701    10.710    pblaze3_i/accelerator/inst/core_i/layer_memory_26/lc_i0_b63_b6c_b6f_b63_b6b
+    RAMB36_X1Y7          RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_26/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/CLKBWRCLK
+                         clock pessimism              0.197    10.907    <hidden>
+                         clock uncertainty           -0.071    10.835    <hidden>
+    RAMB36_X1Y7          RAMB36E1 (Setup_ramb36e1_CLKBWRCLK_ADDRBWRADDR[12])
+                                                     -0.416    10.419    pblaze3_i/accelerator/inst/core_i/layer_memory_26/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1
+  -------------------------------------------------------------------
+                         required time                         10.419    <hidden>
+                         arrival time                         -11.126    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.707    <hidden>
+
+Slack (VIOLATED) :        -0.707ns  (required time - arrival time)
+  Source:                 pblaze3_i/accelerator/inst/core_i/lc_n105_reg[6]/C
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            pblaze3_i/accelerator/inst/core_i/layer_memory_21/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/ADDRBWRADDR[9]
+                            (rising edge-triggered cell RAMB36E1 clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Path Group:             clk_core_pblaze3_clocks_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            6.667ns  (clk_core_pblaze3_clocks_0 rise@6.667ns - clk_core_pblaze3_clocks_0 rise@0.000ns)
+  Data Path Delay:        6.973ns  (logic 0.259ns (3.714%)  route 6.714ns (96.286%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.088ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.642ns = ( 10.308 - 6.667 ) 
+    Source Clock Delay      (SCD):    3.751ns
+    Clock Pessimism Removal (CPR):    0.197ns
+  Clock Uncertainty:      0.071ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.124ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      0.000     0.000 r  <hidden>
+    D27                                               0.000     0.000 r  clk_in1_50M
+                         net (fo=0)                   0.000     0.000    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.811     0.811 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.634     2.445    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.093     2.538 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.938     4.476    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.498    -0.022 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.469     2.447    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.093     2.540 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.211     3.751    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X70Y249        FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n105_reg[6]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X70Y249        FDRE (Prop_fdre_C_Q)         0.259     4.010 r  pblaze3_i/accelerator/inst/core_i/lc_n105_reg[6]/Q
+                         net (fo=138, routed)         6.714    10.724    pblaze3_i/accelerator/inst/core_i/layer_memory_21/lc_i2_b72_b65_b61_b64_b5f_b61_b64_b64_b72_b65_b73_b73[5]
+    RAMB36_X3Y24         RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_21/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/ADDRBWRADDR[9]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      6.667     6.667 r  <hidden>
+    D27                                               0.000     6.667 r  clk_in1_50M
+                         net (fo=0)                   0.000     6.667    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.735     7.402 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.523     8.925    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.083     9.008 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.778    10.786    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.195     6.591 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.336     8.927    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.083     9.010 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.299    10.308    pblaze3_i/accelerator/inst/core_i/layer_memory_21/lc_i0_b63_b6c_b6f_b63_b6b
+    RAMB36_X3Y24         RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_21/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/CLKBWRCLK
+                         clock pessimism              0.197    10.505    <hidden>
+                         clock uncertainty           -0.071    10.433    <hidden>
+    RAMB36_X3Y24         RAMB36E1 (Setup_ramb36e1_CLKBWRCLK_ADDRBWRADDR[9])
+                                                     -0.416    10.017    pblaze3_i/accelerator/inst/core_i/layer_memory_21/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1
+  -------------------------------------------------------------------
+                         required time                         10.017    <hidden>
+                         arrival time                         -10.724    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.707    <hidden>
+
+Slack (VIOLATED) :        -0.706ns  (required time - arrival time)
+  Source:                 pblaze3_i/accelerator/inst/core_i/lc_n113_reg/C
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            pblaze3_i/accelerator/inst/core_i/layer_memory_37/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/ADDRBWRADDR[14]
+                            (rising edge-triggered cell RAMB36E1 clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Path Group:             clk_core_pblaze3_clocks_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            6.667ns  (clk_core_pblaze3_clocks_0 rise@6.667ns - clk_core_pblaze3_clocks_0 rise@0.000ns)
+  Data Path Delay:        7.308ns  (logic 0.223ns (3.052%)  route 7.085ns (96.948%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.423ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.974ns = ( 10.640 - 6.667 ) 
+    Source Clock Delay      (SCD):    3.748ns
+    Clock Pessimism Removal (CPR):    0.197ns
+  Clock Uncertainty:      0.071ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.124ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      0.000     0.000 r  <hidden>
+    D27                                               0.000     0.000 r  clk_in1_50M
+                         net (fo=0)                   0.000     0.000    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.811     0.811 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.634     2.445    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.093     2.538 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.938     4.476    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.498    -0.022 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.469     2.447    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.093     2.540 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.208     3.748    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X83Y219        FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n113_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X83Y219        FDRE (Prop_fdre_C_Q)         0.223     3.971 r  pblaze3_i/accelerator/inst/core_i/lc_n113_reg/Q
+                         net (fo=134, routed)         7.085    11.056    pblaze3_i/accelerator/inst/core_i/layer_memory_37/lc_i2_b72_b65_b61_b64_b5f_b61_b64_b64_b72_b65_b73_b73[10]
+    RAMB36_X2Y0          RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_37/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/ADDRBWRADDR[14]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      6.667     6.667 r  <hidden>
+    D27                                               0.000     6.667 r  clk_in1_50M
+                         net (fo=0)                   0.000     6.667    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.735     7.402 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.523     8.925    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.083     9.008 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.778    10.786    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.195     6.591 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.336     8.927    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.083     9.010 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.631    10.640    pblaze3_i/accelerator/inst/core_i/layer_memory_37/lc_i0_b63_b6c_b6f_b63_b6b
+    RAMB36_X2Y0          RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_37/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/CLKBWRCLK
+                         clock pessimism              0.197    10.837    <hidden>
+                         clock uncertainty           -0.071    10.765    <hidden>
+    RAMB36_X2Y0          RAMB36E1 (Setup_ramb36e1_CLKBWRCLK_ADDRBWRADDR[14])
+                                                     -0.416    10.349    pblaze3_i/accelerator/inst/core_i/layer_memory_37/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1
+  -------------------------------------------------------------------
+                         required time                         10.349    <hidden>
+                         arrival time                         -11.056    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.706    <hidden>
+
+Slack (VIOLATED) :        -0.706ns  (required time - arrival time)
+  Source:                 pblaze3_i/accelerator/inst/core_i/layer_memory_4/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_4/CLKBWRCLK
+                            (rising edge-triggered cell RAMB36E1 clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            pblaze3_i/accelerator/inst/core_i/lc_n33839_reg_srl32___inst_core_i_lc_n35952_reg_r/D
+                            (rising edge-triggered cell SRLC32E clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Path Group:             clk_core_pblaze3_clocks_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            6.667ns  (clk_core_pblaze3_clocks_0 rise@6.667ns - clk_core_pblaze3_clocks_0 rise@0.000ns)
+  Data Path Delay:        7.032ns  (logic 2.246ns (31.942%)  route 4.786ns (68.058%))
+  Logic Levels:           7  (LUT4=1 LUT6=5 MUXF7=1)
+  Clock Path Skew:        -0.339ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.546ns = ( 10.213 - 6.667 ) 
+    Source Clock Delay      (SCD):    4.124ns
+    Clock Pessimism Removal (CPR):    0.240ns
+  Clock Uncertainty:      0.071ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.124ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      0.000     0.000 r  <hidden>
+    D27                                               0.000     0.000 r  clk_in1_50M
+                         net (fo=0)                   0.000     0.000    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.811     0.811 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.634     2.445    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.093     2.538 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.938     4.476    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.498    -0.022 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.469     2.447    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.093     2.540 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.585     4.124    pblaze3_i/accelerator/inst/core_i/layer_memory_4/lc_i0_b63_b6c_b6f_b63_b6b
+    RAMB36_X3Y69         RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_4/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_4/CLKBWRCLK
+  -------------------------------------------------------------------    -------------------
+    RAMB36_X3Y69         RAMB36E1 (Prop_ramb36e1_CLKBWRCLK_DOBDO[2])
+                                                      1.800     5.924 f  pblaze3_i/accelerator/inst/core_i/layer_memory_4/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_4/DOBDO[2]
+                         net (fo=1, routed)           1.417     7.342    pblaze3_i/accelerator/inst/core_i/lc_n456[18]
+    SLICE_X105Y304       LUT6 (Prop_lut6_I5_O)        0.043     7.385 f  pblaze3_i/accelerator/inst/core_i/lc_n137[18]_i_2/O
+                         net (fo=1, routed)           0.000     7.385    pblaze3_i/accelerator/inst/core_i/lc_n137[18]_i_2_n_0
+    SLICE_X105Y304       MUXF7 (Prop_muxf7_I0_O)      0.107     7.492 f  pblaze3_i/accelerator/inst/core_i/lc_n137_reg[18]_i_1/O
+                         net (fo=15, routed)          1.751     9.243    pblaze3_i/accelerator/inst/core_i/d_scratch_read_data[18]
+    SLICE_X65Y250        LUT4 (Prop_lut4_I2_O)        0.124     9.367 f  pblaze3_i/accelerator/inst/core_i/lc_n36131_reg_srl32___inst_core_i_lc_n35952_reg_r_i_8/O
+                         net (fo=1, routed)           0.355     9.722    pblaze3_i/accelerator/inst/core_i/lc_n36131_reg_srl32___inst_core_i_lc_n35952_reg_r_i_8_n_0
+    SLICE_X65Y250        LUT6 (Prop_lut6_I2_O)        0.043     9.765 f  pblaze3_i/accelerator/inst/core_i/lc_n36131_reg_srl32___inst_core_i_lc_n35952_reg_r_i_5/O
+                         net (fo=1, routed)           0.372    10.137    pblaze3_i/accelerator/inst/core_i/lc_n36131_reg_srl32___inst_core_i_lc_n35952_reg_r_i_5_n_0
+    SLICE_X63Y248        LUT6 (Prop_lut6_I5_O)        0.043    10.180 r  pblaze3_i/accelerator/inst/core_i/lc_n36131_reg_srl32___inst_core_i_lc_n35952_reg_r_i_2/O
+                         net (fo=1, routed)           0.190    10.370    pblaze3_i/accelerator/inst/core_i/lc_n36131_reg_srl32___inst_core_i_lc_n35952_reg_r_i_2_n_0
+    SLICE_X65Y249        LUT6 (Prop_lut6_I0_O)        0.043    10.413 r  pblaze3_i/accelerator/inst/core_i/lc_n36131_reg_srl32___inst_core_i_lc_n35952_reg_r_i_1/O
+                         net (fo=2, routed)           0.331    10.744    pblaze3_i/accelerator/inst/core_i/lc_n33416
+    SLICE_X65Y251        LUT6 (Prop_lut6_I3_O)        0.043    10.787 r  pblaze3_i/accelerator/inst/core_i/lc_n33839_reg_srl32___inst_core_i_lc_n35952_reg_r_i_1_comp/O
+                         net (fo=1, routed)           0.369    11.156    pblaze3_i/accelerator/inst/core_i/lc_n33425
+    SLICE_X66Y250        SRLC32E                                      r  pblaze3_i/accelerator/inst/core_i/lc_n33839_reg_srl32___inst_core_i_lc_n35952_reg_r/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      6.667     6.667 r  <hidden>
+    D27                                               0.000     6.667 r  clk_in1_50M
+                         net (fo=0)                   0.000     6.667    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.735     7.402 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.523     8.925    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.083     9.008 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.778    10.786    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.195     6.591 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.336     8.927    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.083     9.010 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.203    10.213    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X66Y250        SRLC32E                                      r  pblaze3_i/accelerator/inst/core_i/lc_n33839_reg_srl32___inst_core_i_lc_n35952_reg_r/CLK
+                         clock pessimism              0.240    10.452    <hidden>
+                         clock uncertainty           -0.071    10.381    <hidden>
+    SLICE_X66Y250        SRLC32E (Setup_srlc32e_CLK_D)
+                                                      0.069    10.450    pblaze3_i/accelerator/inst/core_i/lc_n33839_reg_srl32___inst_core_i_lc_n35952_reg_r
+  -------------------------------------------------------------------
+                         required time                         10.450    <hidden>
+                         arrival time                         -11.156    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.706    <hidden>
+
+Slack (VIOLATED) :        -0.706ns  (required time - arrival time)
+  Source:                 pblaze3_i/accelerator/inst/core_i/lc_n105_reg[7]/C
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            pblaze3_i/accelerator/inst/core_i/layer_memory_30/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/ADDRBWRADDR[10]
+                            (rising edge-triggered cell RAMB36E1 clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Path Group:             clk_core_pblaze3_clocks_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            6.667ns  (clk_core_pblaze3_clocks_0 rise@6.667ns - clk_core_pblaze3_clocks_0 rise@0.000ns)
+  Data Path Delay:        7.205ns  (logic 0.259ns (3.595%)  route 6.946ns (96.405%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.320ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.874ns = ( 10.540 - 6.667 ) 
+    Source Clock Delay      (SCD):    3.751ns
+    Clock Pessimism Removal (CPR):    0.197ns
+  Clock Uncertainty:      0.071ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.124ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      0.000     0.000 r  <hidden>
+    D27                                               0.000     0.000 r  clk_in1_50M
+                         net (fo=0)                   0.000     0.000    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.811     0.811 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.634     2.445    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.093     2.538 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.938     4.476    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.498    -0.022 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.469     2.447    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.093     2.540 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.211     3.751    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X70Y249        FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n105_reg[7]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X70Y249        FDRE (Prop_fdre_C_Q)         0.259     4.010 r  pblaze3_i/accelerator/inst/core_i/lc_n105_reg[7]/Q
+                         net (fo=137, routed)         6.946    10.955    pblaze3_i/accelerator/inst/core_i/layer_memory_30/lc_i2_b72_b65_b61_b64_b5f_b61_b64_b64_b72_b65_b73_b73[6]
+    RAMB36_X1Y17         RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_30/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/ADDRBWRADDR[10]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      6.667     6.667 r  <hidden>
+    D27                                               0.000     6.667 r  clk_in1_50M
+                         net (fo=0)                   0.000     6.667    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.735     7.402 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.523     8.925    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.083     9.008 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.778    10.786    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.195     6.591 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.336     8.927    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.083     9.010 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.531    10.540    pblaze3_i/accelerator/inst/core_i/layer_memory_30/lc_i0_b63_b6c_b6f_b63_b6b
+    RAMB36_X1Y17         RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_30/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/CLKBWRCLK
+                         clock pessimism              0.197    10.737    <hidden>
+                         clock uncertainty           -0.071    10.665    <hidden>
+    RAMB36_X1Y17         RAMB36E1 (Setup_ramb36e1_CLKBWRCLK_ADDRBWRADDR[10])
+                                                     -0.416    10.249    pblaze3_i/accelerator/inst/core_i/layer_memory_30/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1
+  -------------------------------------------------------------------
+                         required time                         10.249    <hidden>
+                         arrival time                         -10.955    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.706    <hidden>
+
+Slack (VIOLATED) :        -0.705ns  (required time - arrival time)
+  Source:                 pblaze3_i/accelerator/inst/core_i/lc_n105_reg[2]/C
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            pblaze3_i/accelerator/inst/core_i/layer_memory_38/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_0/ADDRBWRADDR[5]
+                            (rising edge-triggered cell RAMB36E1 clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Path Group:             clk_core_pblaze3_clocks_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            6.667ns  (clk_core_pblaze3_clocks_0 rise@6.667ns - clk_core_pblaze3_clocks_0 rise@0.000ns)
+  Data Path Delay:        7.291ns  (logic 0.259ns (3.552%)  route 7.032ns (96.448%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.407ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.970ns = ( 10.636 - 6.667 ) 
+    Source Clock Delay      (SCD):    3.760ns
+    Clock Pessimism Removal (CPR):    0.197ns
+  Clock Uncertainty:      0.071ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.124ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      0.000     0.000 r  <hidden>
+    D27                                               0.000     0.000 r  clk_in1_50M
+                         net (fo=0)                   0.000     0.000    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.811     0.811 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.634     2.445    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.093     2.538 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.938     4.476    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.498    -0.022 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.469     2.447    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.093     2.540 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.220     3.760    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X82Y244        FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n105_reg[2]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X82Y244        FDRE (Prop_fdre_C_Q)         0.259     4.019 r  pblaze3_i/accelerator/inst/core_i/lc_n105_reg[2]/Q
+                         net (fo=140, routed)         7.032    11.051    pblaze3_i/accelerator/inst/core_i/layer_memory_38/lc_i2_b72_b65_b61_b64_b5f_b61_b64_b64_b72_b65_b73_b73[1]
+    RAMB36_X2Y2          RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_38/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_0/ADDRBWRADDR[5]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      6.667     6.667 r  <hidden>
+    D27                                               0.000     6.667 r  clk_in1_50M
+                         net (fo=0)                   0.000     6.667    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.735     7.402 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.523     8.925    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.083     9.008 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.778    10.786    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.195     6.591 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.336     8.927    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.083     9.010 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.627    10.636    pblaze3_i/accelerator/inst/core_i/layer_memory_38/lc_i0_b63_b6c_b6f_b63_b6b
+    RAMB36_X2Y2          RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_38/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_0/CLKBWRCLK
+                         clock pessimism              0.197    10.833    <hidden>
+                         clock uncertainty           -0.071    10.761    <hidden>
+    RAMB36_X2Y2          RAMB36E1 (Setup_ramb36e1_CLKBWRCLK_ADDRBWRADDR[5])
+                                                     -0.416    10.345    pblaze3_i/accelerator/inst/core_i/layer_memory_38/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_0
+  -------------------------------------------------------------------
+                         required time                         10.345    <hidden>
+                         arrival time                         -11.051    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.705    <hidden>
+
+Slack (VIOLATED) :        -0.700ns  (required time - arrival time)
+  Source:                 pblaze3_i/accelerator/inst/core_i/lc_n105_reg[7]/C
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            pblaze3_i/accelerator/inst/core_i/layer_memory_62/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/ADDRBWRADDR[10]
+                            (rising edge-triggered cell RAMB36E1 clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Path Group:             clk_core_pblaze3_clocks_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            6.667ns  (clk_core_pblaze3_clocks_0 rise@6.667ns - clk_core_pblaze3_clocks_0 rise@0.000ns)
+  Data Path Delay:        7.196ns  (logic 0.259ns (3.599%)  route 6.937ns (96.401%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.317ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.871ns = ( 10.537 - 6.667 ) 
+    Source Clock Delay      (SCD):    3.751ns
+    Clock Pessimism Removal (CPR):    0.197ns
+  Clock Uncertainty:      0.071ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.124ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      0.000     0.000 r  <hidden>
+    D27                                               0.000     0.000 r  clk_in1_50M
+                         net (fo=0)                   0.000     0.000    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.811     0.811 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.634     2.445    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.093     2.538 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.938     4.476    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.498    -0.022 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.469     2.447    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.093     2.540 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.211     3.751    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X70Y249        FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n105_reg[7]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X70Y249        FDRE (Prop_fdre_C_Q)         0.259     4.010 r  pblaze3_i/accelerator/inst/core_i/lc_n105_reg[7]/Q
+                         net (fo=137, routed)         6.937    10.946    pblaze3_i/accelerator/inst/core_i/layer_memory_62/lc_i2_b72_b65_b61_b64_b5f_b61_b64_b64_b72_b65_b73_b73[6]
+    RAMB36_X0Y16         RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_62/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/ADDRBWRADDR[10]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      6.667     6.667 r  <hidden>
+    D27                                               0.000     6.667 r  clk_in1_50M
+                         net (fo=0)                   0.000     6.667    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.735     7.402 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.523     8.925    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.083     9.008 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.778    10.786    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.195     6.591 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.336     8.927    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.083     9.010 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.528    10.537    pblaze3_i/accelerator/inst/core_i/layer_memory_62/lc_i0_b63_b6c_b6f_b63_b6b
+    RAMB36_X0Y16         RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_62/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1/CLKBWRCLK
+                         clock pessimism              0.197    10.734    <hidden>
+                         clock uncertainty           -0.071    10.662    <hidden>
+    RAMB36_X0Y16         RAMB36E1 (Setup_ramb36e1_CLKBWRCLK_ADDRBWRADDR[10])
+                                                     -0.416    10.246    pblaze3_i/accelerator/inst/core_i/layer_memory_62/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_1
+  -------------------------------------------------------------------
+                         required time                         10.246    <hidden>
+                         arrival time                         -10.946    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.700    <hidden>
+
+Slack (VIOLATED) :        -0.699ns  (required time - arrival time)
+  Source:                 pblaze3_i/accelerator/inst/core_i/lc_n82_reg[17]/C
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            pblaze3_i/accelerator/inst/core_i/lc_n11296_reg/D
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Path Group:             clk_core_pblaze3_clocks_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            6.667ns  (clk_core_pblaze3_clocks_0 rise@6.667ns - clk_core_pblaze3_clocks_0 rise@0.000ns)
+  Data Path Delay:        7.361ns  (logic 1.827ns (24.821%)  route 5.534ns (75.179%))
+  Logic Levels:           22  (CARRY4=8 LUT2=1 LUT3=2 LUT4=1 LUT5=1 LUT6=9)
+  Clock Path Skew:        0.003ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.545ns = ( 10.212 - 6.667 ) 
+    Source Clock Delay      (SCD):    3.752ns
+    Clock Pessimism Removal (CPR):    0.210ns
+  Clock Uncertainty:      0.071ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.124ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      0.000     0.000 r  <hidden>
+    D27                                               0.000     0.000 r  clk_in1_50M
+                         net (fo=0)                   0.000     0.000    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.811     0.811 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.634     2.445    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.093     2.538 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.938     4.476    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.498    -0.022 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.469     2.447    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.093     2.540 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.212     3.752    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X63Y248        FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n82_reg[17]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X63Y248        FDRE (Prop_fdre_C_Q)         0.223     3.975 f  pblaze3_i/accelerator/inst/core_i/lc_n82_reg[17]/Q
+                         net (fo=3, routed)           0.682     4.657    pblaze3_i/accelerator/inst/core_i/lc_n82[17]
+    SLICE_X67Y253        LUT6 (Prop_lut6_I1_O)        0.043     4.700 f  pblaze3_i/accelerator/inst/core_i/lc_n4510_reg_srl3_i_3_replica/O
+                         net (fo=1, routed)           0.333     5.033    pblaze3_i/accelerator/inst/core_i/lc_n4510_reg_srl3_i_3_n_0_repN
+    SLICE_X65Y254        LUT6 (Prop_lut6_I2_O)        0.043     5.076 f  pblaze3_i/accelerator/inst/core_i/lc_n11052[31]_i_5/O
+                         net (fo=50, routed)          0.220     5.296    pblaze3_i/accelerator/inst/core_i/lc_n11052[31]_i_5_n_0
+    SLICE_X65Y255        LUT2 (Prop_lut2_I1_O)        0.043     5.339 r  pblaze3_i/accelerator/inst/core_i/lc_n11322[31]_i_3/O
+                         net (fo=159, routed)         0.273     5.612    pblaze3_i/accelerator/inst/core_i/lc_n11060
+    SLICE_X65Y256        LUT3 (Prop_lut3_I1_O)        0.043     5.655 f  pblaze3_i/accelerator/inst/core_i/lc_n11324[7]_i_4/O
+                         net (fo=4, routed)           0.462     6.117    pblaze3_i/accelerator/inst/core_i/lc_n11324[7]_i_4_n_0
+    SLICE_X62Y257        LUT5 (Prop_lut5_I0_O)        0.043     6.160 r  pblaze3_i/accelerator/inst/core_i/lc_n11323[26]_i_19/O
+                         net (fo=10, routed)          0.325     6.486    pblaze3_i/accelerator/inst/core_i/lc_n11323[26]_i_19_n_0
+    SLICE_X57Y257        LUT6 (Prop_lut6_I5_O)        0.043     6.529 r  pblaze3_i/accelerator/inst/core_i/lc_n11323[23]_i_29/O
+                         net (fo=1, routed)           0.000     6.529    pblaze3_i/accelerator/inst/core_i/lc_n11323[23]_i_29_n_0
+    SLICE_X57Y257        CARRY4 (Prop_carry4_S[0]_O[1])
+                                                      0.218     6.747 r  pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[23]_i_16/O[1]
+                         net (fo=32, routed)          0.614     7.361    pblaze3_i/accelerator/inst/core_i/lc_fn_sub_w8_return22_out[1]
+    SLICE_X56Y254        LUT6 (Prop_lut6_I2_O)        0.123     7.484 r  pblaze3_i/accelerator/inst/core_i/lc_n11323[7]_i_26/O
+                         net (fo=3, routed)           0.328     7.812    pblaze3_i/accelerator/inst/core_i/lc_n11323[7]_i_26_n_0
+    SLICE_X55Y253        LUT3 (Prop_lut3_I0_O)        0.043     7.855 r  pblaze3_i/accelerator/inst/core_i/lc_n11323[3]_i_34/O
+                         net (fo=2, routed)           0.444     8.299    pblaze3_i/accelerator/inst/core_i/lc_n11323[3]_i_34_n_0
+    SLICE_X53Y252        LUT6 (Prop_lut6_I2_O)        0.043     8.342 f  pblaze3_i/accelerator/inst/core_i/lc_n11323[3]_i_42/O
+                         net (fo=1, routed)           0.331     8.673    pblaze3_i/accelerator/inst/core_i/lc_n11323[3]_i_42_n_0
+    SLICE_X54Y252        LUT6 (Prop_lut6_I5_O)        0.043     8.716 r  pblaze3_i/accelerator/inst/core_i/lc_n11323[3]_i_26/O
+                         net (fo=1, routed)           0.261     8.977    pblaze3_i/accelerator/inst/core_i/lc_n11323[3]_i_26_n_0
+    SLICE_X55Y252        LUT6 (Prop_lut6_I0_O)        0.043     9.020 r  pblaze3_i/accelerator/inst/core_i/lc_n11323[3]_i_15/O
+                         net (fo=1, routed)           0.254     9.274    pblaze3_i/accelerator/inst/core_i/lc_n11323[3]_i_15_n_0
+    SLICE_X54Y254        LUT6 (Prop_lut6_I2_O)        0.043     9.317 r  pblaze3_i/accelerator/inst/core_i/lc_n11323[3]_i_8_comp/O
+                         net (fo=1, routed)           0.000     9.317    pblaze3_i/accelerator/inst/core_i/lc_n11323[3]_i_8_n_0
+    SLICE_X54Y254        CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.246     9.563 r  pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[3]_i_2/CO[3]
+                         net (fo=1, routed)           0.000     9.563    pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[3]_i_2_n_0
+    SLICE_X54Y255        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054     9.617 r  pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[7]_i_2/CO[3]
+                         net (fo=1, routed)           0.000     9.617    pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[7]_i_2_n_0
+    SLICE_X54Y256        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054     9.671 r  pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[11]_i_2/CO[3]
+                         net (fo=1, routed)           0.000     9.671    pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[11]_i_2_n_0
+    SLICE_X54Y257        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054     9.725 r  pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[15]_i_2/CO[3]
+                         net (fo=1, routed)           0.000     9.725    pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[15]_i_2_n_0
+    SLICE_X54Y258        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054     9.779 r  pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[19]_i_2/CO[3]
+                         net (fo=1, routed)           0.000     9.779    pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[19]_i_2_n_0
+    SLICE_X54Y259        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054     9.833 r  pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[23]_i_2/CO[3]
+                         net (fo=1, routed)           0.000     9.833    pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[23]_i_2_n_0
+    SLICE_X54Y260        CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.108     9.941 r  pblaze3_i/accelerator/inst/core_i/lc_n11323_reg[26]_i_2/O[0]
+                         net (fo=4, routed)           0.442    10.383    pblaze3_i/accelerator/inst/core_i/b16_in[24]
+    SLICE_X51Y260        LUT4 (Prop_lut4_I0_O)        0.123    10.506 r  pblaze3_i/accelerator/inst/core_i/lc_n11296_i_6/O
+                         net (fo=1, routed)           0.564    11.070    pblaze3_i/accelerator/inst/core_i/lc_n11296_i_6_n_0
+    SLICE_X52Y261        LUT6 (Prop_lut6_I1_O)        0.043    11.113 r  pblaze3_i/accelerator/inst/core_i/lc_n11296_i_1_comp_1/O
+                         net (fo=1, routed)           0.000    11.113    pblaze3_i/accelerator/inst/core_i/lc_n11295
+    SLICE_X52Y261        FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n11296_reg/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      6.667     6.667 r  <hidden>
+    D27                                               0.000     6.667 r  clk_in1_50M
+                         net (fo=0)                   0.000     6.667    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.735     7.402 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.523     8.925    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.083     9.008 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.778    10.786    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.195     6.591 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.336     8.927    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.083     9.010 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.202    10.212    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X52Y261        FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n11296_reg/C
+                         clock pessimism              0.210    10.421    <hidden>
+                         clock uncertainty           -0.071    10.350    <hidden>
+    SLICE_X52Y261        FDRE (Setup_fdre_C_D)        0.064    10.414    pblaze3_i/accelerator/inst/core_i/lc_n11296_reg
+  -------------------------------------------------------------------
+                         required time                         10.414    <hidden>
+                         arrival time                         -11.113    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.699    <hidden>
+
+Slack (VIOLATED) :        -0.698ns  (required time - arrival time)
+  Source:                 pblaze3_i/accelerator/inst/core_i/lc_n82_reg[9]/C
+                            (rising edge-triggered cell FDRE clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            pblaze3_i/accelerator/inst/core_i/layer_memory_17/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_5/ADDRARDADDR[14]
+                            (rising edge-triggered cell RAMB36E1 clocked by clk_core_pblaze3_clocks_0  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Path Group:             clk_core_pblaze3_clocks_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            6.667ns  (clk_core_pblaze3_clocks_0 rise@6.667ns - clk_core_pblaze3_clocks_0 rise@0.000ns)
+  Data Path Delay:        6.978ns  (logic 1.042ns (14.933%)  route 5.936ns (85.067%))
+  Logic Levels:           9  (CARRY4=2 LUT4=1 LUT5=4 LUT6=2)
+  Clock Path Skew:        0.101ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.772ns = ( 10.438 - 6.667 ) 
+    Source Clock Delay      (SCD):    3.911ns
+    Clock Pessimism Removal (CPR):    0.240ns
+  Clock Uncertainty:      0.071ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.124ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      0.000     0.000 r  <hidden>
+    D27                                               0.000     0.000 r  clk_in1_50M
+                         net (fo=0)                   0.000     0.000    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.811     0.811 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.634     2.445    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.093     2.538 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.938     4.476    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.498    -0.022 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.469     2.447    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.093     2.540 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.371     3.911    pblaze3_i/accelerator/inst/core_i/clock
+    SLICE_X71Y252        FDRE                                         r  pblaze3_i/accelerator/inst/core_i/lc_n82_reg[9]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X71Y252        FDRE (Prop_fdre_C_Q)         0.204     4.115 r  pblaze3_i/accelerator/inst/core_i/lc_n82_reg[9]/Q
+                         net (fo=3, routed)           0.404     4.519    pblaze3_i/accelerator/inst/core_i/lc_n82[9]
+    SLICE_X72Y251        LUT4 (Prop_lut4_I0_O)        0.123     4.642 r  pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_376/O
+                         net (fo=3, routed)           0.447     5.089    pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_376_n_0
+    SLICE_X72Y251        LUT5 (Prop_lut5_I4_O)        0.043     5.132 r  pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_197/O
+                         net (fo=10, routed)          0.592     5.724    pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_197_n_0
+    SLICE_X73Y244        LUT5 (Prop_lut5_I0_O)        0.043     5.767 r  pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_61/O
+                         net (fo=38, routed)          0.411     6.178    pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_61_n_0
+    SLICE_X77Y248        LUT5 (Prop_lut5_I2_O)        0.043     6.221 r  pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_395/O
+                         net (fo=2, routed)           0.591     6.812    pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_395_n_0
+    SLICE_X68Y231        LUT5 (Prop_lut5_I0_O)        0.043     6.855 r  pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_399/O
+                         net (fo=1, routed)           0.000     6.855    pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_399_n_0
+    SLICE_X68Y231        CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.267     7.122 r  pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_240/CO[3]
+                         net (fo=1, routed)           0.000     7.122    pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_240_n_0
+    SLICE_X68Y232        CARRY4 (Prop_carry4_CI_O[2])
+                                                      0.111     7.233 f  pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_237/O[2]
+                         net (fo=1, routed)           0.417     7.650    pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_237_n_5
+    SLICE_X62Y238        LUT6 (Prop_lut6_I0_O)        0.122     7.772 f  pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_74/O
+                         net (fo=2, routed)           0.502     8.274    pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_74_n_0
+    SLICE_X64Y245        LUT6 (Prop_lut6_I3_O)        0.043     8.317 r  pblaze3_i/accelerator/inst/core_i/layer_memory_20_i_16/O
+                         net (fo=64, routed)          2.572    10.889    pblaze3_i/accelerator/inst/core_i/layer_memory_17/lc_i4_b77_b72_b69_b74_b65_b5f_b61_b64_b64_b72_b65_b73_b73[12]
+    RAMB36_X0Y65         RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_17/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_5/ADDRARDADDR[14]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_core_pblaze3_clocks_0 rise edge)
+                                                      6.667     6.667 r  <hidden>
+    D27                                               0.000     6.667 r  clk_in1_50M
+                         net (fo=0)                   0.000     6.667    pblaze3_i/diagnostic_clock/inst/oscillator
+    D27                  IBUF (Prop_ibuf_I_O)         0.735     7.402 r  pblaze3_i/diagnostic_clock/inst/oscillator_input/O
+                         net (fo=1, routed)           1.523     8.925    pblaze3_i/diagnostic_clock/inst/buffered_input
+    BUFGCTRL_X0Y21       BUFG (Prop_bufg_I_O)         0.083     9.008 r  pblaze3_i/diagnostic_clock/inst/oscillator_global/O
+                         net (fo=12, routed)          1.778    10.786    pblaze3_i/clocks/inst/clk_in1
+    MMCME2_ADV_X1Y0      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -4.195     6.591 r  pblaze3_i/clocks/inst/mmcm_adv_inst/CLKOUT1
+                         net (fo=1, routed)           2.336     8.927    pblaze3_i/clocks/inst/clk_core_pblaze3_clocks_0
+    BUFGCTRL_X0Y4        BUFG (Prop_bufg_I_O)         0.083     9.010 r  pblaze3_i/clocks/inst/clkout2_buf/O
+                         net (fo=57229, routed)       1.429    10.438    pblaze3_i/accelerator/inst/core_i/layer_memory_17/lc_i0_b63_b6c_b6f_b63_b6b
+    RAMB36_X0Y65         RAMB36E1                                     r  pblaze3_i/accelerator/inst/core_i/layer_memory_17/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_5/CLKARDCLK
+                         clock pessimism              0.240    10.678    <hidden>
+                         clock uncertainty           -0.071    10.606    <hidden>
+    RAMB36_X0Y65         RAMB36E1 (Setup_ramb36e1_CLKARDCLK_ADDRARDADDR[14])
+                                                     -0.416    10.190    pblaze3_i/accelerator/inst/core_i/layer_memory_17/lc_a0_b73_b74_b6f_b72_b61_b67_b65_reg_5
+  -------------------------------------------------------------------
+                         required time                         10.190    <hidden>
+                         arrival time                         -10.889    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.698    <hidden>
+
+
+
+

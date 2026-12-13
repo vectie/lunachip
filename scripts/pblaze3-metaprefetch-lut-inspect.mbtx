@@ -1,0 +1,60 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let output=root+"/lut-inspection-v1";let remote=root+"-lut-inspection-v1"
+  let input=root+"-route-v9/routed-candidate.dcp"
+  let expected="8f9bba2847ece5a33d429931c2437e82c538b9edb93b407775cccf750fba4165"
+  assert_eq(@fs.read_file(root+"/route-v17.exit").text().trim(),"1")
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  let tcl="set input {"+input+"}\nset output {"+remote+"}\nset expected {"+expected+"}\n"+(
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|if {[version -short] ne {2026.1} || [lindex [exec sha256sum $input] 0] ne $expected} {error {pinned input required}}
+    #|file mkdir $output; cd $output
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $input
+    #|set name {pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_pcie_req/axidma_rrq_arb/Fifowhead.fifoInfo/rreq_head_info_ff[0][rcb][1]_i_3_comp}
+    #|set cell [get_cells $name]
+    #|if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {LUT6}} {error {one measured LUT6 required}}
+    #|report_property -all $cell -file cell.txt
+    #|set f [open inventory.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $input [info script]]
+    #|set spec [dict create name $name]
+    #|foreach prop {REF_NAME INIT LOC BEL LOCK_PINS DONT_TOUCH PHYS_OPT_MODIFIED} {
+    #| if {$prop in [list_property $cell]} {dict set spec $prop [get_property $prop $cell]}
+    #|}
+    #|set pins [lsort [get_pins -of_objects $cell]]
+    #|foreach pin $pins {
+    #| set ref [get_property REF_PIN_NAME $pin]
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $net]!=1} {error {one canonical LUT net required}}
+    #| set mapped [get_bel_pins -of_objects $pin]
+    #| puts $f [list PIN $ref [get_property NAME $net] [get_property NAME $mapped] [get_site_pins -of_objects $pin]]
+    #| dict set spec nets $ref [get_property NAME $net]
+    #| dict set spec mapping $ref [get_property NAME $mapped]
+    #| puts $f [list NET_FIXED $ref [get_property IS_ROUTE_FIXED $net]]
+    #| if {[get_property DIRECTION $pin] eq {IN}} {
+    #|  report_timing -through $pin -max_paths 2 -file $ref-timing.rpt
+    #|  set delay [get_net_delays -of_objects $net -to $pin -interconnect_only]
+    #|  if {[llength $delay]==1} {report_property -all $delay -file $ref-delay.txt}
+    #| }
+    #|}
+    #|set s [open state.dat {WRONLY CREAT EXCL}]; puts $s $spec; close $s
+    #|puts $f {MFP1_READ_ONLY_CRITICAL_LUT_MAPPING_COMPLETE}; close $f
+    #|if {[lindex [exec sha256sum $input] 0] ne $expected} {error {input changed}}
+    #|set f [open READ_ONLY_COMPLETE {WRONLY CREAT EXCL}]; puts $f $expected; close $f
+  )+"\n"
+  for forbidden in ["set_property","route_design","phys_opt_design","place_cell","write_checkpoint"] {assert_false(tcl.contains(forbidden))}
+  @fs.write_file(output+"/inspect.tcl",tcl,create_mode=CreateNew)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-lut-inspect.mbtx").binary(),create_mode=CreateNew)
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1";let transport="ssh "+ssh.map(quote).join(" ")
+  @shell.Cmd("rsync",["-a","--checksum","-e",transport,output+"/inspect.tcl",peer+":"+remote+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",remote+".tcl"]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(output+"/console.log"),stderr=ToFile(output+"/console.stderr")).status()
+  @fs.write_file(output+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","--exclude=.Xil","-e",transport,peer+":"+remote+"/",output+"/"]).run()
+  assert_eq(code,0);assert_true(@fs.exists(output+"/READ_ONLY_COMPLETE"))
+}

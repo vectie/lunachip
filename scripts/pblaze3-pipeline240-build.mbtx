@@ -1,0 +1,327 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/x/crypto",
+}
+
+///|
+fn hash(b : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(b))
+}
+
+///|
+async fn inventory(root : String) -> Map[String, Bytes] {
+  let files : Map[String, Bytes] = Map([])
+  for row in @fs.read_file(root + "/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, name)) &&
+      !name.contains("/") &&
+      name != "." &&
+      name != ".." &&
+      !files.contains(name.to_owned()) else {
+      fail("unique flat inventory")
+    }
+    let bytes = @fs.read_file(root + "/" + name.to_owned()).binary()
+    assert_eq(hash(bytes), digest.to_owned())
+    files[name.to_owned()] = bytes
+  }
+  files
+}
+
+///|
+fn replace_exact(
+  text : String,
+  old : String,
+  new : String,
+  count : Int32,
+) -> String raise {
+  assert_eq(text.split(old).count(), count + 1, msg="clock anchor " + old)
+  text.replace_all(old~, new~)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [base, digital, bridge_proof, output] &&
+    !@fs.exists(output) else {
+    fail(
+      "ACCEPTED_E141_120MHZ_BUNDLE PIPE240_DIGITAL_EXPORT EXACT_COMPACT_BRIDGE_PROOF FRESH_BOARD_BUNDLE",
+    )
+  }
+  let files = inventory(base)
+  let generated = inventory(digital)
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) &&
+    @json.parse(@utf8.decode(files["board.json"])) is Object(board) &&
+    @json.parse(@utf8.decode(generated["job.json"])) is Object(profile) else {
+    fail("source metadata")
+  }
+  assert_eq(job["jtag_inference_core_hz"], 120000000)
+  assert_eq(job["requested_mac_hz"], 300000000)
+  assert_eq(job["mig_ui_hz"], 200000000)
+  assert_eq(job["axi_lite_base"], "0x80100000")
+  for
+    (key, expected) in [
+      ("pipeline_argmax", Json(true)),
+      ("speculative_add_alignment", Json(true)),
+      ("loader_counter_private_clear", Json(true)),
+      ("loader_counter_visible_extra_edges", Json(0)),
+      ("matrix_ingress_free_running_payload", Json(true)),
+      ("pipeline_pointer_check", Json(true)),
+      ("pointer_check_extra_edges", Json(1)),
+      ("pipeline_program_read", Json(true)),
+      ("program_fetch_extra_edges_per_descriptor", Json(16)),
+      ("matrix_result_fifo_storage", Json("block")),
+      ("pipeline_core_commands", Json(true)),
+      ("pipeline_host_admission", Json(true)),
+      ("pipeline_core_returns", Json(true)),
+      ("core_return_extra_edges", Json(1)),
+      ("pipeline_csr_reads", Json(true)),
+      ("csr_read_extra_edges", Json(2)),
+      ("pipeline_memory_requests", Json(true)),
+      ("store_fill_packet_extra_edges", Json(1)),
+      ("store_fill_packet_issue_interval", Json(1)),
+      ("compact_request_extent", Json(true)),
+      ("parallel_request_bounds", Json(true)),
+      ("request_bounds_extra_edges", Json(0)),
+      ("capture_stream_header", Json(true)),
+      ("stream_header_authorization_extra_edges", Json(0)),
+      ("staged_matrix_row_geometry", Json(true)),
+      ("prefetched_descriptor_route", Json(true)),
+      ("prefetched_descriptor_bounds", Json(true)),
+      ("descriptor_bounds_extra_admission_edges", Json(0)),
+      ("retimed_multiply_exponent", Json(true)),
+      ("multiply_exponent_sideband_edges", Json(3)),
+      ("descriptor_route_extra_edges", Json(0)),
+      ("argmax_private_feedback_clear_removed", Json(true)),
+      ("unissued_request_authorization_factored", Json(true)),
+      ("pipeline_chain_statistics", Json(true)),
+      ("chain_statistics_extra_edges", Json(1)),
+      ("chain_counter_carry_select", Json(true)),
+      ("chain_elapsed_includes_statistics_drain", Json(true)),
+      ("core_request_capture_extra_edges", Json(1)),
+      ("bridge_request_prepare_extra_edges", Json(1)),
+      ("host_write_admission_extra_edges", Json(1)),
+      ("core_command_extra_edges", Json(1)),
+      ("pipeline_weight_fill", Json(true)),
+      ("weight_fill_extra_edges", Json(2)),
+      ("weight_ready_extra_edges", Json(1)),
+      ("weight_fill_issue_interval", Json(1)),
+      ("pipeline_matrix_ports", Json(true)),
+      ("matrix_issue_extra_edges", Json(2)),
+      ("matrix_bank_output_extra_edges", Json(1)),
+      ("matrix_result_prime_extra_edges", Json(1)),
+      ("matrix_result_write_interval", Json(1)),
+      ("argmax_commit_pipeline_edges", Json(2)),
+      ("argmax_issue_interval", Json(1)),
+      ("argmax_completion_drains_pipeline", Json(true)),
+      ("ordered_reduction_issue_interval", Json(4)),
+      ("scheduler_reduction_retire_edges", Json(10)),
+      ("deep_fp32_add", Json(true)),
+      ("lookahead_multiply_pack", Json(true)),
+      ("staged_multiply_round", Json(true)),
+      ("parallel_product_normalization", Json(true)),
+      ("prepared_multiply_significands", Json(true)),
+      ("product_sum_coarse_normalization", Json(true)),
+      ("product_normalization_extra_edges", Json(0)),
+      ("matrix_result_capture_extra_edges", Json(1)),
+      ("matrix_result_capture_issue_interval", Json(1)),
+      ("multiply_round_extra_edges", Json(1)),
+      ("scheduler_multiply_edges", Json(6)),
+      ("scheduler_scalar_execute_phase", Json(7)),
+      ("shared_unary_context_interval", Json(7)),
+      ("fused_swiglu", Json(true)),
+      ("lossless_e14", Json(true)),
+      ("weight_slot_payload_bytes", Json(896)),
+    ] {
+    assert_eq(profile[key], expected, msg=key)
+  }
+  assert_true(profile.get("short_reduction_feedback") != Some(true))
+  // A changed bridge needs proof and replay of that exact emitted circuit.
+  // An older bridge receipt cannot substitute for the byte-identity guard.
+  assert_true(
+    @fs.read_file(bridge_proof + "/PASS")
+    .text()
+    .has_prefix(
+      "COMPACT_EXTENT_ALL73_REQUEST_ALL68_EXACT_BRIDGE_BMC40_REPLAY_PASS",
+    ),
+  )
+  assert_eq(
+    @fs.read_file(bridge_proof + "/bridge.sha256").text(),
+    hash(generated["bridge.sv"]) + "\n",
+  )
+  for
+    row in @fs.read_file(bridge_proof + "/inputs.sha256")
+    .text()
+    .trim()
+    .split("\n") {
+    guard row.split_once("  ") is Some((digest, path)) else {
+      fail("compact bridge proof inventory")
+    }
+    assert_eq(hash(@fs.read_file(path.to_owned()).binary()), digest.to_owned())
+  }
+  for name in ["PASS", "bridge.sha256", "inputs.sha256"] {
+    files["compact-bridge-" + name] = @fs.read_file(bridge_proof + "/" + name).binary()
+  }
+  for
+    name in [
+      "core.sv", "core.lcir", "controller.sv", "controller.lcir", "bridge.sv", "bridge.lcir",
+    ] {
+    files[name] = generated[name]
+  }
+  let wrapper = replace_exact(
+    @utf8.decode(generated["pblaze3_layer_system.sv"]),
+    "FREQ_HZ 33333333",
+    "FREQ_HZ 120000000",
+    1,
+  ).replace_all(old="32'h40000000", new="32'h80100000")
+  fn structural(text : String) -> Array[String] {
+    text
+    .split("\n")
+    .filter(l => {
+      !l.contains(" core_i(") &&
+      !l.contains(" control_i(") &&
+      !l.contains(" bridge_i(")
+    })
+    .map(l => l.to_owned())
+    .to_array()
+  }
+  assert_eq(
+    structural(wrapper),
+    structural(@utf8.decode(files["pblaze3_layer_system.sv"])),
+  )
+  for channel in ["aw", "ar"] {
+    assert_eq(
+      wrapper.split("(s_axi_" + channel + "addr - 32'h80100000)").count(),
+      2,
+    )
+  }
+  files["pblaze3_layer_system.sv"] = @utf8.encode(
+    replace_exact(wrapper, "FREQ_HZ 120000000", "FREQ_HZ 240000000", 1),
+  )
+  files["pblaze3_jtag_ddr_status.sv"] = @utf8.encode(
+    replace_exact(
+      @utf8.decode(files["pblaze3_jtag_ddr_status.sv"]),
+      "FREQ_HZ 120000000",
+      "FREQ_HZ 240000000",
+      1,
+    ),
+  )
+  let mut tcl = @utf8.decode(files["build.tcl"])
+  for
+    (old, new, count) in [
+      ("8.333333333333333", "4.166666666666667", 3),
+      (
+        "scope source must run at 120 MHz", "scope source must run at 240 MHz", 1,
+      ),
+      ("$core_hz!=120000000", "$core_hz!=240000000", 1),
+      ("120/300 target", "240/300 target", 1),
+      (
+        "CONFIG.CLKOUT2_REQUESTED_OUT_FREQ 120.000", "CONFIG.CLKOUT2_REQUESTED_OUT_FREQ 240.000",
+        1,
+      ),
+    ] {
+    tcl = replace_exact(tcl, old, new, count)
+  }
+  files["build.tcl"] = @utf8.encode(tcl)
+  for key, value in profile {
+    if [
+        "sources", "core_period_ns", "axi_lite_base", "jtag_inference_core_hz", "evidence",
+      ].contains(key) {
+      continue
+    }
+    job[key] = value
+  }
+  job["short_reduction_feedback"] = false
+  job["jtag_inference_core_hz"] = 240000000
+  job["core_period_ns"] = "4.166666666666667"
+  job["argmax_pipeline_capability"] = "AGP1"
+  job["sources"] = Json::array(
+    ["core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv"].map(name => {
+      Json::object({ "path": Json(name), "sha256": Json(hash(files[name])) })
+    }),
+  )
+  board["core_clock_hz"] = 240000000
+  board["requested_mac_hz"] = 300000000
+  board["pipeline_argmax"] = true
+  board["parallel_product_normalization"] = true
+  board["product_normalization_extra_edges"] = 0
+  board["pipeline_program_read"] = true
+  board["program_fetch_extra_edges_per_descriptor"] = 16
+  board["matrix_result_fifo_storage"] = "block"
+  board["pipeline_core_commands"] = true
+  board["pipeline_host_admission"] = true
+  board["pipeline_core_returns"] = true
+  board["core_return_extra_edges"] = 1
+  board["pipeline_csr_reads"] = true
+  board["csr_read_extra_edges"] = 2
+  board["pipeline_memory_requests"] = true
+  board["store_fill_packet_extra_edges"] = 1
+  board["store_fill_packet_issue_interval"] = 1
+  board["compact_request_extent"] = true
+  board["parallel_request_bounds"] = true
+  board["request_bounds_extra_edges"] = 0
+  board["argmax_private_feedback_clear_removed"] = true
+  board["capture_stream_header"] = true
+  board["stream_header_authorization_extra_edges"] = 0
+  board["staged_matrix_row_geometry"] = true
+  board["unissued_request_authorization_factored"] = true
+  board["pipeline_chain_statistics"] = true
+  board["chain_statistics_extra_edges"] = 1
+  board["chain_counter_carry_select"] = true
+  board["chain_elapsed_includes_statistics_drain"] = true
+  board["core_request_capture_extra_edges"] = 1
+  board["bridge_request_prepare_extra_edges"] = 1
+  board["host_write_admission_extra_edges"] = 1
+  board["pipeline_weight_fill"] = true
+  board["weight_fill_extra_edges"] = 2
+  board["weight_ready_extra_edges"] = 1
+  board["weight_fill_issue_interval"] = 1
+  board["pipeline_matrix_ports"] = true
+  board["matrix_issue_extra_edges"] = 2
+  board["matrix_bank_output_extra_edges"] = 1
+  board["matrix_result_prime_extra_edges"] = 1
+  board["matrix_result_write_interval"] = 1
+  board["short_reduction_feedback"] = false
+  board["ordered_reduction_issue_interval"] = 4
+  board["scheduler_reduction_retire_edges"] = 10
+  board["lookahead_multiply_pack"] = true
+  board["staged_multiply_round"] = true
+  board["prepared_multiply_significands"] = true
+  board["prefetched_descriptor_bounds"] = true
+  board["descriptor_bounds_extra_admission_edges"] = 0
+  board["retimed_multiply_exponent"] = true
+  board["multiply_exponent_sideband_edges"] = 3
+  board["product_sum_coarse_normalization"] = true
+  board["matrix_result_capture_extra_edges"] = 1
+  board["matrix_result_capture_issue_interval"] = 1
+  board["multiply_round_extra_edges"] = 1
+  board["claim"] = "240/300/200 MHz candidate with ordered commit pipeline; whole-design timing and physical qualification pending"
+  files["job.json"] = @utf8.encode(Json::object(job).stringify(indent=2) + "\n")
+  files["board.json"] = @utf8.encode(
+    Json::object(board).stringify(indent=2) + "\n",
+  )
+  files["pipeline240-digital-job.json"] = generated["job.json"]
+  files["pipeline240-digital-inventory.txt"] = @fs.read_file(
+    digital + "/SHA256SUMS",
+  ).binary()
+  files["pipeline240-base-inventory.txt"] = @fs.read_file(base + "/SHA256SUMS").binary()
+  files["pblaze3-pipeline240-build.mbtx"] = @fs.read_file(
+    "scripts/pblaze3-pipeline240-build.mbtx",
+  ).binary()
+  @fs.mkdir(output)
+  let names = files.keys().to_array()
+  names.sort()
+  let sums = StringBuilder()
+  for name in names {
+    @fs.write_file(output + "/" + name, files[name], create_mode=CreateNew)
+    sums.write_string(hash(files[name]) + "  " + name + "\n")
+  }
+  @fs.write_file(
+    output + "/SHA256SUMS",
+    sums.to_string(),
+    create_mode=CreateNew,
+  )
+  println("PREPARED_PIPE240_BOARD; physical timing and inference pending")
+}

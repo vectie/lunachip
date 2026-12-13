@@ -152,12 +152,14 @@ bind transport is for a local Docker daemon. With a remote daemon, set
 uses scoped volumes, copies results back, rejects symlinked output, and cleans
 all scoped resources. A new Docker volume is root-owned, so one isolated
 container from the same pinned image changes only `/out`'s mode before
-execution. It runs the image's `/usr/bin/python3` once as root under the same
-network, read-only-root, capability, privilege, and PID isolation flags. The
-actual Yosys/SBY container still runs as the host UID/GID. This narrow Python
-initializer is necessary on arm64 emulation because the image's Rust coreutils
-`/bin/chmod` panics while reading the emulated auxiliary vector; it is not
-LunaChip source code or a service. Every run archives
+execution. The current
+`pinned-image-tar-directory-mode-v2` initializer uses the locked image's
+shell and tar under the same network, read-only-root, capability, privilege,
+and PID isolation flags. It streams one non-recursive entry for the fresh
+mount's root into the same directory with mode 0777 and preserves its owner.
+No input or submitted archive is read. This avoids the image's coreutils
+`chmod`, which failed under amd64 emulation. Yosys/SBY still runs as the
+host UID/GID. Existing receipts retain their original initializer identity. Every run archives
 `transport-receipt.txt`, including the mode, initializer identity, runtime
 UID/GID, and locked image.
 

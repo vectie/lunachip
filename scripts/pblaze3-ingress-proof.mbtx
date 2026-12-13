@@ -1,0 +1,191 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+///|
+fn digest(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+// Extract the production ingress recurrence. Replace only the unread RAM
+// storage by explicit write observations: all address/data/enable bits remain
+// in the equivalence property, including the command FIFO's complete tag.
+fn excerpt(source : String, name : String) -> String raise {
+  let parts = source
+    .split(" wire capture = issue && !core_clear && !cmd_wr_busy && !cmd_full;")
+    .to_array()
+  assert_eq(parts.length(), 2)
+  let tail = parts[1].split(" wire [15:0] cmd;").to_array()
+  assert_true(tail.length() >= 2)
+  let text = " wire capture = issue && !core_clear && !cmd_wr_busy && !cmd_full;" +
+    tail[0].to_owned()
+  let declaration = " (* ram_style = \"block\" *) reg [1055:0] payload [0:63];"
+  let write = "   if (push) payload[ingress[1071:1066]] <= ingress[1055:0];"
+  for anchor in [declaration, write] {
+    assert_eq(text.split(anchor).count(), 2)
+  }
+  let header =
+    #|module @NAME@(input wire clock, core_clear, issue, cmd_wr_busy, cmd_full,
+    #| input wire first, last_col, input wire [2:0] slot, input wire [4:0] phase,
+    #| input wire [31:0] activation, input wire [1023:0] weights,
+    #| output wire observed_valid, observed_push, output wire [5:0] observed_address,
+    #| output wire [1071:0] observed_packet);
+  header.replace(old="@NAME@", new=name) +
+  "\n" +
+  text.replace(old=declaration, new="").replace(old=write, new="") +
+  "\n assign observed_valid=ingress_valid; assign observed_push=push;\n" +
+  " assign observed_address=write_addr; assign observed_packet=ingress;\nendmodule\n"
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [old_core, new_core, output] &&
+    output.has_prefix("/work/builds/") &&
+    !@fs.exists(output) else {
+    fail("OLD_CORE_SV NEW_CORE_SV FRESH_PROOF_DIRECTORY")
+  }
+  let old = @fs.read_file(old_core).text()
+  let new = @fs.read_file(new_core).text()
+  let a = excerpt(old, "old_ingress")
+  let b = excerpt(new, "new_ingress")
+  assert_true(a.contains("if (capture) begin\n       ingress <="))
+  assert_true(b.contains("always @(posedge clock) begin\n   ingress <="))
+  assert_eq(b.split("ingress <=").count(), 2)
+  assert_true(new.contains(".din(ingress[1071:1056])"))
+  let harness =
+    #|module proof(input wire clock, core_clear, issue, cmd_wr_busy, cmd_full,
+    #| first, last_col, input wire [2:0] slot, input wire [4:0] phase,
+    #| input wire [31:0] activation, input wire [1023:0] weights,
+    #| output wire equivalent);
+    #|wire av,bv,ap,bp; wire [5:0] aa,ba; wire [1071:0] ax,bx;
+    #|old_ingress a(clock,core_clear,issue,cmd_wr_busy,cmd_full,first,last_col,
+    #| slot,phase,activation,weights,av,ap,aa,ax);
+    #|new_ingress b(clock,core_clear,issue,cmd_wr_busy,cmd_full,first,last_col,
+    #| slot,phase,activation,weights,bv,bp,ba,bx);
+    #|assign equivalent = (av==bv) && (ap==bp) && (aa==ba) && (!av || ax==bx);
+    #|endmodule
+  @fs.mkdir(output)
+  let proof = a + b + harness + "\n"
+  @fs.write_file(output + "/proof.sv", proof, create_mode=CreateNew)
+  @fs.write_file(
+    output + "/negative.sv",
+    proof.replace(old="(!av || ax==bx)", new="(!av || ax==(bx ^ 1072'd1))"),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/old-core.sha256",
+    digest(@fs.read_file(old_core).binary()) + "\n",
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/core.sha256",
+    digest(@fs.read_file(new_core).binary()) + "\n",
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-ingress-proof.mbtx").binary(),
+    create_mode=CreateNew,
+  )
+  let image = "ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let inspect = @shell.Cmd("podman", [
+    "--storage-driver=vfs", "image", "inspect", "--format", "{{.Id}}", image,
+  ]).output()
+  inspect.check()
+  let expected = "5a4191a1b674e2ca9eff5af1929f0fd217c95cce45a641259ce09274ecdde44a"
+  assert_true(
+    inspect.stdout().trim() == expected ||
+    inspect.stdout().trim() == "sha256:" + expected,
+  )
+  @fs.write_file(
+    output + "/image-config.txt",
+    inspect.stdout(),
+    create_mode=CreateNew,
+  )
+  let run = [
+    "--storage-driver=vfs",
+    "run",
+    "--rm",
+    "--network=none",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "-v",
+    output + ":/work:ro",
+    "-w",
+    "/work",
+    "--entrypoint=yosys",
+    image,
+  ]
+  let version = @shell.Cmd("podman", run + ["-V"]).output()
+  version.check()
+  assert_true(version.stdout().contains("Yosys 0.68"))
+  @fs.write_file(
+    output + "/version.txt",
+    version.stdout(),
+    create_mode=CreateNew,
+  )
+  for
+    (name, file, command, marker) in [
+      (
+        "induction", "proof.sv", "sat -timeout 300 -seq 3 -tempinduct -maxsteps 8 -set-init-zero -prove equivalent 1 -verify -show-inputs -show-outputs",
+        "Induction step proven: SUCCESS!",
+      ),
+      (
+        "negative", "negative.sv", "sat -timeout 300 -seq 4 -set-init-zero -prove equivalent 1 -falsify -show-inputs -show-outputs",
+        "SAT proof finished - model found: FAIL!",
+      ),
+    ] {
+    let script = "read_verilog -sv -noautowire " +
+      file +
+      "; hierarchy -check -top proof; proc; flatten; opt; check -assert; scc -expect 0; " +
+      command
+    @fs.write_file(
+      output + "/" + name + ".ys",
+      script + "\n",
+      create_mode=CreateNew,
+    )
+    let result = @shell.Cmd(
+      "podman",
+      run + ["-Q", "-T", "-e", ".*", "-p", script],
+    ).output()
+    @fs.write_file(
+      output + "/" + name + ".log",
+      result.stdout() + result.stderr(),
+      create_mode=CreateNew,
+    )
+    result.check()
+    assert_true(result.stdout().contains(marker))
+  }
+  let inventory = StringBuilder()
+  for
+    path in [
+      old_core,
+      new_core,
+      ..[
+        "proof.sv", "negative.sv", "old-core.sha256", "core.sha256", "driver.mbtx",
+        "image-config.txt", "version.txt", "induction.ys", "induction.log", "negative.ys",
+        "negative.log",
+      ].map(n => output + "/" + n),
+    ] {
+    inventory.write_string(
+      digest(@fs.read_file(path).binary()) + "  " + path + "\n",
+    )
+  }
+  @fs.write_file(
+    output + "/inputs.sha256",
+    inventory.to_string(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/PASS",
+    "INGRESS_EXACT_RTL_INDUCTION_PASS all1072 packet bits write address valid push; arbitrary clear and stalls; initialized valid/address equivalent to startup clear; negative payload mutation detected; II1 unchanged.\n",
+    create_mode=CreateNew,
+  )
+}

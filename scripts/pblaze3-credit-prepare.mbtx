@@ -1,0 +1,136 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn hash(b : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(b))
+}
+
+///|
+async fn inventory(root : String) -> Map[String, Bytes] {
+  let files : Map[String, Bytes] = Map([])
+  for row in @fs.read_file(root + "/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, name)) &&
+      !name.contains("/") &&
+      name != "." &&
+      name != ".." &&
+      !files.contains(name.to_owned()) else {
+      fail("flat inventory")
+    }
+    let bytes = @fs.read_file(root + "/" + name.to_owned()).binary()
+    assert_eq(hash(bytes), digest.to_owned())
+    files[name.to_owned()] = bytes
+  }
+  files
+}
+
+///|
+fn once(s : String, old : String, next : String) -> String raise {
+  assert_eq(s.split(old).count(), 2, msg=old)
+  s.replace(old~, new=next)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [base, digital, output] && !@fs.exists(output) else {
+    fail("EXACT_ACCEPTED150_BOARD CREDIT20_DIGITAL_EXPORT FRESH_BOARD")
+  }
+  assert_eq(
+    hash(@fs.read_file(base + "/SHA256SUMS").binary()),
+    "577628839ef5364491eeeb37157f85ff99b9281ea2956bdd14f95d7b5b91e6ff",
+  )
+  let files = inventory(base)
+  let source = inventory(digital)
+  let core = @utf8.decode(source["core.sv"])
+  let restored = once(core, ", parameter COMMAND_THRESHOLD=16", "")
+  let restored = once(
+    restored, ".PROG_FULL_THRESH(COMMAND_THRESHOLD)", ".PROG_FULL_THRESH(16)",
+  )
+  let restored = once(
+    restored, ".WIDTH(17),.COMMAND_THRESHOLD(20)) commands", ".WIDTH(17)) commands",
+  )
+  assert_eq(
+    @utf8.encode(restored),
+    files["core.sv"],
+    msg="only command credit may change",
+  )
+  // The accepted board embeds the entire lane/array in core.sv; the inverse
+  // comparison above covers it without expecting a separate array file.
+  for
+    name in [
+      "core.lcir", "controller.sv", "controller.lcir", "bridge.sv", "bridge.lcir",
+    ] {
+    assert_eq(files[name], source[name], msg=name)
+  }
+  let wrapper = once(
+    @utf8.decode(source["pblaze3_layer_system.sv"]),
+    "FREQ_HZ 33333333",
+    "FREQ_HZ 150000000",
+  )
+  let wrapper = once(
+    wrapper, "(s_axi_awaddr - 32'h40000000)", "(s_axi_awaddr - 32'h80100000)",
+  )
+  let wrapper = once(
+    wrapper, "(s_axi_araddr - 32'h40000000)", "(s_axi_araddr - 32'h80100000)",
+  )
+  assert_eq(@utf8.encode(wrapper), files["pblaze3_layer_system.sv"])
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) &&
+    @json.parse(@utf8.decode(files["board.json"])) is Object(board) &&
+    @json.parse(@utf8.decode(source["job.json"])) is Object(candidate) else {
+    fail("metadata")
+  }
+  assert_eq(job["jtag_inference_core_hz"], Json(150000000))
+  assert_eq(candidate["ordered_command_near_full_threshold"], Json(20))
+  assert_eq(candidate["ordered_command_fifo_entries"], Json(32))
+  for fields in [job, board] {
+    fields["ordered_command_near_full_threshold"] = 20
+    fields["ordered_command_fifo_entries"] = 32
+    fields["command_credit_only_change"] = true
+    fields["command_credit_requires_vendor_flow_qualification"] = true
+  }
+  files["core.sv"] = source["core.sv"]
+  job["sources"] = Json(
+    ["core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv"].map(name => {
+      ({ "path": name, "sha256": hash(files[name]) } : Json)
+    }),
+  )
+  files["job.json"] = @utf8.encode(Json(job).stringify(indent=2) + "\n")
+  files["board.json"] = @utf8.encode(Json(board).stringify(indent=2) + "\n")
+  files["credit-source-identity.json"] = @utf8.encode(
+    (
+      {
+        "status": "PREPARED_NOT_QUALIFIED",
+        "base": base,
+        "base_inventory_sha256": hash(
+          @fs.read_file(base + "/SHA256SUMS").binary(),
+        ),
+        "digital": digital,
+        "digital_inventory_sha256": hash(
+          @fs.read_file(digital + "/SHA256SUMS").binary(),
+        ),
+        "scope": "Generated command FIFO threshold 16 to 20 only. Exact inverse edit restores accepted core.sv. Canonical IR, arithmetic array, controller, DDR bridge, board wrapper and clocks byte-identical. Fresh XPM credit and full numerical/physical gates required before programming.",
+      } : Json).stringify(indent=2) +
+    "\n",
+  )
+  @fs.mkdir(output)
+  let names = files.keys().to_array()
+  names.sort()
+  let sums = StringBuilder()
+  for name in names {
+    @fs.write_file(output + "/" + name, files[name], create_mode=CreateNew)
+    sums.write_string(hash(files[name]) + "  " + name + "\n")
+  }
+  @fs.write_file(
+    output + "/SHA256SUMS",
+    sums.to_string(),
+    create_mode=CreateNew,
+  )
+  println("CREDIT20_ONLY_PREPARED_FULL_INVERSE_IDENTITY_PASS")
+}

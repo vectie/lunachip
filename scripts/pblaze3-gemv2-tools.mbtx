@@ -1,0 +1,117 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/encoding/utf8","moonbitlang/x@0.5.9/crypto"}
+----
+fn once(s : String,a : String,b : String) -> String raise {assert_eq(s.split(a).count(),2,msg=a);s.replace(old=a,new=b)}
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn fixtures() -> String {
+  let raw=[0x4b800000U,0x3f800000U,0xcb800000U,0x80000000U,1U,0x80000001U,0x007fffffU,0x00800000U,0x3f800001U,0xbf800000U,0x3eaaaaabU,0xbeaaaaabU,0x7f7fffffU,0xff7fffffU,0U,0x3f000000U]
+  let out=StringBuilder();out.write_string("case(id)\n")
+  for id,(n,k,br,bs,nan) in [(2,4,4,1,false),(3,5,5,1,false),(4,17,1,4,false),(5,65,65,1,false),(16,4,1,16,false),(3,17,1,3,true),(3,17,0,0,false),(3,17,2,1,false)] {
+    let data=Array::make(1024,0U)
+    for c in 0..<k {data[c]=if nan && c==1 {0x7fc00001U} else {raw[c%raw.length()]}}
+    for r in 0..<n {for c in 0..<k {let at=128+r*br+c*bs;data[at]=Float::from_double((at%7-3).to_double()/4.0).reinterpret_as_uint()}}
+    out.write_string("\{id}:begin n=\{n};k=\{k};brw=\{br};bs=\{bs};\n")
+    for i,x in data {if x!=0U {out.write_string("g2_data[\{i}]=32'h"+x.to_string(radix=16)+";\n")}}
+    for ctx in 0..<2 {for r in 0..<n {
+      let mut sum : Float=0.0
+      for c in 0..<k {let a=Float::reinterpret_from_uint(data[c]|(if ctx==1 {0x80000000U} else {0U}));let term=a*Float::reinterpret_from_uint(data[128+r*br+c*bs]);sum=sum+term}
+      let word=if sum.is_nan() {0x7fc00000U} else {sum.reinterpret_as_uint()}
+      out.write_string("g2_gold[\{ctx}][\{r}]=32'h"+word.to_string(radix=16)+";\n")
+    }}
+    out.write_string("end\n")
+  }
+  out.write_string("default:$fatal(1,\"G2R fixture id\");endcase\n");out.to_string()
+}
+async fn main {
+  let (mode,tag,board_tag)=match @env.args()[1:] {[mode,tag]=>(mode,tag,tag);[mode,tag,board]=>(mode,tag,board);_=>fail("prepare|replay|yosys|xsim TAG [BOARD_TAG]")}
+  assert_true([tag,board_tag].iter().all(x=> !x.contains("/")))
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  let old="/work/builds/pblaze3-scratch-20261211-a1"
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  async fn copy(from : String,to : String) -> Unit {@shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),from,to]).run()}
+  if mode=="prepare" {
+    let bench=root+"/bench-"+tag;assert_false(@fs.exists(bench));@fs.mkdir(bench)
+    for name in ["input-q-readback.bin","prefill-t0-input-norm.bin","prefill-t0-q-raw.bin","dual-input.bin","dual-expected.bin"] {@fs.write_file(bench+"/"+name,@fs.read_file(old+"/bench-v2/"+name).binary(),create_mode=CreateNew)}
+    let original=@fs.read_file(old+"/bench-v2/dual-system-tb.sv").text()
+    let t=once(original,"int reduction_last_issue=-1,reduction_pairs=0;","bit g2_pair_active=0;\n int reduction_last_issue=-1,reduction_pairs=0;")
+    let t=once(t,"if(cycles-reduction_last_issue!=2)","if(g2_pair_active ? !(cycles-reduction_last_issue inside {1,2}) : cycles-reduction_last_issue!=2)")
+    let task_head=
+      #|logic [31:0] g2_data[1024],g2_gold[2][64];
+      #|int g2_last_cycles;
+      #|task automatic g2_case(input int id,input bit pair,input int cancel=0,input bit unsafe_alias=0);
+      #| int n,k,brw,bs,first_load,first_weights,dst;logic [31:0] v;
+      #| reset=1;memory_healthy=1;dual_bad_r=0;g2_pair_active=pair;
+      #| repeat(24)@(negedge clock);reset=0;repeat(32)@(negedge clock);
+      #| read_word('h2e4,v);if(v!==32'h47325231)$fatal(1,"G2R1 capability");
+      #| for(int i=0;i<1024;i++)g2_data[i]=0;
+      #| for(int c=0;c<2;c++)for(int r=0;r<64;r++)g2_gold[c][r]=0;
+    let task_tail=
+      #| for(int i=0;i<1024;i++)for(int j=0;j<4;j++)dual_x[4*i+j]=g2_data[i][8*j+:8];
+      #| for(int r=0;r<64;r++)for(int j=0;j<4;j++)dual_stores[4*r+j]=g2_gold[1][r][8*j+:8];
+      #| dst=unsafe_alias ? 0:4096;
+      #| instruction(0,14,0,0,0,1024,3);wr('h20000+4*8,32'h10000000);
+      #| instruction(1,1,4096,512,0,64);
+      #| instruction(2,1,4096,512,0,64);wr('h20000+4*(2*16+15),1);
+      #| instruction(3,12,0,0,0,k);wr('h20000+4*(3*16+15),1);
+      #| for(int c=0;c<2;c++)begin
+      #|  instruction(4+c,5,dst,0,128,n,pair ? 4:0);
+      #|  wr('h20000+4*((4+c)*16+5),k);wr('h20000+4*((4+c)*16+6),bs);
+      #|  wr('h20000+4*((4+c)*16+7),brw);wr('h20000+4*((4+c)*16+15),c);
+      #| end
+      #| instruction(6,15,0,4096,0,64);wr('h20000+4*(6*16+8),32'h60000000);wr('h20000+4*(6*16+15),1);
+      #| instruction(7,0,0,0,0,0);first_load=load_requests;first_weights=dual_weight_beats;
+      #| if(cancel!=0)begin
+      #|  wr('h14,8);wr('h10,1);
+      #|  wait(dut.d_opcode==5 && dut.d_state==(cancel==1 ? 29:cancel==2 ? 31:8));
+      #|  @(negedge clock);if(cancel==1 || cancel==3)reset=1;else memory_healthy=0;
+      #|  repeat(64)@(negedge clock);
+      #|  if(written_beats!=0)$fatal(1,"G2R1 cancelled rows reached DDR");
+      #|  if(cancel==2 || cancel==4)begin read_word('hc,v);if(v!==8)$fatal(1,"G2R1 health fault");end
+      #|  reset=1;memory_healthy=1;repeat(24)@(negedge clock);reset=0;repeat(24)@(negedge clock);
+      #|  $display("G2R1_CANCEL_PASS mode=%0d",cancel);return;
+      #| end
+      #| finish_program(8,unsafe_alias ? 1:0);
+      #| read_word('h30,v);if(v!==(unsafe_alias ? 0:2*n*k))$fatal(1,"G2R1 product count");
+      #| if(unsafe_alias)begin
+      #|  if(written_beats!=0)$fatal(1,"G2R1 alias published data");
+      #|  $display("G2R1_UNSAFE_ALIAS_REJECT_PASS");return;
+      #| end
+      #| read_word('h24,v);g2_last_cycles=v;
+      #| if(load_requests-first_load!=32 || dual_weight_beats!=first_weights)$fatal(1,"G2R1 repeated memory request");
+      #| if(written_beats!=2 || completed_writes!=1)$fatal(1,"G2R1 context1 store incomplete");
+      #| for(int r=0;r<64;r++)begin read_word('h40000+4*(4096+r),v);if(v!==g2_gold[0][r])$fatal(1,"G2R1 bits id=%0d pair=%0d row=%0d got=%h expected=%h",id,pair,r,v,g2_gold[0][r]);end
+      #| $display("G2R1_EXACT_TWO_CONTEXTS_PASS id=%0d pair=%0d cycles=%0d",id,pair,g2_last_cycles);
+      #|endtask
+      #|task automatic g2_suite;
+      #| int before_cycles;
+      #| for(int id=0;id<8;id++)begin g2_case(id,0);before_cycles=g2_last_cycles;g2_case(id,1);if(g2_last_cycles>=before_cycles)$fatal(1,"G2R1 no cycle benefit");end
+      #| for(int c=1;c<=4;c++)g2_case(3,1,c);
+      #| g2_case(0,1,0,1);g2_case(3,1);
+      #| $display("G2R1_ROW_ORDER_BITS_FAULT_RECOVERY_AND_THROUGHPUT_PASS");
+      #|endtask
+    let t=once(t,"initial begin\n int fd,c;",task_head+"\n"+fixtures()+task_tail+"\ninitial begin\n int fd,c;")
+    let t=once(t,"$display(\"DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS\");$finish;","$display(\"DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS\");g2_suite();$finish;")
+    @fs.write_file(bench+"/dual-system-tb.sv",t,create_mode=CreateNew)
+    @fs.write_file(bench+"/source.sha256",hash(@utf8.encode(original))+"  "+old+"/bench-v2/dual-system-tb.sv\n"+hash(@utf8.encode(t))+"  dual-system-tb.sv\n",create_mode=CreateNew)
+    let v=@fs.read_file(old+"/validate-v2.mbtx").text().replace_all(old=old+"/validate-v2.mbtx",new=root+"/validate-"+tag+".mbtx")
+    let v=once(v,"\"SLD1_SHARED_LOAD_EXACT_PASS n=64\",","\"G2R1_ROW_ORDER_BITS_FAULT_RECOVERY_AND_THROUGHPUT_PASS\", \"G2R1_UNSAFE_ALIAS_REJECT_PASS\", \"SLD1_SHARED_LOAD_EXACT_PASS n=64\",")
+    let v=once(v,"{\"shared_load\": true,","{\"gemv_rows2\": true, \"shared_load\": true,")
+    @fs.write_file(root+"/validate-"+tag+".mbtx",v,create_mode=CreateNew)
+    let x=once(@fs.read_file(old+"/xsim-v2.tcl").text(),"foreach marker {{SLD1_SHARED", "foreach marker {{G2R1_ROW_ORDER_BITS_FAULT_RECOVERY_AND_THROUGHPUT_PASS} {G2R1_UNSAFE_ALIAS_REJECT_PASS} {SLD1_SHARED")
+    @fs.write_file(root+"/xsim-"+tag+".tcl",x,create_mode=CreateNew)
+    copy(bench+"/",peer+":"+root+"-bench-"+tag+"/")
+    copy(root+"/xsim-"+tag+".tcl",peer+":"+root+"-xsim-"+tag+".tcl")
+  } else {
+    let stem=root+"/"+mode+"-job-"+tag;assert_false(@fs.exists(stem+".log"))
+    let (program,args)=if mode=="xsim" {("ssh",ssh+[peer,["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-xsim-"+tag+".tcl","-tclargs",root+"-board-"+board_tag,root+"-bench-"+tag,root+"-xsim-"+tag].map(quote).join(" ")])}
+      else {assert_true(mode=="replay" || mode=="yosys");("moon",["run","--deny-warn",root+"/validate-"+tag+".mbtx",mode,root+"/board-"+board_tag,root+"/bench-"+tag+"/dual-system-tb.sv",root+"/"+mode+"-"+tag])}
+    let code=@shell.Cmd(program,args,stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+    @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    if mode=="xsim" {copy(peer+":"+root+"-xsim-"+tag+"/",root+"/xsim-"+tag+"/")}
+    assert_eq(code,0,msg=mode)
+  }
+  @fs.write_file(root+"/tools-driver-"+mode+"-"+tag+".mbtx",@fs.read_file("scripts/pblaze3-gemv2-tools.mbtx").binary(),create_mode=CreateNew)
+  println("G2R1_"+mode+"_PASS")
+}

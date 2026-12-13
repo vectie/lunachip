@@ -1,0 +1,100 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/json",
+  "moonbitlang/core/env",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+fn number(x : Json) -> Double raise {
+  guard x is Number(n,..) else {fail("number")}
+  n
+}
+
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("fresh tag")}
+  let root="/work/builds/pblaze3-triple24-20261212-a1"
+  let prior="/work/builds/pblaze3-matrix-window-20261212-a1"
+  let inputs : Map[String,String]=Map([])
+  async fn read(path : String) -> Json {
+    let blob=@fs.read_file(path)
+    inputs[path]=@crypto.bytes_to_hex_string(@crypto.sha256(blob.binary()))
+    @json.parse(blob.text())
+  }
+  guard read(root+"/trajectory-v2/receipt.json") is {"status":"PASS","summary":Array(trace),..} &&
+    read(prior+"/result-v1.json") is {"status":"PASS","metrics":Array(baselines),..} &&
+    read(prior+"/physical-run-q8-c0-v1/benchmark/adaptive-weights.json") is Array(desc) else {fail("inputs")}
+  assert_eq(desc.length(),971)
+  assert_eq(trace.length(),4)
+  let mut packets=0
+  let mut columns=0
+  let mut payload=0
+  let mut subtiles=0
+  let mut tail_groups=0
+  for d in desc {
+    guard d is {"rows":Number(r,..),"columns":Number(k,..),"tile_counts_12_13_14":[a,b,c],..} &&
+      (r==128 || r==512) && (k==1024 || k==2048 || k==3072) else {fail("S512")}
+    assert_eq(number(a)+number(b)+number(c),r*k/1024.0)
+    payload+=(number(a)*1536+number(b)*1664+number(c)*1792).to_int()
+    packets+=(r*k/64).to_int()
+    columns+=k.to_int()
+    subtiles+=(r*k/1024).to_int()
+    if r==128 {tail_groups+=1}
+  }
+  assert_eq(packets,9312256)
+  assert_eq(payload,899398656)
+  assert_eq(tail_groups,3)
+  let bytes=900413440.0
+  let fast=282352941.0
+  let results : Array[Json]=[]
+  for quant in ["Q4_K_M","Q8_0"] {
+    let draft=if quant=="Q8_0" {"q8"} else {"q4"}
+    let hits=baselines.filter(x=>x is {"variant":"after","draft":String(q),..} && q==draft)
+    guard hits is [Object(base)] else {fail("measured baseline")}
+    let fpga=number(base["FPGA_ms"])
+    let wall=number(base["wall_ms"])
+    let matrix=number(base["matrix_ms"])
+    let n=number(base["outputs"])
+    let windows=number(base["windows"])
+    assert_true((number(base["weight_MB"])*1000000.0*n/windows-bytes).abs()<0.001)
+    for width in [2,3] {
+      let match_trace=trace.filter(x=>x is {"draft":String(q),"width":Number(w,..),..} && q==quant && w==width.to_double())
+      guard match_trace is [Object(t)] else {fail("publication replay")}
+      let count=number(t["windows"])
+      let positions=number(t["positions"])
+      assert_eq(number(t["outputs"]),n)
+      if width==2 {assert_eq(count,windows)}
+      let turns=if width==2 {18.0} else {24.0}
+      let packet_ms=packets.to_double()*count/n/133333333.0*1000
+      let memory_ms=bytes*count/n/12800000
+      let ideal=packets.to_double()*positions/n/fast*1000
+      let loops=columns.to_double()*turns*count/n/fast*1000
+      // Count first through last issue inclusive. Full groups have phase
+      // bases 15 (dual) or 21 (triple), the two-group head tails 2 or 3.
+      let mut clocks=0.0
+      for d in desc {
+        guard d is {"rows":Number(r,..),"columns":Number(k,..),..} else {fail("descriptor")}
+        let last=if width==3 {if r==512 {21.0} else {3.0}} else {if r==512 {15.0} else {2.0}}
+        clocks+=((k-1.0)*turns+last)*count+positions
+      }
+      let span=clocks/n/fast*1000
+      assert_true(ideal<=span && span<=loops)
+      let lower=span.max(packet_ms).max(memory_ms)
+      let other=fpga-matrix
+      results.push({"draft":draft,"width":width,"fast_ring":turns,"trace":Json(t),
+        "weight_MB":bytes*count/n/1000000.0,"weight_reduction_percent":100.0*(1.0-count/windows),
+        "peak_memory_ms":memory_ms,"packet_ingress_ms":packet_ms,"perfect_pack_ms":ideal,
+        "whole_turns_ms":loops,"no_stall_issue_span_ms":span,"idle_ms":span-ideal,
+        "slot_fill_percent":ideal*100/span,"matrix_floor_ms":lower,
+        "baseline_matrix_ms":matrix,"baseline_other_fpga_ms":other,"baseline_host_gap_ms":wall-fpga,
+        "max_matrix_saving_ms":matrix-lower,"remaining_to_50ms_even_if_host_hidden_ms":lower+other-50,
+        "ceiling_if_only_matrix_changes_tps":1000.0/(wall-matrix+lower),
+        "break_even_MHz_vs_baseline_matrix":clocks/n/matrix/1000})
+    }
+  }
+  let doc : Json={"scope":"Model only. Real six-prompt replay, 3 trials, 12 outputs. Existing physical byte count per S512 traversal, unchanged port clocks. Issue span starts at first issue in each descriptor, stops on last issue, with no stalls or inter-descriptor overlap. Max of simultaneous memory, ingress and recurrence constraints excludes drain, host, nonmatrix and new scratch traffic. Conditional ceilings are not hardware measurements.",
+    "descriptors":desc.length(),"head_tails":tail_groups,"tiles":subtiles,"k_sum":columns,"packets":packets,
+    "payload":payload,"metadata":bytes-payload.to_double(),"fast_hz":fast,"results":results,"source_sha256":Json(inputs)}
+  @fs.write_file(root+"/budget-"+tag+".json",doc.stringify(indent=2)+"\n",create_mode=CreateNew)
+  println(Json(results).stringify())
+}

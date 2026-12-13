@@ -1,0 +1,47 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env",
+  "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [campaign] && campaign=="/work/builds/pblaze3-weight-supply-20261206-a1" else {fail("EXACT_CAMPAIGN")}
+  let root=campaign+"/candidate-run-v2"
+  assert_false(@fs.exists(root+"/PASS"));assert_false(@fs.exists(root+"/warm2"))
+  assert_false(@fs.exists(root+"/warm1/cycles.json"))
+  assert_true(@fs.read_file(root+"/warm1-cycles.stderr").text().contains("pblaze3-context16-cycles.mbtx:103"))
+  guard @json.parse(@fs.read_file(root+"/warm1/benchmark/benchmark-result.json").text()) is {
+    "status":"PASS","paired_e13":true,"weight_bytes_uploaded":"0",..
+  } else {fail("completed first warm execution required")}
+  assert_true(@json.parse(@fs.read_file(campaign+"/program-plan-v2.json").text()) is {"status":"PASS","coalesced_programs_match_unmerged_order":true,..})
+  assert_true(@json.parse(@fs.read_file(campaign+"/flux-source-freeze-coalesce-v3/receipt.json").text()) is {"status":"PASS",..})
+  @shell.Cmd("sha256sum",["--quiet","-c",root+"/inputs.sha256"]).run()
+  let options : Map[String,String]={"PBLAZE3_CONTIGUOUS_WEIGHTS":"1","PBLAZE3_SUBTILE_WEIGHTS":"1","PBLAZE3_PAIRED_E13":"1"}
+  let inputs=StringBuilder()
+  for path in ["scripts/pblaze3-weight-coalesce-finish.mbtx","scripts/pblaze3-context16-cycles.mbtx",
+    root+"/warm1-cycles.stderr",root+"/warm1/benchmark/benchmark-result.json",
+    campaign+"/program-plan-v2.json",campaign+"/flux-source-freeze-coalesce-v3/receipt.json"] {
+    inputs.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))+"  "+path+"\n")
+  }
+  @fs.write_file(root+"/continuation-inputs.sha256",inputs.to_string(),create_mode=CreateNew)
+  @fs.write_file(root+"/continuation-driver.mbtx",@fs.read_file("scripts/pblaze3-weight-coalesce-finish.mbtx").binary(),create_mode=CreateNew)
+  async fn run(name : String,script : String,args : Array[String]) -> Unit {
+    assert_false(@fs.exists(root+"/"+name+".log"))
+    let exit=@shell.Cmd("moon",["run","scripts/"+script+".mbtx","--"]+args,env=options,
+      stdout=ToFile(root+"/"+name+".log"),stderr=ToFile(root+"/"+name+".stderr")).status()
+    @fs.write_file(root+"/"+name+".exit",exit.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(exit,0,msg=name);println("PASS "+name)
+  }
+  run("warm1-cycles-v2","pblaze3-context16-cycles",[root+"/warm1/benchmark/benchmark-result.json",root+"/warm1/transport/profile.tsv",root+"/warm1/cycles.json",campaign+"/board-v2/job.json"])
+  guard @json.parse(@fs.read_file(root+"/warm1/benchmark/manifest.json").text()) is {"association_label":String(label),..} else {fail("model association")}
+  run("warm2","pblaze3-context16-board",["benchmark-warm",campaign+"/physical-v1",
+    "/work/builds/pblaze3-row-write4-20261201-a1/transport-policy-v1/bridge.tcl",
+    "/work/builds/pblaze3-mig-profile-20261119-b1/pblaze3_xdma",
+    "/work/src/moonbit1-migration-20261128/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe",
+    "/work/builds/pblaze3-resident-20261030-a1/model-inputs/device-contract.json","/work/models/qwen3-0.6b-c1899de",label,
+    campaign+"/qualification-e13-v1.json",root+"/warm2","Hello","4","6229","/dev/xdma0"])
+  run("warm2-cycles","pblaze3-context16-cycles",[root+"/warm2/benchmark/benchmark-result.json",root+"/warm2/transport/profile.tsv",root+"/warm2/cycles.json",campaign+"/board-v2/job.json"])
+  let reference="/work/builds/pblaze3-matrix-20261121-a1/candidate-warm1/benchmark"
+  run("performance","pblaze3-context16-performance",[reference+"/manifest.json",reference,root+"/performance.json",root+"/warm1",root+"/warm2"])
+  run("comparison","pblaze3-prefetch-compare",["board",campaign+"/baseline-run-v1/performance.json",root+"/performance.json",root+"/comparison.json"])
+  run("measured","pblaze3-weight-supply-measured",[campaign+"/baseline-run-v1/performance.json",root+"/performance.json",campaign+"/program-plan-v2.json",campaign+"/measured-v2.json"])
+  @fs.write_file(root+"/PASS","FULL_QWEN_24_COMPLETE_LOGITS_RESIDENT_150MHZ_COALESCED_GROUPS_PASS\n",create_mode=CreateNew)
+}

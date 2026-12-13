@@ -1,0 +1,23 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [optimized_hash,output] && !@fs.exists(output) else { fail("FETCH4_OPTIMIZED_DCP_SHA256SUM FRESH_ROUTE") }
+  let template="/work/builds/pblaze3-subtile-ready-20261202-a1/route-v1.tcl"
+  let original=@fs.read_file(template).text()
+  let old="a648c4ab703b021a3f3feae7bc736929732f7244ba7e0c838aa860c2ddefadcf"
+  assert_eq(original.split(old).count(),2)
+  guard @fs.read_file(optimized_hash).text().trim().split_once("  ") is Some((sum,path)) &&
+    sum.length()==64 && path.has_prefix("/work/builds/pblaze3-twenty-tps-20261206-a1-opt-") && path.has_suffix("/pblaze3_wrapper_opt.dcp") else { fail("fresh optimized checkpoint identity") }
+  for marker in ["ROUTED_FULLY","get_property SLACK $p]<0","physical_clock_guard $log",
+    "pblaze_assert_transport_reset_boundary routed $log","SCHEDULER_HZ=150000000",
+    "write_checkpoint accepted.dcp","DDR_CARRY_REMAP_SCOPE_PASS"] { assert_true(original.contains(marker),msg=marker) }
+  let next=original.replace(old~,new=sum.to_owned()).replace(old="exact E144 optimized checkpoint required",new="exact adaptive optimized checkpoint required")
+  @fs.write_file(output,next,create_mode=CreateNew)
+  let sums=StringBuilder()
+  for input in [template,optimized_hash,"scripts/pblaze3-twenty-route.mbtx"] {
+    sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(input).binary()))+"  "+input+"\n")
+  }
+  @fs.write_file(output+".inputs.sha256",sums.to_string(),create_mode=CreateNew)
+  println("E144_FETCH4_FRESH_OPTIMIZED_CHECKPOINT_BOUND_COMPLETE_PHYSICAL_GATES")
+}

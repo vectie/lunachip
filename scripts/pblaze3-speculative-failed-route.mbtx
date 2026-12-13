@@ -1,0 +1,49 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn slack(text : String) -> Double raise {
+  for line in text.split("\n") {
+    if line.has_prefix("Slack (") {
+      guard line.split(" ").filter(x=> !x.is_empty()).to_array()
+        is ["Slack",_,":",value,..] && value.has_suffix("ns") else {fail("timing report format")}
+      return @string.parse_double(value.strip_suffix("ns").unwrap())
+    }
+  };fail("missing timing path")
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("FAILED_ROUTE_TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  assert_eq(@fs.read_file(root+"/route-"+tag+".exit").text().trim(),"1")
+  let dest=root+"/failed-physical-"+tag;assert_false(@fs.exists(dest));@fs.mkdir(dest)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let vm=root+"-route-"+tag
+  @shell.Cmd("rsync",["-a","--checksum","--exclude=*.dcp","--exclude=.Xil","-e","ssh "+ssh.map(quote).join(" "),"builder@127.0.0.1:"+vm+"/",dest+"/"]).run()
+  assert_false(@fs.exists(dest+"/BUILD_COMPLETE"))
+  let report=@fs.read_file(dest+"/worst-setup.rpt").text()
+  let setup=slack(report);let hold=slack(@fs.read_file(dest+"/worst-hold.rpt").text())
+  assert_true(setup<0.0 || hold<0.0)
+  let resources : Map[String,Json]=Map([])
+  for line in @fs.read_file(dest+"/utilization.rpt").text().split("\n") {
+    let fields=line.split("|").map(x=>x.trim().to_owned()).to_array()
+    if fields.length()>=12 && fields[1]=="pblaze3_wrapper" {
+      for (key,i) in [("lut",3),("ff",7),("ramb36",8),("ramb18",9),("dsp",10)] {
+        resources[key]=Json(@string.parse_int(fields[i]))
+      }
+    }
+  }
+  assert_eq(resources.length(),5)
+  let identity : Map[String,String]=Map([])
+  for file in ["frequency.txt","worst-setup.rpt","worst-hold.rpt","utilization.rpt","first-routed-timing.rpt"] {
+    identity[file]=hash(@fs.read_file(dest+"/"+file).binary())
+  }
+  for file in ["route-"+tag+".tcl","route-"+tag+".console.log","route-"+tag+".console.stderr","route-"+tag+".exit"] {
+    let b=@fs.read_file(root+"/"+file).binary();@fs.write_file(dest+"/"+file,b,create_mode=CreateNew);identity[file]=hash(b)
+  }
+  let snapshot=@shell.Cmd("ssh",ssh+["builder@127.0.0.1","sha256sum "+quote(vm+"/routed-candidate.dcp")]).output();snapshot.check()
+  @fs.write_file(dest+"/checkpoint.sha256",snapshot.stdout(),create_mode=CreateNew)
+  let outcome : Json={"status":"FAILED_SETUP_HOLD_GATE","route":tag,"setup_wns_ns":setup,"hold_whs_ns":hold,"resources":Json(resources),"reports":Json(identity),"candidate_checkpoint_retained_on_vm":vm+"/routed-candidate.dcp","board_programmed":false,"new_physical_tokens_per_second":Json::null(),"baseline_tokens_per_second":10.825801405299446,"scope":"Completed full routing and post-route optimization; no accepted bitstream or performance claim."}
+  @fs.write_file(dest+"/outcome.json",outcome.stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("DUV1_FAILED_ROUTE_RECORDED_NO_BOARD_RESULT")
+}

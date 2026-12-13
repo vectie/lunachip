@@ -1,0 +1,53 @@
+----
+import {"moonbitlang/async@0.22.11","moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/json"}
+----
+async fn main {
+  let root="/work/builds/pblaze3-dual-vector-20261210-a1"
+  let lossless="/work/builds/pblaze3-lossless-next-20261210-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  assert_false(@fs.exists(root+"/closeout-v1.json"))
+  let summaries : Map[String,String]=Map([])
+  for repo in ["lunachip","lunaflux"] {
+    let phase=root+"/"+repo+"-phase-v1"
+    while !@fs.exists(phase+"/test.exit") {@async.sleep(5000)}
+    assert_eq(@fs.read_file(phase+"/test.exit").text().trim(),"0",msg=repo)
+    while !@fs.exists(phase+"/PASS") {@async.sleep(1000)}
+    let summary=@fs.read_file(phase+"/test.log").text().trim().split("\n").to_array().last().unwrap().to_owned()
+    assert_true(summary.has_prefix("Total tests: ") && summary.has_suffix(", failed: 0."))
+    summaries[repo]=summary;println(repo+" "+summary)
+  }
+  for marker in ["replay-v1/PASS","formal-split-v1/PASS","formal-split-v2/PASS","probe-v3/physical/complete.txt","inspect-v3/internal-slack.txt"] {
+    assert_true(@fs.exists(root+"/"+marker),msg=marker)
+  }
+  for path in [root+"/layout-v2/checkpoint-proof.json",lossless+"/pack-proof-v1.json"] {
+    assert_true(@json.parse(@fs.read_file(path).text()) is {"status":"PASS","original_bytes":"1191968768",..})
+  }
+  assert_true(@json.parse(@fs.read_file(root+"/lookup-coverage-v2.json").text()) is {"positions":24,"coverage":0,..})
+  assert_true(@fs.exists(lossless+"/probe-v2/physical/complete.txt"))
+  assert_eq(@fs.read_file(root+"/inspect-v3/internal-slack.txt").text().trim(),"max 0.919\nmin 0.181")
+  @fs.write_file(root+"/closeout-v1.json",({
+    "status":"PROTOTYPE_PHASE_COMPLETE_NOT_DEPLOYED",
+    "single_agent":true,"build_and_validation_host":"192.168.2.191 and existing VM",
+    "native_phase_summaries":ToJson::to_json(summaries),
+    "last_qualified_board_tps":10.825801405299446,"board_programmed":false,
+    "new_full_Qwen_logits_checked":false,"new_model_tokens_s":"not_measured",
+    "pair_control":{"LUT":30,"FF":1100,"DSP":0,"BRAM":0,"nominal_clock_MHz":300,
+      "OOC_internal_setup_ns":0.919,"OOC_internal_hold_ns":0.181,"OOC_port_hold_ns":-0.289,"whole_board_timing_pass":false},
+    "paired_layout":{"matrices":197,"BF16_words":595984384,"groups":971,"physical_payload_bytes":899398656,"duplicate_packed_weights":false},
+    "pair_control_proof":"formal-split-v1: separate assertion groups, 42-edge bound; v2 adds phase/payload negative controls at bound6",
+    "current_Hello_lookup_coverage":0,"draft_acceptance":"undefined_no_proposals",
+    "budget":"budget-v2.json: conditional scenarios only, ideal and measured-old-MIG proxy; neither predicts new model performance",
+    "open":["Two-vector CDC and activation/result ownership","paired device ABI and actual weight-request count","causal two-position Qwen/KV and complete logits","viable draft cost and held-out acceptance","full-system physical timing and measured tokens/s"],
+    "lossless_candidate":"T11 exact full-checkpoint pack inverse and canonical decoder test, isolated 22560 LUT/3694 FF probe. Independent RTL/full system gates open; not deployed.",
+    "failed_attempts":"Retained under both campaigns. Formal v3 combined SAT query stopped after >10min; same bound and no added assumptions proved via separate groups. No failed OOC report labeled whole-board timing pass."
+  }:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  for repo in ["lunachip","lunaflux"] {
+    let doc=source+"/"+repo+"/docs/PBLAZE3_DUAL_VECTOR.md"
+    let old=@fs.read_file(doc).text()
+    assert_false(old.contains("阶段结束门禁（2026-12-10）"))
+    @fs.write_file(doc,old+"\n## 阶段结束门禁（2026-12-10）\n\n两仓库均已完成 `.191` 上的 `moon info`、`moon fmt`、native deny-warn\ncheck及完整release回归。LunaChip："+summaries["lunachip"]+"\nLunaFlux："+summaries["lunaflux"]+"\n范围为实验原型，不包含新整机部署或新Qwen logits/tokens/s。\n")
+  }
+  @shell.Cmd("moon",["run","scripts/pblaze3-dual-vector-closeout.mbtx"],
+    stdout=ToFile("/work/builds/pblaze3-dual-vector-archive-v1.log"),stderr=ToFile("/work/builds/pblaze3-dual-vector-archive-v1.stderr")).run()
+  println("DUAL_VECTOR_PROTOTYPE_PHASE_AND_RECOVERY_COMPLETE")
+}

@@ -1,0 +1,225 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+  "moonbitlang/x/crypto",
+}
+
+///|
+fn width(name : String) -> Int32 raise {
+  match name {
+    "clock" | "reset" | "accept" | "finish" | "pending" => 1
+    "cycles" => 64
+    "words" | "sum_0" | "sum_4" | "sum_8" => 32
+    _ => fail("unexpected port " + name)
+  }
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [native_log, output] &&
+    output.has_prefix("/work/builds/") &&
+    !@fs.exists(output) else {
+    fail("NATIVE_TRACE FRESH_REPLAY_EVIDENCE")
+  }
+  let text = @fs.read_file(native_log).text()
+  assert_true(text.contains("Total tests: 1, passed: 1, failed: 0."))
+  assert_true(
+    text.contains(
+      "CHAIN_STATISTICS_CONTINUOUS_RESET_PASS edges=2003 event_interval=1",
+    ),
+  )
+  let tops = text.split("\n").filter(l => l.has_prefix("STATS-TOP ")).to_array()
+  assert_eq(tops.length(), 1)
+  let top = tops[0][10:].trim().to_owned()
+  let ports : Map[String, String] = Map([])
+  for line in text.split("\n") {
+    if !line.has_prefix("STATS-PORT ") {
+      continue
+    }
+    guard line.split(" ").to_array() is [_, name, identifier] else {
+      fail("port mapping")
+    }
+    assert_false(ports.contains(name.to_owned()))
+    ports[name.to_owned()] = identifier.to_owned()
+  }
+  assert_eq(ports.length(), 10)
+  let parts = text.split("STATS-SV-BEGIN\n").to_array()
+  assert_eq(parts.length(), 2)
+  let ends = parts[1].split("STATS-SV-END").to_array()
+  assert_eq(ends.length(), 2)
+  @fs.mkdir(output)
+  @fs.write_file(
+    output + "/proof.sv",
+    ends[0].to_owned(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(output + "/native.log", text, create_mode=CreateNew)
+  @fs.write_file(
+    output + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-chain-statistics-replay.mbtx").binary(),
+    create_mode=CreateNew,
+  )
+  let tb = StringBuilder()
+  tb.write_string("`timescale 1ns/1ps\nmodule stats_tb;\n")
+  let names = ports.keys().to_array()
+  names.sort()
+  for name in names {
+    tb.write_string(
+      "logic [" + (width(name) - 1).to_string() + ":0] t_" + name + ";\n",
+    )
+  }
+  tb.write_string(
+    top +
+    " dut(" +
+    names.map(n => "." + ports[n] + "(t_" + n + ")").join(",") +
+    ");\ninitial begin\nt_clock=0;\n",
+  )
+  let mut edges = 0
+  let mut checks = 0
+  for line in text.split("\n") {
+    if line.has_prefix("STATS-SET ") {
+      guard line.split(" ").to_array() is [_, n, w, v] else {
+        fail("input trace")
+      }
+      let name = n.to_owned()
+      assert_true(
+        ["reset", "accept", "finish", "cycles", "words"].contains(name),
+      )
+      assert_eq(@string.parse_int(w), width(name))
+      ignore(@string.parse_uint64(v))
+      tb.write_string(
+        "t_" + name + "=" + w.to_owned() + "'d" + v.to_owned() + ";\n",
+      )
+    } else if line == "STATS-EDGE" {
+      tb.write_string("#1; t_clock=1; #1;\n")
+      edges += 1
+    } else if line.has_prefix("STATS-CHECK ") {
+      guard line.split(" ").to_array() is [_, n, v] else {
+        fail("output trace")
+      }
+      let name = n.to_owned()
+      assert_true(["sum_0", "sum_4", "sum_8", "pending"].contains(name))
+      ignore(@string.parse_uint64(v))
+      tb.write_string(
+        "if(t_" +
+        name +
+        " !== " +
+        width(name).to_string() +
+        "'d" +
+        v.to_owned() +
+        ") $fatal(1,\"edge " +
+        edges.to_string() +
+        " " +
+        name +
+        " mismatch\");\n",
+      )
+      checks += 1
+      if name == "pending" {
+        tb.write_string("t_clock=0; #1;\n")
+      }
+    }
+  }
+  assert_eq(edges, 2003)
+  assert_eq(checks, 8012)
+  tb.write_string(
+    "$display(\"CHAIN_STATISTICS_RTL_REPLAY_PASS edges=2003 checks=8012\"); $finish;\nend\nendmodule\n",
+  )
+  @fs.write_file(output + "/tb.sv", tb.to_string(), create_mode=CreateNew)
+  let image = "docker.io/verilator/verilator@sha256:c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299"
+  let inspected = @shell.Cmd("podman", [
+    "--storage-driver=vfs", "image", "inspect", "--format", "{{.Id}}", image,
+  ]).output()
+  inspected.check()
+  let id = inspected.stdout().trim()
+  let expected = "ccc16904fb51ec6ef45cec7c4ac30e239eb5e9a62b9ef3156a2b9b5b1fb09423"
+  assert_true(id == expected || id == "sha256:" + expected)
+  @fs.write_file(
+    output + "/image-config.txt",
+    inspected.stdout(),
+    create_mode=CreateNew,
+  )
+  let cache = "/work/cache/pblaze3-chain-statistics-verilator"
+  if !@fs.exists(cache) {
+    @fs.mkdir(cache)
+  }
+  for name in ["proof.sv", "tb.sv"] {
+    @fs.write_file(
+      cache + "/" + name,
+      @fs.read_file(output + "/" + name).binary(),
+    )
+  }
+  let common = [
+    "--storage-driver=vfs",
+    "run",
+    "--rm",
+    "--network=none",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--tmpfs",
+    "/tmp",
+    "-e",
+    "CCACHE_DIR=/work/ccache",
+    "-v",
+    cache + ":/work:rw",
+    "-w",
+    "/work",
+  ]
+  let build = @shell.Cmd(
+    "podman",
+    common +
+    [
+      "--entrypoint=verilator", image, "--binary", "--timing", "--timescale", "1ns/1ps",
+      "--top-module", "stats_tb", "-j", "4", "proof.sv", "tb.sv",
+    ],
+  ).output()
+  @fs.write_file(
+    output + "/verilator-build.log",
+    build.stdout() + build.stderr(),
+    create_mode=CreateNew,
+  )
+  build.check()
+  let run = @shell.Cmd(
+    "podman",
+    common + ["--entrypoint=/work/obj_dir/Vstats_tb", image],
+  ).output()
+  @fs.write_file(
+    output + "/verilator-run.log",
+    run.stdout() + run.stderr(),
+    create_mode=CreateNew,
+  )
+  run.check()
+  assert_true(
+    run
+    .stdout()
+    .contains("CHAIN_STATISTICS_RTL_REPLAY_PASS edges=2003 checks=8012"),
+  )
+  let inventory = StringBuilder()
+  for
+    name in [
+      "driver.mbtx", "native.log", "proof.sv", "tb.sv", "image-config.txt", "verilator-build.log",
+      "verilator-run.log",
+    ] {
+    let path = output + "/" + name
+    inventory.write_string(
+      @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary())) +
+      "  " +
+      path +
+      "\n",
+    )
+  }
+  @fs.write_file(
+    output + "/inputs.sha256",
+    inventory.to_string(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/PASS",
+    "CHAIN_STATISTICS_RTL_REPLAY_PASS edges=2003 checks=8012; reset, clear, continuous events and overflow; finite differential test.\n",
+    create_mode=CreateNew,
+  )
+}

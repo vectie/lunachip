@@ -1,0 +1,87 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is [tag] && ["v1","v2"].contains(tag) else {fail("fresh v1|v2")}
+  let root="/work/builds/pblaze3-triple-local-20261212-a1"
+  let out=root+"/xpm-"+tag
+  assert_false(@fs.exists(out));@fs.mkdir(out)
+  @shell.Cmd("sha256sum",["--quiet","-c","image-c120.sha256"],cwd=root).run()
+  guard @fs.read_file(root+"/image-c120.sha256").text().split_once("  physical-v3/accepted.dcp\n") is Some((digest,_)) &&
+    digest.length()==64 else {fail("accepted checkpoint")}
+  let script=
+    #|if {[version -short] ne "2026.1" || $argc!=3} {error {CHECKPOINT SHA256 FRESH_REPORT}}
+    #|lassign $argv input digest output
+    #|if {[file exists $output] || [lindex [exec sha256sum $input] 0] ne $digest} {error {input identity}}
+    #|file mkdir $output;cd $output
+    #|set_param general.maxThreads 3
+    #|set f [open inputs.sha256 {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $input [info script]];close $f
+    #|open_checkpoint $input
+    #|if {[get_property PART [current_design]] ne "xc7k325tffg900-2" || ![report_route_status -boolean_check ROUTED_FULLY]} {error {route identity}}
+    #|set slow [get_clocks -of_objects [get_pins pblaze3_i/clocks/clk_core]]
+    #|set fast [get_clocks -of_objects [get_pins pblaze3_i/clocks/clk_mac]]
+    #|if {abs([get_property PERIOD $slow]-8.333)>0.00051 || abs([get_property PERIOD $fast]-3.542)>0.00051} {error {clock identity}}
+    #|proc path_table {name paths} {
+    #| set f [open $name.tsv {WRONLY CREAT EXCL}]
+    #| set fields {STARTPOINT_PIN ENDPOINT_PIN STARTPOINT_CLOCK ENDPOINT_CLOCK REQUIREMENT DATAPATH_DELAY SLACK LOGIC_LEVELS EXCEPTION}
+    #| puts $f [join $fields "\t"]
+    #| foreach p $paths {
+    #|  set data {}
+    #|  foreach field $fields {lappend data [get_property $field $p]}
+    #|  puts $f [join $data "\t"]
+    #| }
+    #| close $f
+    #| puts "$name [llength $paths] paths"
+    #|}
+    #|foreach {fifo count wr rd} [list commands 1127 $slow $fast results 2053 $fast $slow] {
+    #| set base pblaze3_i/accelerator/inst/matrix_i/$fifo/storage/gnuram_async_fifo.xpm_fifo_base_inst
+    #| set regs [get_cells -hier -filter "NAME =~ $base/gen_sdpram.xpm_memory_base_inst/gen_rd_b.gen_rd_b_synth_template.gen_rf_narrow_pipe.doutb_reg_reg* && REF_NAME == FDRE"]
+    #| if {[llength $regs]!=$count} {error "$fifo expected $count output registers, found [llength $regs]"}
+    #| set data [get_pins -of_objects $regs -filter {REF_PIN_NAME == D}]
+    #| set ce [get_pins -of_objects $regs -filter {REF_PIN_NAME == CE}]
+    #| set clocks [get_clocks -of_objects [get_pins -of_objects $regs -filter {REF_PIN_NAME == C}]]
+    #| if {[llength $ce]!=$count || [llength $data]!=$count || $clocks ne $rd} {error {registered output clocks}}
+    #| path_table $fifo-data [get_timing_paths -from $wr -to $data -delay_type max -max_paths 4096 -nworst 1]
+    #| path_table $fifo-enable [get_timing_paths -to $ce -delay_type max -max_paths 4096 -nworst 1]
+    #| set f [open $fifo-control.tsv {WRONLY CREAT EXCL}]
+    #| foreach pin [all_fanin -flat -startpoints_only -to $ce] {
+    #|  set cell [get_cells -of_objects $pin]
+    #|  set c [get_clocks -quiet -of_objects [get_pins -of_objects $cell -filter {REF_PIN_NAME == C}]]
+    #|  puts $f [join [list $pin [get_property REF_NAME $cell] $c] "\t"]
+    #| }
+    #| close $f
+    #| foreach side {rd wr} {
+    #|  set ptr $base/gen_cdc_pntr.${side}_pntr_cdc_inst
+    #|  set src [get_cells -hier -filter "NAME =~ $ptr/src_gray_ff_reg* && REF_NAME =~ FD*"]
+    #|  set dst [get_cells -hier -filter "NAME =~ $ptr/dest_graysync_ff_reg* && REF_NAME =~ FD*"]
+    #|  set f [open $fifo-$side-sync.tsv {WRONLY CREAT EXCL}]
+    #|  foreach reg $dst {
+    #|   set c [get_clocks -of_objects [get_pins $reg/C]]
+    #|   puts $f [join [list $reg [get_property ASYNC_REG $reg] $c] "\t"]
+    #|  }
+    #|  close $f
+    #|  path_table $fifo-$side-gray [get_timing_paths -from $src -to $dst -max_paths 32 -nworst 1]
+    #|  path_table $fifo-$side-internal [get_timing_paths -from $dst -to $dst -max_paths 32 -nworst 1]
+    #| }
+    #|}
+    #|set f [open complete.sha256 {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum inputs.sha256 {*}[lsort [glob *.tsv]]];close $f
+    #|puts {XPM_PATHS_EXPORTED_REVIEW_REQUIRED}
+  @fs.write_file(out+"/inspect.tcl",script,create_mode=CreateNew)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let vm=root+"-xpm-"+tag
+  async fn copy(from : String,to : String) -> Unit {
+    @shell.Cmd("rsync",["-a","--exclude=.Xil","-e","ssh "+ssh.map(quote).join(" "),from,to]).run()
+  }
+  copy(out+"/inspect.tcl",peer+":"+vm+".tcl")
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",vm+".tcl","-tclargs",root+"-route-c120/accepted.dcp",digest.to_owned(),vm]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(out+"/console.log"),stderr=ToFile(out+"/console.stderr")).status()
+  @fs.write_file(out+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+  copy(peer+":"+vm+"/",out+"/reports/")
+  assert_eq(code,0,msg="export")
+  @shell.Cmd("sha256sum",["--quiet","-c","complete.sha256"],cwd=out+"/reports").run()
+  println("XPM_PATHS_EXPORTED_REVIEW_REQUIRED")
+}

@@ -1,0 +1,36 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(bytes : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(bytes))}
+fn paths(text : String) -> Array[Array[String]] {
+  let result : Array[Array[String]]=[]
+  for line in text.split("\n") {
+    let words=line.split(" ").filter(x=> !x.is_empty()).map(x=>x.to_owned()).to_array()
+    if words.length()>4 && words[1].has_prefix("CDC-") {result.push(words)}
+  };result
+}
+async fn main {
+  guard @env.args()[1:] is [report,output] && report.has_prefix("/work/builds/pblaze3-triple-system-20261212-a1/") && !@fs.exists(output) else {fail("CURRENT_CDC_REPORT FRESH_JSON")}
+  let baseline="/work/builds/pblaze3-descriptor-prefetch-20261209-a1/audit-v1/cdc.rpt"
+  let old=paths(@fs.read_file(baseline).text())
+  let current=paths(@fs.read_file(report).text())
+  let allowed : Map[String,Int]=Map([])
+  for row in old {if row[2]=="Critical" {let key=row[1:].join(" ");allowed[key]=allowed.get(key).unwrap_or(0)+1}}
+  let reviewed : Array[String]=[]
+  for row in current {
+    if row[2]=="Critical" {
+      let key=row[1:].join(" ");let n=allowed.get(key).unwrap_or(0)
+      assert_true(n>0,msg="new critical CDC: "+key);allowed[key]=n-1;reviewed.push(key)
+    }
+  }
+  let dual=current.filter(row=>row.join(" ").contains("pblaze3_i/accelerator/inst/matrix_i/"))
+  assert_eq(dual.length(),6,msg="explicit DUV1 reset and fault boundary paths")
+  for row in dual {assert_eq(row[1],"CDC-3");assert_eq(row[2],"Info")}
+  for (part,count) in [("/commands/",2),("/results/",2),("/fast_reset/",1),("/result_fault_crossing/",1)] {
+    assert_eq(dual.filter(row=>row.join(" ").contains(part)).length(),count)
+  }
+  @fs.write_file(output,({"status":"PASS","report":report,"report_sha256":hash(@fs.read_file(report).binary()),
+    "baseline":baseline,"baseline_sha256":hash(@fs.read_file(baseline).binary()),"dual_boundary_paths":dual.map(row=>row.join(" ")),
+    "inherited_critical_paths":reviewed,"scope":"No new reported Critical CDC relative to qualified baseline; all six explicit DUV1 reset/fault paths classified CDC-3 Info. This is report comparison, not a blanket clean-CDC, analog metastability or full timing proof. XPM Gray pointer synchronizers are separately retained in the placed register inventory."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("DUV1_CDC_REPORT_COMPARISON_PASS")
+}

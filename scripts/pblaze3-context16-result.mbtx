@@ -1,0 +1,200 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn number(value : Json) -> Double raise {
+  match value {
+    Number(n, ..) => n
+    String(s) => @string.parse_int64(s).to_double()
+    _ => fail("numeric evidence required")
+  }
+}
+
+///|
+async fn object(path : String) -> Map[String, Json] {
+  guard @json.parse(@fs.read_file(path).text()) is Object(fields) else {
+    fail(path)
+  }
+  fields
+}
+
+///|
+async fn main {
+  guard @env.args()[1:]
+    is [baseline, candidate, image, audit, digital, output, .. options] &&
+    (options.is_empty() || options == ["prefetch"] || options == ["clock"]) &&
+    !@fs.exists(output) else {
+    fail(
+      "ACCEPTED_REPORT NEW_E142_REPORT ACCEPTED_IMAGE PHYSICAL_AUDIT DIGITAL_RECEIPT FRESH_SUMMARY [prefetch|clock]",
+    )
+  }
+  let prefetch = !options.is_empty()
+  let clock_change = options == ["clock"]
+  let old = object(baseline)
+  let new = object(candidate)
+  for x in [old, new] {
+    assert_eq(x["status"], "PASS")
+    assert_eq(x["tokens"], 24)
+    assert_eq(x["full_logits_checked"], 24)
+    if !clock_change {
+      assert_eq(x["scheduler_hz"], 120000000)
+    }
+    assert_eq(x["weight_bytes_per_output"], 1042972672)
+    assert_eq(x["logical_BF16_weight_bytes_per_output"], 1191968768)
+  }
+  let hz = number(new["scheduler_hz"]).to_int()
+  if clock_change {
+    assert_eq(old["scheduler_hz"], 120000000)
+    assert_true(
+      (number(old["generated_tokens_s"]) - 7.722487880363719).abs() <
+      0.000000001,
+    )
+    assert_true([150000000, 200000000, 240000000].contains(hz))
+    assert_eq(number(new["scheduler_hz"]), hz.to_double())
+  }
+  if prefetch {
+    assert_eq(old["context16"], true)
+    assert_eq(old["matrix_contexts"], 16)
+    assert_eq(old["matrix_stripe_columns"], 256)
+  } else {
+    assert_true(
+      (number(old["generated_tokens_s"]) - 7.764794490305267).abs() <
+      0.000000001,
+    )
+  }
+  assert_eq(new["context16"], true)
+  assert_eq(new["matrix_contexts"], 16)
+  assert_eq(new["matrix_stripe_columns"], 256)
+  let physical = @fs.read_file(audit + "/monitor-physical.txt").text()
+  for
+    marker in [
+      "MONITOR_PHYSICAL_PASS", "REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS", "REGISTERED_SCOPE_CDC3_PASS",
+    ] {
+    assert_true(physical.contains(marker))
+  }
+  let receipt = @fs.read_file(digital + "/SIMULATION_COMPLETE").text()
+  if clock_change {
+    assert_true(
+      receipt.contains(
+        "E142_CLOCK_RATIO_REPLAY_PASS scheduler_hz=" +
+        hz.to_string() +
+        " array_hz=300000000",
+      ),
+    )
+  }
+  for
+    marker in [
+      "E142_FULL_MODEL_EXACT_ROUNDTRIP_PASS", "E142_CONTEXT16_K256_EXACT_NO_REPEAT_PASS",
+      "NATIVE_PHASE_BOTH_REPOSITORIES_PASS",
+    ] {
+    assert_true(receipt.contains(marker))
+  }
+  if prefetch {
+    assert_true(
+      receipt.contains(
+        "E142_EARLY_BANK_REUSE_HELD_RETIREMENT_EXACT_WEIGHTS_PASS",
+      ),
+    )
+    for name in ["accepted.dcp", "pblaze3.bit", "frequency.txt"] {
+      let path = image + "/" + name
+      let hash = @crypto.bytes_to_hex_string(
+        @crypto.sha256(@fs.read_file(path).binary()),
+      )
+      assert_true(physical.split("\n").to_array().contains(hash + "  " + path))
+    }
+  }
+  let clocks = @fs.read_file(image + "/frequency.txt").text()
+  assert_true(
+    clocks.contains(
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=" +
+      hz.to_string() +
+      " MIG_UI_HZ=200000000",
+    ),
+  )
+  assert_true(@fs.exists(image + "/BUILD_COMPLETE"))
+  let metrics : Map[String, Json] = Map([])
+  for
+    key in [
+      "generated_tokens_s", "host_ms_per_output", "mean_start_to_done_cycles", "mean_start_to_done_ms",
+      "weight_wait_ms_per_output", "matrix_weights_GB_s", "matrix_weights_percent_of_MIG_peak",
+      "wall_weights_GB_s", "wall_weights_percent_of_MIG_peak",
+    ] {
+    metrics[key] = {
+      "baseline": old[key],
+      "context16": new[key],
+      "change_percent": (number(new[key]) / number(old[key]) - 1.0) * 100.0,
+    }
+  }
+  let resources : Map[String, Json] = Map([])
+  for row in @fs.read_file(image + "/utilization.rpt").text().split("\n") {
+    let cols = row.split("|").map(s => s.trim().to_owned()).to_array()
+    if cols.length() == 12 && cols[1] == "pblaze3_wrapper" && cols[2] == "(top)" {
+      let lut = @string.parse_int(cols[3])
+      let ff = @string.parse_int(cols[7])
+      let bram = @string.parse_int(cols[8]).to_double() +
+        @string.parse_int(cols[9]).to_double() / 2.0
+      let dsp = @string.parse_int(cols[10])
+      assert_true(lut <= 203800 && ff <= 407600 && bram <= 445.0 && dsp <= 840)
+      resources["LUT"] = Json(lut)
+      resources["FF"] = Json(ff)
+      resources["BRAM36_equivalent"] = Json(bram)
+      resources["DSP"] = Json(dsp)
+      resources["LUT_percent"] = Json(lut.to_double() / 2038.0)
+      resources["FF_percent"] = Json(ff.to_double() / 4076.0)
+      resources["BRAM_percent"] = Json(bram / 4.45)
+      resources["DSP_percent"] = Json(dsp.to_double() / 8.4)
+    }
+  }
+  assert_eq(resources.length(), 8)
+  let hashes : Map[String, String] = Map([])
+  for
+    path in [
+      baseline,
+      candidate,
+      image + "/pblaze3.bit",
+      image + "/accepted.dcp",
+      image + "/BUILD_COMPLETE",
+      image + "/frequency.txt",
+      image + "/utilization.rpt",
+      audit + "/monitor-physical.txt",
+      digital + "/SIMULATION_COMPLETE",
+    ] {
+    hashes[path] = @crypto.bytes_to_hex_string(
+      @crypto.sha256(@fs.read_file(path).binary()),
+    )
+  }
+  @fs.write_file(
+    output,
+    (
+      {
+        "schema": if clock_change {
+          "lunachip.pblaze3-issue-clock-result/v1"
+        } else if prefetch {
+          "lunachip.pblaze3-prefetch-result/v1"
+        } else {
+          "lunachip.pblaze3-context16-result/v1"
+        },
+        "status": "PASS",
+        "eager_stripe_prefetch": prefetch,
+        "scope": "Qualified physical E142 implementation; PASS means complete logits and gates passed, not that performance improved.",
+        "scheduler_hz": hz,
+        "baseline_scheduler_hz": old["scheduler_hz"],
+        "array_hz": 300000000,
+        "MIG_ui_hz": 200000000,
+        "metrics": Json(metrics),
+        "resources": Json(resources),
+        "evidence_sha256": Json(hashes),
+        "measurement": "Hello, four output positions, two warm commands with three trials each; resident weights/programs, one start per token; full151936FP32logits per output compared outside timing; physical payload bandwidth, not BF16-equivalent bandwidth.",
+      } : Json).stringify(indent=2) +
+    "\n",
+    create_mode=CreateNew,
+  )
+  println("E142_COMPLETE_BOARD_COMPARISON_RECORDED")
+}

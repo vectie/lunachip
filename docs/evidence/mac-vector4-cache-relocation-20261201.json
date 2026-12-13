@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-01",
+  "removed_path": "/Users/kq/Workspace/lunachip/_build",
+  "retained_archive_host": "192.168.2.191",
+  "retained_archive": "/mnt/lunachip-archive/mac-cleanup-20261201-vector4/lunachip-old-build.tar",
+  "sha256": "341764c39804c410624de38807ab91c64d0b1e77850cc3b6825f699864fb3afb",
+  "inventory": "/mnt/lunachip-archive/mac-cleanup-20261201-vector4/payload-paths.txt",
+  "verification": "No open files found by lsof +D. COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata streamed the complete old _build tree to the archive. A second independent full tar stream compared byte-for-byte with cmp against the retained archive, exit 0. SHA256SUMS and complete tar path inventory retained before removal. All unique scripts, source, traces and proof inputs remain in the archive. No current local build existed; all active builds are on .191.",
+  "restore": "Verify SHA256SUMS on the archive host, extract into a fresh temporary directory, and recover only the historical paths needed. Do not rebuild a compiler cache on the Mac."
+}

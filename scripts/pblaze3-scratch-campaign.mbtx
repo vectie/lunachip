@@ -1,0 +1,28 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+async fn main {
+  guard @env.args()[1:] is [image,tag] && [image,tag].iter().all(x=> !x.contains("/")) else {fail("IMAGE FRESH_TAG")}
+  let root="/work/builds/pblaze3-scratch-20261211-a1"
+  let output=root+"/campaign-"+tag;assert_false(@fs.exists(output));@fs.mkdir(output)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-scratch-campaign.mbtx").binary(),create_mode=CreateNew)
+  async fn execute(label : String,args : Array[String]) -> Unit {
+    println("CAMPAIGN_BEGIN "+label)
+    let code=@shell.Cmd("moon",["run"]+args,stdout=ToFile(output+"/"+label+".log"),stderr=ToFile(output+"/"+label+".stderr")).status()
+    @fs.write_file(output+"/"+label+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label);println("CAMPAIGN_PASS "+label)
+  }
+  // Exercise the previously failing long paired chain first. The suite will
+  // admit this completed run only with an unchanged input hash inventory.
+  let canary="q4-c1-"+tag
+  execute(canary,["scripts/pblaze3-scratch-benchmark.mbtx",image,"Q4_K_M","10","1","12",canary])
+  execute(canary+"-profile",["scripts/pblaze3-scratch-report.mbtx",canary])
+  for (name,kind) in [("q4","Q4_K_M"),("q8","Q8_0")] {
+    let run=name+"-hello-"+tag
+    execute(run,["scripts/pblaze3-scratch-benchmark.mbtx",image,kind,"10","hello","4",run])
+    execute(run+"-profile",["scripts/pblaze3-scratch-report.mbtx",run])
+  }
+  execute("suite",["scripts/pblaze3-scratch-suite.mbtx",image,tag])
+  execute("summary",["scripts/pblaze3-scratch-summary.mbtx",tag])
+  @fs.write_file(output+"/PASS","Complete same-client Hello baseline and six-prompt physical campaign, full logits and reconciled counters.\n",create_mode=CreateNew)
+}

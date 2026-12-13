@@ -1,0 +1,119 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {fail("FRESH_IDENTITY")}
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let baseline="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  let inputs=StringBuilder()
+  async fn retain(path : String) -> Bytes {
+    let b=@fs.read_file(path).binary();inputs.write_string(hash(b)+"  "+path+"\n");b
+  }
+  async fn text(path : String) -> String {@utf8.decode(retain(path))}
+  let prior_identity=retain(baseline+"/identity-v1/identity.json")
+  let prior_inputs=text(baseline+"/digital-receipt-v1/inputs.sha256")
+  assert_true(prior_inputs.contains(hash(prior_identity)+"  "+baseline+"/identity-v1/identity.json\n"))
+  let prior_board=retain(baseline+"/board-v1/SHA256SUMS")
+  let prior_identity_inputs=retain(baseline+"/identity-v1/inputs.sha256")
+  assert_true(prior_inputs.contains(hash(prior_board)+"  "+baseline+"/board-v1/SHA256SUMS\n"))
+  assert_true(prior_inputs.contains(hash(prior_identity_inputs)+"  "+baseline+"/identity-v1/inputs.sha256\n"))
+  guard @json.parse(@utf8.decode(prior_identity)) is Object(identity) && identity["status"]==Json("PASS") else {fail("accepted D identity")}
+  assert_true(text(baseline+"/digital-receipt-v1/SIMULATION_COMPLETE").contains("ADAPTIVE_LOSSLESS_FRESH_BRIDGE_CONTROLLER_FULL_REPLAY_PASS"))
+  for name in ["core.sv","core.lcir"] {
+    let old=retain(baseline+"/board-v1/"+name)
+    assert_eq(old,retain(root+"/board-v1/"+name),msg="unchanged complete arithmetic and CDC")
+    assert_true(@utf8.decode(prior_board).contains(hash(old)+"  "+name+"\n"))
+    assert_true(@utf8.decode(prior_identity_inputs).contains(hash(old)+"  "+baseline+"/board-v1/"+name+"\n"))
+  }
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] {
+    assert_eq(retain(baseline+"/board-v1/"+name),retain(root+"/legacy-v1/"+name),msg="disabled feature identity")
+  }
+  let actual=retain(root+"/board-v1/bridge.sv")
+  for (stage,mode) in [("bridge-replay-v2","replay"),("bridge-negative-v1","negative")] {
+    let dir=root+"/"+stage
+    guard @json.parse(text(dir+"/receipt.json")) is {"status":"PASS","mode":String(found),"input":String(input),"inputs_sha256":Object(hashes),..} else {fail("fresh completed gate "+stage)}
+    assert_eq(found,mode)
+    for file,digest in hashes {assert_eq(Json(hash(retain(input+"/"+file))),digest)}
+    assert_eq(actual,retain(input+(if mode=="replay" {"/bridge.sv"} else {"/dut.sv"})))
+    if mode=="replay" {
+      assert_eq(retain(input+"/expected.tsv"),retain(dir+"/actual.tsv"))
+      assert_true(text(dir+"/version.stdout").contains("Verilator 5.050"))
+      // The emitter encodes public port names into stable byte identifiers.
+      let port="lc_i971_b6d_b65_b74_b61_b64_b61_b74_b61_b5f_b70_b72_b65_b66_b65_b74_b63_b68_b5f_b65_b6e_b61_b62_b6c_b65"
+      assert_true(text(input+"/bridge.sv").contains("input wire logic "+port+","))
+      assert_true(text(input+"/harness.cpp").contains("top."+port+" = value;"))
+      // Its complete SHA256 was checked above. Search the 565 MiB trace as
+      // bytes rather than allocating a second UTF-16 copy in the Wasm driver.
+      @shell.Cmd("rg",["--fixed-strings","--line-regexp","--quiet","--","DRIVE\t"+port+"\t1\t0\t1",input+"/stimulus.tsv"]).run()
+    } else {
+      assert_true(text(input+"/job.sby").contains("mode bmc\ndepth 40\n"))
+      let status=text(dir+"/result/status").trim().split(" ").to_array()[0].to_owned()
+      assert_eq(status,if mode=="negative" {"FAIL"} else {"PASS"})
+      assert_true(text(input+"/formal.sv").contains("metadata_prefetch_enable"))
+      if mode=="negative" {
+        ignore(retain(dir+"/result/engine_0/trace.vcd"))
+        let lines=text(input+"/formal.sv").split("\n").to_array()
+        let positions=Array::makei(lines.length(),i=>(i+1,lines[i])).filter(p=>p.1=="assert(f_read<=4);")
+        assert_eq(positions.length(),1)
+        let failures=text(dir+"/formal.stdout").split("\n").filter(s=>s.contains("Assert failed in")).to_array()
+        assert_true(!failures.is_empty() && failures.all(s=>s.contains("formal.sv:"+positions[0].0.to_string()+".")))
+      }
+    }
+    ignore(retain(dir+"/image.txt"))
+  }
+  guard @json.parse(text(root+"/partition-receipt-v1/receipt.json")) is {
+    "status":"PASS","schema":"lunachip.exact-bridge-bmc-partitions/v1","depth":40,
+    "bridge_sha256":String(bridge_hash),"input_sha256":Object(proofs),..
+  } else {fail("complete actual-bridge conjunction")}
+  assert_eq(bridge_hash,hash(actual))
+  for path,digest in proofs {assert_eq(Json(hash(retain(path))),digest)}
+  assert_eq(text(root+"/partition-receipt-v1/PASS"),"ACTUAL_BRIDGE_ALL_THREE_FORMATS_ALL_ASSERTIONS_BMC40_AND_NEGATIVE_PASS\n")
+  assert_eq(text(root+"/targeted-v1.exit").trim(),"0")
+  assert_true(text(root+"/targeted-v1.log").trim().has_suffix("Total tests: 6, passed: 6, failed: 0."))
+  assert_eq(text(root+"/flux-targeted-v1.exit").trim(),"0")
+  for repo in ["lunachip","lunaflux"] {
+    let phase=root+"/"+repo+"-phase-v1"
+    ignore(retain(phase+"/PASS"))
+    assert_true(text(phase+"/test.log").trim().has_suffix(", failed: 0."))
+    for command in ["info","fmt","check","test"] {assert_eq(text(phase+"/"+command+".exit").trim(),"0")}
+    let freeze=root+"/"+repo+"-source-freeze-v1"
+    guard @json.parse(text(freeze+"/receipt.json")) is {"status":"PASS","snapshot_sha256":String(snapshot),"regression_sha256":String(regression),..} else {fail("final functional source and native gate")}
+    assert_eq(hash(retain(root+"/source-v2/"+repo+"/CURRENT_SOURCE_SHA256SUMS")),snapshot)
+    assert_eq(hash(retain(phase+"/test.log")),regression)
+    ignore(retain(freeze+"/functional-source.sha256"))
+  }
+  // The CLI mode allowlist was repaired after the phase's initial check.
+  // Its export was exercised successfully; also check the final source again.
+  assert_eq(text(root+"/final-check-v1.exit").trim(),"0")
+  assert_eq(text(root+"/final-client-build-v1.exit").trim(),"0")
+  ignore(retain(source+"/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe"))
+  // Reuse only the unchanged model codec/admission and arithmetic leaves.
+  // The changed bridge receives fresh protocol proofs above, not old port equivalence.
+  for (repo,paths) in [("lunachip",["targets/pblaze3_axi/adaptive.mbt","targets/pblaze3_axi/adaptive_request.mbt",
+      "targets/pblaze3_axi/e13.mbt","targets/pblaze3_axi/e14.mbt","designs/qwen_layer/add.mbt",
+      "targets/pblaze3_layer/store_observer.mbt"]),
+    ("lunaflux",["integration/lunachip_qwen/adaptive_weights.mbt","integration/lunachip_qwen/adaptive_plan.mbt"])] {
+    let old=text(baseline+"/source-final-v1/"+repo+"/CURRENT_SOURCE_SHA256SUMS")
+    for path in paths {assert_true(old.contains(hash(retain(source+"/"+repo+"/"+path))+"  "+path+"\n"),msg="unchanged proof leaf "+path)}
+  }
+  let bench=text(root+"/e13-tb-v1.sv")
+  assert_true(bench.contains("MFP1 mode readback") && bench.contains("packed_order==8 && n!=128"))
+  assert_true(text(root+"/replay-v1/replay.log").contains("PASS complete ordered system replay"))
+  assert_true(text(root+"/xsim-v1/e142.console").contains("PASS ADAPTIVE exact mixed-format metadata and matrix vendor replay"))
+  identity["bridge_sha256"]=Json(hash(actual))
+  identity["complete_bridge_port_equivalence"]=false
+  identity["reduction_writeback_complete_replay_same_cycles"]=false
+  identity["bridge_bmc_method"]="Fresh exact production bridge BMC40 conjunction in adaptive, E13 and E14 modes, arbitrary prefetch-enable input; fifth-credit negative. Exact conjunctive property partitions; E13/E14 use fresh non-credit proofs and fresh credit/negative checks bound to retained generic queue induction. All transitive inputs verified. Separate full-transaction timestamp-exact LunaWave/Verilator replay. No new port-equivalence claim to serial baseline."
+  identity["metadata_prefetch"]=true
+  for key in ["metadata_prefetch_native_all_offsets_and_faults","metadata_prefetch_mode_csr_test",
+    "metadata_classifier_oracle_and_overflow_test","metadata_prefetch_exact_bridge_bmc40_negative_and_replay",
+    "metadata_prefetch_core_rtl_ir_exact","metadata_prefetch_vendor_mode_readback"] {identity[key]=true}
+  identity["scope"]="MFP1 request-local bounded map prefetch. Complete core/array/CDC RTL and IR exactly accepted D; model codec and request admission unchanged. Fresh bridge protocol and data gates, mode CSR native tests, passive classifier queue oracle and overflow tests, full-system and vendor mode readback. Classifier is AXI ownership attribution, not DDR command causality. No unbounded new bridge or performance claim."
+  ignore(retain(root+"/board-v1/SHA256SUMS"))
+  @fs.mkdir(output)
+  @fs.write_file(output+"/identity.json",Json(identity).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/inputs.sha256",inputs.to_string(),create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","METADATA_PREFETCH_FRESH_PROTOCOL_CLASSIFIER_AND_UNCHANGED_CORE_PASS\n",create_mode=CreateNew)
+}

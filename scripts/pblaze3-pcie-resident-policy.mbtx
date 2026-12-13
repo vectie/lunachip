@@ -1,0 +1,103 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [source, poll_ms, output] &&
+    ["0", "1"].contains(poll_ms) && !@fs.exists(output) else {
+    fail("QUALIFIED_PCIE_BRIDGE POLL_MS_0_OR_1 FRESH_OUTPUT")
+  }
+  let old = @fs.read_file(source).text()
+  assert_true(old.contains("PBLAZE3_PCIE_INFERENCE_READY"))
+  guard old.split_once("proc checked_chain_setup ") is Some((head, rest)) &&
+    rest.split_once("proc transfer ") is Some((setup, tail)) else {
+    fail("exact PCIe setup scope")
+  }
+  let edits = [
+    ("set writes {}; set reads {}; set slot 0", "set writes {}; set reads {}; set expected_reads {}; set slot 0"),
+    ("lappend reads [pooled_txn R $slot 3 $address $size]",
+      "if {$address>=0x80100000} {lappend reads [pooled_txn R $slot 3 $address $size]; lappend expected_reads $value}"),
+    ("[llength $actual]!=[llength $values]", "[llength $actual]!=[llength $expected_reads]"),
+    ("foreach observed $actual expected $values", "foreach observed $actual expected $expected_reads"),
+  ]
+  let mut next_setup = setup.to_owned()
+  for (from, to) in edits {
+    assert_eq(next_setup.split(from).count(), 2)
+    next_setup = next_setup.replace(old=from, new=to)
+  }
+  let next = head.to_owned() + "proc checked_chain_setup " + next_setup + "proc transfer " + tail.to_owned()
+  assert_eq(next.split("after 4; continue").count(), 2)
+  let next = next.replace(old="after 4; continue", new="after " + poll_ms + "; continue")
+  let accounting = "{set size $token_bytes; set verified $token_bytes}"
+  assert_eq(next.split(accounting).count(), 2)
+  let next = next.replace(old=accounting, new="{set size $token_bytes; set verified 0}")
+  for required in ["X ownership/health", "chain health/fault or foreign launch", "X fault or foreign launch",
+    "invalid or stale greedy token", "chain configuration readback mismatch", "X timeout", "600000"] {
+    assert_true(next.contains(required))
+  }
+  @fs.mkdir(output)
+  @fs.write_file(output + "/bridge.tcl", next, create_mode=CreateNew)
+  @fs.write_file(output + "/driver.mbtx", @fs.read_file("scripts/pblaze3-pcie-resident-policy.mbtx").binary(), create_mode=CreateNew)
+  guard next.split_once("proc profile_sample") is Some((_, body)) &&
+    body.split_once("set helper [open") is Some((procedures, _)) else {
+    fail("shared PCIe procedures")
+  }
+  let checks =
+    #|set writes {}; set reads {}; set corrupt 0
+    #|array set memory {}
+    #|rename transfer original_transfer
+    #|proc transfer {op address raw count {cache 3}} {
+    #| set address [expr {$address}]
+    #| if {$op eq {W}} {set ::memory($address) $raw; lappend ::writes [list $address $count]; return {}}
+    #| if {$address<0x80100000} {error {steady-state payload readback forbidden}}
+    #| lappend ::reads [list $address $count]
+    #| if {$::corrupt && $address==0x80100098} {return [binary format i 0]}
+    #| return $::memory($address)
+    #|}
+    #|set payload [string repeat [binary format c* {0 1 127 255}] 1024]
+    #|binary scan $payload H* hex
+    #|checked_chain_setup 7578 0x1000 [list 0x30000 0x24000 $hex] 4096
+    #|if {[llength $writes]!=7 || [llength $reads]!=3} {error {payload/CSR operation count}}
+    #|set rebuilt {}
+    #|foreach address {147456 148480 149504 150528} {append rebuilt $memory($address)}
+    #|if {$rebuilt ne $payload} {error {payload corruption}}
+    #|foreach {address expected} {2148532376 7578 2148532284 4096 2148532296 196608} {
+    #| if {$memory($address) ne [binary format i $expected]} {error {CSR contents}}
+    #|}
+    #|set corrupt 1
+    #|if {![catch {checked_chain_setup 7578 0x1000} message] || $message ne {chain configuration readback mismatch}} {error {CSR corruption accepted}}
+    #|set corrupt 0; set writes {}; set reads {}
+    #|checked_chain_setup 7578 0x1000 [list 0x30000 0x24000 80000000] 4
+    #|if {[llength $writes]!=4 || [llength $reads]!=3 || $memory(147456) ne [binary format i 128]} {error {BF16 pointer contents}}
+    #|set before [llength $writes]
+    #|foreach setup {{196608 2147483648 00000000} {196608 147456 01000000}} {
+    #| if {![catch {checked_chain_setup 7578 0x1000 $setup 4}]} {error {invalid pointer accepted}}
+    #|}
+    #|if {[llength $writes]!=$before} {error {invalid setup performed writes}}
+    #|puts {PASS PCIe resident setup: payload writes exact, no payload readback, CSR echo retained, malformed setup rejected}
+  @fs.write_file(output + "/policy-test.tcl", "proc profile_sample" + procedures.to_owned() + "\n" + checks, create_mode=CreateNew)
+  let run = @shell.Cmd("tclsh", [output + "/policy-test.tcl"]).output()
+  @fs.write_file(output + "/test.log", run.stdout() + run.stderr(), create_mode=CreateNew)
+  run.check()
+  let digest = fn(s : String) {
+    @crypto.bytes_to_hex_string(@crypto.sha256(@utf8.encode(s)))
+  }
+  @fs.write_file(output + "/policy.json", ({
+    "status": "PASS",
+    "input": source,
+    "input_sha256": digest(old),
+    "bridge_sha256": digest(next),
+    "chained_poll_ms": poll_ms,
+    "timed_payload_readback": false,
+    "csr_readback": true,
+    "scope": "PCIe-only transport policy. Poll zero is active polling and consumes a host CPU thread. Ownership, timeout, health and completion validation are preserved. This receipt is a mocked transport test, not physical inference or performance evidence.",
+  } : Json).stringify(indent=2) + "\n", create_mode=CreateNew)
+  println("PCIE_RESIDENT_TRANSPORT_POLICY_TEST_PASS")
+}

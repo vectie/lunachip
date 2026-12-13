@@ -1,0 +1,142 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+}
+----
+
+fn integer(j : Json) -> Int64 raise {
+  guard j is Number(n, ..) && n == n.to_int64().to_double() else { fail("integer") }
+  n.to_int64()
+}
+
+fn huffman_bits(hist : ArrayView[Int]) -> Int {
+  let weights = hist.to_owned().filter(n => n > 0)
+  let mut bits = 0
+  while weights.length() > 1 {
+    weights.sort()
+    let a = weights.remove(0)
+    let b = weights.remove(0)
+    bits += a + b
+    weights.push(a+b)
+  }
+  bits
+}
+
+async fn main {
+  guard @env.args()[1:] is [model, output] && !@fs.exists(output) else {
+    fail("SAFETENSORS FRESH_REPORT")
+  }
+  let file = @fs.open(model, mode=ReadOnly)
+  defer file.close()
+  let first=file.read_exactly_at(8,position=0L)
+  let mut size=0L
+  for i in 0..<8 { size=size | (first[i].to_int64()<<(8*i)) }
+  assert_true(size>0L && size<1048576L)
+  guard @json.parse(@utf8.decode(file.read_exactly_at(size.to_int(),position=8L))) is Object(tensors) else {fail("header")}
+  let names=["baseline", "escape4_fixed_top3", "escape4_slot_top3", "tiered_fixed_top4", "tiered_slot_top4", "huffman_slot_32B_header", "t11_fixed_4bit_only", "huffman_global"]
+  let aligned : Map[String,Int64]=Map([])
+  let exact : Map[String,Int64]=Map([])
+  let counts : Map[String,Array[Int64]]=Map([])
+  for name in names { aligned[name]=0L;exact[name]=0L;counts[name]=Array::make(17,0L) }
+  let histogram=Array::make(256,0L)
+  let global=Array::make(256,0)
+  let slot_histograms : Array[Array[Int]]=[]
+  let per_matrix : Array[Json]=[]
+  let mut total=0L
+  let mut slots=0L
+  for name,tensor in tensors {
+    if name=="lm_head.weight" {continue}
+    guard tensor is {"dtype":"BF16","shape":[nr,nc],"data_offsets":[start,end],..} else {continue}
+    let rows=integer(nr).to_int();let columns=integer(nc).to_int()
+    assert_true(rows%16==0 && [1024,2048,3072].contains(columns))
+    assert_eq(integer(end)-integer(start),rows.to_int64()*columns.to_int64()*2L)
+    let before=aligned.copy()
+    for block in 0..<(rows/16) {
+      let raw=file.read_exactly_at(16*columns*2,position=8L+size+integer(start)+(block*16*columns*2).to_int64())
+      for segment in 0..<(columns/64) {
+        let h=Array::make(256,0)
+        let mut lo=255;let mut hi=0
+        for row in 0..<16 { for column in 0..<64 {
+          let at=2*(row*columns+segment*64+column)
+          let original=raw[at].to_int()|(raw[at+1].to_int()<<8)
+          let e=(original>>7)&255
+          assert_eq(((original>>15)<<15)|(e<<7)|(original&127),original)
+          histogram[e]+=1L;global[e]+=1;h[e]+=1;lo=lo.min(e);hi=hi.max(e)
+        } }
+        let width=if hi-lo<16 {12} else if hi-lo<32 {13} else {14}
+        let baseline=128*width
+        let ranked=h.copy();ranked.sort()
+        let top3=ranked[255]+ranked[254]+ranked[253]
+        let top2=ranked[255]+ranked[254]
+        let next2=ranked[253]+ranked[252]
+        let fixed3=h[120]+h[121]+h[122]
+        let fixed2=h[120]+h[121]
+        let fixed_next2=h[122]+h[119]
+        // Escape residual uses the original admitted exponent delta width.
+        // Ranked dictionaries charge a four-byte dictionary per slot.
+        let residual=width-8
+        let candidates=[baseline,
+          1280+((1024-fixed3)*residual+7)/8,
+          1280+4+((1024-top3)*residual+7)/8,
+          1280+(fixed_next2+(1024-fixed2-fixed_next2)*residual+7)/8,
+          1280+4+(next2+(1024-top2-next2)*residual+7)/8,
+          1024+32+(huffman_bits(h[:])+7)/8,
+          if width==12 && fixed_next2+(1024-fixed2-fixed_next2)*4<=1024 {1408} else {baseline}]
+        for i,bytes in candidates {
+          let selected=bytes.min(baseline)
+          let padded=((bytes+127)/128*128).min(baseline)
+          aligned[names[i]]+=padded.to_int64();exact[names[i]]+=selected.to_int64();counts[names[i]][padded/128]+=1L
+        }
+        // Compact nonzero exponent histograms suffice for global code cost.
+        let compact : Array[Int]=[]
+        for e,c in h {if c>0 {compact.push(e);compact.push(c)}}
+        slot_histograms.push(compact)
+        slots+=1L
+      }
+    }
+    let deltas : Map[String,Int64]=Map([])
+    for key in names { deltas[key]=aligned[key]-before[key] }
+    per_matrix.push({"name":name,"aligned_bytes":ToJson::to_json(deltas)})
+    total+=integer(end)-integer(start)
+    println("profiled "+name)
+  }
+  // Global Huffman lengths built without a production decoder claim.
+  let nodes : Array[(Int64,Array[Int])]=[]
+  let lengths=Array::make(256,0)
+  for e,c in histogram {if c>0L {nodes.push((c,[e]))}}
+  while nodes.length()>1 {
+    nodes.sort_by((a,b)=>a.0.compare(b.0))
+    let a=nodes.remove(0);let b=nodes.remove(0)
+    let merged=a.1+b.1
+    for e in merged {lengths[e]+=1}
+    nodes.push((a.0+b.0,merged))
+  }
+  for h in slot_histograms {
+    let mut bits=0;let mut lo=255;let mut hi=0
+    for i in 0..<(h.length()/2) {
+      let e=h[i*2];bits+=h[i*2+1]*lengths[e];lo=lo.min(e);hi=hi.max(e)
+    }
+    let baseline=128*(if hi-lo<16 {12} else if hi-lo<32 {13} else {14})
+    let bytes=1024+(bits+7)/8
+    let padded=((bytes+127)/128*128).min(baseline)
+    aligned["huffman_global"]+=padded.to_int64();exact["huffman_global"]+=bytes.min(baseline).to_int64();counts["huffman_global"][padded/128]+=1L
+  }
+  assert_eq(per_matrix.length(),197);assert_eq(total,1191968768L);assert_eq(slots,582016L)
+  assert_eq(aligned["baseline"],899398656L)
+  let results : Map[String,Json]=Map([])
+  for name in names {
+    let traffic=aligned[name]+799744L
+    results[name]={"payload_bytes":aligned[name],"unaligned_payload_bytes":exact[name],"plus_baseline_metadata_bytes":traffic,
+      "physical_beat_histogram":ToJson::to_json(counts[name]),"ideal_service_ms":traffic.to_double()/12800000.0,
+      "ideal_service_ms_saved":(900198400L-traffic).to_double()/12800000.0}
+  }
+  @fs.write_file(output,({"schema":"lunachip.lossless-next-profile/v1","status":"PASS","physical_execution":false,"matrices":197,"BF16_bytes":total,"slots":slots,
+    "candidates":Json(results),"exponent_histogram":ToJson::to_json(histogram),"global_huffman_lengths":ToJson::to_json(lengths),"per_matrix":Json(per_matrix),
+    "matrix_issue_packets":9312256,"matrix_issue_ideal_ms_at_150MHz":62.08170666666667,"baseline_issue_ms":62.218848333333334,
+    "scope":"Actual checkpoint field histogram and byte budgets only. Full BF16 fields retained. 128B slot padding, old-format fallback and stated dictionary/header overhead included; baseline metadata reused as a scenario, not a new admitted ABI. No packed-stream inverse, hardware decoder, decoder throughput or physical performance claim. Huffman lengths are a statistical code budget, not a random-access RTL implementation. Slot histogram summations use each matrix once in the existing 16x64 grouping."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("LOSSLESS_NEXT_CHECKPOINT_BUDGET_PASS")
+  println(Json(results).stringify(indent=2))
+}

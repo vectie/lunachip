@@ -1,0 +1,93 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn number(j : Json) -> Double raise {
+  match j {Number(n,..)=>n;String(s)=>@string.parse_int64(s).to_double();_=>fail("number")}
+}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {fail("FRESH_MEASURED_JSON")}
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let prior="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let sources : Map[String,String]=Map([])
+  async fn read(path : String) -> Json {
+    let bytes=@fs.read_file(path).binary();sources[path]=hash(bytes)
+    @json.parse(@fs.read_file(path).text())
+  }
+  async fn performance(path : String) -> Map[String,Json] {
+    guard read(path) is Object(o) && o["status"]==Json("PASS") &&
+      o["tokens"]==Json(24) && o["full_logits_checked"]==Json(24) &&
+      o["full_logits_entries"]==Json(151936) && o["scheduler_hz"]==Json(150000000) &&
+      o["weight_bytes_per_output"]==Json(900198400) else {fail("qualified exact 24-output adaptive performance")}
+    o
+  }
+  let historical=performance(prior+"/candidate-run-v3/performance.json")
+  let fresh=performance(root+"/baseline-run-v1/performance.json")
+  let off=performance(root+"/off-run-v1/performance.json")
+  let on=performance(root+"/on-run-v1/performance.json")
+  assert_eq(off["metadata_prefetch_enabled"],Json(false));assert_eq(on["metadata_prefetch_enabled"],Json(true))
+  let diagnostics : Map[String,Json]=Map([])
+  let classes : Map[String,Map[String,Json]]=Map([])
+  for mode in ["off","on"] {
+    let dir=root+"/"+mode+"-diagnostic-v1"
+    assert_true(@fs.exists(dir+"/PASS"))
+    guard read(dir+"/classes.json") is Object(c) && c["status"]==Json("PASS") &&
+      c["all_categories_reconcile"]==Json(true) && c["physical_bytes_unchanged"]==Json(true) &&
+      c["enabled"]==Json(mode=="on") else {fail("verified classes")}
+    classes[mode]=c
+    guard read(dir+"/logits.json") is {"status":"PASS","full_logits_checked":12,"entries_each":151936,..} else {fail("diagnostic logits")}
+    let mig=read(dir+"/mig.json")
+    guard mig is {"status":"PASS","scope_byte_difference_from_scheduler":"0","physical_weight_bytes":"10802380800",..} else {fail("diagnostic byte reconciliation")}
+    diagnostics[mode]={"classes":Json(c),"mig":mig}
+  }
+  let comparisons : Map[String,Json]=Map([])
+  for (label,before) in [("historical_D",historical),("fresh_D",fresh),("same_image_off",off)] {
+    let deltas : Map[String,Json]=Map([])
+    for key in ["generated_tokens_s","host_ms_per_output","mean_start_to_done_cycles","mean_start_to_done_ms",
+      "weight_wait_ms_per_output","weight_no_response_ms_per_output","matrix_weights_GB_s",
+      "matrix_weights_percent_of_MIG_peak","wall_weights_GB_s","wall_weights_percent_of_MIG_peak"] {
+      deltas[key]={"before":before[key],"after":on[key],"change":number(on[key])-number(before[key])}
+    }
+    comparisons[label]={"metrics":Json(deltas),"speed_change_percent":(number(on["generated_tokens_s"])/number(before["generated_tokens_s"])-1.0)*100.0}
+  }
+  guard classes["off"]["ms_per_output"] is Object(a) && classes["on"]["ms_per_output"] is Object(b) else {fail("class times")}
+  let class_delta : Map[String,Double]=Map([])
+  for key,value in a {class_delta[key]=number(b[key])-number(value)}
+  let grouped : Map[String,Json]=Map([])
+  let meta : Map[String,Double]=Map([]);let payload : Map[String,Double]=Map([])
+  for (mode,times) in [("off",a),("on",b)] {
+    let meta_empty=number(times["empty_offered_meta"])+number(times["empty_after_meta"])
+    let payload_empty=number(times["empty_offered_payload"])+number(times["empty_after_payload"])
+    assert_eq(number(times["empty_unclassified"]),0.0)
+    meta[mode]=number(times["pending_meta_gap"])+meta_empty
+    payload[mode]=number(times["pending_payload_gap"])+payload_empty
+    grouped[mode]={"metadata_pending_ms":times["pending_meta_gap"],"metadata_associated_empty_ms":meta_empty,
+      "metadata_associated_total_ms":meta[mode],"payload_pending_ms":times["pending_payload_gap"],
+      "payload_associated_empty_ms":payload_empty,"payload_associated_total_ms":payload[mode],
+      "total_no_return_ms":meta[mode]+payload[mode]}
+  }
+  guard read("/work/builds/pblaze3-weight-supply-20261206-a1/candidate-diagnostic-v2/mig.json") is
+    {"status":"PASS","tokens":12,"ui_hz":200000000,"paired_e13":true,"taps":{"mig":{"ms_per_output":Object(e13),..},..},..} else {fail("historical E13 aggregate")}
+  guard read(prior+"/candidate-diagnostic-v3/mig.json") is
+    {"status":"PASS","tokens":12,"ui_hz":200000000,"adaptive_weights":true,"taps":{"mig":{"ms_per_output":Object(d),..},..},..} else {fail("historical D aggregate")}
+  let old_e13=number(e13["scope_pending_gap"])+number(e13["scope_empty_gap"])
+  let old_d=number(d["scope_pending_gap"])+number(d["scope_empty_gap"])
+  let attribution : Json={"current_classified":Json(grouped),
+    "metadata_associated_ms_saved":meta["off"]-meta["on"],
+    "payload_associated_ms_change":payload["on"]-payload["off"],
+    "net_no_return_ms_saved":meta["off"]+payload["off"]-meta["on"]-payload["on"],
+    "historical_E13_no_return_ms":old_e13,"historical_D_no_return_ms":old_d,
+    "historical_extra_no_return_ms":old_d-old_e13,
+    "current_off_extra_over_historical_E13_ms":meta["off"]+payload["off"]-old_e13,
+    "current_on_extra_over_historical_E13_ms":meta["on"]+payload["on"]-old_e13,
+    "interpretation":"OFF/ON type attribution is measured and reconciled. Historical E13/D totals have no type classifier; their comparison is an aggregate cross-run reference, not retrospective causal typing of the historical 1.73346 ms. AR-stall time overlaps response service and must not be added to these exclusive no-return categories."}
+  let on_rate=number(on["generated_tokens_s"])
+  @fs.write_file(output,({"schema":"lunachip.metadata-prefetch-measured/v1","status":"PASS",
+    "comparisons":Json(comparisons),"diagnostics":Json(diagnostics),"class_ms_change_on_minus_off":Json(class_delta),"gap_attribution":attribution,
+    "historical_D_tokens_s":historical["generated_tokens_s"],"same_image_off_tokens_s":off["generated_tokens_s"],
+    "prefetch_on_tokens_s":on["generated_tokens_s"],"target_20_reached":on_rate>=20.0,
+    "physical_bytes_per_output":900198400,"continuous_MIG_payload_floor_ms":70.328,
+    "full_logits_headline_each_mode":24,"full_logits_diagnostic_each_mode":12,"entries_each":151936,
+    "input_sha256":Json(sources),
+    "scope":"Same bitstream runtime OFF/ON, resident weights/programs, original BF16/ordered FP32 reference; short Hello four-output protocol includes first-token prefill. Historical D has no type classifier; new serial mode provides measured attribution. Categories label AXI ownership/offered AR/previous completion, not causal DDR bank stalls. Diagnostic reads outside headline runs; no model upload in warm timing. 20 tokens/s remains a target, not a hardware-independent ceiling."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+}

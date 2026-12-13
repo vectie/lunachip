@@ -1,0 +1,50 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [profile,part] && ["e13","e14"].contains(profile) && ["credit","credit-bmc","rest"].contains(part) else {fail("e13|e14 credit|credit-bmc|rest")}
+  let root="/work/builds/pblaze3-stream512-20261211-a1"
+  let source=root+"/"+profile+"-partition-input-v1-0"
+  let name=profile+"-"+part
+  let input=root+"/credit-split-"+name+"-input-v1"
+  let output=root+"/credit-split-"+name+"-v1"
+  assert_false(@fs.exists(input) || @fs.exists(output))
+  let original=@fs.read_file(source+"/formal.sv").text()
+  let fragments=original.split("assert(").to_array()
+  assert_eq(original.split("assert").count(),fragments.length())
+  let parts : Array[(String,String)]=[]
+  let mut credits=0
+  for fragment in fragments[1:] {
+    let text=fragment.to_owned()
+    let mut depth=1
+    let mut end=0
+    while depth>0 {let c=text.get_char(end).unwrap();if c=='(' {depth+=1} else if c==')' {depth-=1};end+=1}
+    let expression=text[:end-1].to_owned();let suffix=text[end:].to_owned()
+    assert_true(suffix.has_prefix(";"))
+    if expression=="f_read<=16" {credits+=1}
+    parts.push((expression,suffix))
+  }
+  assert_eq(credits,1)
+  assert_eq(original,fragments[0].to_owned()+parts.map(p=>"assert("+p.0+")"+p.1).join(""))
+  let selected=fragments[0].to_owned()+parts.map(p=>"assert("+(if (p.0=="f_read<=16")== (part!="rest") {p.0} else {"1'b1"})+")"+p.1).join("")
+  @fs.mkdir(input)
+  let hashes : Map[String,String]=Map([])
+  for file in @fs.readdir(source,sort=true) {
+    let bytes=@fs.read_file(source+"/"+file).binary()
+    hashes[file]=@crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+    if file=="formal.sv" {@fs.write_file(input+"/"+file,selected,create_mode=CreateNew)}
+    else if file=="job.sby" && part=="credit" {
+      let job=@fs.read_file(source+"/"+file).text()
+      assert_eq(job.split("mode bmc\n").count(),2)
+      assert_eq(job.split("smtbmc bitwuzla\n").count(),2)
+      assert_true(job.contains("depth 40\n"))
+      @fs.write_file(input+"/"+file,job.replace(old="mode bmc\n",new="mode prove\n").replace(old="smtbmc bitwuzla\n",new="abc pdr\n"),create_mode=CreateNew)
+    } else {@fs.write_file(input+"/"+file,bytes,create_mode=CreateNew)}
+  }
+  @fs.write_file(input+"/credit-split.json",({"profile":profile,"part":part,"parent":source,"parent_sha256":Json(hashes),"scope":"Exact two-way conjunctive partition of parent control assertions. Credit property checked by original Bitwuzla BMC40 (credit-bmc) or proved by PDR (credit); all remaining original properties checked by original Bitwuzla BMC40 (rest). No assumptions, DUT, nonassertion harness bytes or state changed. Credit and rest must both complete. PDR use additionally requires independent full PDR negative."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  let label=root+"/credit-split-"+name+"-gate-v1"
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx","--","formal",input,"/work/cache/pblaze3-credit-split-"+name,output],stdout=ToFile(label+".log"),stderr=ToFile(label+".stderr")).status()
+  @fs.write_file(label+".exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  println("PASS credit split "+name)
+}

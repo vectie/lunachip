@@ -116,7 +116,31 @@ pub const ORDERED_MAC_EDGES : Int32 = MAC_PRODUCT_EDGES + ORDERED_MAC_ROW_SLOTS
 /// `full_product` changes only the integer significand implementation, preserving
 /// latency, FP32 rounding, exceptions, row order and the accumulation pipeline.
 pub fn ordered_bf16_mac_lane(full_product~ : Bool = false) -> @ir.Module raise {
-  let b = @wire.ModuleBuilder::new("qwen_ordered_bf16_mac_lane")
+  ordered_lane(
+    full_product,
+    ORDERED_MAC_ROW_SLOTS,
+    "qwen_ordered_bf16_mac_lane",
+  )
+}
+
+///|
+/// Eight 64-row groups, three independent activations per weight packet.
+pub const TRIPLE_MAC_ROW_SLOTS : Int32 = 24
+
+///|
+/// Retire at the usual edge. Delay only the already rounded feedback value
+/// so the next column of this row can enter 24 edges after its predecessor.
+pub fn triple_bf16_mac_lane() -> @ir.Module raise {
+  ordered_lane(true, TRIPLE_MAC_ROW_SLOTS, "qwen_triple_bf16_mac_lane")
+}
+
+///|
+fn ordered_lane(
+  full_product : Bool,
+  slots : Int32,
+  name : String,
+) -> @ir.Module raise {
+  let b = @wire.ModuleBuilder::new(name)
   let d = b.rising_edge(b.input("clock", @wire.clock()))
   let p : MacPipe = { b, d, }
   let reset = b.input("reset", @wire.reset())
@@ -142,14 +166,12 @@ pub fn ordered_bf16_mac_lane(full_product~ : Bool = false) -> @ir.Module raise {
   let sum = b.register_state_in(d, @wire.uint(32))
   let live = b.register_state_in(d, @wire.bits(1), reset~)
   let init = b.bit_or(b.bit_not(live.value()), b.bit_and(valid, first))
-  let base = b.mux(init, u(b, 32, 0UL), sum.value())
+  let feedback = p.delay(sum.value(), slots - ORDERED_MAC_ROW_SLOTS)
+  let base = b.mux(init, u(b, 32, 0UL), feedback)
   // -0 is the additive identity for both signs of zero under RNE.
   let term = b.mux(valid, product, u(b, 32, 0x80000000UL))
   b.connect_next(sum, p.add_next(base, term))
-  b.connect_next(
-    live,
-    control(b.bit_or(live.value(), valid), ORDERED_MAC_ROW_SLOTS - 1),
-  )
+  b.connect_next(live, control(b.bit_or(live.value(), valid), slots - 1))
   for
     (name, signal) in [
       ("result", sum.value()),

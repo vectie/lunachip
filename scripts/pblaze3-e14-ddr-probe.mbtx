@@ -1,0 +1,70 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {
+    fail("FRESH_READ_ONLY_DDR_PROBE_TCL")
+  }
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {CHECKPOINT FRESH_OUTPUT}}
+    #|lassign $argv checkpoint output
+    #|foreach v {checkpoint output} {set $v [file normalize [set $v]]}
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {4a0bbc6d1e0e7bedcee0acb23bc2135eb43ddb8f7fdc3f099a4667105a373734}} {error {measured retimed input required}}
+    #|file mkdir $output; cd $output
+    #|set f [open physical.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|set_param general.maxThreads 4
+    #|open_checkpoint $checkpoint
+    #|if {[get_property PART [current_design]] ne {xc7k325tffg900-2}} {error {wrong device}}
+    #|set base {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst}
+    #|set source [get_cells -quiet $base/current_word_1_reg\[0\]]
+    #|set moved [get_pins -quiet $base/next_word0_carry_i_4__0/I0]
+    #|if {[llength $source]!=1 || [get_property REF_NAME $source] ne {FDRE} || [llength $moved]!=1} {error {measured source and load required}}
+    #|puts $f "SOURCE cell=$source bel=[get_bels -of_objects $source]"
+    #|foreach p {INIT IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {puts $f "PARAMETER name=$p value=[get_property $p $source]"}
+    #|foreach p {C CE D R Q} {
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $source/$p]]
+    #| if {[llength $net]!=1} {error {one source pin net required}}
+    #| puts $f "SOURCE_NET pin=$p net=$net"
+    #| if {$p eq {Q}} {
+    #|  foreach sink [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}] {
+    #|   puts $f "SOURCE_SINK pin=$sink bel=[get_bels -of_objects [get_cells -of_objects $sink]]"
+    #|  }
+    #| }
+    #|}
+    #|report_timing -through $moved -max_paths 4 -file source-paths.rpt
+    #|set lut_name $base/next_word0_carry_i_4__0
+    #|set lut [get_cells $lut_name]
+    #|puts $f "CARRY_INPUT_LUT cell=$lut_name bel=[get_bels -of_objects $lut] ref=[get_property REF_NAME $lut] init=[get_property INIT $lut] lock=[get_property LOCK_PINS $lut]"
+    #|foreach pin [get_pins -of_objects $lut -filter {DIRECTION == IN}] {
+    #| set path [get_timing_paths -delay_type max -through $pin -max_paths 1]
+    #| puts $f "CARRY_INPUT_PIN pin=$pin bel_pin=[get_bel_pins -of_objects $pin] net=[get_nets -top_net_of_hierarchical_group -segments -of_objects $pin] slack=[get_property SLACK $path]"
+    #|}
+    #|foreach x {96 97 98} {
+    #| foreach y {147 148 149 150} {
+    #|  set site [get_sites -quiet SLICE_X${x}Y${y}]
+    #|  if {[llength $site]!=1} {continue}
+    #|  foreach b {AFF BFF CFF DFF A5FF B5FF C5FF D5FF} {
+    #|   set bel [get_bels -quiet $site/$b]
+    #|   if {[llength $bel]!=1} {continue}
+    #|   set cells [get_cells -quiet -of_objects $bel]
+    #|   puts $f "FF_BEL bel=$bel used=[get_property IS_USED $bel] prohibit=[get_property PROHIBIT $bel] cells=$cells"
+    #|   foreach c $cells {
+    #|    puts $f "OCCUPANT cell=$c ref=[get_property REF_NAME $c]"
+    #|    foreach p {C CE R S} {
+    #|     set pin [get_pins -quiet $c/$p]
+    #|     if {[llength $pin]==1} {puts $f "OCCUPANT_CONTROL cell=$c pin=$p net=[get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]"}
+    #|    }
+    #|   }
+    #|  }
+    #| }
+    #|}
+    #|puts $f {READ_ONLY_DDR_PROBE_COMPLETE}; close $f
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

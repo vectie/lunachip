@@ -1,0 +1,858 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x/crypto",
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard args is [bundle, cache, bench, replay, synthesis, campaign, output, ..] &&
+    (
+      args.length() == 7 ||
+      args.length() == 11 ||
+      args.length() == 12 ||
+      args.length() == 13 ||
+      args.length() == 14 ||
+      args.length() == 16 ||
+      args.length() == 20 ||
+      args.length() == 21 ||
+      args.length() == 22 ||
+      args.length() == 23 ||
+      args.length() == 25 ||
+      args.length() == 27 ||
+      args.length() == 28
+    ) &&
+    !@fs.exists(output) else {
+    fail(
+      "BOARD_BUNDLE VERILATOR_CACHE EXACT_TESTBENCH REPLAY_LOG YOSYS_EVIDENCE E141_CAMPAIGN NEW_RECEIPT [ARGMAX_PROOF GEOMETRY_TEST ACCUMULATION_TEST DECODE_TEST [COMMAND_TESTS [WEIGHT_FILL_TEST [MULTIPLY_ROUND_PROOF [COUNTER_ADD_PROOF CHAIN_STATISTICS_REPLAY]]]]]",
+    )
+  }
+  let input_files = [bundle + "/SHA256SUMS", bench]
+  let pipe240 = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "pipeline_argmax": true, .. }
+  let prefetched_route = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "prefetched_descriptor_route": true, .. }
+  let prefetched_bounds = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "prefetched_descriptor_bounds": true, .. }
+  if prefetched_bounds {
+    assert_true(prefetched_route)
+    assert_true(@json.parse(@fs.read_file(bundle + "/job.json").text()) is { "descriptor_bounds_extra_admission_edges": 0, .. })
+    assert_true(@fs.read_file(args[10]).text().contains("DESCRIPTOR_BOUNDS_PREFETCH_PASS cases30 legacy_decisions exact_aperture overflow reserved no_extra_admission_edge"))
+  }
+  if prefetched_route {
+    assert_true(pipe240)
+    assert_true(
+      @json.parse(@fs.read_file(bundle + "/job.json").text())
+      is { "pipeline_decode": true, "descriptor_route_extra_edges": 0, .. },
+    )
+    assert_true(
+      @fs.read_file(args[10]).text().contains(
+        "DESCRIPTOR_ROUTE_PREFETCH_PASS cases16 consecutive_opposite_routes2 no_extra_admission_edge",
+      ),
+    )
+  }
+  let commands = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "pipeline_core_commands": true, .. }
+  let fill = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "pipeline_weight_fill": true, .. }
+  let ports = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "pipeline_matrix_ports": true, .. }
+  let host = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "pipeline_host_admission": true, .. }
+  let returns = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "pipeline_core_returns": true, .. }
+  assert_true(!returns || host)
+  let csr = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "pipeline_csr_reads": true, .. }
+  assert_true(!csr || returns)
+  let requests = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "pipeline_memory_requests": true, .. }
+  assert_true(!requests || csr)
+  let authorization = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "unissued_request_authorization_factored": true, .. }
+  assert_true(!authorization || requests)
+  let statistics = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "pipeline_chain_statistics": true, .. }
+  let compact = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "compact_request_extent": true, .. }
+  let parallel_bounds = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "parallel_request_bounds": true, .. }
+  if parallel_bounds {
+    assert_true(compact)
+    assert_true(
+      @json.parse(@fs.read_file(bundle + "/job.json").text())
+      is { "request_bounds_extra_edges": 0, .. },
+    )
+    // The compact branch below checks all68 and BMC40 receipts against the
+    // exact emitted bridge SHA. The earlier candidate's proof cannot pass it.
+  }
+  let aligned = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "speculative_add_alignment": true, .. }
+  let fetch = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "pipeline_program_read": true, .. }
+  let header = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "capture_stream_header": true, .. }
+  let native_multiply = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "native_multiply_synthesis": true, .. }
+  let normalization = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "parallel_product_normalization": true, .. }
+  let retimed_product = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "product_sum_coarse_normalization": true, .. }
+  let retimed_exponent = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "retimed_multiply_exponent": true, .. }
+  if retimed_exponent {
+    assert_true(retimed_product)
+    assert_eq(args.length(), 28)
+    assert_true(
+      @json.parse(@fs.read_file(bundle + "/job.json").text())
+      is { "multiply_exponent_sideband_edges": 3, .. },
+    )
+    let proof = args[27]
+    assert_true(@fs.read_file(proof + "/PASS").text().has_prefix("MULTIPLY_EXPONENT_ALL16_RESET_INDUCTION_PASS"))
+    assert_true(@fs.read_file(proof + "/native.log").text().contains("MULTIPLY_EXPONENT_RETIME_PASS pairs65536 edges66563 latency3 II1 exact_reset_tail"))
+    for row in @fs.read_file(proof + "/inputs.sha256").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest, path)) else { fail("exponent proof inventory") }
+      assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path.to_owned()).binary())), digest.to_owned())
+      input_files.push(path.to_owned())
+    }
+    input_files.push(proof + "/PASS")
+    input_files.push(proof + "/inputs.sha256")
+  }
+  if retimed_product {
+    assert_eq(args.length(), if retimed_exponent { 28 } else { 27 })
+    assert_true(normalization && ports)
+    assert_true(
+      @json.parse(@fs.read_file(bundle + "/job.json").text())
+      is {
+        "prepared_multiply_significands": true,
+        "product_normalization_extra_edges": 0,
+        "scheduler_multiply_edges": 6,
+        "ordered_reduction_issue_interval": 4,
+        "matrix_result_capture_extra_edges": 1,
+        "matrix_result_capture_issue_interval": 1,
+        ..
+      },
+    )
+    let proof = args[25]
+    assert_true(
+      @fs.read_file(proof + "/PASS").text().has_prefix("PRODUCT_RETIME_ALL83_BITS_EQUIVALENT_PASS"),
+    )
+    for row in @fs.read_file(proof + "/inputs.sha256").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest, path)) else {
+        fail("retimed product proof inventory")
+      }
+      assert_eq(
+        @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path.to_owned()).binary())),
+        digest.to_owned(),
+      )
+      input_files.push(path.to_owned())
+    }
+    assert_true(
+      @fs.read_file(proof + "/native.log").text().contains("PRODUCT_RETIME_BINARY_BITS_PASS cases8400 partial36x2_signed11 no_added_edge"),
+    )
+    let capture = @fs.read_file(args[26]).text()
+    assert_true(capture.trim().has_suffix("Total tests: 1, passed: 1, failed: 0."))
+    assert_true(capture.contains("MATRIX_RESULT_CAPTURE_PASS edges540 lanes64 II1 ReadOld reset_fault_cancel"))
+    for path in [proof + "/PASS", proof + "/inputs.sha256", args[26]] {
+      input_files.push(path)
+    }
+  }
+  let args = if retimed_product { args[:25] } else { args }
+  if normalization {
+    assert_true(native_multiply && header)
+    assert_eq(args.length(), 25)
+    assert_true(
+      @json.parse(@fs.read_file(bundle + "/job.json").text())
+      is {
+        "product_normalization_extra_edges": 0,
+        "scheduler_multiply_edges": 6,
+        "ordered_reduction_issue_interval": 4,
+        ..
+      },
+    )
+    let proof = args[23]
+    assert_true(
+      @fs.read_file(proof + "/PASS")
+      .text()
+      .has_prefix("PRODUCT_DISTANCE_ALL59_BITS_EQUIVALENT_PASS"),
+    )
+    for row in @fs.read_file(proof + "/inputs.sha256").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest, path)) else {
+        fail("product normalization inventory")
+      }
+      assert_eq(
+        @crypto.bytes_to_hex_string(
+          @crypto.sha256(@fs.read_file(path.to_owned()).binary()),
+        ),
+        digest.to_owned(),
+      )
+      input_files.push(path.to_owned())
+    }
+    assert_true(
+      @fs.read_file(proof + "/native.log")
+      .text()
+      .contains(
+        "PRODUCT_DISTANCE_BINARY_BITS_PASS cases4200 full48_and_signed11 no_added_edge",
+      ),
+    )
+    assert_true(
+      @fs.read_file(args[24])
+      .text()
+      .trim()
+      .has_suffix("Total tests: 1, passed: 1, failed: 0."),
+    )
+    for path in [proof + "/PASS", proof + "/inputs.sha256", args[24]] {
+      input_files.push(path)
+    }
+  }
+  // The two new proof arguments extend the existing, versioned gate layout.
+  let args = if normalization { args[:23] } else { args }
+  if native_multiply {
+    assert_true(header)
+    assert_eq(args.length(), 23)
+    assert_true(
+      @json.parse(@fs.read_file(bundle + "/job.json").text())
+      is {
+        "native_multiply_guard_count": 60,
+        "native_multiply_extra_edges": 0,
+        ..
+      },
+    )
+    let proof = args[22]
+    assert_true(
+      @fs.read_file(proof + "/PASS")
+      .text()
+      .has_prefix(
+        "NATIVE_MULTIPLY_UNSIGNED24_ALL48_GUARD_ONLY_MAPPING_PASS count60",
+      ),
+    )
+    for row in @fs.read_file(proof + "/inputs.sha256").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest, path)) else {
+        fail("native multiply inventory")
+      }
+      assert_eq(
+        @crypto.bytes_to_hex_string(
+          @crypto.sha256(@fs.read_file(path.to_owned()).binary()),
+        ),
+        digest.to_owned(),
+      )
+      input_files.push(path.to_owned())
+    }
+    assert_eq(
+      @fs.read_file(proof + "/core.sha256").text(),
+      @crypto.bytes_to_hex_string(
+        @crypto.sha256(@fs.read_file(bundle + "/core.sv").binary()),
+      ) +
+      "\n",
+    )
+    guard replay.strip_suffix("/replay.log") is Some(directory) else {
+      fail("complete replay path")
+    }
+    let replay_root = directory.to_owned()
+    guard @json.parse(@fs.read_file(replay_root + "/build.command.json").text())
+      is { "arguments": Array(arguments), .. } else {
+      fail("build arguments")
+    }
+    assert_true(arguments.contains(Json("-DSYNTHESIS")))
+    assert_true(
+      @fs.read_file(replay_root + "/PASS")
+      .text()
+      .contains("NATIVE_MULTIPLY_SYNTHESIS_BRANCH_REPLAY_PASS"),
+    )
+    assert_true(
+      @fs.read_file(synthesis + "/core.ys").text().contains("-D SYNTHESIS "),
+    )
+    for
+      path in [
+        proof + "/PASS",
+        proof + "/inputs.sha256",
+        proof + "/core.sha256",
+        replay_root + "/build.command.json",
+        replay_root + "/PASS",
+        synthesis + "/core.ys",
+      ] {
+      input_files.push(path)
+    }
+  }
+  if header {
+    assert_true(fetch)
+    assert_eq(args.length(), if native_multiply { 23 } else { 22 })
+    assert_true(
+      @json.parse(@fs.read_file(bundle + "/job.json").text())
+      is {
+        "stream_header_authorization_extra_edges": 0,
+        "staged_matrix_row_geometry": true,
+        ..
+      },
+    )
+    let log = @fs.read_file(args[21]).text()
+    for
+      marker in [
+        "Total tests: 2, passed: 2, failed: 0.", "STREAM_HEADER_CAPTURE_COMPLETE_REPLAY_PASS",
+        "STREAM_HEADER_CAPTURE_HELD_FAULT_PASS baseline_and_candidate",
+      ] {
+      assert_true(log.contains(marker), msg=marker)
+    }
+    input_files.push(args[21])
+  }
+  if fetch {
+    assert_true(aligned)
+    assert_eq(
+      args.length(),
+      if native_multiply {
+        23
+      } else if header {
+        22
+      } else {
+        21
+      },
+    )
+    assert_true(
+      @json.parse(@fs.read_file(bundle + "/job.json").text())
+      is {
+        "program_fetch_extra_edges_per_descriptor": 16,
+        "matrix_result_fifo_storage": "block",
+        ..
+      },
+    )
+    assert_true(
+      @fs.read_file(bundle + "/core.sv")
+      .text()
+      .contains(
+        "ordered_packet_fifo #(.WIDTH(2051),.MEMORY(\"block\")) results",
+      ),
+    )
+    let log = @fs.read_file(args[20]).text()
+    for
+      marker in [
+        "Total tests: 3, passed: 3, failed: 0.", "PROGRAM_FETCH_PIPELINE_BITS_PASS descriptors3 extra_edges48 host_reads_unchanged",
+        "PROGRAM_FETCH_PIPELINE_REJECT_PASS", "PROGRAM_FETCH_PIPELINE_CANCEL_PASS both_wait_edges reset restart",
+      ] {
+      assert_true(log.contains(marker), msg=marker)
+    }
+    input_files.push(args[20])
+  }
+  if aligned {
+    assert_true(compact)
+    assert_eq(
+      args.length(),
+      if native_multiply {
+        23
+      } else if header {
+        22
+      } else if fetch {
+        21
+      } else {
+        20
+      },
+    )
+    for
+      (index, marker) in [
+        (16, "ADDITION_ALIGN_ALL64_BITS_EQUIVALENT_PASS"),
+        (17, "LOADER_COUNTER_ALL36_TRANSITION_EQUIVALENT_PASS"),
+        (18, "INGRESS_EXACT_RTL_INDUCTION_PASS"),
+      ] {
+      let proof = args[index]
+      assert_true(@fs.read_file(proof + "/PASS").text().has_prefix(marker))
+      for
+        row in @fs.read_file(proof + "/inputs.sha256").text().trim().split("\n") {
+        guard row.split_once("  ") is Some((digest, path)) else {
+          fail("local path proof inventory")
+        }
+        assert_eq(
+          @crypto.bytes_to_hex_string(
+            @crypto.sha256(@fs.read_file(path.to_owned()).binary()),
+          ),
+          digest.to_owned(),
+        )
+        input_files.push(path.to_owned())
+      }
+      input_files.push(proof + "/PASS")
+      input_files.push(proof + "/inputs.sha256")
+    }
+    assert_eq(
+      @fs.read_file(args[18] + "/core.sha256").text(),
+      @crypto.bytes_to_hex_string(
+        @crypto.sha256(@fs.read_file(bundle + "/core.sv").binary()),
+      ) +
+      "\n",
+    )
+    input_files.push(args[18] + "/core.sha256")
+    let pointer = @fs.read_file(args[19]).text()
+    for
+      marker in [
+        "Total tests: 3, passed: 3, failed: 0.", "POINTER_SPAN_PIPELINE_BITS_PASS",
+        "POINTER_SPAN_CANCEL_PASS",
+      ] {
+      assert_true(pointer.contains(marker))
+    }
+    input_files.push(args[19])
+  }
+  if compact {
+    assert_true(statistics)
+    assert_true(
+      @fs.read_file(bundle + "/compact-bridge-PASS")
+      .text()
+      .has_prefix(
+        "COMPACT_EXTENT_ALL73_REQUEST_ALL68_EXACT_BRIDGE_BMC40_REPLAY_PASS",
+      ),
+    )
+    assert_eq(
+      @fs.read_file(bundle + "/compact-bridge-bridge.sha256").text(),
+      @crypto.bytes_to_hex_string(
+        @crypto.sha256(@fs.read_file(bundle + "/bridge.sv").binary()),
+      ) +
+      "\n",
+    )
+    for
+      row in @fs.read_file(bundle + "/compact-bridge-inputs.sha256")
+      .text()
+      .trim()
+      .split("\n") {
+      guard row.split_once("  ") is Some((digest, path)) else {
+        fail("compact bridge inventory")
+      }
+      assert_eq(
+        @crypto.bytes_to_hex_string(
+          @crypto.sha256(@fs.read_file(path.to_owned()).binary()),
+        ),
+        digest.to_owned(),
+      )
+      input_files.push(path.to_owned())
+    }
+    for name in ["PASS", "bridge.sha256", "inputs.sha256"] {
+      input_files.push(bundle + "/compact-bridge-" + name)
+    }
+  }
+  assert_true(!statistics || authorization)
+  assert_true(!host || commands)
+  assert_true(!ports || fill)
+  let rounding = @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "lookahead_multiply_pack": true, .. }
+  assert_true(!rounding || (pipe240 && fill))
+  if pipe240 {
+    assert_eq(
+      args.length(),
+      if native_multiply {
+        23
+      } else if header {
+        22
+      } else if fetch {
+        21
+      } else if aligned {
+        20
+      } else if statistics {
+        16
+      } else if rounding {
+        14
+      } else if fill {
+        13
+      } else if commands {
+        12
+      } else {
+        11
+      },
+    )
+    let proof = args[7]
+    assert_true(
+      @fs.read_file(proof + "/PASS")
+      .text()
+      .contains("8-step bounded drainage equivalence"),
+    )
+    assert_true(
+      @fs.read_file(proof + "/verilator-run.log")
+      .text()
+      .contains("ARGMAX_DIFFERENTIAL_PASS edges=991 checks=6937"),
+    )
+    let inventories = ["inputs.sha256"]
+    if @fs.exists(proof + "/formal-reference.sha256") {
+      inventories.push("formal-reference.sha256")
+    } else {
+      // Fresh proofs own their solver logs; only reused identical proofs have
+      // a formal-reference inventory. Preserve and check both modes explicitly.
+      for
+        (name, marker, option) in [
+          (
+            "proof", "SAT proof finished - no model found: SUCCESS!", " -verify ",
+          ),
+          ("negative", "SAT proof finished - model found: FAIL!", " -falsify "),
+        ] {
+        let command = @fs.read_file(proof + "/" + name + ".ys").text()
+        assert_true(
+          command.has_prefix("read_verilog -sv -noautowire proof.sv;"),
+        )
+        assert_true(
+          command.contains("sat -seq 8 -timeout 300 -set-init-zero -set-at 1 "),
+        )
+        assert_true(command.contains(option))
+        let log = @fs.read_file(proof + "/" + name + ".log").text()
+        assert_true(log.contains(marker))
+        input_files.push(proof + "/" + name + ".ys")
+        input_files.push(proof + "/" + name + ".log")
+      }
+    }
+    for name in inventories {
+      let inventory = proof + "/" + name
+      for row in @fs.read_file(inventory).text().trim().split("\n") {
+        guard row.split_once("  ") is Some((digest, file)) else {
+          fail("pipeline proof inventory")
+        }
+        assert_eq(
+          @crypto.bytes_to_hex_string(
+            @crypto.sha256(@fs.read_file(file.to_owned()).binary()),
+          ),
+          digest.to_owned(),
+        )
+        input_files.push(file.to_owned())
+      }
+      input_files.push(inventory)
+    }
+    for (index, count) in [(8, 1), (9, 2), (10, if prefetched_bounds { 3 } else if prefetched_route { 2 } else { 1 })] {
+      let path = args[index]
+      assert_true(
+        @fs.read_file(path)
+        .text()
+        .contains(
+          "Total tests: " +
+          count.to_string() +
+          ", passed: " +
+          count.to_string() +
+          ", failed: 0.",
+        ),
+      )
+      input_files.push(path)
+    }
+    input_files.push(proof + "/PASS")
+    input_files.push(proof + "/verilator-run.log")
+    if commands {
+      assert_true(
+        @fs.read_file(args[11])
+        .text()
+        .trim()
+        .has_suffix(
+          if aligned {
+            "Total tests: 37, passed: 37, failed: 0."
+          } else if compact {
+            "Total tests: 35, passed: 35, failed: 0."
+          } else if statistics {
+            "Total tests: 34, passed: 34, failed: 0."
+          } else if authorization {
+            "Total tests: 31, passed: 31, failed: 0."
+          } else if requests {
+            "Total tests: 30, passed: 30, failed: 0."
+          } else if csr {
+            "Total tests: 27, passed: 27, failed: 0."
+          } else if returns {
+            "Total tests: 25, passed: 25, failed: 0."
+          } else if host {
+            "Total tests: 23, passed: 23, failed: 0."
+          } else {
+            "Total tests: 21, passed: 21, failed: 0."
+          },
+        ),
+      )
+      input_files.push(args[11])
+      if compact {
+        assert_true(
+          @fs.read_file(args[11])
+          .text()
+          .contains(
+            "STORE_FILL_PACKET_PIPELINE_PASS words=64 interval=1 reset=cancel",
+          ),
+        )
+      }
+      if authorization {
+        assert_true(
+          @fs.read_file(args[11])
+          .text()
+          .contains(
+            "REQUEST_AUTHORIZATION_ALL14_PASS combinations=16384 admitted=80",
+          ),
+        )
+      }
+      if statistics {
+        assert_true(
+          @fs.read_file(args[11])
+          .text()
+          .contains(
+            "CHAIN_STATISTICS_CONTINUOUS_RESET_PASS edges=2003 event_interval=1",
+          ),
+        )
+        for
+          (index, marker) in [
+            (14, "COUNTER_ADD_ALL128_BITS_EQUIVALENT_PASS "),
+            (15, "CHAIN_STATISTICS_RTL_REPLAY_PASS edges=2003 checks=8012;"),
+          ] {
+          let proof = args[index]
+          assert_true(@fs.read_file(proof + "/PASS").text().has_prefix(marker))
+          let inventory = proof + "/inputs.sha256"
+          for row in @fs.read_file(inventory).text().trim().split("\n") {
+            guard row.split_once("  ") is Some((digest, file)) else {
+              fail("statistics proof inventory")
+            }
+            assert_eq(
+              @crypto.bytes_to_hex_string(
+                @crypto.sha256(@fs.read_file(file.to_owned()).binary()),
+              ),
+              digest.to_owned(),
+            )
+            input_files.push(file.to_owned())
+          }
+          input_files.push(inventory)
+          input_files.push(proof + "/PASS")
+        }
+      }
+    }
+    if fill {
+      assert_true(commands)
+      assert_true(
+        @fs.read_file(args[12])
+        .text()
+        .trim()
+        .has_suffix("Total tests: 1, passed: 1, failed: 0."),
+      )
+      input_files.push(args[12])
+    }
+    if rounding {
+      let proof = args[13]
+      assert_true(
+        @fs.read_file(proof + "/PASS")
+        .text()
+        .has_prefix("MULTIPLY_ROUND_ALL39_BITS_EQUIVALENT_PASS "),
+      )
+      let inventory = proof + "/inputs.sha256"
+      for row in @fs.read_file(inventory).text().trim().split("\n") {
+        guard row.split_once("  ") is Some((digest, file)) else {
+          fail("multiply rounding proof inventory")
+        }
+        assert_eq(
+          @crypto.bytes_to_hex_string(
+            @crypto.sha256(@fs.read_file(file.to_owned()).binary()),
+          ),
+          digest.to_owned(),
+        )
+        input_files.push(file.to_owned())
+      }
+      input_files.push(inventory)
+      input_files.push(proof + "/PASS")
+    }
+  } else {
+    assert_eq(args.length(), 7)
+  }
+  for name in ["formal-v2", "negative-v2", "bridge-verilator-v2"] {
+    let path = campaign + "/" + name + "/receipt.json"
+    guard @json.parse(@fs.read_file(path).text())
+      is {
+        "status": "PASS",
+        "input": String(input),
+        "inputs_sha256": Object(hashes),
+        ..
+      } else {
+      fail("E141 digital gate " + name)
+    }
+    for file, expected in hashes {
+      assert_eq(
+        Json(
+          @crypto.bytes_to_hex_string(
+            @crypto.sha256(@fs.read_file(input + "/" + file).binary()),
+          ),
+        ),
+        expected,
+      )
+    }
+    if name == "formal-v2" {
+      assert_true(
+        @fs.read_file(input + "/job.sby")
+        .text()
+        .contains("mode bmc\ndepth 40\n"),
+      )
+      assert_true(
+        @fs.read_file(campaign + "/" + name + "/formal.stdout")
+        .text()
+        .contains("DONE (PASS, rc=0)"),
+      )
+    }
+    if name == "negative-v2" {
+      let negative = @fs.read_file(campaign + "/" + name + "/formal.stdout").text()
+      assert_true(
+        negative.contains("DONE (FAIL, rc=0)") && negative.contains("step 9"),
+      )
+    }
+    input_files.push(path)
+  }
+  let model = campaign + "/full-model-e14-v1.json"
+  guard @json.parse(@fs.read_file(model).text())
+    is {
+      "status": "PASS",
+      "encoding": "e14-80-143-slot1024/v1",
+      "matrices": 197,
+      "original_bytes": "1191968768",
+      "physical_payload_bytes": "1042972672",
+      ..
+    } else {
+    fail("E141 full model roundtrip")
+  }
+  input_files.push(model)
+  let testbench = @fs.read_file(bench).text()
+  assert_eq(testbench.split("BASE=32'h80100000").count(), 2)
+  assert_false(testbench.contains("BASE=32'h40000000"))
+  let wrapper = @fs.read_file(bundle + "/pblaze3_layer_system.sv").text()
+  for channel in ["aw", "ar"] {
+    assert_eq(
+      wrapper.split("(s_axi_" + channel + "addr - 32'h80100000)").count(),
+      2,
+      msg="physical PCIe read/write aperture must match the testbench",
+    )
+  }
+  for
+    name in ["core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv"] {
+    assert_eq(
+      @fs.read_file(bundle + "/" + name).binary(),
+      @fs.read_file(cache + "/" + name).binary(),
+    )
+    input_files.push(cache + "/" + name)
+  }
+  assert_eq(
+    @fs.read_file(bench).binary(),
+    @fs.read_file(cache + "/fused-system-tb.sv").binary(),
+  )
+  for
+    name in [
+      "obj_dir/Vordered_system_tb__verFiles.dat", "obj_dir/Vordered_system_tb", "vendor/glbl.v",
+      "vendor/xpm_cdc/hdl/xpm_cdc_compat.sv", "vendor/xpm_memory/hdl/xpm_memory.sv",
+      "vendor/xpm_fifo/hdl/xpm_fifo.sv",
+    ] {
+    input_files.push(cache + "/" + name)
+  }
+  let log = @fs.read_file(replay).text()
+  if pipe240 {
+    for
+      marker in [
+        "PASS reduction feedback II=4 pairs=", "PASS AGP1 2048 committed burst-store scores, exact first maximum and drained DONE",
+      ] {
+      assert_true(log.contains(marker), msg=marker)
+    }
+  }
+  if @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is { "short_reduction_feedback": true, .. } {
+    assert_true(log.contains("PASS reduction feedback II=2 pairs="))
+    assert_true(
+      testbench.contains("reduction timing monitor was not exercised"),
+    )
+  }
+  for n in [1, 3, 64, 65, 3072, 4096] {
+    assert_true(log.contains("PASS SWG1 n=" + n.to_string() + " "))
+  }
+  for
+    marker in [
+      "PASS complete ordered system replay", "Verilator 5.050", "PASS SWG1 alias rejection, NaN fault, no late writes and in-flight reset",
+      "PASS 2048 full Q words stored in 32 AXI bursts", "PASS SWG1 shared unary transitions without reset",
+      "PASS E141 exact physical bytes and complete ordered matrix replay", "PASS N=512 K=3072 packed=2",
+    ] {
+    assert_true(log.contains(marker), msg=marker)
+  }
+  for marker in ["FATAL", "Fatal", "ERROR", "%Error"] {
+    assert_false(log.contains(marker), msg=marker)
+  }
+  assert_true(@fs.exists(synthesis + "/PASS"))
+  for name in ["core", "controller", "bridge"] {
+    let expected = @crypto.bytes_to_hex_string(
+      @crypto.sha256(@fs.read_file(bundle + "/" + name + ".sv").binary()),
+    )
+    assert_eq(
+      @fs.read_file(synthesis + "/" + name + ".sha256").text(),
+      expected + "  " + name + ".sv\n",
+    )
+  }
+  for
+    name in [
+      "PASS", "version.txt", "image-config.txt", "core.log", "controller.log", "bridge.log",
+    ] {
+    input_files.push(synthesis + "/" + name)
+  }
+  @fs.mkdir(output)
+  @fs.write_file(
+    output + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-e14-validation-receipt.mbtx").binary(),
+    create_mode=CreateNew,
+  )
+  input_files.push(output + "/driver.mbtx")
+  let hashes = @shell.Cmd("sha256sum", input_files).output()
+  hashes.check()
+  @fs.write_file(
+    output + "/inputs.sha256",
+    hashes.stdout(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(output + "/simulate.console", log, create_mode=CreateNew)
+  let receipts = @shell.Cmd("sha256sum", [
+    output + "/inputs.sha256",
+    output + "/simulate.console",
+  ]).output()
+  receipts.check()
+  @fs.write_file(
+    output + "/SIMULATION_COMPLETE",
+    receipts.stdout() +
+    "BOARD_PCIE_BASE_PASS 0x80100000\n" +
+    "E141_BRIDGE_DIGITAL_GATES_PASS bounded40_negative9\n" +
+    "E141_FULL_MODEL_EXACT_ROUNDTRIP_PASS\n" +
+    "FULL_VERILATOR_SWG1_PASS 5.050 amd64 c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299\n" +
+    "PINNED_YOSYS_SWG1_PASS 0.68 10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775\n" +
+    (if pipe240 {
+      "PIPE240_ARGMAX_BOUNDED8_DIFFERENTIAL991_PASS\nPIPE240_GEOMETRY_AND_ACCUMULATION_PASS\n"
+    } else {
+      ""
+    }) +
+    (if prefetched_route { "PIPE240_DESCRIPTOR_ROUTE_PREFETCH_PASS\n" } else { "" }) +
+    (if prefetched_bounds { "PIPE240_DESCRIPTOR_BOUNDS_PREFETCH_PASS\n" } else { "" }) +
+    (if retimed_exponent { "PIPE240_MULTIPLY_EXPONENT_RESET_INDUCTION_PASS\n" } else { "" }) +
+    (if commands { "PIPE240_COMMAND_BOUNDARY21_PASS\n" } else { "" }) +
+    (if fill { "PIPE240_WEIGHT_FILL_CONTINUOUS_RESET_PASS\n" } else { "" }) +
+    (if ports { "PIPE240_MATRIX_PORTS_ORDERED_PASS\n" } else { "" }) +
+    (if host { "PIPE240_HOST_ADMISSION23_PASS\n" } else { "" }) +
+    (if returns { "PIPE240_CORE_RETURN25_PASS\n" } else { "" }) +
+    (if csr { "PIPE240_CSR_READ27_PASS\n" } else { "" }) +
+    (if requests { "PIPE240_MEMORY_REQUEST30_PASS\n" } else { "" }) +
+    (if rounding { "PIPE240_MULTIPLY_ROUND_ALL39_PASS\n" } else { "" }) +
+    (if statistics {
+      "PIPE240_CHAIN_STATISTICS_RTL_AND_COUNTER_ALL128_PASS\n"
+    } else {
+      ""
+    }) +
+    (if compact {
+      "PIPE240_COMPACT_BRIDGE_AND_LOCAL_MEMORY_PORTS_PASS\n"
+    } else {
+      ""
+    }) +
+    (if aligned { "PIPE240_ALIGN_LOADER_INGRESS_POINTER_PASS\n" } else { "" }) +
+    (if parallel_bounds { "PIPE240_PARALLEL_REQUEST_BOUNDS_ALL68_PASS\n" } else { "" }) +
+    (if fetch { "PIPE240_PROGRAM_FETCH_AND_RESULT_STORAGE_PASS\n" } else { "" }) +
+    (if header { "PIPE240_STREAM_HEADER_AND_ROW_GEOMETRY_PASS\n" } else { "" }) +
+    (if native_multiply {
+      "PIPE240_NATIVE_MULTIPLY_ALL48_REPLAY_PASS\n"
+    } else {
+      ""
+    }) +
+    (if normalization {
+      "PIPE240_PRODUCT_NORMALIZATION_ALL59_PASS\n"
+    } else {
+      ""
+    }) +
+    (if retimed_product {
+      "PIPE240_RETIMED_PRODUCT_ALL83_AND_RESULT_CAPTURE_PASS\n"
+    } else {
+      ""
+    }) +
+    (if authorization {
+      "PIPE240_REQUEST_AUTHORIZATION_ALL14_PASS\n"
+    } else {
+      ""
+    }),
+    create_mode=CreateNew,
+  )
+}

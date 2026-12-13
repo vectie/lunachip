@@ -1,0 +1,94 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [output] &&
+    output.has_prefix("/work/builds/") &&
+    !@fs.exists(output) else {
+    fail("FRESH_MULTIPLY_LOOKAHEAD_PROOFS")
+  }
+  @fs.mkdir(output)
+  @fs.write_file(
+    output + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-issue-clock-multiply.mbtx").binary(),
+  )
+  let inputs = StringBuilder()
+  for
+    (name, flag, file) in [
+      ("round", "LUNACHIP_MULTIPLY_ROUND_PRINT", "multiply_round"),
+      ("distance", "LUNACHIP_PRODUCT_DISTANCE_PRINT", "product_distance"),
+    ] {
+    let options : Map[String, String] = Map([])
+    options[flag] = "1"
+    let log = output + "/" + name + "-native.log"
+    let code = @shell.Cmd(
+      "moon",
+      [
+        "test",
+        "designs/qwen_layer/" + file + "_wbtest.mbt",
+        "--target",
+        "native",
+        "--release",
+        "--deny-warn",
+        "--jobs",
+        "2",
+      ],
+      env=options,
+      stdout=ToFile(log),
+      stderr=ToFile(log + ".stderr"),
+    ).status()
+    assert_eq(code, 0)
+    let script = if name == "round" {
+      "pblaze3-multiply-round-proof.mbtx"
+    } else {
+      "pblaze3-product-distance-proof.mbtx"
+    }
+    let code = @shell.Cmd(
+      "moon",
+      ["run", "scripts/" + script, "--", log, output + "/" + name],
+      stdout=ToFile(output + "/" + name + "-proof.log"),
+      stderr=ToFile(output + "/" + name + "-proof.stderr"),
+    ).status()
+    assert_eq(code, 0)
+    for
+      row in @fs.read_file(output + "/" + name + "/inputs.sha256")
+      .text()
+      .trim()
+      .split("\n") {
+      guard row.split_once("  ") is Some((expected, path)) else {
+        fail("proof inventory")
+      }
+      assert_eq(
+        @crypto.bytes_to_hex_string(
+          @crypto.sha256(@fs.read_file(path.to_owned()).binary()),
+        ),
+        expected.to_owned(),
+      )
+      inputs.write_string(row.to_owned() + "\n")
+    }
+    for tail in ["PASS", "inputs.sha256"] {
+      let path = output + "/" + name + "/" + tail
+      inputs.write_string(
+        @crypto.bytes_to_hex_string(
+          @crypto.sha256(@fs.read_file(path).binary()),
+        ) +
+        "  " +
+        path +
+        "\n",
+      )
+    }
+    println("PASS multiply " + name)
+  }
+  @fs.write_file(output + "/inputs.sha256", inputs.to_string())
+  @fs.write_file(
+    output + "/PASS",
+    "MULTIPLY_LOOKAHEAD_ALL39_ROUND_ALL59_DISTANCE_EQUIVALENT_NO_ADDED_EDGE_PASS\n",
+  )
+}

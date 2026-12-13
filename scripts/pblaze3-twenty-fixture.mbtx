@@ -1,0 +1,73 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn num(v : Json) -> UInt32 raise {match v {Number(n,..)=>n.to_uint();String(s)=>@string.parse_uint(s);_=>fail("word")}}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn words(bytes : ArrayView[Byte]) -> Array[UInt32] {
+  Array::makei(bytes.length()/4,i=>bytes[i*4].to_uint()|(bytes[i*4+1].to_uint()<<8)|(bytes[i*4+2].to_uint()<<16)|(bytes[i*4+3].to_uint()<<24))
+}
+async fn main {
+  guard @env.args()[1:] is [output,receipt] && !@fs.exists(output) && !@fs.exists(receipt) else {fail("FRESH_FIXTURE FRESH_INVERSE_RECEIPT")}
+  let baseline="/work/builds/pblaze3-weight-supply-20261206-a1/qualification-e13-v1.json"
+  let raw=@fs.read_file(baseline).binary()
+  guard @json.parse(@fs.read_file(baseline).text()) is Object(fields) && fields["program_words"] is Array(program_json) && fields["assets"] is Array(assets) else {fail("fixture")}
+  assert_eq(fields["weight_layout"],Json("e13-e14-context16-k256-subtile64/v1"))
+  let program=program_json.map(num);let original=program.copy()
+  let old=Array::make(131072,b'\x00');let present=Array::make(131072,false)
+  for asset in assets {
+    guard asset is {"address":a,"words":Array(data),..} else {fail("asset")}
+    let address=num(a)
+    if address>=0x50000000U && address<0x50020000U {
+      let offset=(address-0x50000000U).reinterpret_as_int()
+      for i,w in data {for j in 0..<4 {let at=offset+4*i+j;assert_false(present[at]);present[at]=true;old[at]=(num(w)>>(8*j)).to_byte()}}
+    }
+  }
+  assert_true(present.all(x=>x))
+  let packed=Array::make(131072,b'\x00');let metadata=Array::make(128,b'\xff')
+  for slot in 0..<64 {
+    let width=12+slot%3;let base=if width==14 {80} else {112}
+    metadata[slot]=(((width-12)<<6)|(base-80)).to_byte()
+    for i in 0..<1024 {
+      let at=slot*2048+i*13/8
+      let code=((old[at].to_uint()|(old[at+1].to_uint()<<8)|(old[at+2].to_uint()<<16))>>(i*13%8))&8191U
+      let word=(code&127U)|(((code>>8)+96U)<<7)|((code&128U)<<8)
+      let row=slot%4*16+i/64
+      assert_eq(word,0x3f80U+row.reinterpret_as_uint())
+      let next=(word&127U)|((word>>8)&128U)|((((word>>7)&255U)-base.reinterpret_as_uint())<<8)
+      for bit in 0..<width {let p=slot*16384+i*width+bit;packed[p/8]=(packed[p/8].to_uint()|(((next>>bit)&1U)<<(p%8))).to_byte()}
+    }
+  }
+  for row in 0..<64 {for col in 0..<1024 {
+    let slot=col/64*4+row/16;let width=12+(metadata[slot].to_int()>>6);let base=80+(metadata[slot].to_int()&63)
+    let bit=(row%16*64+col%64)*width;let at=slot*2048+bit/8
+    let code=((packed[at].to_uint()|(packed[at+1].to_uint()<<8)|(packed[at+2].to_uint()<<16))>>(bit%8))&((1U<<width)-1U)
+    assert_eq((code&127U)|(((code>>8)+base.reinterpret_as_uint())<<7)|((code&128U)<<8),0x3f80U+row.reinterpret_as_uint())
+  }}
+  for slot in 0..<64 {for at in ((12+slot%3)*128)..<2048 {assert_eq(packed[slot*2048+at],b'\x00')}}
+  let mut matrices=0
+  for i in 0..<(program.length()/16) {if program[i*16]==4U {
+    assert_eq(program[i*16+4],64U);assert_eq(program[i*16+5],1024U);assert_eq(program[i*16+8],0x50000000U);assert_eq(program[i*16+10],7U)
+    program[i*16+10]=8U;matrices+=1
+  }}
+  assert_eq(matrices,1)
+  for i,w in program {assert_eq(w,if i==26 {8U} else {original[i]})}
+  let next : Array[Json]=assets.map(asset=>{
+    guard asset is {"address":a,..} else {fail("asset")}
+    let address=num(a)
+    if address>=0x50000000U && address<0x50020000U {
+      let offset=(address-0x50000000U).reinterpret_as_int()
+      ({"address":a,"words":Json(words(packed[offset:offset+16384]))}:Json)
+    } else {asset}
+  })
+  next.push({"address":Json(0x7ffa0000UL),"words":Json(words(metadata[:]))})
+  let encoded=Array::make(program.length()*4,b'\x00')
+  for i,w in program {for j in 0..<4 {encoded[i*4+j]=(w>>(8*j)).to_byte()}}
+  fields["program_words"]=Json(program);fields["source_program"]=Json(hash(Bytes::from_array(encoded[:])))
+  fields["assets"]=Json(next);fields["matrix_descriptor_flags"]=Json(8)
+  fields["weight_layout"]=Json("adaptive-12-13-14-context16-k256-subtile64/v1")
+  fields["adaptive_fixture_scope"]="Independently decode all 65536 E13 weights, recode mixed 12/13/14-bit slots, invert all words, retain scalar operations and every output; add mapped metadata with invalid overfetch padding."
+  @fs.write_file(output,Json(fields).stringify(indent=2)+"\n",create_mode=CreateNew)
+  assert_true(@fs.file_size(output)<=1048576L)
+  @fs.write_file(receipt,({"status":"PASS","baseline_sha256":hash(raw),"fixture_sha256":hash(@fs.read_file(output).binary()),"words_checked":65536,"metadata_bytes":128,"matrix_descriptor_flags":8}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("ADAPTIVE_FIXTURE_ALL65536_WEIGHTS_EXACT_AND_SCALARS_RETAINED_PASS")
+}

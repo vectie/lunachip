@@ -63,7 +63,7 @@ verify_transport() {
   [ "$(wc -l <"$lcpytg_transport" | tr -d ' ')" -eq 5 ] &&
     grep -Fx 'LUNACHIP-YOSYS-TRANSPORT 1' "$lcpytg_transport" >/dev/null &&
     grep -Fx 'MODE volume' "$lcpytg_transport" >/dev/null &&
-    grep -Fx 'PERMISSION-INITIALIZER pinned-image-python-os-chmod-v1' \
+    grep -Fx 'PERMISSION-INITIALIZER pinned-image-tar-directory-mode-v2' \
       "$lcpytg_transport" >/dev/null &&
     grep -Eq '^RUNTIME-USER [0-9]+:[0-9]+$' "$lcpytg_transport" &&
     grep -Fx "OCI-IMAGE $lcpytg_image" "$lcpytg_transport" >/dev/null

@@ -1,0 +1,179 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard args is [template, output, ..] &&
+    (args.length() == 2 ||
+      (args.length() == 3 &&
+        ["cached-v5", "resume-v7"].contains(args[2]))) &&
+    !@fs.exists(output) else {
+    fail("ORDINARY_ROUTE_TEMPLATE FRESH_REFERENCE_PLACEMENT_TCL [cached-v5|resume-v7]")
+  }
+  let original = @fs.read_file(template).text()
+  let marker = "open_checkpoint $checkpoint"
+  assert_eq(original.split(marker).count(), 2)
+  let placement =
+    #|set reference {/work/builds/pblaze3-ready-20261121-a1/register-preserve-v1/accepted.dcp}
+    #|if {[lindex [exec sha256sum $reference] 0] ne {a1d8749a78ada429ddd0f3feb69d03b9326674029a9a9652b009dea444af1454}} {error {qualified reference differs}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {e11873dc47d65e2d3e3b17abd644cd9bc8b2862857e28f628d4927320ec9fa0e}} {error {optimized E141 input differs}}
+    #|puts $log [exec sha256sum $reference]
+    #|proc placement_identity {cell} {
+    #| set ref [get_property REF_NAME $cell]
+    #| set init {}
+    #| if {[regexp {^(LUT[1-6]|FDRE|FDSE)$} $ref]} {set init [get_property INIT $cell]}
+    #| set result [list $ref $init]
+    #| if {$ref in {FDRE FDSE}} {
+    #|  set controls {C CE R}; if {$ref eq {FDSE}} {set controls {C CE S}}
+    #|  foreach pin $controls {
+    #|   set net [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $cell/$pin]]
+    #|   if {[llength $net]!=1} {error {one reference control net required}}
+    #|   lappend result [get_property NAME $net]
+    #|  }
+    #| }
+    #| return $result
+    #|}
+    #|open_checkpoint $reference
+    #|array set placements {}
+    #|array set placement_names {}
+    #|set placement_count 0
+    #|foreach cell [get_cells -hier -filter {NAME =~ pblaze3_i/xdma/* && IS_PRIMITIVE == 1}] {
+    #| # FIFO output FFs can share routing muxes with RAM/SRL packing that differs
+    #| # between implementations. Leave those placement decisions to the placer.
+    #| if {[string first {inst_fifo_gen/} [get_property NAME $cell]]>=0} {continue}
+    #| set ref [get_property REF_NAME $cell]
+    #| # Carry chains must follow the fixed LUT/FF geometry; otherwise the
+    #| # macro placer can separate a carry chain from its surrounding logic.
+    #| if {![regexp {^(LUT[1-6]|FDRE|FDSE|CARRY4)$} $ref]} {continue}
+    #| set bel [get_bels -of_objects $cell]
+    #| if {[llength $bel]!=1} {continue}
+    #| set name [get_property NAME $cell]
+    #| set placements($name) [list [placement_identity $cell] [get_property LOC $cell] [file tail $bel]]
+    #| set placement_names($placement_count) $name
+    #| incr placement_count
+    #| if {$placement_count%4000==0} {puts "REFERENCE_INVENTORY cells=$placement_count"}
+    #|}
+    #|if {$placement_count<1000 || [array size placements]!=$placement_count} {error {reference PCIe placement inventory incomplete}}
+    #|close_design
+    #|open_checkpoint $checkpoint
+    #|set reference_count $placement_count
+    #|set selected 0; set missing 0; set different 0; set incompatible 0
+    #|set f [open reference-anchors.tsv {WRONLY CREAT EXCL}]
+    #|set skipped [open reference-incompatible.tsv {WRONLY CREAT EXCL}]
+    #|puts $f "cell\tlocation\tbel\tidentity"
+    #|for {set index 0} {$index<$placement_count} {incr index} {
+    #| set name $placement_names($index)
+    #| set record $placements($name)
+    #| set cell [get_cells -quiet $name]
+    #| if {[llength $cell]!=1} {incr missing; continue}
+    #| lassign $record identity location bel
+    #| if {[placement_identity $cell] ne $identity} {incr different; continue}
+    #| # Constrain existing logic only. No reference cells, nets or routes are imported.
+    #| if {[catch {
+    #|  set_property BEL $bel $cell
+    #|  set_property LOC $location $cell
+    #| } reason]} {
+    #|  reset_property LOC $cell
+    #|  reset_property BEL $cell
+    #|  puts $skipped "$name\t$location\t$bel\t$reason"
+    #|  incr incompatible
+    #|  continue
+    #| }
+    #| puts $f "$name\t$location\t$bel\t$identity"
+    #| incr selected
+    #| if {$selected%4000==0} {puts "REFERENCE_CONSTRAINTS selected=$selected"}
+    #|}
+    #|close $f
+    #|close $skipped
+    #|puts $log "REFERENCE_PCIE_PLACEMENT selected=$selected missing=$missing different=$different incompatible=$incompatible reference=$reference_count"
+    #|puts $log [exec sha256sum reference-anchors.tsv reference-incompatible.tsv]
+    #|flush $log
+    #|if {$selected<1000 || $selected<0.9*$reference_count} {error {insufficient unchanged PCIe reference anchors}}
+    #|write_checkpoint constrained.dcp
+    #|set rd {pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_enable.vul_dma/RD/gen_rdwr_loop[0].gen_rdwr_eng.RDWR_INST}
+    #|foreach leaf {{rrq_bt_len_903_reg[3]_i_1__0} {rrq_bt_len_903_reg[7]_i_1__0} {dat_fifo_hd_nxt_nn1_reg[7]_i_1__0} {dat_fifo_hd_nxt_nn1_reg[9]_i_1__0}} {
+    #| set name $rd/$leaf
+    #| if {![info exists placements($name)]} {error "critical reference carry absent: $name"}
+    #| lassign $placements($name) identity location bel
+    #| set cell [get_cells -quiet $name]
+    #| if {[llength $cell]!=1} {error "critical carry absent: $name"}
+    #| set actual_loc [get_property LOC $cell]
+    #| set actual_bel [get_property BEL $cell]
+    #| set physical_bel [get_bels -of_objects $cell]
+    #| puts $log "CRITICAL_CARRY_OBSERVED cell=$name ref=[get_property REF_NAME $cell] loc=$actual_loc bel=$actual_bel physical=$physical_bel expected=$location/$bel"
+    #| flush $log
+    #| if {[get_property REF_NAME $cell] ne {CARRY4} || $actual_loc ne $location || [llength $physical_bel]!=1 || $physical_bel ne "$location/$bel"} {error "critical carry reference anchor failed: $name"}
+    #| puts $log "CRITICAL_CARRY_ANCHOR cell=$name loc=$location bel=$bel"
+    #|}
+    #|puts $log {CRITICAL_CARRY_REFERENCE_ANCHORS_PASS}
+    #|flush $log
+  let placement = if args.length() == 3 {
+    let (prefix, rest) = placement.split_once("open_checkpoint $reference\n")
+      .unwrap()
+    let (_, suffix) = rest.split_once("set selected 0;").unwrap()
+    let cached =
+      #|set cache {/work/builds/pblaze3-e14-closure-20261122-a1/reference-placement-v5/reference-anchors.tsv}
+      #|if {[lindex [exec sha256sum $cache] 0] ne {7b3b97e0c8014c06e0c182e8071c9eee3ae3ab12972730cdd6f75512d6c1a09b}} {error {cached reference anchors differ}}
+      #|puts $log [exec sha256sum $cache]
+      #|array set placements {}
+      #|array set placement_names {}
+      #|set placement_count 0
+      #|set cached [open $cache]
+      #|if {[gets $cached] ne "cell\tlocation\tbel\tidentity"} {error {cached anchor header differs}}
+      #|while {[gets $cached line]>=0} {
+      #| set fields [split $line "\t"]
+      #| if {[llength $fields]!=4} {error {cached anchor row differs}}
+      #| lassign $fields name location bel identity
+      #| if {[info exists placements($name)]} {error {duplicate cached anchor}}
+      #| set placements($name) [list $identity $location $bel]
+      #| set placement_names($placement_count) $name
+      #| incr placement_count
+      #|}
+      #|close $cached
+      #|if {$placement_count!=34336 || [array size placements]!=$placement_count} {error {cached anchor count differs}}
+      #|set reference_count 37486
+      #|puts "REFERENCE_CACHE_LOADED cells=$placement_count"
+      #|puts $log {PINNED_REFERENCE_ANCHOR_CACHE Same optimized checkpoint; cached signatures are rechecked before constraints are applied. Coverage retains the original 37486-cell denominator.}
+      #|open_checkpoint $checkpoint
+    prefix.to_owned() + cached + "\nset selected 0;" + suffix.to_owned()
+  } else {
+    placement
+  }
+  let placement = if args.length() == 3 && args[2] == "resume-v7" {
+    let (prefix, rest) = placement.split_once("set selected 0;").unwrap()
+    let (_, guards) = rest.split_once("set rd {").unwrap()
+    let reuse =
+      #|set prior {/work/builds/pblaze3-e14-closure-20261122-a1/reference-placement-v7}
+      #|if {[lindex [exec sha256sum $prior/frequency.txt] 0] ne {2a50c45793d52155b3c2a7c46f2a7a7ca28e74cbc9b8c528d3a12cc74452de54}} {error {constraint provenance differs}}
+      #|if {[lindex [exec sha256sum $prior.tcl] 0] ne {88907f2b63ca0ef9bec4aed2da408c5ee3fa9ee18bd30055e9f0121ad93c62ac}} {error {constraint driver differs}}
+      #|puts $log [exec sha256sum $prior/frequency.txt $prior.tcl]
+      #|puts $log {REFERENCE_CONSTRAINTS_REUSED selected=34336 reference=37486 Same logical design; v7 checkpoint contains placement constraints only. The original placement/control signature checks passed with missing=0 different=0 incompatible=0.}
+      #|flush $log
+    let resumed = prefix.to_owned() + reuse + "\nset rd {" + guards.to_owned()
+    assert_eq(
+      resumed.split("e11873dc47d65e2d3e3b17abd644cd9bc8b2862857e28f628d4927320ec9fa0e")
+      .count(),
+      2,
+    )
+    resumed.replace(
+      old="e11873dc47d65e2d3e3b17abd644cd9bc8b2862857e28f628d4927320ec9fa0e",
+      new="1a00c660fc70fc4cb8b7ddb1be2692c66f7bdfa6c91593a0890973ed69368112",
+    )
+  } else {
+    placement
+  }
+  let script = original.replace(old=marker, new=placement)
+  for
+    gate in [
+      "place_design -directive Explore", "error \"$delay timing failed\"", "error {incomplete final route}",
+      "pblaze_assert_transport_reset_boundary routed $log", "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate))
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

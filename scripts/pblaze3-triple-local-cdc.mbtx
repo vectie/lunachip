@@ -1,0 +1,149 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(bytes : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(bytes))}
+fn paths(text : String) -> Array[Array[String]] {
+  let result : Array[Array[String]]=[]
+  for line in text.split("\n") {
+    let words=line.split(" ").filter(x=> !x.is_empty()).map(x=>x.to_owned()).to_array()
+    if words.length()>4 && words[1].has_prefix("CDC-") {result.push(words)}
+  };result
+}
+fn timing(line : Array[String],tx : String,rx : String,limit : Double) -> Double raise {
+  assert_eq(line.length(),9)
+  assert_eq(line[2],tx);assert_eq(line[3],rx)
+  assert_true((@string.parse_double(line[4])-limit).abs()<0.00051,msg=line.join(" "))
+  let margin=@string.parse_double(line[6])
+  assert_true(margin>=0 && @string.parse_double(line[5])>0)
+  if tx!=rx {assert_true(line[8].has_prefix("MaxDelay Path ") && line[8].has_suffix(" -datapath_only"),msg=line[8])}
+  margin
+}
+async fn main {
+  guard @env.args()[1:] is [tag,mode] && ["v1","v2"].contains(tag) && ["review","check"].contains(mode) else {fail("v1|v2 review|check")}
+  let root="/work/builds/pblaze3-triple-local-20261212-a1"
+  let report=root+"/audit-v3/cdc.rpt"
+  let baseline="/work/builds/pblaze3-descriptor-prefetch-20261209-a1/audit-v1/cdc.rpt"
+  let out=root+"/audit-v3/tv31-cdc-check.json"
+  let dir=root+"/xpm-"+tag+"/reports"
+  @shell.Cmd("sha256sum",["--quiet","-c","image-c120.sha256"],cwd=root).run()
+  @shell.Cmd("sha256sum",["--quiet","-c","complete.sha256"],cwd=dir).run()
+  let image=hash(@fs.read_file(root+"/physical-v3/accepted.dcp").binary())
+  let tcl=hash(@fs.read_file(root+"/xpm-"+tag+"/inspect.tcl").binary())
+  assert_eq(@fs.read_file(dir+"/inputs.sha256").text(),image+"  "+root+"-route-c120/accepted.dcp\n"+tcl+"  "+root+"-xpm-"+tag+".tcl\n")
+  let old=paths(@fs.read_file(baseline).text())
+  let current=paths(@fs.read_file(report).text())
+  let allowed : Map[String,Int]=Map([])
+  for row in old {if row[2]=="Critical" {let key=row[1:].join(" ");allowed[key]=allowed.get(key).unwrap_or(0)+1}}
+  let reviewed : Array[String]=[]
+  for row in current {
+    if row[2]=="Critical" {
+      let key=row[1:].join(" ");let n=allowed.get(key).unwrap_or(0)
+      assert_true(n>0,msg="new critical CDC: "+key);allowed[key]=n-1;reviewed.push(key)
+    }
+  }
+  let matrix="pblaze3_i/accelerator/inst/matrix_i/"
+  let explicit=current.filter(row=>row.join(" ").contains(matrix))
+  assert_eq(explicit.length(),3186)
+  let dual=explicit.filter(row=>row[1]=="CDC-3")
+  assert_eq(dual.length(),6)
+  for row in dual {assert_eq(row[2],"Info")}
+  for (part,count) in [("/commands/",2),("/results/",2),("/fast_reset/",1),("/result_fault_crossing/",1)] {
+    assert_eq(dual.filter(row=>row.join(" ").contains(part)).length(),count)
+  }
+  let ramps : Map[String,String]=Map([])
+  for row in explicit {
+    if row[1]=="CDC-3" {continue}
+    assert_eq(row.length(),16)
+    assert_eq(row[1:14].join(" "),"CDC-15 Warning Clock enable controlled CDC structure detected 0 Max Delay Datapath Only")
+    assert_false(ramps.contains(row[15]))
+    ramps[row[15]]=row[14]
+  }
+  assert_eq(ramps.length(),3180)
+  async fn table(name : String,header : Bool) -> Array[Array[String]] {
+    let data=@fs.read_file(dir+"/"+name+".tsv").text().trim_end(chars="\n").split("\n").to_array()
+    if header {assert_true(data[0].has_prefix("STARTPOINT_PIN\tENDPOINT_PIN\t"))}
+    data[(if header {1} else {0}):].iter().map(x=>x.split("\t").map(y=>y.to_owned()).to_array()).to_array()
+  }
+  let slow="clk_core_pblaze3_clocks_0"
+  let fast="clk_mac_pblaze3_clocks_0"
+  let summary : Map[String,Json]=Map([])
+  for (fifo,count,wr,rd) in [("commands",1127,slow,fast),("results",2053,fast,slow)] {
+    let base=matrix+fifo+"/storage/gnuram_async_fifo.xpm_fifo_base_inst/"
+    let mem=base+"gen_sdpram.xpm_memory_base_inst/"
+    let d=mem+"gen_rd_b.gen_rd_b_synth_template.gen_rf_narrow_pipe.doutb_reg_reg"
+    let ddl=if wr==slow {7.5} else {3.542}
+    let period=if rd==fast {3.542} else {8.333}
+    let paths=table(fifo+"-data",true)
+    let gates=table(fifo+"-enable",true)
+    let control=table(fifo+"-control",false)
+    assert_eq(paths.length(),count);assert_eq(gates.length(),count)
+    let mut data_min=100.0;let mut gate_min=100.0
+    let inputs : Map[String,String]=Map([])
+    let enabled : Map[String,Bool]=Map([])
+    for p in paths {
+      data_min=data_min.min(timing(p,wr,rd,ddl))
+      assert_eq(p[7],"0")
+      inputs[p[1]]=p[0]
+    }
+    for p in gates {
+      gate_min=gate_min.min(timing(p,rd,rd,period))
+      enabled[p[1]]=true
+    }
+    for i in 0..<count {
+      let reg=d+"[\{i}]"
+      let source=inputs[reg+"/D"]
+      assert_eq(source,ramps[reg+"/D"])
+      let lo=i/6*6
+      let hi=(lo+5).min(count-1)
+      let port=if hi==lo {"DP"} else {["RAMA","RAMA_D1","RAMB","RAMB_D1","RAMC","RAMC_D1"][i%6]}
+      assert_eq(source,mem+"gen_wr_a.gen_word_narrow.mem_reg_0_31_\{lo}_\{hi}/"+port+"/CLK")
+      assert_true(enabled[reg+"/CE"])
+    }
+    assert_true(control.length()>0)
+    // The read enable also depends on backpressure from the local consumer.
+    // Pin the entire inspected cone, including the reset and FWFT controls.
+    let inventory=if fifo=="commands" {
+      "02a7841428edd374f0c15ca224d73d7adf032c64d7cee7eb8d4b01d9d70b64ae"
+    } else {
+      "78cd78ba9325d3bfa74790d15a05956557cd0734c339036c623f6f726ff30f16"
+    }
+    assert_eq(hash(@fs.read_file(dir+"/"+fifo+"-control.tsv").binary()),inventory)
+    assert_eq(control.length(),if fifo=="commands" {24} else {40})
+    for row in control {
+      assert_eq(row.length(),3)
+      assert_true(row[0].has_suffix("/C") && ["FDRE","FDSE"].contains(row[1]) && row[2]==rd,msg=row.join(" "))
+    }
+    let ptrs : Map[String,Json]=Map([])
+    for (side,src,dst) in [("rd",rd,wr),("wr",wr,rd)] {
+      let prefix=fifo+"-"+side
+      let ptr=base+"gen_cdc_pntr."+side+"_pntr_cdc_inst/"
+      let a=table(prefix+"-gray",true);let b=table(prefix+"-internal",true)
+      let regs=table(prefix+"-sync",false)
+      assert_eq(a.length(),5);assert_eq(b.length(),5);assert_eq(regs.length(),10)
+      let mut x=100.0;let mut y=100.0
+      for lane in 0..<5 {
+        let s=ptr+"src_gray_ff_reg[\{lane}]"
+        let r0=ptr+"dest_graysync_ff_reg[0][\{lane}]"
+        let r1=ptr+"dest_graysync_ff_reg[1][\{lane}]"
+        for reg in [r0,r1] {
+          assert_true(regs.iter().any(row=>row[0]==reg && ["1","TRUE"].contains(row[1]) && row[2]==dst),msg=reg)
+        }
+        let q=a.filter(row=>row[0]==s+"/C" && row[1]==r0+"/D")
+        let r=b.filter(row=>row[0]==r0+"/C" && row[1]==r1+"/D")
+        assert_eq(q.length(),1);assert_eq(r.length(),1)
+        x=x.min(timing(q[0],src,dst,if src==slow {7.5} else {3.542}))
+        y=y.min(timing(r[0],dst,dst,if dst==slow {8.333} else {3.542}))
+      }
+      ptrs[side]={"bits":5,"stages":2,"min_gray_ns":x,"min_internal_ns":y}
+    }
+    summary[fifo]={"data_bits":count,"min_data_ns":data_min,"data_requirement_ns":ddl,"min_enable_ns":gate_min,"enable_sources":control,"pointers":ptrs}
+  }
+  let value : Json={"status":"PASS","report":report,"report_sha256":hash(@fs.read_file(report).binary()),
+    "checkpoint_sha256":image,"xpm_inventory_sha256":hash(@fs.read_file(dir+"/complete.sha256").binary()),
+    "baseline":baseline,"baseline_sha256":hash(@fs.read_file(baseline).binary()),"dual_boundary_paths":dual.map(row=>row.join(" ")),
+    "inherited_critical_paths":reviewed,"xpm_distributed_memory":summary,
+    "scope":"No new Critical CDC relative to reference. Six explicit CDC-3 Info paths. Every additional matrix entry must be an internal XPM CDC-15 datapath-only timed bit with exact port, a local enable cone and two ASYNC_REG stages per Gray bit. Separate skew, reset, hold and functional checks required. Does not establish analog metastability margin."}
+  if mode=="review" {@fs.write_file(out,value.stringify(indent=2)+"\n",create_mode=CreateNew)}
+  assert_eq(@json.parse(@fs.read_file(out).text()),value)
+  println("TV31_3180_XPM_DATA_ENABLE_AND_40_GRAY_SYNCHRONIZER_REGISTERS_PASS")
+}

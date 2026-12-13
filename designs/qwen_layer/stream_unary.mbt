@@ -93,11 +93,15 @@ fn stream_unary_arithmetic(
           c,
           fast=true,
           compact_pack=m.compact_multiply_pack,
+          lookahead_pack=m.lookahead_multiply_pack,
+          staged_round=m.staged_multiply_round,
           staged_product=m.staged_multiply_product,
           registered_inputs=m.registered_multiply_inputs,
         ),
         edge +
-        (if m.registered_multiply_inputs {
+        (if m.staged_multiply_round {
+          6
+        } else if m.registered_multiply_inputs {
           5
         } else if m.staged_multiply_product {
           4
@@ -117,9 +121,14 @@ fn stream_unary_path(
   m : Machine,
   scratch : @wire.Signal,
   healthy : @wire.Signal,
+  shared~ : SwigluArithmetic? = None,
 ) -> (@wire.Signal, @wire.Signal, @wire.Signal, @wire.Signal) raise {
   let b = m.b
-  let owner = m.is_state(24UL)
+  let owner = if m.fused_swiglu {
+    b.bit_and(m.is_state(24UL), b.bit_not(fused_swiglu_op(m)))
+  } else {
+    m.is_state(24UL)
+  }
   let live = all(b, [
     owner,
     m.v("u_stream"),
@@ -129,8 +138,14 @@ fn stream_unary_path(
   let issue = b.bit_and(live, b.less_than(m.v("i"), m.v("n")))
   increment(m, "i", issue, 1UL)
   let exp = m.is_op(11UL)
-  let rcp = stream_unary_arithmetic(m, scratch, false)
-  let poly = stream_unary_arithmetic(m, scratch, true)
+  let (rcp, poly) = match shared {
+    Some(p) => (p.inverse, p.polynomial)
+    None =>
+      (
+        stream_unary_arithmetic(m, scratch, false),
+        stream_unary_arithmetic(m, scratch, true),
+      )
+  }
   let depth = if rcp.edge > poly.edge { rcp.edge } else { poly.edge }
   let magnitude = field(b, scratch, 30, 0)
   let domain = b.mux(

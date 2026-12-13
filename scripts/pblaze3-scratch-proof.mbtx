@@ -1,0 +1,71 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && ["prepare","positive","negative"].contains(mode) && !tag.contains("/") else {fail("prepare|positive|negative TAG")}
+  let root="/work/builds/pblaze3-scratch-20261211-a1"
+  if mode=="prepare" {
+    let log=root+"/mapping-export-"+tag;assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd("moon",["test","--target","native","--release","--deny-warn","designs/qwen_layer/shared_load_mapping_wbtest.mbt"],env={"LUNACHIP_SLD1_PROOF_PRINT":"1"},stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0)
+    let text=@fs.read_file(log+".log").text()
+    for kind in ["positive","negative"] {
+      let out=root+"/mapping-"+kind+"-input-"+tag;assert_false(@fs.exists(out))
+      let section=text.split("SLD1-PROOF-BEGIN "+kind+"\n").to_array();assert_eq(section.length(),2)
+      let section=section[1].split("SLD1-PROOF-END").to_array()[0].to_owned()
+      let top=section.split("SLD1-PROOF-TOP ").to_array()[1].split("\n").to_array()[0].to_owned()
+      let ports : Map[String,String]=Map([])
+      let memories : Map[String,String]=Map([])
+      for line in section.split("\n") {
+        if line.has_prefix("SLD1-PORT ") {let parts=line.split(" ").to_array();assert_eq(parts.length(),3);ports[parts[1].to_owned()]=parts[2].to_owned()}
+        if line.has_prefix("SLD1-MEMORY ") {let parts=line.split(" ").to_array();assert_eq(parts.length(),3);memories[parts[1].to_owned()]=parts[2].to_owned()}
+      }
+      let source=section.split("SLD1-SV-BEGIN\n").to_array()[1].split("SLD1-SV-END").to_array()[0].to_owned()
+      // Observational strengthening: assert the actual full-depth RAM cell
+      // equals the independent reference last writer. No DUT assumptions or
+      // address restrictions are added. These inductive invariants let the
+      // solver prove the original arbitrary read-port assertion as well.
+      let lemmas=StringBuilder()
+      assert_eq(memories.length(),16)
+      for mirror in ["primary","mirror"] {
+        for c in 0..<2 {
+          for bank in 0..<4 {
+            let mem=memories[mirror+"_context"+c.to_string()+"_bank"+bank.to_string()]
+            let row=(if mirror=="mirror" {"~"} else {""})+ports["tracked"]+"[14:2]"
+            lemmas.write_string("always @(posedge "+ports["clock"]+") if (!"+ports["reset"]+" && "+ports["tracked_known"+c.to_string()]+" && "+ports["tracked"]+"[1:0]==2'd"+bank.to_string()+") assert ("+mem+"["+row+"]=="+ports["tracked_value"+c.to_string()]+");\n")
+          }
+        }
+      }
+      assert_eq(source.split("endmodule").count(),2)
+      let instrumented=source.replace(old="endmodule",new=lemmas.to_string()+"endmodule")
+      let header=StringBuilder();header.write_string("module formal;\n(* gclk *) reg clock;\n(* anyseq *) reg reset;\n(* anyconst *) reg [14:0] tracked;\nwire equivalent;\n")
+      let pins=["clock","reset","tracked","equivalent"].map(name=>"."+ports[name]+"("+name+")")
+      for c in 0..<2 {
+        for (label,width) in [("value",32),("known",1)] {
+          let name="tracked_"+label+c.to_string()
+          header.write_string("wire [\{width-1}:0] "+name+";\n")
+          pins.push("."+ports[name]+"("+name+")")
+        }
+      }
+      for (name,width) in [("state",5),("op",32),("flags",32),("reserved15",32),("p_write",10),("read_enable",1),("write_enable",1),("read_address",15),("write_address",15),("write_data",32)] {
+        header.write_string("(* anyseq *) reg [\{width-1}:0] "+name+";\n")
+        pins.push("."+ports[name]+"("+name+")")
+      }
+      assert_eq(ports.length(),pins.length())
+      header.write_string(top+" dut("+pins.join(",")+");\nreg past=0;\nalways @(posedge clock) begin\n past<=1;\n if(!past) assume(reset); else assert(equivalent);\nend\nendmodule\n")
+      let job="[options]\nmode "+(if kind=="negative" {"bmc\ndepth 40\nexpect fail\n"} else {"prove\ndepth 20\n"})+"[engines]\nsmtbmc bitwuzla\n[script]\nread_verilog -formal -sv source.sv formal.sv\nprep -top formal\n[files]\nsource.sv\nformal.sv\n"
+      @fs.mkdir(out)
+      @fs.write_file(out+"/canonical.sv",source,create_mode=CreateNew)
+      @fs.write_file(out+"/source.sv",instrumented,create_mode=CreateNew)
+      @fs.write_file(out+"/formal.sv",header.to_string(),create_mode=CreateNew)
+      @fs.write_file(out+"/job.sby",job,create_mode=CreateNew)
+      @fs.write_file(out+"/scope.json",({"kind":kind,"source_export":log+".log","source_export_sha256":hash(@fs.read_file(log+".log").binary()),"scope":"Actual full-depth production split scratch helpers, both primary and complementary copies. An arbitrary stable tracked logical address in each context retains independent last-writer data. All control/op/flags/addresses/data/read/write inputs unrestricted; initial reset only. Checks read-old, hold-last, context selection, broadcast writes, ordinary writes and reset, after tracked initialization. Adds asserted RAM/reference invariants, never assumed, for induction; canonical source separately retained. Positive uses k-induction (must pass base and induction); negative BMC40 disables actual broadcast while retaining reference. Scalar commit permit is a boundary input; vector owner/admission and whole-system fault semantics are separate replay gates. This is not an unbounded whole-device proof."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+    }
+  } else {
+    let stem=root+"/mapping-"+mode+"-job-"+tag;assert_false(@fs.exists(stem+".log"))
+    let code=@shell.Cmd("moon",["run","--deny-warn","scripts/pblaze3-e14-gate.mbtx","--",if mode=="negative" {"negative"} else {"formal"},root+"/mapping-"+mode+"-input-"+tag,"/work/cache/pblaze3-scratch-mapping-"+mode,root+"/mapping-"+mode+"-"+tag],stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+    @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0)
+  }
+  println("SLD1_MAPPING_"+mode+"_PASS")
+}

@@ -1,0 +1,105 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+fn once(text : String, before : String, after : String) -> String raise {
+  assert_eq(text.split(before).count(), 2, msg="template identity")
+  text.replace(old=before, new=after)
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard (args.length() == 2 || args.length() == 3) &&
+    args is [template, output, ..] &&
+    !@fs.exists(output) else {
+    fail("ACCEPTANCE_PRESERVING_POSTROUTE_TEMPLATE FRESH_TCL_DRIVER [full]")
+  }
+  let full = args.length() == 3
+  guard !full || args[2] == "full" else { fail("full mode required") }
+  let original = @fs.read_file(template).text()
+  let repair =
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|set paths [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 1024 -nworst 1]
+    #|if {[llength $paths]<1 || [llength $paths]>=1024} {error {bounded nonempty failing endpoint set required}}
+    #|set names {}
+    #|foreach p $paths {
+    #| if {[get_property SLACK $p]<-0.1} {error {unexpected large setup violation}}
+    #| set ep [get_pins -quiet [get_property ENDPOINT_PIN $p]]
+    #| if {[llength $ep]!=1 || [get_property DIRECTION $ep] ne {IN}} {error {ambiguous input endpoint}}
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $ep]
+    #| if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]]!=0 || [llength [get_clocks -quiet -of_objects $ep]]!=0} {error {nonclock endpoint required}}
+    #| if {![string match {pblaze3_i/*} [get_property NAME $net]]} {error {unexpected net hierarchy}}
+    #| lappend names [get_property NAME $net]
+    #|}
+    #|set names [lsort -unique $names]
+    #|if {[llength $names]<1 || [llength $names]>16} {error {expected one to 16 measured control nets}}
+    #|set nets [get_nets $names]
+    #|if {[llength $nets]!=[llength $names]} {error {net identity differs}}
+    #|set replicated_names {}
+    #|foreach net $nets {
+    #| set segments [get_nets -segments $net]
+    #| set drivers [get_pins -leaf -of_objects $segments -filter {DIRECTION == OUT}]
+    #| set loads [get_pins -leaf -of_objects $segments -filter {DIRECTION == IN}]
+    #| if {[llength $drivers]!=1 || [llength $loads]<1} {error "unexpected connectivity net=$net drivers=[llength $drivers] loads=[llength $loads]"}
+    #| if {[llength $loads]==1} {puts $log "READY_SINGLE_LOAD net=$net pin=$loads"; continue}
+    #| set cell [get_cells -of_objects $drivers]
+    #| set ref [get_property REF_NAME $cell]
+    #| if {![regexp {^(LUT[1-6]|FDRE)$} $ref]} {error "unsupported replicated driver $cell $ref"}
+    #| lappend replicated_names [get_property NAME $net]
+    #| puts $log "READY_REPLICATION net=$net driver=$cell ref=$ref loc=[get_property LOC $cell] loads=[llength $loads]"
+    #| foreach pin $loads {
+    #|  set sink [get_cells -of_objects $pin]
+    #|  puts $log "READY_LOAD net=$net pin=$pin loc=[get_property LOC $sink]"
+    #| }
+    #|}
+    #|if {[llength $replicated_names]<1} {error {no multiple-load driver to replicate}}
+    #|set replicated_nets [get_nets $replicated_names]
+    #|flush $log
+    #|set cells_before [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|# Probe partial-route support; a tool rejection is retained, never bypassed.
+    #|route_design -unroute -nets $nets
+    #|phys_opt_design -force_replication_on_nets $replicated_nets
+    #|set cells_after [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|puts $log "READY_REPLICATION_CELLS before=$cells_before after=$cells_after"; flush $log
+    #|if {$cells_after<=$cells_before} {error {driver replication made no netlist expansion}}
+    #|report_phys_opt -file ready-replication.rpt
+    #|if {![file isfile ready-replication.rpt] || [file size ready-replication.rpt]==0} {error {replication report absent}}
+    #|write_checkpoint replicated.dcp
+    #|route_design -preserve -tns_cleanup
+    #|write_checkpoint refined.dcp
+  let repair = if full {
+    once(
+      once(repair, "route_design -unroute -nets $nets", "route_design -unroute"),
+      "route_design -preserve -tns_cleanup",
+      "route_design -directive Explore -tns_cleanup",
+    )
+  } else {
+    repair
+  }
+  let script = once(
+    original, "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp",
+    repair,
+  )
+  let script = once(
+    script,
+    "Post-route physical optimization from the failed candidate; no source, clock or timing-exception changes. Directive=AggressiveExplore; preserve completed route.",
+    if full {
+      "Control-driver replication in post-place mode from retained placement. Unroute all, force replication of the measured multiple-load nets, then route again. No RTL, clock, arithmetic or timing-exception changes; all original acceptance gates remain."
+    } else {
+      "Selective control-driver replication probe from the retained failed checkpoint. No RTL, clock, arithmetic or timing-exception changes. Unroute only selected nets; restore a complete route before all original acceptance gates."
+    },
+  )
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate), msg="unchanged acceptance gate")
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

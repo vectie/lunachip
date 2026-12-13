@@ -1,0 +1,239 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+
+fn hex(n : UInt, digits : Int) -> String {
+  let s = n.to_string(radix=16)
+  "00000000"[:digits-s.length()].to_owned()+s
+}
+
+fn bf16(data : Bytes, i : Int) -> UInt {
+  data[2*i].to_uint() | (data[2*i+1].to_uint()<<8)
+}
+
+// Same 64-column input and pause sequence as triple_vector_issue_test.mbt.
+// Record the lane-zero partial sum after *every* column for all three slots.
+async fn differential_vectors(out : String) -> Unit {
+  let packets=StringBuilder()
+  let expected=StringBuilder()
+  let sums=Array::make(24,0.0F)
+  for id in 0..<512 {
+    let k=id/8
+    let a=Array::makei(3,v=>Float::from_double(((v+1)*7-k%29).to_double()/13.0))
+    for v in 0..<3 {packets.write_string(hex(a[2-v].reinterpret_as_uint(),8))}
+    for j in 0..<64 {
+      let l=63-j
+      let w=(((id+l)%2)<<15)|((119+(id*7+l)%15)<<7)|((id*13+l*19)%128)
+      packets.write_string(hex(w.reinterpret_as_uint(),4))
+      if l==0 {
+        for v in 0..<3 {
+          let i=(id%8)*3+v
+          let prod=a[v]*Float::reinterpret_from_uint(w.reinterpret_as_uint()<<16)
+          sums[i]=sums[i]+prod
+          expected.write_string(hex(sums[i].reinterpret_as_uint(),8)+"\n")
+        }
+      }
+    }
+    packets.write_string("\n")
+  }
+  @fs.write_file(out+"/native.hex",packets.to_string(),create_mode=CreateNew)
+  @fs.write_file(out+"/partials.hex",expected.to_string(),create_mode=CreateNew)
+}
+
+async fn fixtures(out : String) -> Unit {
+  let model = "/work/models/qwen3-0.6b-c1899de/model.safetensors"
+  async fn read(name : String, start : Int, size : Int) -> Bytes {
+    let file = out+"/"+name
+    @shell.Cmd("dd",["if="+model,"of="+file,"bs=1M","iflag=skip_bytes,count_bytes",
+      "skip="+start.to_string(),"count="+size.to_string(),"status=none"]).run()
+    let bytes = @fs.read_file(file).binary()
+    assert_eq(bytes.length(),size)
+    bytes
+  }
+  let header = read("header.bin",0,35560)
+  guard @json.parse(@utf8.decode(header[8:])) is Object(h) &&
+    h["model.layers.0.self_attn.q_proj.weight"] is {"dtype":"BF16","shape":[2048,1024],"data_offsets":[647500288,651694592],..} &&
+    h["model.embed_tokens.weight"] is {"dtype":"BF16","shape":[151936,1024],"data_offsets":[311164928,622329856],..} else {fail("checkpoint tensor identity")}
+  let weights = read("q.bin",647535848,512*1024*2)
+  let inputs = read("embeddings.bin",311200488,3*1024*2)
+  let commands = StringBuilder()
+  let expected = StringBuilder()
+  let sums = Array::make(512*3,0.0F)
+  for k in 0..<1024 {
+    let a = Array::makei(3,v=>Float::reinterpret_from_uint(bf16(inputs,v*1024+k)<<16))
+    for group in 0..<8 {
+      for t in 0..<3 { commands.write_string(hex(a[2-t].reinterpret_as_uint(),8)) }
+      for l in 0..<64 {
+        let row = group*64+63-l
+        let coeff = bf16(weights,row*1024+k)
+        commands.write_string(hex(coeff,4))
+        for v in 0..<3 {
+          let product = a[v]*Float::reinterpret_from_uint(coeff<<16)
+          let dst = row*3+v
+          sums[dst] = sums[dst]+product
+        }
+      }
+      commands.write_string("\n")
+    }
+  }
+  for slot in 0..<24 {
+    for l in 0..<64 {
+      let row = slot/3*64+63-l
+      expected.write_string(hex(sums[row*3+slot%3].reinterpret_as_uint(),8))
+    }
+    expected.write_string("\n")
+  }
+  @fs.write_file(out+"/commands.hex",commands.to_string(),create_mode=CreateNew)
+  @fs.write_file(out+"/expected.hex",expected.to_string(),create_mode=CreateNew)
+  @fs.write_file(out+"/fixture.json",({"checkpoint":model,"header_sha256":hash(header),
+    "q_proj_first_512_sha256":hash(weights),"embedding_rows_0_1_2_sha256":hash(inputs),
+    "scope":"First 512 rows of Qwen3-0.6B layer 0 Q projection times three raw embedding vectors, used as a matrix fixture. Independent ascending-K FP32 multiply and add. No normalization or full inference."}:Json).stringify(indent=2),create_mode=CreateNew)
+}
+
+async fn assemble(root : String, out : String) -> Unit {
+  let src = root+"/issue-v1"
+  let lane = root+"/lane-v2"
+  guard @json.parse(@fs.read_file(src+"/probe.json").text()) is
+    {"kind":"triple","top":String(top),"ports":Object(ports),"rtl_sha256":String(rtl),..} else {fail("issue manifest")}
+  let design = @fs.read_file(src+"/design.sv")
+  assert_eq(hash(design.binary()),rtl)
+  let array = @fs.read_file(lane+"/array.sv").text()
+  assert_true(array.has_prefix(@fs.read_file(lane+"/design.sv").text()))
+  let connections : Array[String] = []
+  fn bind(name : String,signal : String) -> Unit raise {
+    guard ports[name] is String(pin) else {fail("pin")}
+    connections.push("."+pin+"("+signal+")")
+  }
+  for name in ["clock","reset","clear","running","input_valid","input_ready","input_count","input_row","input_first","input_last","issue","slot","first","last","activation","ring"] {
+    bind(name,name)
+  }
+  for i in 0..<3 {bind("activation\{i}","packet[\{1024+32*i}+:32]")}
+  for i in 0..<32 {
+    bind("weight\{i}","packet[\{32*i}+:32]")
+    bind("mac_weight\{i}","weights[\{32*i}+:32]")
+  }
+  assert_eq(ports.length(),connections.length())
+  let wrapper =
+    #|module triple_core(input wire clock, reset, clear, running, input_valid, input_first, input_last,
+    #| input wire [1:0] input_count, input wire [2:0] input_row, input wire [1119:0] packet,
+    #| output wire input_ready, issue, last, output wire [4:0] slot, ring,
+    #| output wire [2047:0] sums, output wire result_valid);
+    #| wire [31:0] activation;
+    #| wire [1023:0] weights;
+    #| wire first;
+    #| mac_array array_i(.clock(clock),.reset(reset || clear),.first(first),.valid(issue),
+    #|     .weights(weights),.activation(activation),.sums(sums),.result_valid(result_valid));
+  @fs.write_file(out+"/design.sv",design.text()+"\n"+array+"\n"+wrapper+"\n"+top+" expander("+connections.join(",\n")+");\nendmodule\n",create_mode=CreateNew)
+}
+
+async fn replay(out : String) -> Unit {
+  let tb =
+    #|module triple_tb;
+    #| reg clock=0,reset=1,clear=0,running=0,input_valid=0,input_first=0,input_last=0;
+    #| reg [1:0] input_count=0;
+    #| reg [2:0] input_row=0;
+    #| reg [1119:0] packet=0, commands[0:8191];
+    #| reg [1119:0] native_packets[0:511];
+    #| reg [31:0] partials[0:1535];
+    #| reg [2047:0] expected[0:23];
+    #| wire input_ready,issue,last,result_valid;
+    #| wire [4:0] slot,ring;
+    #| wire [2047:0] sums;
+    #| triple_core dut(.*);
+    #| reg [46:0] live,terminal;
+    #| reg [4:0] tags[0:46];
+    #| task automatic run(input integer width,input bit stalls,input integer groups,input bit native_trace);
+    #|   integer sent,issued,finished,tick,first_tick,last_tick,retired,n,idx,cols;
+    #|   reg taken,cancelled;
+    #|   cols=native_trace?64:1024;n=groups*cols;
+    #|   sent=0;issued=0;finished=0;retired=0;first_tick=-1;last_tick=-1;cancelled=0;
+    #|   reset=1;running=0;input_valid=0;clear=0;live=0;terminal=0;
+    #|   #1;clock=1;#1;clock=0;reset=0;
+    #|   for(tick=0;tick<150000 && retired<width*n;tick=tick+1) begin
+    #|     clear=stalls && !cancelled && issued==73;
+    #|     if(clear)begin cancelled=1;sent=0;issued=0;finished=0;retired=0;live=0;terminal=0;end
+    #|     running=!stalls || (native_trace ? tick%41<38 : tick%127<121);
+    #|     input_valid=sent<n && (!native_trace || !stalls || tick%17!=0);
+    #|     idx=sent/groups*8+(sent%groups);
+    #|     input_count=width[1:0];input_row=idx[2:0];
+    #|     input_first=sent<groups;input_last=sent>=n-groups;
+    #|     packet=native_trace ? native_packets[sent%512] : commands[idx%8192];
+    #|     #1;
+    #|     taken=input_valid && input_ready;
+    #|     if((clear || !running) && (taken || issue)) $fatal(1,"quiesce");
+    #|     if(issue)begin
+    #|       if(issued/width>=sent || {27'b0,slot}!==((issued/width)%groups)*3+issued%width || slot!==ring || last!==(issued/width>=n-groups)) $fatal(1,"tag");
+    #|       if(issued==0) first_tick=tick;
+    #|       issued=issued+1;last_tick=tick;
+    #|     end
+    #|     if(taken)sent=sent+1;
+    #|     for(integer j=46;j>0;j=j-1) tags[j]=tags[j-1];
+    #|     tags[0]=slot;live={live[45:0],issue};terminal={terminal[45:0],issue&&last};
+    #|     clock=1;#1;clock=0;
+    #|     if(result_valid!==live[46]) $fatal(1,"result latency");
+    #|     if(result_valid)begin
+    #|       if(native_trace && sums[31:0]!==partials[(retired/width)*3+retired%width]) $fatal(1,"partial sum mismatch");
+    #|       retired=retired+1;
+    #|     end
+    #|     if(terminal[46])begin
+    #|       if(!native_trace && sums!==expected[tags[46]]) $fatal(1,"wrong FP32 sum at slot %d",tags[46]);
+    #|       finished=finished+1;
+    #|     end
+    #|   end
+    #|   if(issued!=n*width || sent!=n || retired!=issued || finished!=groups*width || cancelled!=stalls) $fatal(1,"conservation");
+    #|   if(!stalls && last_tick-first_tick+1!=(cols-1)*24+3*(groups-1)+width) $fatal(1,"unexpected bubble");
+    #|   if(native_trace)
+    #|     $display("TRIPLE24 width=%0d stalls=%s packets=%0d issues=%0d span=%0d retired=%0d",width,stalls?"true":"false",sent,issued,last_tick-first_tick+1,retired);
+    #|   else
+    #|     $display("TRIPLE64 width=%0d stalls=%0d packets=%0d issues=%0d span=%0d exact_words=%0d",width,stalls,sent,issued,last_tick-first_tick+1,finished*64);
+    #| endtask
+    #| initial begin
+    #|   $readmemh("commands.hex",commands);$readmemh("expected.hex",expected);
+    #|   $readmemh("native.hex",native_packets);$readmemh("partials.hex",partials);
+    #|   run(3,0,8,0);run(3,1,8,0);run(2,0,8,0);run(1,0,8,0);
+    #|   run(3,0,2,0);run(3,1,2,0);run(2,0,2,0);run(1,0,2,0);
+    #|   run(3,0,8,1);run(3,1,8,1);run(2,0,8,1);run(1,0,8,1);
+    #|   $display("TRIPLE64_PASS");$finish;
+    #| end
+    #|endmodule
+  @fs.write_file(out+"/test.sv",tb,create_mode=CreateNew)
+  let image="docker.io/verilator/verilator@sha256:c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299"
+  let cache="/work/cache/pblaze3-triple24-array"
+  if !@fs.exists(cache) {@fs.mkdir(cache)}
+  for name in ["design.sv","test.sv","expected.hex","commands.hex","native.hex","partials.hex"] {
+    @fs.write_file(cache+"/"+name,@fs.read_file(out+"/"+name).binary())
+  }
+  let args=["--storage-driver=vfs","run","--rm","--user","0:0","--network=none","--read-only","--cap-drop=ALL","--security-opt=no-new-privileges","--tmpfs","/tmp:rw,nosuid,nodev,size=256m","-e","CCACHE_DIR=/work/ccache","-v",cache+":/work","-w","/work"]
+  @shell.Cmd("podman",args+["--entrypoint=verilator",image,"--binary","--timing","--assert","--top-module","triple_tb","-j","4","design.sv","test.sv"],stdout=ToFile(out+"/build.log"),stderr=ToFile(out+"/build.stderr")).run()
+  let r=@shell.Cmd("podman",args+["--entrypoint=/work/obj_dir/Vtriple_tb",image]).output()
+  @fs.write_file(out+"/replay.log",r.stdout()+r.stderr(),create_mode=CreateNew)
+  r.check()
+  assert_true(r.stdout().contains("TRIPLE64_PASS"))
+  let native_log=@fs.read_file("/work/builds/pblaze3-triple24-20261212-a1/chip-phase-v1/test.log").text()
+  let metrics=native_log.split("\n").filter(s=>s.has_prefix("TRIPLE24 ")).to_array()
+  assert_eq(metrics.length(),4)
+  for line in metrics {
+    assert_true(r.stdout().replace_all(old="stalls= true",new="stalls=true").contains(line),msg=line.to_owned())
+  }
+  println(r.stdout())
+}
+
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("fresh tag")}
+  let root="/work/builds/pblaze3-triple24-20261212-a1"
+  let out=root+"/array-"+tag
+  @fs.mkdir(out)
+  assemble(root,out)
+  fixtures(out)
+  differential_vectors(out)
+  replay(out)
+  @fs.write_file(out+"/PASS",hash(@fs.read_file(out+"/design.sv").binary())+"  design.sv\n",create_mode=CreateNew)
+}

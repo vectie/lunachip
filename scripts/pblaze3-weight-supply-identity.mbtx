@@ -1,0 +1,98 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+async fn main {
+  guard @env.args()[1:] is [campaign,board,proof,phase_tag,output] && !@fs.exists(output) else {fail("CAMPAIGN BOARD FRESH_BRIDGE_PROOF PHASE_TAG FRESH_IDENTITY")}
+  let base="/work/builds/pblaze3-program-fetch4-20261202-a1"
+  assert_true(@json.parse(@fs.read_file(board+"/job.json").text()) is {"paired_e13":true,"weight_memory_encoding":"e13-e14-context16-k256-subtile64/v1",..})
+  let sums=StringBuilder()
+  let historical_relocations : Map[String,String]=Map([])
+  async fn retain(path : String) -> Bytes {
+    let bytes=@fs.read_file(path).binary();sums.write_string(hash(bytes)+"  "+path+"\n");bytes
+  }
+  async fn inputs(root : String, historical_baseline : Bool) -> Unit {
+    ignore(retain(root+"/inputs.sha256"))
+    for row in @fs.read_file(root+"/inputs.sha256").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((sum,path)) else {fail("input identity")}
+      let source=path.to_owned()
+      // The historical manifest points at a mutable test pathname. Recover
+      // that exact historical test from its sealed source delta; never alter
+      // either the manifest or the current newly qualified regression.
+      let retained=if historical_baseline && source=="/work/src/moonbit1-migration-20261128/lunachip/designs/qwen_layer/subtile_ready_test.mbt" {
+        assert_eq(sum.to_owned(),"b134be1f870dc0628ee15df84739ea17a215d350ba751a3af753eda05cc3c0e6")
+        let recovery="/work/builds/pblaze3-subtile-ready-20261202-a1/source-v1/lunachip"
+        ignore(retain(recovery+"/SHA256SUMS"))
+        assert_true(@fs.read_file(recovery+"/SHA256SUMS").text().split("\n").any(row=>row==sum.to_owned()+"  designs/qwen_layer/subtile_ready_test.mbt"))
+        let path=recovery+"/designs/qwen_layer/subtile_ready_test.mbt"
+        historical_relocations[source]=path
+        path
+      } else {source}
+      assert_eq(hash(retain(retained)),sum.to_owned(),msg=retained)
+    }
+  }
+  for root in [base+"/board-v1",board] {
+    ignore(retain(root+"/SHA256SUMS"))
+    for row in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((sum,name)) && !name.contains("/") else {fail("board inventory")}
+      assert_eq(hash(@fs.read_file(root+"/"+name.to_owned()).binary()),sum.to_owned())
+    }
+  }
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] {
+    assert_eq(retain(base+"/board-v1/"+name),retain(campaign+"/legacy-v2/"+name),msg="final default byte identity "+name)
+    ignore(retain(board+"/"+name))
+  }
+  let old=@fs.read_file(base+"/board-v1/core.sv").text().split("module ordered_packet_fifo ").to_array()
+  let next=@fs.read_file(board+"/core.sv").text().split("module ordered_packet_fifo ").to_array()
+  assert_eq(old.length(),2);assert_eq(next.length(),2);assert_eq(old[1],next[1])
+  inputs(base+"/identity-v1",true)
+  ignore(retain(base+"/identity-v1/identity.json"))
+  guard @json.parse(@fs.read_file(base+"/identity-v1/identity.json").text()) is Object(identity) && identity["status"]==Json("PASS") else {fail("baseline qualification")}
+  for path in ["targets/pblaze3_layer/store_observer.mbt","designs/qwen_layer/store_burst.mbt","designs/qwen_layer/row_write.mbt",
+    "designs/qwen_layer/ordered_reduction.mbt","designs/qwen_layer/add.mbt","designs/qwen_layer/addition_align.mbt",
+    "designs/qwen_layer/addition_distance.mbt","designs/qwen_layer/addition_round.mbt","designs/qwen_layer/program_memory.mbt"] {
+    let bytes=retain("/work/src/moonbit1-migration-20261128/lunachip/"+path)
+    assert_true(@fs.read_file(base+"/source-v1/lunachip/CURRENT_SOURCE_SHA256SUMS").text().split("\n").any(row=>row==hash(bytes)+"  "+path),msg=path)
+  }
+  for label in ["chip","flux"] {
+    let phase=campaign+"/"+label+"-phase-"+phase_tag
+    assert_true(@fs.exists(phase+"/PASS"));ignore(retain(phase+"/PASS"));ignore(retain(phase+"/test.log"))
+    let freeze=campaign+"/"+label+"-source-freeze-"+phase_tag
+    assert_true(@json.parse(@fs.read_file(freeze+"/receipt.json").text()) is {"status":"PASS",..})
+    ignore(retain(freeze+"/receipt.json"));ignore(retain(freeze+"/functional-source.sha256"))
+  }
+  let current_test="/work/src/moonbit1-migration-20261128/lunachip/designs/qwen_layer/subtile_ready_test.mbt"
+  let current_test_hash=hash(retain(current_test))
+  assert_true(@fs.read_file(campaign+"/chip-source-freeze-"+phase_tag+"/functional-source.sha256").text().split("\n").any(row=>row==current_test_hash+"  designs/qwen_layer/subtile_ready_test.mbt"))
+  inputs(proof+"/receipt",false)
+  assert_true(@fs.read_file(proof+"/PASS").text().contains("qualified"));ignore(retain(proof+"/PASS"))
+  let bridge=hash(retain(board+"/bridge.sv"))
+  assert_eq(@fs.read_file(proof+"/receipt/bridge.sha256").text().trim().to_owned(),bridge)
+  let fallback=campaign+"/e144-fallback-proof-v1"
+  assert_eq(@fs.read_file(fallback+"/PASS").text(),"EXACT_PAIRED_BRIDGE_E144_FALLBACK_BMC40_PASS\n")
+  ignore(retain(fallback+"/PASS"));inputs(fallback,false)
+  guard @json.parse(@fs.read_file(fallback+"/gate/receipt.json").text()) is {"status":"PASS","mode":"formal","inputs_sha256":Object(fallback_hashes),..} else {fail("E144 fallback gate")}
+  for file,digest in fallback_hashes {
+    assert_eq(Json(hash(retain(fallback+"/input/"+file))),digest)
+  }
+  assert_eq(@fs.read_file(fallback+"/input/dut.sv").binary(),@fs.read_file(board+"/bridge.sv").binary())
+  assert_true(@fs.read_file(fallback+"/input/formal.sv").text().contains("assume(request_data==32'hfa000400 || request_data==32'hfe000400);"))
+  ignore(retain(fallback+"/gate/receipt.json"));ignore(retain(fallback+"/gate/result/status"))
+  for (name,suffix) in [("decoder-v4","Total tests: 4, passed: 4, failed: 0."),
+    ("paired-controller-v2","Total tests: 5, passed: 5, failed: 0."),
+    ("paired-issue-v1","Total tests: 2, passed: 2, failed: 0."),
+    ("paired-plan-v4","Total tests: 1, passed: 1, failed: 0.")] {
+    assert_true(@fs.read_file(campaign+"/"+name+".log").text().trim().has_suffix(suffix));ignore(retain(campaign+"/"+name+".log"))
+  }
+  identity["paired_e13"]=true;identity["bridge_sha256"]=Json(bridge)
+  identity["historical_test_input_relocations"]=Json(historical_relocations)
+  identity["fresh_bridge_formal_and_replay"]=true;identity["bridge_identity_reused_from_E143"]=false
+  identity["e144_fallback_fresh_bmc40"]=true
+  identity["e13_decoder_exhaustive_pass"]=true;identity["e13_logical_controller_pass"]=true
+  identity["subtile_readiness_test_pass"]=true;identity["program_fetch4_fresh_tests"]=true
+  identity["scope"]="Paired E13 decoder exhaustively checks all8192 codes, stalls, framing and reset. Fresh exact bridge all68 input admission equivalence, bounded40 E13/E14 credit/framing and independent RTL replay. Complete native and integrated/vendor gates apply to new scheduler/controller. Ordered array/CDC and arithmetic/STORE proof leaves are byte identical to accepted baseline; no unbounded whole-scheduler equivalence is claimed."
+  @fs.mkdir(output)
+  @fs.write_file(output+"/identity.json",Json(identity).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/inputs.sha256",sums.to_string(),create_mode=CreateNew)
+  println("E13_FRESH_BRIDGE_CONTROLLER_DECODER_AND_EXACT_ARITHMETIC_SCOPE_PASS")
+}

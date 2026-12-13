@@ -1,0 +1,193 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn hash(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+async fn inventory(root : String, relative : String, rows : Map[String, String], metadata_delta~ : Bool = false) -> Unit {
+  for name in @fs.readdir(root + "/" + relative, sort=true) {
+    let path = if relative == "" { name } else { relative + "/" + name }
+    if metadata_delta && path == "board-metadata-v4" { continue }
+    assert_false(["_build", "obj_dir", "node_modules", "ccache", "native-ip-cache", "xsim.dir", ".Xil"].contains(name), msg="compiler cache in evidence: " + path)
+    match @fs.kind(root + "/" + path, follow_symlink=false) {
+      Directory => inventory(root, path, rows, metadata_delta~)
+      Regular => rows[path] = hash(@fs.read_file(root + "/" + path).binary())
+      _ => fail("nonregular evidence entry: " + path)
+    }
+  }
+}
+
+async fn main {
+  guard @env.args()[1:] is [source, output, ..options] && options.length()<=1 &&
+    ["pblaze3-store-observer-20261202-b1", "pblaze3-contiguous-weights-20261202-a1", "pblaze3-subtile-ready-20261202-a1", "pblaze3-program-fetch4-20261202-a1", "pblaze3-weight-supply-20261206-a1", "pblaze3-twenty-tps-20261206-a1", "pblaze3-comm-pipeline-20261206-a1", "pblaze3-comm-writeback-20261206-a1", "pblaze3-metadata-prefetch-20261208-a1", "pblaze3-descriptor-prefetch-20261209-a1"].any(name => source == "/work/builds/" + name && output == "/mnt/lunachip-archive/" + name) && !@fs.exists(output) else {
+    fail("COMPLETED_STORE1_CAMPAIGN FRESH_HDD_RECOVERY_DIRECTORY")
+  }
+  let metadata_delta=source.has_suffix("pblaze3-contiguous-weights-20261202-a1")
+  let subtile=source.has_suffix("pblaze3-subtile-ready-20261202-a1")
+  let shared=source.has_suffix("pblaze3-comm-pipeline-20261206-a1")
+  let writeback=source.has_suffix("pblaze3-comm-writeback-20261206-a1")
+  let metaprefetch=source.has_suffix("pblaze3-metadata-prefetch-20261208-a1")
+  let descriptor=source.has_suffix("pblaze3-descriptor-prefetch-20261209-a1")
+  let failed=!options.is_empty()
+  if failed {
+    assert_eq(options,["failed-physical"])
+    assert_true(shared || source.has_suffix("pblaze3-twenty-tps-20261206-a1"))
+    let final_tag=if shared {"v2"} else {"v7"}
+    assert_eq(@fs.read_file(source+"/route-"+final_tag+".exit").text().trim(),"1")
+    assert_true(@fs.read_file(source+"/failed-route-"+final_tag+"/frequency.txt").text().contains(if shared {"max SLACK=-0.124 "} else {"max SLACK=-0.460 "}))
+    assert_false(@fs.exists(source+"/physical-v1/BUILD_COMPLETE") || @fs.exists(source+"/candidate-run-v1/PASS"))
+    assert_true(@fs.exists(source+(if shared {"/source-final-v1"} else {"/source-residency-v1"})+"/lunachip/SHA256SUMS"))
+    if shared {
+      assert_true(@fs.exists(source+"/induction-equivalence-v1/PASS"))
+      assert_true(@fs.exists(source+"/identity-v1/PASS"))
+      assert_true(@json.parse(@fs.read_file(source+"/failure-closeout-v1.json").text()) is {"campaign_status":"FAILED_PHYSICAL","programmed":false,"new_model_performance":false,"last_route":"v2","setup_ns":Number(-0.124,..),..})
+    }
+    assert_true(@fs.exists(source+"/digital-receipt-v1/SIMULATION_COMPLETE"))
+    assert_true(@fs.exists(source+"/failure-closeout-v1.json"))
+  }
+  if metadata_delta {
+    guard @json.parse(@fs.read_file(source+"/metadata-delta-v4/correction.json").text()) is {
+      "status":"PASS","all_other_inputs_byte_identical":true,"testbench_byte_identical":true,
+      "corrected_inventory_sha256":String(expected),..
+    } else { fail("complete metadata recovery delta required") }
+    assert_eq(hash(@fs.read_file(source+"/metadata-delta-v4/SHA256SUMS").binary()),expected)
+    assert_eq(@fs.read_file(source+"/metadata-delta-v4/SHA256SUMS").binary(),@fs.read_file(source+"/board-metadata-v4/SHA256SUMS").binary())
+    for row in @fs.read_file(source+"/metadata-delta-v4/SHA256SUMS").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((digest,name)) && !name.contains("/") else { fail("metadata restore inventory") }
+      let from=if ["job.json","board.json"].contains(name.to_owned()) { "metadata-delta-v4" } else { "board-v3" }
+      let retained=@fs.read_file(source+"/"+from+"/"+name.to_owned()).binary()
+      assert_eq(hash(retained),digest.to_owned())
+      assert_eq(retained,@fs.read_file(source+"/board-metadata-v4/"+name.to_owned()).binary())
+    }
+  }
+  @shell.Cmd("mountpoint", ["-q", "/mnt/lunachip-archive"]).run()
+  let paired=source.has_suffix("pblaze3-weight-supply-20261206-a1")
+  let adaptive=source.has_suffix("pblaze3-twenty-tps-20261206-a1")
+  for marker in (if failed {[]} else {[if metaprefetch || descriptor {"on-run-v1/PASS"} else if writeback {"candidate-run-v3/PASS"} else if metadata_delta || subtile || paired { "candidate-run-v2/PASS" } else { "candidate-run-v1/PASS" }, "source-final-v1/lunachip/SHA256SUMS", "physical-v1/BUILD_COMPLETE", "audit-v1/monitor-physical.txt"]}) {
+    assert_true(@fs.exists(source + "/" + marker), msg=marker)
+  }
+  if paired {
+    for marker in ["flux-source-freeze-coalesce-v3/receipt.json","program-plan-v2.json","measured-v2.json","candidate-diagnostic-v2/PASS"] {
+      assert_true(@fs.exists(source+"/"+marker),msg=marker)
+    }
+    assert_true(@json.parse(@fs.read_file(source+"/flux-source-freeze-coalesce-v3/receipt.json").text()) is {"status":"PASS",..})
+    assert_true(@json.parse(@fs.read_file(source+"/program-plan-v2.json").text()) is {"status":"PASS","coalesced_programs_match_unmerged_order":true,..})
+  }
+  if adaptive && !failed {
+    for marker in ["plan-v1.json","measured-v1.json","candidate-diagnostic-v1/PASS","digital-receipt-v1/SIMULATION_COMPLETE"] {
+      assert_true(@fs.exists(source+"/"+marker),msg=marker)
+    }
+    assert_true(@json.parse(@fs.read_file(source+"/measured-v1.json").text()) is {"status":"PASS",..})
+    assert_true(@json.parse(@fs.read_file(source+"/plan-v1.json").text()) is {"status":"PASS",..})
+    assert_true(@fs.read_file(source+"/digital-receipt-v1/SIMULATION_COMPLETE").text().contains("ADAPTIVE_LOSSLESS_FRESH_BRIDGE_CONTROLLER_FULL_REPLAY_PASS"))
+  }
+  if shared && !failed {
+    for marker in ["measured-v1.json","candidate-diagnostic-v1/PASS","digital-receipt-v1/SIMULATION_COMPLETE","induction-equivalence-v1/PASS","identity-v1/PASS","physical-selection-v1.json"] {
+      assert_true(@fs.exists(source+"/"+marker),msg=marker)
+    }
+    assert_true(@json.parse(@fs.read_file(source+"/measured-v1.json").text()) is {"status":"PASS","actual_timed_programs_match_unique_group_plan":true,..})
+    assert_true(@fs.read_file(source+"/digital-receipt-v1/SIMULATION_COMPLETE").text().contains("ADAPTIVE_LOSSLESS_FRESH_BRIDGE_CONTROLLER_FULL_REPLAY_PASS"))
+  }
+  if writeback {
+    // The writeback campaign is accepted only after independent digital,
+    // physical, whole-model and measured-traffic gates, never from timing alone.
+    assert_false(failed)
+    for marker in ["baseline-run-v1/PASS","measured-v3.json","candidate-diagnostic-v3/PASS","fixture-v3/PASS","flux-upload-repair-v1/PASS","flux-upload-identity-v1.json","acceptance-v1.json","measure-recovery-v1/PASS",
+      "digital-receipt-v1/SIMULATION_COMPLETE","writeback-cut-v1/PASS",
+      "replay-comparison-v1/receipt.json","identity-v1/PASS","physical-selection-v1.json",
+      "reset-equivalence-v1/inputs.sha256","reset-inspection-v1/complete-reset-inventory.txt"] {
+      assert_true(@fs.exists(source+"/"+marker),msg=marker)
+    }
+    assert_true(@json.parse(@fs.read_file(source+"/measured-v3.json").text()) is {"status":"PASS","actual_timed_programs_match_unique_group_plan":true,..})
+    assert_true(@json.parse(@fs.read_file(source+"/candidate-run-v3/performance.json").text()) is {"status":"PASS","full_logits_checked":24,"full_logits_entries":151936,..})
+    assert_true(@json.parse(@fs.read_file(source+"/candidate-diagnostic-v3/logits.json").text()) is {"status":"PASS","full_logits_checked":12,"entries_each":151936,..})
+    guard @json.parse(@fs.read_file(source+"/fixture-v3/receipt.json").text()) is {"status":"PASS","fixture_sha256":String(fixture_hash),..} else {fail("typed fixture correction")}
+    assert_eq(hash(@fs.read_file(source+"/qualification-adaptive-v3.json").binary()),fixture_hash)
+    assert_true(@fs.read_file(source+"/candidate-run-v1/cold/client-errors.log").text().contains("/assets/11/address"))
+    assert_true(@fs.read_file(source+"/digital-receipt-v1/SIMULATION_COMPLETE").text().contains("REDUCTION_ACCUMULATOR_WRITEBACK_II2_EXACT_BITS_FULL_REPLAY_PASS"))
+    assert_true(@json.parse(@fs.read_file(source+"/physical-selection-v1.json").text()) is {"status":"PASS","route_tag":"v2",..})
+    assert_true(@fs.read_file(source+"/audit-v1/monitor-physical.txt").text().contains("WRITEBACK_RESET_EXACT_TEN_OUTPUT_ONE_INTERNAL_EQUIVALENCE_PASS"))
+    guard @json.parse(@fs.read_file(source+"/program-selection-v1.json").text()) is {"status":"PASS","attempt":String(attempt),"bit_sha256":String(bit),..} else {fail("accepted programming attempt")}
+    assert_true(["program-v1","program-retry-v1"].contains(attempt))
+    assert_eq(@fs.read_file(source+"/"+attempt+".exit").text().trim(),"0")
+    assert_eq(hash(@fs.read_file(source+"/physical-v1/pblaze3.bit").binary()),bit)
+  }
+  if metaprefetch || descriptor {
+    assert_false(failed)
+    for marker in ["baseline-run-v1/PASS","off-run-v1/PASS","on-run-v1/PASS",
+      "off-diagnostic-v1/PASS","on-diagnostic-v1/PASS","measured-v1.json",
+      "identity-v1/PASS","digital-receipt-v1/SIMULATION_COMPLETE",
+      "lunachip-source-freeze-v1/receipt.json","lunaflux-source-freeze-v1/receipt.json",
+      "physical-selection-v1.json","program-selection-v1.json"] {
+      assert_true(@fs.exists(source+"/"+marker),msg=marker)
+    }
+    for mode in ["off","on"] {
+      guard @json.parse(@fs.read_file(source+"/"+mode+"-run-v1/performance.json").text()) is {
+        "status":"PASS","full_logits_checked":24,"full_logits_entries":151936,"metadata_prefetch_enabled":enabled,..
+      } else {fail("full headline logits")}
+      assert_eq(enabled,Json(if descriptor {true} else {mode=="on"}))
+      if descriptor {
+        guard @json.parse(@fs.read_file(source+"/"+mode+"-run-v1/performance.json").text()) is {"descriptor_prefetch_enabled":dpf,..} else {fail("DPF1 mode receipt")}
+        assert_eq(dpf,Json(mode=="on"))
+      }
+      assert_true(@json.parse(@fs.read_file(source+"/"+mode+"-diagnostic-v1/logits.json").text()) is {"status":"PASS","full_logits_checked":12,"entries_each":151936,..})
+      assert_true(@json.parse(@fs.read_file(source+"/"+mode+"-diagnostic-v1/classes.json").text()) is {"status":"PASS","all_categories_reconcile":true,"physical_bytes_unchanged":true,..})
+    }
+    assert_true(@json.parse(@fs.read_file(source+"/measured-v1.json").text()) is {"status":"PASS",..})
+    assert_true(@fs.read_file(source+"/digital-receipt-v1/SIMULATION_COMPLETE").text().contains("METADATA_PREFETCH_PROTOCOL_CLASSIFIER_MODE_FULL_REPLAY_PASS"))
+    assert_true(@fs.read_file(source+"/audit-v1/monitor-physical.txt").text().contains("MONITOR_PHYSICAL_PASS"))
+    guard @json.parse(@fs.read_file(source+"/program-selection-v1.json").text()) is {"status":"PASS","bit_sha256":String(bit),..} else {fail("accepted MFP1 programming")}
+    assert_eq(hash(@fs.read_file(source+"/physical-v1/pblaze3.bit").binary()),bit)
+    if descriptor {
+      for marker in ["control-proof-v5/PASS","actual-plan-v1.json","program-budget-v1.json"] {assert_true(@fs.exists(source+"/"+marker))}
+      assert_true(@fs.read_file(source+"/digital-receipt-v1/SIMULATION_COMPLETE").text().contains("DESCRIPTOR_PREFETCH_BOUNDED_ADJACENT_EXACT_CONTROL_MODEL_FULL_REPLAY_PASS"))
+    }
+  }
+  let before : Map[String, String] = Map([])
+  inventory(source, "", before, metadata_delta~)
+  @fs.mkdir(output)
+  @fs.mkdir(output + "/campaign")
+  @shell.Cmd("rsync", ["-a"] + (if metadata_delta { ["--exclude=/board-metadata-v4/"] } else { [] }) + ["--", source + "/", output + "/campaign/"]).run()
+  let source_after : Map[String, String] = Map([])
+  let copied : Map[String, String] = Map([])
+  inventory(source, "", source_after, metadata_delta~)
+  inventory(output + "/campaign", "", copied, metadata_delta~)
+  assert_eq(source_after.length(), before.length(), msg="source path count changed")
+  assert_eq(copied.length(), before.length(), msg="HDD path count differs")
+  for path, digest in before {
+    assert_eq(source_after.get(path), Some(digest), msg="source changed: " + path)
+    assert_eq(copied.get(path), Some(digest), msg="HDD differs: " + path)
+  }
+  let paths = before.keys().to_array()
+  paths.sort()
+  let sums = StringBuilder()
+  let mut bytes = 0L
+  for path in paths {
+    let a = @fs.read_file(source + "/" + path).binary()
+    let b = @fs.read_file(output + "/campaign/" + path).binary()
+    assert_eq(a, b, msg=path)
+    bytes += a.length().to_int64()
+    sums.write_string(before[path] + "  campaign/" + path + "\n")
+  }
+  @fs.write_file(output + "/SHA256SUMS", sums.to_string(), create_mode=CreateNew)
+  @shell.Cmd("sha256sum", ["--quiet", "-c", "SHA256SUMS"], cwd=output).run()
+  @fs.write_file(output + "/verification.json", ({
+    "status": "PASS", "schema": "lunachip.campaign-hdd-recovery/v1",
+    "source": source, "retained": output + "/campaign", "files": paths.length(), "bytes": bytes,
+    "inventory_sha256": hash(@fs.read_file(output + "/SHA256SUMS").binary()),
+    "campaign_result":if failed {"FAILED_PHYSICAL_NOT_PROGRAMMED_NO_NEW_PERFORMANCE"} else {"ACCEPTED_BOARD_CAMPAIGN"},
+    "excluded_reconstructible_temporary_copy": if metadata_delta { source+"/board-metadata-v4" } else { "" },
+    "temporary_copy_recovery": if metadata_delta { output+"/campaign/metadata-delta-v4/correction.json" } else { "" },
+    "verification": "Source unchanged across copy; complete path/digest inventories equal; each regular file compared byte-for-byte; independent sha256sum verification passed.",
+    "scope": "Complete current campaign evidence only. External model, toolchain and earlier source/proof dependencies remain at their documented recovery locations; they are not recursively bundled. Active compiler caches are excluded by construction and checked against known cache directory names. No source or build paths were removed.",
+  } : Json).stringify(indent=2) + "\n", create_mode=CreateNew)
+  println(if source.has_suffix("pblaze3-subtile-ready-20261202-a1") { "E144_HDD_RECOVERY_BYTE_IDENTICAL_AND_SHA256_PASS" } else if metadata_delta { "E143_HDD_RECOVERY_BYTE_IDENTICAL_AND_SHA256_PASS" } else { "STORE1_HDD_RECOVERY_BYTE_IDENTICAL_AND_SHA256_PASS" })
+}

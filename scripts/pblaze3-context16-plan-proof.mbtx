@@ -1,0 +1,75 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn word(bytes : Bytes, index : Int32) -> UInt64 {
+  let i = index*4
+  (bytes[i].to_uint() | (bytes[i+1].to_uint()<<8) | (bytes[i+2].to_uint()<<16) | (bytes[i+3].to_uint()<<24)).to_uint64()
+}
+
+async fn main {
+  guard @env.args()[1:] is [old, current, output] && !@fs.exists(output) else { fail("ACCEPTED_PROGRAM_DIRECTORY PREPARED_E142_DIRECTORY FRESH_RECEIPT") }
+  let hashes : Map[String,String] = Map([])
+  async fn read(path : String) -> Bytes {
+    let bytes = @fs.read_file(path).binary()
+    hashes[path] = @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+    bytes
+  }
+  let old_manifest = read(old + "/manifest.json")
+  let new_manifest = read(current + "/manifest.json")
+  guard @json.parse(@utf8.decode(old_manifest)) is {"steps":Array(a),"source_manifest_sha256":digest,..} &&
+    @json.parse(@utf8.decode(new_manifest)) is {"steps":Array(b),"source_manifest_sha256":new_digest,..} else { fail("manifests") }
+  assert_eq(digest,new_digest)
+  assert_eq(a.length(),b.length())
+  let summaries : Array[Json] = []
+  for position in 0..<a.length() {
+    guard a[position] is {"programs":Array(pa),..} && b[position] is {"programs":Array(pb),..} else {fail("programs")}
+    assert_eq(pa.length(),pb.length())
+    let ranges : Array[(UInt64,UInt64)] = []
+    let mut logical = 0UL
+    let mut issues = 0UL
+    let mut handoffs = 0UL
+    for p in 0..<pa.length() {
+      guard pa[p] is {"file":String(af),..} && pb[p] is {"file":String(bf),..} else {fail("program file")}
+      assert_false(af.contains("/") || bf.contains("/"))
+      let x = read(old+"/"+af)
+      let y = read(current+"/"+bf)
+      assert_eq(x.length(),y.length())
+      assert_eq(y.length()%64,0)
+      for i in 0..<(y.length()/64) {
+        let matrix = word(y,i*16)==4UL
+        for field in 0..<16 {
+          if matrix && field==10 { assert_eq(word(x,i*16+field),2UL); assert_eq(word(y,i*16+field),4UL) }
+          else { assert_eq(word(x,i*16+field),word(y,i*16+field),msg="descriptor semantics changed") }
+        }
+        if matrix {
+          let n = word(y,i*16+4)
+          let k = word(y,i*16+5)
+          let start = word(y,i*16+8)
+          let end = start+n*k*2UL
+          for (left,right) in ranges { assert_true(end<=left || start>=right,msg="matrix weight ranges overlap within one token") }
+          ranges.push((start,end))
+          let mut group = 1024UL
+          while n%group!=0UL {group=group/2UL}
+          assert_true(group>=64UL && n<=4096UL && k%256UL==0UL)
+          logical += end-start
+          issues += n*k/64UL
+          handoffs += n/group*(k/256UL)
+        }
+      }
+    }
+    assert_eq(logical,1191968768UL)
+    assert_eq(issues,9312256UL)
+    summaries.push({"position":position,"matrix_commands":ranges.length(),"logical_BF16_bytes":Json(logical),
+      "physical_payload_bytes":Json(logical/8UL*7UL),"matrix_issue_edges":Json(issues),"stripe_handoffs":Json(handoffs)})
+  }
+  @fs.write_file(output, ({"status":"PASS","scope":"Actual Qwen checkpoint plans preserve every accepted descriptor word except external matrix flag2->4; complete per-token matrix ranges are disjoint; counts are planned, not measured.",
+    "positions":Json(summaries),"input_sha256":Json(hashes)}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("E142_FULL_PLAN_EXACT_NONOVERLAPPING_WEIGHTS_PASS")
+}

@@ -1,0 +1,48 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn number(j : Json) -> Double raise {
+  match j {Number(v,..)=>v;String(s)=>@string.parse_int64(s).to_double();_=>fail("number")}
+}
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  let historical="/work/builds/pblaze3-weight-supply-20261206-a1/candidate-run-v2/performance.json"
+  assert_false(@fs.exists(root+"/acceptance-v1.json"))
+  for path in ["candidate-run-v3/PASS","candidate-diagnostic-v3/PASS","flux-upload-repair-v1/PASS","flux-source-freeze-upload-v1/receipt.json","fixture-v3/PASS"] {assert_true(@fs.exists(root+"/"+path),msg=path)}
+  guard @json.parse(@fs.read_file(root+"/candidate-run-v3/performance.json").text()) is Object(current) && current["status"]==Json("PASS") && @json.parse(@fs.read_file(historical).text()) is Object(old) && old["status"]==Json("PASS") else {fail("complete model performance")}
+  assert_eq(current["full_logits_checked"],Json(24));assert_eq(current["full_logits_entries"],Json(151936))
+  assert_true(@json.parse(@fs.read_file(root+"/flux-upload-identity-v1.json").text()) is {"status":"PASS",..})
+  guard @json.parse(@fs.read_file(root+"/measured-v3.json").text()) is {"status":"PASS","actual_timed_programs_match_unique_group_plan":true,..} else {fail("actual program identities")}
+  guard @json.parse(@fs.read_file(root+"/candidate-diagnostic-v3/logits.json").text()) is {"status":"PASS","full_logits_checked":12,"entries_each":151936,..} else {fail("independent monitor-run logits")}
+  guard @json.parse(@fs.read_file(root+"/candidate-diagnostic-v3/mig.json").text()) is {"status":"PASS","physical_weight_bytes":"10802380800","scope_byte_difference_from_scheduler":"0",..} else {fail("measured MIG byte reconciliation")}
+  let tooling=root+"/final-tooling-v1"
+  assert_false(@fs.exists(tooling));@fs.mkdir(tooling)
+  for name in ["pblaze3-twenty-fixture","pblaze3-writeback-fixture","pblaze3-writeback-qualify","pblaze3-writeback-diagnostic","pblaze3-writeback-flux-repair","pblaze3-writeback-flux-identity","pblaze3-writeback-program-receipt","pblaze3-store-observer-archive","pblaze3-prefetch-compare","pblaze3-writeback-measure-recover","pblaze3-writeback-close"] {
+    @shell.Cmd("moon",["check","--deny-warn","--no-mbti","scripts/"+name+".mbtx"],stdout=ToFile(tooling+"/"+name+".log"),stderr=ToFile(tooling+"/"+name+".stderr")).run()
+  }
+  let paths : Array[String]=[]
+  for name in ["failed-route-v1","physical-v1","audit-v1"] {
+    let path=root+"/"+name+"/.Xil"
+    if @fs.exists(path) {assert_eq(@fs.readdir(path).length(),0);paths.push(path)}
+  }
+  @fs.write_file(root+"/empty-cache-removals-v1.json",({"paths":Json(paths),"verified_entries_each":0,"unique_files_removed":0,"scope":"Only empty unsealed .Xil directories, rmdir rejects nonempty. No source, trace or other file removed. All retained evidence receives complete HDD hash and byte comparison."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  if !paths.is_empty() {@shell.Cmd("rmdir",paths).run()}
+  @shell.Cmd("moon",["run","scripts/pblaze3-prefetch-source.mbtx",source+"/lunachip",source+"/lunaflux",root+"/source-v1",root+"/source-v1",root+"/source-final-v1"]).run()
+  for (repo,snapshot,log) in [
+    ("lunachip",root+"/source-v1/lunachip/CURRENT_SOURCE_SHA256SUMS",root+"/chip-phase-v1/test.log"),
+    ("lunaflux",root+"/source-upload-repair-v1/lunaflux/CURRENT_SOURCE_SHA256SUMS",root+"/flux-phase-upload-v1/test.log"),
+  ] {
+    @shell.Cmd("moon",["run","scripts/pblaze3-source-freeze-receipt.mbtx",source+"/"+repo,snapshot,log,root+"/"+repo+"-final-freeze-v1"]).run()
+  }
+  let comparison : Map[String,Json]=Map([])
+  for key in ["generated_tokens_s","host_ms_per_output","mean_start_to_done_cycles","mean_start_to_done_ms","weight_wait_ms_per_output","weight_no_response_ms_per_output","weight_bytes_per_output","matrix_weights_GB_s","matrix_weights_percent_of_MIG_peak","wall_weights_GB_s","wall_weights_percent_of_MIG_peak"] {
+    comparison[key]={"historical":old[key],"current":current[key],"change":number(current[key])-number(old[key])}
+  }
+  let inputs : Map[String,String]=Map([])
+  inputs[historical]=hash(@fs.read_file(historical).binary())
+  for name in ["candidate-run-v3/performance.json","baseline-run-v1/performance.json","measured-v3.json","candidate-diagnostic-v3/mig.json","candidate-diagnostic-v3/logits.json","source-final-v1/lunachip/CURRENT_SOURCE_SHA256SUMS","source-final-v1/lunaflux/CURRENT_SOURCE_SHA256SUMS","digital-receipt-v1/SIMULATION_COMPLETE","identity-v1/inputs.sha256","physical-selection-v1.json","program-selection-v1.json","flux-upload-identity-v1.json","flux-upload-repair-v1/client.sha256","fixture-v3/receipt.json","physical-v1/frequency.txt","audit-v1/monitor-physical.txt"] {inputs[root+"/"+name]=hash(@fs.read_file(root+"/"+name).binary())}
+  @fs.write_file(root+"/acceptance-v1.json",({"schema":"lunachip.writeback-acceptance/v1","status":"PASS","accepted_run":"v3","comparison_to_historical":Json(comparison),"rate_change_from_historical_percent":(number(current["generated_tokens_s"])/number(old["generated_tokens_s"])-1.0)*100.0,"target_20_reached":number(current["generated_tokens_s"])>=20.0,"full_logits_headline":24,"full_logits_diagnostic":12,"logits_entries_each":151936,"scheduler_array_mig_mhz":[150,300,200],"input_sha256":Json(inputs),"scope":"Complete Qwen3-0.6B short Hello protocol; original ordered BF16/FP32 bit pattern reference. Same-session preprogram E13 control is in measured-v3; historical comparison is not randomized A/B. Cold-upload accounting-only client repair has fresh full native qualification. One synth/place/route; accepted image reused routed checkpoint with exact reset equivalence checks, no new routing. Metadata prefetch/cache remains unimplemented. Failed programming preflight and both cold runs retained."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("WRITEBACK_FULL_BOARD_CAMPAIGN_CLOSED_READY_FOR_HDD_RECOVERY")
+}

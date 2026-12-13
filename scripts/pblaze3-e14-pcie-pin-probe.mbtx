@@ -1,0 +1,54 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {
+    fail("FRESH_READ_ONLY_PCIE_PIN_PROBE_TCL")
+  }
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {ALIGNED_RETIMED_CHECKPOINT FRESH_OUTPUT}}
+    #|lassign $argv checkpoint output
+    #|foreach v {checkpoint output} {set $v [file normalize [set $v]]}
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {d5384156a23fce9863dce1d5162bd07dd9300c65eb72a6c99a7a1ca05ea7c31a}} {error {exact aligned retimed checkpoint required}}
+    #|file mkdir $output; cd $output
+    #|set_param general.maxThreads 4
+    #|open_checkpoint $checkpoint
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {complete route required}}
+    #|set f [open physical.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|set names {
+    #| pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pblaze3_xdma_0_axi_stream_intf_i/pblaze3_xdma_0_dma_req_i/udma_wrapper_i_448
+    #| pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_enable.vul_dma/RD/gen_rdwr_loop[0].gen_rdwr_eng.RDWR_INST/i___138_i_2
+    #|}
+    #|foreach name $names {
+    #| set cell [get_cells -quiet $name]
+    #| if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {LUT6}} {error {measured LUT6 required}}
+    #| puts $f "LUT cell=$cell bel=[get_bels -of_objects $cell] init=[get_property INIT $cell] lock=[get_property LOCK_PINS $cell]"
+    #| foreach pin [get_pins -of_objects $cell -filter {DIRECTION == IN}] {
+    #|  set maximum [get_timing_paths -delay_type max -through $pin -max_paths 1]
+    #|  set minimum [get_timing_paths -delay_type min -through $pin -max_paths 1]
+    #|  puts $f "INPUT pin=$pin physical=[get_bel_pins -of_objects $pin] setup=[get_property SLACK $maximum] hold=[get_property SLACK $minimum]"
+    #| }
+    #| flush $f
+    #|}
+    #|foreach x {133 134 135 136 137} {
+    #| foreach y {186 187 188 189 190 191} {
+    #|  foreach lane {A B C D} {
+    #|   set bel [get_bels -quiet SLICE_X${x}Y${y}/${lane}6LUT]
+    #|   set partner [get_bels -quiet SLICE_X${x}Y${y}/${lane}5LUT]
+    #|   if {[llength $bel]!=1 || [get_property IS_USED $bel] || [get_property PROHIBIT $bel] || [get_property IS_USED $partner]} {continue}
+    #|   puts $f "FREE_LUT bel=$bel"
+    #|  }
+    #| }
+    #|}
+    #|set source {pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pblaze3_xdma_0_axi_stream_intf_i/pblaze3_xdma_0_dma_req_i/tx_128.req_len_reg[1]}
+    #|puts $f "SOURCE_REGISTER cell=$source bel=[get_bels -of_objects [get_cells $source]]"
+    #|puts $f {READ_ONLY_PCIE_PIN_PROBE_COMPLETE}; close $f
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

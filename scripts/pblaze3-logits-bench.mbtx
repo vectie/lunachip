@@ -1,0 +1,80 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env"}
+----
+fn once(s : String, old : String, next : String) -> String raise {
+  assert_eq(s.split(old).count(),2,msg=old)
+  s.replace(old~,new=next)
+}
+
+async fn main {
+  guard @env.args()[1:] is [path] else {fail("unique output path")}
+  let old=@fs.read_file("/work/builds/pblaze3-triple-local-20261212-a1/tb-v3.sv").text()
+  let cases=
+    #|task automatic wb_case(input int bank,input bit alias_bank,input bit fail_b);
+    #| logic [31:0] v;
+    #| int a,b,slot,ctx,overlap,ack,stalled,reads;
+    #| reset=1;memory_healthy=1;store_bad_b=fail_b;hold_store_b=1;
+    #| repeat(24)@(negedge clock);reset=0;repeat(32)@(negedge clock);
+    #| read_word('h300,v);if(v!==32'h57423131)$fatal(1,"WB11 ABI");
+    #| a=16384+4096*bank;b=alias_bank ? a:36864-a;
+    #| rows=512;inner=1024;packed_layout=8;weight_base=32'h20000000;
+    #| prepare_adaptive();for(int i=0;i<16384;i++)seen_slots[i]=0;
+    #| for(int i=0;i<1024;i++)wr('h41000+4*i,{x[4*i+3],x[4*i+2],x[4*i+1],x[4*i]});
+    #| for(int i=0;i<49152;i++)begin
+    #|   ctx=i/16384;
+    #|   dual_stores[i]=dual_x[i%4096]^((((i/4096)+ctx)%2==1 && i%4==3)?8'h80:8'h00);
+    #| end
+    #| for(int i=0;i<2048;i++)begin
+    #|   dual_stores[49152+i]=expected[i];
+    #|   dual_stores[51200+i]=dual_expected[i];
+    #|   dual_stores[53248+i]=dual_expected[i]^((i%4==3)?8'h80:8'h00);
+    #| end
+    #| for(slot=0;slot<22;slot++)for(int j=0;j<16;j++)begin
+    #|   v=0;
+    #|   if(slot<14)case(j)
+    #|     0:v=14;1:v=slot<12 ? a+(slot%4)*1024:1024;4:v=1024;6:v=1;
+    #|     8:v=32'h10000000+4096*(slot<12 ? (slot+slot/4)%2:slot-12);
+    #|     15:v=slot<12 ? slot/4:slot-11;default:begin end
+    #|   endcase
+    #|   if(slot>=14 && slot<17)case(j)
+    #|     0:v=15;2:v=a;4:v=4096;6:v=1;8:v=32'h60000000+(slot-14)*16384;15:v=slot-14;default:begin end
+    #|   endcase
+    #|   if(slot==17)case(j)
+    #|     0:v=4;1:v=b;2:v=1024;4:v=512;5,7:v=1024;6:v=1;8:v=weight_base;10:v=10;default:begin end
+    #|   endcase
+    #|   if(slot>=18 && slot<21)case(j)
+    #|     0:v=15;2:v=b;4:v=512;6:v=1;8:v=32'h6000c000+(slot-18)*2048;15:v=slot-18;default:begin end
+    #|   endcase
+    #|   wr('h20000+4*(slot*16+j),v);
+    #| end
+    #| wr('h44,4096);wr('h48,32'h60000000);
+    #| wr('h2d0,4096);wr('h2d4,32'h60004000);
+    #| wr('h2ec,4096);wr('h2f0,32'h60008000);
+    #| wr('h2c4,1);reads=dual_weight_beats;
+    #| wr('h14,22);wr('h10,1);
+    #| do begin read_word(8,v);if(v[3]||v[2])$fatal(1,"WB11 early terminal %h",v);end while(burst_beats!=2);
+    #| repeat(420)@(negedge clock);
+    #| read_word('h4c,v);if(v!==32'hffffffff)$fatal(1,"WB11 provisional winner %h",v);
+    #| read_word(8,v);if(v[3]||v[2])$fatal(1,"WB11 completion without B");
+    #| if((dual_weight_beats>reads)==alias_bank)$fatal(1,"WB11 read progress vs alias fence");
+    #| hold_store_b=0;
+    #| do begin read_word(8,v);end while(!(v[2]||v[3]));
+    #| if(v[3]!==fail_b)$fatal(1,"WB11 fault status %h",v);
+    #| read_word('h304,v);if(v!==(fail_b ? 0:192))$fatal(1,"WB11 ack count %d",v);
+    #| if(fail_b)begin
+    #|   read_word('h4c,v);if(v!==32'hffffffff)$fatal(1,"WB11 failed B published");
+    #|   $display("WB11_FAILED_B_NO_COMMIT_PASS");
+    #| end else begin
+    #|   if(written_beats!=432 || completed_writes!=216 || dual_weight_beats-reads!=adaptive_payload_beats)$fatal(1,"WB11 counts %d %d",written_beats,completed_writes);
+    #|   read_word('h308,ack);read_word('h30c,overlap);read_word('h310,stalled);
+    #|   if(alias_bank ? (ack!=0||overlap!=0||stalled==0):(ack<=0||overlap<=0))$fatal(1,"WB11 overlap %d %d %d",ack,overlap,stalled);
+    #|   $display("WB11_EXACT_PASS bank=%0d alias=%0d ack_in_matrix=%0d words=%0d fence=%0d",bank,alias_bank,ack,overlap,stalled);
+    #| end
+    #| store_bad_b=0;hold_store_b=0;reset=1;memory_healthy=1;
+    #|endtask
+    #|
+  let s=once(once(old,"dual_stores[6144]","dual_stores[55296]"),"written_beats>=64","written_beats>=432")
+  let s=once(s,"task automatic tv_case(",cases+"\ntask automatic tv_case(")
+  let s=once(s," tv_case(512);tv_case(128,"," wb_case(0,0,0);wb_case(1,0,0);wb_case(1,1,0);wb_case(0,0,1);\n tv_case(512);tv_case(128,")
+  @fs.write_file(path,s,create_mode=CreateNew)
+}

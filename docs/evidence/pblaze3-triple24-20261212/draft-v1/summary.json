@@ -1,0 +1,65 @@
+{
+  "status": "PASS",
+  "physical_execution": false,
+  "scope": "CPU requests run serially, wall service times include HTTP. Candidate overlap has not been measured on a triple FPGA. Other native regressions and the Vivado VM were enabled on this host.",
+  "results": [
+    {
+      "draft": "Q8_0",
+      "summary": [
+        {
+          "lookahead": false,
+          "windows": 75,
+          "outputs": 216,
+          "positions": 222,
+          "attempts": 0,
+          "hits": 0,
+          "synchronous_ms_per_output": 14.354976430555558,
+          "first_request_ms_per_output": 4.361066981481481,
+          "extra_ms_per_output": 0,
+          "max_extra_request_ms": 0
+        },
+        {
+          "lookahead": true,
+          "windows": 75,
+          "outputs": 216,
+          "positions": 222,
+          "attempts": 57,
+          "hits": 51,
+          "synchronous_ms_per_output": 5.377798685185185,
+          "first_request_ms_per_output": 4.408354736111111,
+          "extra_ms_per_output": 13.157568888888889,
+          "max_extra_request_ms": 51.797402000000005
+        }
+      ]
+    },
+    {
+      "draft": "Q4_K_M",
+      "summary": [
+        {
+          "lookahead": false,
+          "windows": 90,
+          "outputs": 216,
+          "positions": 258,
+          "attempts": 0,
+          "hits": 0,
+          "synchronous_ms_per_output": 11.60194153240741,
+          "first_request_ms_per_output": 3.0652783194444444,
+          "extra_ms_per_output": 0,
+          "max_extra_request_ms": 0
+        },
+        {
+          "lookahead": true,
+          "windows": 90,
+          "outputs": 216,
+          "positions": 258,
+          "attempts": 66,
+          "hits": 30,
+          "synchronous_ms_per_output": 7.2624348009259245,
+          "first_request_ms_per_output": 3.0119474074074075,
+          "extra_ms_per_output": 11.346785375000001,
+          "max_extra_request_ms": 38.712598
+        }
+      ]
+    }
+  ]
+}

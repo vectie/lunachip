@@ -1,0 +1,27 @@
+----
+import { "moonbitlang/async@0.22.11", "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  async fn wait_exit(name : String) -> Unit {
+    @async.with_timeout(21600000,()=>{
+      while !@fs.exists(root+"/"+name+".exit") {@async.sleep(10000)}
+    })
+    assert_eq(@fs.read_file(root+"/"+name+".exit").text().trim(),"0",msg=name)
+    println("COMPLETED "+name)
+  }
+  async fn run(mode : String) -> Unit {
+    let path=root+"/await-"+mode+"-v1"
+    assert_false(@fs.exists(path+".log"))
+    let code=@shell.Cmd("moon",["run","scripts/pblaze3-writeback-qualify.mbtx",mode],stdout=ToFile(path+".log"),stderr=ToFile(path+".stderr")).status()
+    @fs.write_file(path+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=mode);println("PASS "+mode)
+  }
+  for name in ["validation-replay-v1","validation-yosys-v1","validation-xsim-v1","native-driver-v1"] {wait_exit(name)}
+  assert_true(@fs.exists(root+"/writeback-cut-v1/PASS"))
+  run("digital")
+  wait_exit("route-v1")
+  run("physical");run("audit")
+  @fs.write_file(root+"/READY_FOR_BOARD","DIGITAL_PHYSICAL_AND_REOPENED_AUDIT_PASS_NOT_YET_PROGRAMMED\n",create_mode=CreateNew)
+  println("READY_FOR_BOARD_NOT_PROGRAMMED")
+}

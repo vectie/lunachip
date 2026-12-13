@@ -55,8 +55,10 @@ async fn main {
   let mut tokens = 0
   let mut chain = 0.0
   let mut payload = 0.0
+  let mut logical_payload = 0.0
   let mut matrix = 0.0
   let mut scheduler_hz = 0.0
+  let mut encoding : Bool? = None
   let position_chain = Array::make(4, 0.0)
   let position_host_us = Array::make(4, 0.0)
   for run in runs {
@@ -72,7 +74,8 @@ async fn main {
     )
     let bytes = @fs.read_file(dir + "/benchmark-result.json").binary()
     hashes[run + "/benchmark/benchmark-result.json"] = hash(bytes)
-    guard @json.parse(@utf8.decode(bytes))
+    let benchmark_json = @json.parse(@utf8.decode(bytes))
+    guard benchmark_json
       is {
         "status": "PASS",
         "physical_execution": true,
@@ -116,7 +119,29 @@ async fn main {
     }
     assert_eq(profile_hz, scheduler_hz)
     matrix += number(m)
-    payload += number(w)
+    let profile = object(@json.parse(@utf8.decode(cycles_bytes)))
+    let e14 = benchmark_json is { "lossless_e14": true, .. }
+    if encoding is Some(previous) {
+      assert_eq(
+        previous,
+        e14,
+        msg="separate reports required for different encodings",
+      )
+    }
+    encoding = Some(e14)
+    if e14 {
+      assert_true(
+        profile.contains("matrix_physical_weight_payload_bytes"),
+        msg="encoded weights require physical byte accounting",
+      )
+    }
+    let physical = profile
+      .get("matrix_physical_weight_payload_bytes")
+      .unwrap_or(w)
+    assert_true(number(physical) > 0.0 && number(physical) <= number(w))
+    assert_eq(number(physical) * 8.0, number(w) * (if e14 { 7.0 } else { 8.0 }))
+    payload += number(physical)
+    logical_payload += number(w)
     for key, value in counts {
       sums[key] = sums.get(key).unwrap_or(0.0) + number(value)
     }
@@ -172,13 +197,14 @@ async fn main {
     "tokens": tokens,
     "host_transport": "pcie-xdma",
     "scheduler_hz": scheduler_hz,
+    "lossless_e14": encoding.unwrap(),
     "MIG_hz": 200000000,
     "MIG_bits": 512,
     "scheduler_interface_bits": 1024,
     "scheduler_interface_peak_GB_s": scheduler_hz * 128.0 / 1000000000.0,
     "ideal_continuous_MIG_payload_ms_per_output": ideal_mig_ms,
     "ideal_rate_matching_idle_ms_per_output": rate_matching_ms,
-    "rate_matching_note": "The faster scheduler has unavoidable receive-idle cycles even with saturated MIG traffic. This is a theoretical continuous-transfer floor, not a measured memory stall cause.",
+    "rate_matching_note": "Subtract decoded scheduler packet time from the physical MIG payload floor. E141 decoding expands payload before the scheduler. This lower bound is not a measured memory stall cause.",
     "generated_tokens_s": outputs * 1000000.0 / us,
     "trials_tokens_s": ToJson::to_json(rate_trials),
     "host_ms_per_output": us / outputs / 1000.0,
@@ -211,6 +237,12 @@ async fn main {
     "wall_weights_GB_s": payload / us / 1000.0,
     "wall_weights_percent_of_MIG_peak": payload / us / 128.0,
     "weight_bytes_per_output": payload / outputs,
+    "logical_BF16_weight_bytes_per_output": logical_payload / outputs,
+    "matrix_logical_BF16_equivalent_GB_s": logical_payload /
+    (matrix / scheduler_hz) /
+    1000000000.0,
+    "wall_logical_BF16_equivalent_GB_s": logical_payload / us / 1000.0,
+    "weight_bandwidth_accounting": "MIG percentages and weight GB/s use physical AXI payload; logical BF16 equivalent throughput is reported separately and is not physical bus utilization.",
     "full_logits_checked": tokens,
     "full_logits_entries": 151936,
     "reference": reference,

@@ -1,0 +1,47 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, checkpoint_sha, output] &&
+    checkpoint_sha.length() == 64 && !@fs.exists(output) else {
+    fail("ACCEPTANCE_PRESERVING_RETIME_TEMPLATE OBSERVED_DCP_SHA256 FRESH_TCL")
+  }
+  let before = "phys_opt_design -directive AlternateFlowWithRetiming\nwrite_checkpoint refined.dcp"
+  let source = @fs.read_file(template).text()
+  assert_eq(source.split(before).count(), 2)
+  let replacement =
+    #|set parent {pblaze3_i/memory/s00_couplers/auto_us/inst/gen_upsizer.gen_full_upsizer.axi_upsizer_inst/USE_READ.read_addr_inst/GEN_CMD_QUEUE.cmd_queue}
+    #|set cell [get_cells -quiet $parent/s_axi_rdata\[127\]_INST_0_i_8]
+    #|if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {LUT6} || [get_property LOC $cell] ne {SLICE_X88Y61}} {error {observed host-read selector differs}}
+    #|set net [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $cell/O]]
+    #|set sinks [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]
+    #|if {[llength $net]!=1 || [llength $sinks]!=194} {error {observed 194-load net differs}}
+    #|set path [get_timing_paths -through $net -max_paths 1]
+    #|if {[llength $path]!=1 || [get_property SLACK $path]>=0 || abs([get_property REQUIREMENT $path]-5.0)>0.0001} {error {measured 200 MHz negative path required}}
+    #|puts $log "E142_TOOL_FANOUT_REPLICATION net=$net driver=$cell init=[get_property INIT $cell] fanout=[llength $sinks] slack=[get_property SLACK $path]"
+    #|flush $log
+    #|# 2026.1 rejects force_replication_on_nets in post-route mode. Explore
+    #|# uses the supported timing-driven critical-cell/LUT/routing passes;
+    #|# the measured host selector is now the worst path in this checkpoint.
+    #|phys_opt_design -directive Explore
+    #|write_checkpoint refined.dcp
+  let result = source.replace(old=before, new=replacement)
+  let checkpoint_marker = "open_checkpoint $checkpoint"
+  assert_eq(result.split(checkpoint_marker).count(), 2)
+  let result = result.replace(old=checkpoint_marker,
+    new="if {[lindex [exec sha256sum $checkpoint] 0] ne {" + checkpoint_sha +
+      "}} {error {observed refined checkpoint required}}\n" + checkpoint_marker)
+  let result = result.replace(old="Mode=post-route-retime Directive=AlternateFlowWithRetiming; preserve completed route.",
+    new="Mode=host-read-critical-path-explore; supported post-route Explore from the measured host-select violation; no source or clock changes.")
+  for marker in ["error \"$delay timing failed\"", "error {incomplete final route}",
+    "pblaze_assert_transport_reset_boundary routed $log",
+    "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000"] {
+    assert_eq(result.split(marker).count(), source.split(marker).count())
+  }
+  @fs.write_file(output, result, create_mode=CreateNew)
+}

@@ -1,0 +1,13 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("TAG")}
+  let dest="/work/builds/pblaze3-speculative-20261210-a1/core-gates-"+tag
+  assert_false(@fs.exists(dest));@fs.mkdir(dest)
+  let args=["test","--target","native","--release","--deny-warn","designs/qwen_layer/dual_vector_core_test.mbt"]
+  let code=@shell.Cmd("moon",args,cwd="/work/src/moonbit1-migration-20261128/lunachip",stdout=ToFile(dest+"/test.log"),stderr=ToFile(dest+"/test.stderr")).status()
+  @fs.write_file(dest+"/test.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  @fs.write_file(dest+"/PASS","Canonical DUV1 shared weight/scratch/retirement integration; arithmetic/CDC tested separately.\n",create_mode=CreateNew)
+}

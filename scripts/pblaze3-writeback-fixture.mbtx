@@ -1,0 +1,34 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+#derive(FromJson)
+struct Memory { address : UInt64; words : Array[UInt32] }
+#derive(FromJson)
+struct Fixture { schema : String; source_program : String; program_words : Array[UInt32]; assets : Array[Memory]; outputs : Array[Memory] }
+fn hash(bytes : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(bytes)) }
+async fn main {
+  let campaign="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let old_path="/work/builds/pblaze3-twenty-tps-20261206-a1/qualification-adaptive-v2.json"
+  let next=campaign+"/qualification-adaptive-v3.json"
+  let receipt=campaign+"/fixture-v3"
+  assert_false(@fs.exists(receipt) || @fs.exists(next))
+  @fs.mkdir(receipt)
+  @fs.write_file(receipt+"/driver.mbtx",@fs.read_file("scripts/pblaze3-writeback-fixture.mbtx").binary(),create_mode=CreateNew)
+  @fs.write_file(receipt+"/generator.mbtx",@fs.read_file("scripts/pblaze3-twenty-fixture.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("moon",["run","scripts/pblaze3-twenty-fixture.mbtx","--",next,receipt+"/inverse.json"],stdout=ToFile(receipt+"/generate.log"),stderr=ToFile(receipt+"/generate.stderr")).run()
+  let old=@json.parse(@fs.read_file(old_path).text())
+  let generated=@json.parse(@fs.read_file(next).text())
+  guard old is {"assets":Array(assets),..} && assets[11] is Object(metadata) else {fail("exact prior fixture shape")}
+  assert_eq(metadata["address"],Json(0x7ffa0000U))
+  metadata["address"]=Json(0x7ffa0000UL)
+  assert_eq(old,generated,msg="only the metadata address representation may differ")
+  let typed : Fixture=@json.from_json(generated)
+  assert_eq(typed.schema,"lunachip.adapter-fixture/v1")
+  assert_eq(typed.assets.length(),12)
+  assert_eq(typed.assets[11].address,0x7ffa0000UL)
+  assert_eq(typed.assets[11].words.length(),32)
+  assert_true(typed.program_words.length()>0 && typed.outputs.length()>0 && typed.source_program.length()==64)
+  @fs.write_file(receipt+"/receipt.json",({"status":"PASS","previous_fixture_sha256":hash(@fs.read_file(old_path).binary()),"fixture_sha256":hash(@fs.read_file(next).binary()),"scope":"Typed fixture decode; regenerated 65536-word independent inverse proof; exactly one JSON address representation changed, no program/asset/output values changed. Sealed original untouched."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(receipt+"/PASS","ADAPTIVE_FIXTURE_TYPED_UINT64_AND_EXACT_PAYLOAD_PASS\n",create_mode=CreateNew)
+  println("ADAPTIVE_FIXTURE_TYPED_UINT64_AND_EXACT_PAYLOAD_PASS")
+}

@@ -1,0 +1,76 @@
+----
+import {"moonbitlang/async@0.22.11","moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/async@0.22.11/http","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [image_tag,kind,threads,case_id,count,tag] &&
+    ["Q4_K_M","Q8_0"].contains(kind) && ["8","10"].contains(threads) &&
+    [image_tag,tag].iter().all(x=> !x.contains("/")) && @string.parse_int(count)>0 else {
+    fail("IMAGE_TAG Q4_K_M|Q8_0 8|10 hello|0..5 COUNT FRESH_TAG")
+  }
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  let image=root+"/physical-"+image_tag
+  let pcie_tag=if @fs.exists(root+"/PROGRAMMED-"+image_tag+".transport") {
+    let t=@fs.read_file(root+"/PROGRAMMED-"+image_tag+".transport").text().trim().to_owned()
+    assert_true(!t.contains("/") && (t==image_tag || t.has_prefix(image_tag+"-")))
+    t
+  } else {image_tag}
+  assert_eq(image_tag, "v1", msg="explicit G2R1 qualified 133.333/282.353/200 MHz image required")
+  for name in ["NATIVE_PHASE_PASS-v1","digital-"+image_tag+"/PASS","pcie-"+pcie_tag+"/RESTORED"] {assert_true(@fs.exists(root+"/"+name),msg=name)}
+  assert_eq(@fs.read_file(root+"/PROGRAMMED-"+image_tag).text().trim(),hash(@fs.read_file(image+"/pblaze3.bit").binary()))
+  let dest=root+"/physical-run-"+tag;assert_false(@fs.exists(dest));@fs.mkdir(dest)
+  let prompt=if case_id=="hello" {"Hello"} else {
+    let i=@string.parse_int(case_id);assert_true(i>=0 && i<6)
+    guard @json.parse(@fs.read_file(root+"/prompts.json").text()) is {"prompts":Array(prompts),..} && prompts[i] is String(text) else {fail("prompt")};text
+  }
+  let model="/work/models/qwen3-0.6b-c1899de"
+  let contract="/work/builds/pblaze3-resident-20261030-a1/model-inputs/device-contract.json"
+  let fixture="/work/builds/pblaze3-comm-writeback-20261206-a1/qualification-adaptive-v3.json"
+  let prior="/work/builds/pblaze3-speculative-20261210-a1"
+  let server=prior+"/llama-build/bin/llama-server"
+  let client="/work/src/moonbit1-migration-20261128/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe"
+  let bridge="/work/builds/pblaze3-metadata-prefetch-20261208-a1/transport-v1/bridge.tcl"
+  let helper="/work/builds/pblaze3-mig-profile-20261119-b1/pblaze3_xdma"
+  let label="f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
+  let opts : Map[String,String]={
+    "PBLAZE3_CONTEXT16":"1","PBLAZE3_LOSSLESS_E14":"1","PBLAZE3_FUSED_SWIGLU":"1",
+    "PBLAZE3_VERIFY_WEIGHTS":"0","PBLAZE3_ALIGN_MATRIX_1K":"1","PBLAZE3_BF16_INPUT":"0",
+    "PBLAZE3_CONTIGUOUS_WEIGHTS":"1","PBLAZE3_SUBTILE_WEIGHTS":"1","PBLAZE3_ADAPTIVE_WEIGHTS":"1",
+    "PBLAZE3_GEMV_ROWS2":"1","PBLAZE3_SHARED_LOAD":"1","PBLAZE3_STREAM512":"1","PBLAZE3_METADATA_PREFETCH":"1","PBLAZE3_DESCRIPTOR_PREFETCH":"0",
+    "PBLAZE3_DISPATCH_PROFILE":"1","PBLAZE3_CYCLE_PROFILE":"1","PBLAZE3_MIG_PROFILE":"1",
+  }
+  @fs.mkdir(dest+"/slots")
+  let server_args=["-m",prior+"/draft-"+kind+".gguf","--host","127.0.0.1","--port","18991","-ngl","0","-t",threads,"-tb",threads,"-c","256","-b","64","-ub","64","-np","1","--no-warmup","--slot-save-path",dest+"/slots"]
+  let client_args=["speculate",contract,model,label,dest+"/benchmark",prompt,count,"127.0.0.1:6229",fixture,image+"/diagnostic-routed.txt"]
+  @fs.write_file(dest+"/driver.mbtx",@fs.read_file("scripts/pblaze3-gemv2-benchmark.mbtx").binary(),create_mode=CreateNew)
+  @fs.write_file(dest+"/commands.json",({"server":server,"server_args":server_args,"client":client,"client_args":client_args,"environment":Json(opts),"draft_quantization":kind,"draft_threads":@string.parse_int(threads),"client_phase":"NATIVE_PHASE_PASS-v1","launch_contract":"65535-count chains split at existing HALT boundaries; all launches timed and raw counters retained"}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @shell.Cmd("sha256sum",[server,client,bridge,helper,fixture,prior+"/draft-"+kind+".gguf",image+"/pblaze3.bit",image+"/frequency.txt",image+"/diagnostic-routed.txt"],stdout=ToFile(dest+"/inputs.sha256")).run()
+  @shell.Cmd("lscpu",[],stdout=ToFile(dest+"/host-cpu.txt")).run()
+  @shell.Cmd("uname",["-a"],stdout=ToFile(dest+"/host-kernel.txt")).run()
+  @shell.Cmd("ps",["-eo","pid,comm,etime,pcpu,pmem"],stdout=ToFile(dest+"/host-processes-before.txt")).run()
+  let mut bridge_exit : Int?=None
+  @async.with_task_group(group=>{
+    group.spawn_bg(()=>@shell.Cmd(server,server_args,stdout=ToFile(dest+"/server.log"),stderr=ToFile(dest+"/server.stderr")).run())
+    @async.with_timeout(60000,()=>{
+      while true {
+        let ready=try {let c=@http.Client("http://127.0.0.1:18991");defer c.close();c.get("/health").code==200} catch {_=>false}
+        if ready {break};@async.sleep(50)
+      }
+    })
+    group.spawn_bg(()=>{
+      bridge_exit=Some(@shell.Cmd("tclsh",[bridge,image+"/pblaze3.bit",model+"/model.safetensors",dest+"/transport","6229",helper,"/dev/xdma0"],env=opts,stdout=ToFile(dest+"/bridge.log"),stderr=ToFile(dest+"/bridge.stderr")).status())
+    })
+    @async.with_timeout(30000,()=>{
+      while !@fs.exists(dest+"/bridge.log") || !@fs.read_file(dest+"/bridge.log").text().contains("PBLAZE3_PCIE_INFERENCE_READY port=6229 ") {
+        assert_true(bridge_exit is None,msg="bridge stopped before readiness");@async.sleep(20)
+      }
+    })
+    let code=@shell.Cmd(client,client_args,env=opts,stdout=ToFile(dest+"/client.log"),stderr=ToFile(dest+"/client.stderr")).status()
+    @fs.write_file(dest+"/client.exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg="full target speculation")
+    @async.with_timeout(10000,()=>{while bridge_exit is None {@async.sleep(20)}})
+    assert_eq(bridge_exit,Some(0))
+    @shell.Cmd("pkill",["-TERM","-f","^"+server.replace_all(old=".",new="\\.")+" .*--slot-save-path "+dest.replace_all(old=".",new="\\.")+"/slots$"]).run()
+  })
+  guard @json.parse(@fs.read_file(dest+"/benchmark/speculative-result.json").text()) is {"status":"PASS","physical_execution":true,..} else {fail("result")}
+  @fs.write_file(dest+"/PASS","Actual CPU draft cost, real PCIe target execution and rejected-branch full-logit replay verified.\n",create_mode=CreateNew)
+}

@@ -1,0 +1,121 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn number(j : Json) -> Double raise {
+  match j { Number(n,..)=>n; String(s)=>@string.parse_int64(s).to_double(); _=>fail("number") }
+}
+fn object(j : Json) -> Map[String,Json] raise {
+  guard j is Object(o) else {fail("object")};o
+}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("COMPLETE_SUITE_TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  assert_true(@fs.exists(root+"/suite-"+tag+"/PASS"))
+  let output=root+"/summary-"+tag
+  assert_false(@fs.exists(output))
+  let comparison=root+"/comparison-"+tag+".json"
+  guard @json.parse(@fs.read_file(comparison).text()) is {"status":"PASS","runs":Array(runs),..} && runs.length()==14 else {fail("complete Hello and six-prompt comparison")}
+  let rows : Array[Json]=[]
+  let totals : Map[String,Map[String,Double]]=Map([])
+  let common_inputs : Map[String,String]=Map([])
+  let table=StringBuilder()
+  table.write_string("run\tprompt\tserial_tokens_s\tspeculative_tokens_s\taccepted\tproposals\ttarget_windows\tFPGA_cycles_per_token\tweight_wait_ms_per_token\tMIG_bytes_per_token\tmatrix_MIG_percent\tpair_target_ms\tdraft_ms_per_proposal\n")
+  let seen : Set[String]=Set([])
+  for run in runs {
+    guard run is {"run":String(name),"prompt":String(prompt),"draft_quantization":String(kind),
+      "generation_limit":Number(limit,..),"speculative":spec,"same_image_single_vector":serial,
+      "profile":{"results":{"speculative":profile,..},..},..} else {fail("run fields")}
+    assert_false(seen.contains(name));seen.insert(name)
+    let s=object(spec);let control=object(serial);let p=object(profile)
+    let path=root+"/physical-run-"+name
+    // Compare the captured startup inventories; do not reread model payloads
+    // for every result. A changed client/tool/image cannot form one cohort.
+    for line in @fs.read_file(path+"/inputs.sha256").text().trim().split("\n") {
+      guard line.split_once("  ") is Some((digest,input)) && digest.length()==64 else {fail("input inventory")}
+      let input=input.to_owned();let digest=digest.to_owned()
+      if common_inputs.get(input) is Some(prior) {assert_eq(digest,prior,msg="cohort input changed: "+input)}
+      common_inputs[input]=digest
+    }
+    guard @json.parse(@fs.read_file(path+"/benchmark/speculative-measurements.json").text()) is {"dual_vector_trials":Array(trials),..} && trials.length()==3 else {fail("three physical trials")}
+    let mut paired=0.0;let mut singleton=0.0;let mut pair_target_us=0.0
+    let mut pair_cycles=0.0;let mut singleton_target_us=0.0;let mut accepted=0.0
+    for trial in trials {
+      guard trial is {"samples":Array(samples),..} else {fail("samples")}
+      for sample in samples {
+        let x=object(sample)
+        let cycles=object(x.get("cycles").unwrap_or_else(()=>x["snapshot"]))["chain_cycles"]
+        if x.contains("proposal") {
+          paired+=1.0;pair_target_us+=number(x["target_us"]);pair_cycles+=number(cycles)
+          if number(x["emitted"])==2.0 {accepted+=1.0} else {assert_eq(number(x["emitted"]),1.0)}
+        } else {
+          singleton+=1.0;singleton_target_us+=number(x["target_us"])
+          assert_eq(number(x["emitted"]),1.0)
+        }
+      }
+    }
+    assert_eq(paired,number(s["draft_rounds"]));assert_eq(accepted,number(s["accepted_proposals"]))
+    assert_eq(paired+singleton,number(p["target_windows"]))
+    assert_eq(paired+accepted+singleton,number(s["generated_tokens"]))
+    let target_delta=pair_target_us+singleton_target_us-number(s["target_wall_us"])
+    assert_true(target_delta>= -0.001 && target_delta<=0.001)
+    let draft=number(s["draft_wall_us"])
+    let item : Json={"run":name,"prompt":prompt,"draft":kind,"outputs_per_trial":limit,
+      "serial_tokens_per_second":control["tokens_per_second"],"tokens_per_second":s["tokens_per_second"],
+      "tokens_per_second_with_FPGA_prompt_prefill":s["tokens_per_second_including_fpga_prompt_prefill"],
+      "accepted_proposals":accepted,"proposals":paired,"singleton_tails":singleton,
+      "acceptance_percent":100.0*accepted/paired,"target_windows":paired+singleton,
+      "pair_target_ms":pair_target_us/paired/1000.0,"pair_FPGA_cycles":pair_cycles/paired,
+      "draft_and_repair_ms_per_proposal":draft/paired/1000.0,
+      "FPGA_cycles_per_committed_token":p["fpga_cycles_per_token"],
+      "FPGA_ms_per_committed_token":p["fpga_ms_per_token"],
+      "matrix_stage_ms_per_committed_token":p["matrix_stage_ms_per_token"],
+      "FPGA_outside_matrix_ms_per_committed_token":number(p["fpga_ms_per_token"])-number(p["matrix_stage_ms_per_token"]),
+      "weight_wait_ms_per_committed_token":p["exclusive_weight_wait_ms_per_token"],
+      "physical_weight_bytes_per_committed_token":p["actual_MIG_weight_bytes_per_token"],
+      "matrix_weight_percent_MIG_peak":p["matrix_weight_percent_MIG_peak"],
+      "wall_weight_percent_MIG_peak":p["wall_weight_percent_MIG_peak"],
+      "pair_only_100percent_acceptance_ceiling_at_observed_cost_tokens_s":2000000.0/(pair_target_us/paired+draft/paired),
+      "historical_Hello4_speedup":object(run)["historical_Hello4_speedup"]}
+    rows.push(item)
+    table.write_string([Json(name),Json(prompt),control["tokens_per_second"],s["tokens_per_second"],Json(accepted),Json(paired),Json(paired+singleton),p["fpga_cycles_per_token"],p["exclusive_weight_wait_ms_per_token"],p["actual_MIG_weight_bytes_per_token"],p["matrix_weight_percent_MIG_peak"],Json(pair_target_us/paired/1000.0),Json(draft/paired/1000.0)].map(x=>x.stringify()).join("\t")+"\n")
+    if prompt!="Hello" {
+      assert_eq(limit,12.0)
+      let a=totals.get(kind).unwrap_or(Map([]))
+      for (key,value) in [("runs",1.0),("tokens",number(s["generated_tokens"])),("host_us",number(s["host_us"])),
+        ("prefill_us",number(s["fpga_prompt_prefill_host_us"])),("serial_host_us",number(control["host_us"])),
+        ("serial_prefill_us",number(control["fpga_prompt_prefill_host_us"])),("accepted",accepted),("proposals",paired),
+        ("singletons",singleton),("pair_target_us",pair_target_us),("draft_us",draft),
+        ("FPGA_cycles",number(s["fpga_chain_cycles"])),("MIG_bytes",number(p["actual_MIG_weight_bytes"])),
+        ("weight_wait_token_ms",number(p["exclusive_weight_wait_ms_per_token"])*number(s["generated_tokens"])),
+        ("matrix_token_ms",number(p["matrix_stage_ms_per_token"])*number(s["generated_tokens"]))] {
+        a[key]=a.get(key).unwrap_or(0.0)+value
+      };totals[kind]=a
+    } else {assert_eq(limit,4.0)}
+  }
+  let aggregates : Map[String,Json]=Map([])
+  for kind in ["Q4_K_M","Q8_0"] {
+    let a=totals[kind];assert_eq(a["runs"],6.0);assert_eq(a["tokens"],216.0)
+    aggregates[kind]={"unique_prompt_traces":6,"unique_generated_positions":72,"identical_trajectory_repeats":3,
+      "measured_tokens":a["tokens"],"tokens_per_second":1000000.0*a["tokens"]/a["host_us"],
+      "serial_tokens_per_second":1000000.0*a["tokens"]/a["serial_host_us"],
+      "tokens_per_second_with_FPGA_prompt_prefill":1000000.0*a["tokens"]/(a["host_us"]+a["prefill_us"]),
+      "serial_tokens_per_second_with_FPGA_prompt_prefill":1000000.0*a["tokens"]/(a["serial_host_us"]+a["serial_prefill_us"]),
+      "acceptance_percent":100.0*a["accepted"]/a["proposals"],"accepted":a["accepted"],"proposals":a["proposals"],
+      "singletons":a["singletons"],"pair_target_ms":a["pair_target_us"]/a["proposals"]/1000.0,
+      "draft_ms_per_proposal":a["draft_us"]/a["proposals"]/1000.0,
+      "FPGA_cycles_per_token":a["FPGA_cycles"]/a["tokens"],"physical_MIG_bytes_per_token":a["MIG_bytes"]/a["tokens"],
+      "weight_wait_ms_per_token":a["weight_wait_token_ms"]/a["tokens"],
+      "matrix_stage_ms_per_token":a["matrix_token_ms"]/a["tokens"],
+      "wall_MIG_percent_peak":a["MIG_bytes"]/a["host_us"]/128.0,
+      "pair_only_100percent_acceptance_ceiling_at_observed_cost_tokens_s":2000000.0*a["proposals"]/(a["pair_target_us"]+a["draft_us"]),
+      "target_budget_for_20_at_observed_acceptance_ms":50.0*(1.0+a["accepted"]/a["proposals"])-a["draft_us"]/a["proposals"]/1000.0}
+  }
+  @fs.mkdir(output)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-speculative-summary.mbtx").binary(),create_mode=CreateNew)
+  @fs.write_file(output+"/results.tsv",table.to_string(),create_mode=CreateNew)
+  @fs.write_file(output+"/summary.json",({"status":"PASS","comparison_sha256":hash(@fs.read_file(comparison).binary()),
+    "historical_Hello4_tokens_per_second":10.825801405299446,"runs":rows,"six_prompt_aggregates":Json(aggregates),"cohort_input_sha256":Json(common_inputs),
+    "scope":"Actual tokens divided by summed wall time, not an average of rates. Six prompts differ from the historical Hello/4 baseline. Full target logits validated separately; draft, rejection repair, dispatch and commit are timed. Optimistic pair-only ceilings retain measured mean costs and assume all proposals accepted, omit singleton tails, and are not hardware or workload-independent limits. No claim of 20 tokens/s."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println(Json(aggregates).stringify(indent=2))
+}

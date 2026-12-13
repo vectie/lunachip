@@ -1,0 +1,89 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn n(value : Json) -> Double raise {
+  guard value is Number(x, ..) else { fail("numeric measured field") }
+  x
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [input, output] && !@fs.exists(output) else {
+    fail("QUALIFIED_24_OUTPUT_REPORT FRESH_ANALYSIS")
+  }
+  let bytes = @fs.read_file(input).binary()
+  guard @json.parse(@fs.read_file(input).text()) is Object(p) &&
+    p["status"] == "PASS" &&
+    p["tokens"] == 24 &&
+    p["full_logits_checked"] == 24 &&
+    p["full_logits_entries"] == 151936 &&
+    p["scheduler_hz"] == 150000000 &&
+    p["MIG_hz"] == 200000000 &&
+    p["MIG_bits"] == 512 &&
+    p["weight_bytes_per_output"] == 1042972672 &&
+    p["cycle_totals"] is Object(c) else {
+    fail("qualified same-clock E142 measurement required")
+  }
+  let scale = 24.0 * 150000.0
+  let matrix = ["bank", "issue", "drain", "advance", "row_write"].fold(
+      init=0.0,
+      (sum, key) => sum + n(c[key]),
+    ) /
+    scale
+  let packets = n(c["weight_packet"]) / 24.0
+  assert_eq(packets, 9312256.0)
+  let accepted = packets / 150000.0
+  let credit = n(c["issue"]) / scale - accepted
+  assert_true(credit >= 0.0)
+  let fpga = n(p["mean_start_to_done_ms"])
+  let host = n(p["host_ms_per_output"])
+  let rest = host - matrix
+  let nonmatrix = fpga - matrix
+  let gap = host - fpga
+  assert_true(nonmatrix >= 0.0 && gap >= 0.0)
+  let memory = n(p["weight_bytes_per_output"]) / 12800000.0
+  let ideal_matrix = if accepted > memory { accepted } else { memory }
+  let ideal_total = ideal_matrix + rest
+  let credit_only = host - credit
+  @fs.write_file(
+    output,
+    (
+      {
+        "schema": "lunachip.e142-credit-conditional-bounds/v1",
+        "status": "ANALYSIS_NOT_MEASURED",
+        "source": input,
+        "source_sha256": @crypto.bytes_to_hex_string(@crypto.sha256(bytes)),
+        "measured_tokens_s": p["generated_tokens_s"],
+        "measured_host_ms": host,
+        "measured_fpga_ms": fpga,
+        "measured_matrix_ms": matrix,
+        "measured_nonmatrix_fpga_ms": nonmatrix,
+        "measured_host_gap_ms": gap,
+        "accepted_issue_floor_ms": accepted,
+        "aggregate_issue_credit_wait_ms": credit,
+        "ideal_continuous_MIG_weight_payload_ms": memory,
+        "credit_only_zero_wait_fixed_rest_ms": credit_only,
+        "credit_only_zero_wait_fixed_rest_tokens_s": 1000.0 / credit_only,
+        "ideal_matrix_fixed_rest_ms": ideal_total,
+        "ideal_matrix_fixed_rest_tokens_s": 1000.0 / ideal_total,
+        "remaining_ms_to_10_tokens_s": host - 100.0,
+        "nonmatrix_or_host_saving_required_even_with_ideal_matrix_ms": if ideal_total >
+          100.0 {
+          ideal_total - 100.0
+        } else {
+          0.0
+        },
+        "assumptions": "Conditional optimistic bounds, not measurements or a universal architecture limit. Credit-only assumes all issue credit waits vanish and every other duration stays fixed. Ideal-matrix assumes unchanged physical weight bytes, uninterrupted 12.8 GB/s MIG payload, perfect transfer/issue overlap, no matrix descriptor/drain/write overhead, and measured nonmatrix/host durations fixed. Refresh, decoder throughput, finite buffers and arbitration make the physical result worse; fusion, compression, host changes or overlapping previously separate phases invalidate the fixed-rest assumption. Never infer speedup solely from a smaller issue counter.",
+      } : Json).stringify(indent=2) +
+    "\n",
+    create_mode=CreateNew,
+  )
+  println("CONDITIONAL_BOUND_RECORDED_NOT_BOARD_MEASUREMENT")
+}

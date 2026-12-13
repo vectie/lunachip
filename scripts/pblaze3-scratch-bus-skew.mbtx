@@ -1,0 +1,34 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is [route,checkpoint,tag] &&
+    [route,tag].iter().all(x=> !x.contains("/")) &&
+    ["first-routed.dcp","accepted.dcp"].contains(checkpoint) else {
+    fail("ROUTE_TAG first-routed.dcp|accepted.dcp FRESH_TAG")
+  }
+  let root="/work/builds/pblaze3-scratch-20261211-a1"
+  let output=root+"/bus-skew-"+tag;assert_false(@fs.exists(output));@fs.mkdir(output)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1";let vm=root+"-bus-skew-"+tag
+  let script=
+    #|if {[version -short] ne "2026.1" || $argc!=2} {error {CHECKPOINT FRESH_REPORT}}
+    #|lassign $argv input output
+    #|if {[file exists $output]} {error {fresh evidence required}}
+    #|file mkdir $output;cd $output
+    #|set_param general.maxThreads 2
+    #|set f [open inputs.sha256 {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $input [info script]];close $f
+    #|report_bus_skew -help
+    #|open_checkpoint $input
+    #|report_bus_skew -file bus-skew.rpt
+    #|puts {DUV1_BUS_SKEW_REPORT_REQUIRES_REVIEW}
+  @fs.write_file(output+"/inspect.tcl",script,create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","-e","ssh "+ssh.map(quote).join(" "),output+"/inspect.tcl",peer+":"+vm+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",vm+".tcl","-tclargs",root+"-route-"+route+"/"+checkpoint,vm]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(output+"/console.log"),stderr=ToFile(output+"/console.stderr")).status()
+  @fs.write_file(output+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--exclude=.Xil","-e","ssh "+ssh.map(quote).join(" "),peer+":"+vm+"/",output+"/reports/"]).run()
+  assert_eq(code,0,msg="read-only bus skew report")
+}

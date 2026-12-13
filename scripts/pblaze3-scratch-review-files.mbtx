@@ -1,0 +1,27 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/json"}
+----
+async fn main {
+  let root="/work/builds/pblaze3-scratch-20261211-a1"
+  guard @json.parse(@fs.read_file(root+"/closeout.json").text()) is {"status":"VALIDATED_SLD1_PHYSICAL_EXPERIMENT",..} else {fail("completed physical experiment required")}
+  let files=["closeout.json","evaluation-v1.json","evaluation-v2.json","load-benefit-v1.json","cost-breakdown-v1.json","baseline-comparison-v1.json","comparison-v1.json",
+    "summary-v1/summary.json","summary-v1/results.tsv","campaign-v1/PASS","suite-v1/PASS","NATIVE_PHASE_PASS-v2","BASELINE_RTL_PASS-v2",
+    "source-v1/SOURCE_PHASE_PASS","source-v1/client.sha256","lunachip-source-receipt-v1/receipt.json","lunaflux-source-receipt-v1/receipt.json",
+    "digital-v2/PASS","digital-v2/receipt.json","mapping-positive-v2/receipt.json","mapping-negative-v2/receipt.json",
+    "mapping-positive-input-v2/scope.json","mapping-positive-v2/formal.stdout","mapping-negative-v2/formal.stdout",
+    "board-v2/SHA256SUMS","board-v2/job.json","board-v2/dual-vector-source-identity.json","audit-v2/monitor-physical.txt","audit-v2/duv1-cdc-check.json","audit-v2/duv1-bus-skew-check.json",
+    "physical-v2/frequency.txt","physical-v2/diagnostic-routed.txt","physical-v2/utilization.rpt","physical-v2/timing.rpt","physical-v2/drc.rpt","physical-v2/BUILD_COMPLETE","physical-v2/worst-setup.rpt","physical-v2/worst-hold.rpt",
+    "route-v2.exit","route-v2-final.exit","reset-inspection-v1/inventory.txt","physical-v2/reset-exact-check.tcl",
+    "PROGRAMMED-v2","pcie-v2/RESTORED","qualify-program-v2.log","xsim-v2/SIMULATION_COMPLETE","xsim-v2/simulate.console"]
+  for name in @fs.readdir(root,sort=true) {
+    if name.has_prefix("physical-run-") {
+      for file in ["PASS","inputs.sha256","commands.json","profile-report.json","benchmark/speculative-result.json","benchmark/speculative-measurements.json","benchmark/stream-geometry.json","benchmark/shared-load.json"] {files.push(name+"/"+file)}
+    }
+  }
+  for name in files {assert_true(@fs.exists(root+"/"+name),msg=name)}
+  assert_eq(files.filter(x=>x.has_suffix("/profile-report.json")).length(),14)
+  @fs.write_file(root+"/review-files.txt",(files+["review-files.txt","review-sha256.txt"]).join("\n")+"\n",create_mode=CreateNew)
+  let result=@shell.Cmd("sha256sum",files+["review-files.txt"],cwd=root).output();result.check()
+  @fs.write_file(root+"/review-sha256.txt",result.stdout(),create_mode=CreateNew)
+  println("SLD1_CONCISE_REVIEW_INPUTS_READY")
+}

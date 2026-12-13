@@ -1,0 +1,27 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  let evidence=root+"/flux-upload-repair-v1"
+  assert_false(@fs.exists(evidence))
+  assert_true(@fs.read_file(root+"/candidate-run-v2/cold/client-errors.log").text().contains("1193148416 != 1192099840"))
+  @fs.mkdir(evidence)
+  @fs.write_file(evidence+"/driver.mbtx",@fs.read_file("scripts/pblaze3-writeback-flux-repair.mbtx").binary(),create_mode=CreateNew)
+  async fn run(name : String,args : Array[String],repo : String) -> Unit {
+    let code=@shell.Cmd("moon",args,cwd=source+"/"+repo,stdout=ToFile(evidence+"/"+name+".log"),stderr=ToFile(evidence+"/"+name+".stderr")).status()
+    @fs.write_file(evidence+"/"+name+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=name);println("PASS "+name)
+  }
+  run("targeted",["test","--target","native","--release","--deny-warn","cmd/lunachip_qwen/upload_accounting_wbtest.mbt"],"lunaflux")
+  run("fmt",["fmt"],"lunaflux")
+  run("source",["run","scripts/pblaze3-prefetch-source.mbtx",source+"/lunachip",source+"/lunaflux",root+"/source-v1",root+"/source-v1",root+"/source-upload-repair-v1"],"lunachip")
+  run("phase",["run","scripts/pblaze3-context16-phase.mbtx",source+"/lunaflux",root+"/flux-phase-upload-v1","release","jobs4"],"lunachip")
+  run("freeze",["run","scripts/pblaze3-source-freeze-receipt.mbtx",source+"/lunaflux",root+"/source-upload-repair-v1/lunaflux/CURRENT_SOURCE_SHA256SUMS",root+"/flux-phase-upload-v1/test.log",root+"/flux-source-freeze-upload-v1"],"lunachip")
+  run("client",["build","--target","native","--release","--deny-warn","cmd/lunachip_qwen"],"lunaflux")
+  let client=source+"/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe"
+  @fs.write_file(evidence+"/client.sha256",@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(client).binary()))+"  "+client+"\n",create_mode=CreateNew)
+  @fs.write_file(evidence+"/PASS","ADAPTIVE_COLD_UPLOAD_ACCOUNTING_TARGETED_FULL_NATIVE_AND_CLIENT_PASS\n",create_mode=CreateNew)
+  println("ADAPTIVE_COLD_UPLOAD_REPAIR_COMPLETE")
+}

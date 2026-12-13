@@ -1,0 +1,16 @@
+----
+import { "moonbitlang/async@0.22.11", "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  @async.with_timeout(14400000,()=>{
+    for name in ["shared_decoder_wbtest.mbt","adaptive_wbtest.mbt","adaptive_bridge_wbtest.mbt","adaptive_ownership_wbtest.mbt","e13_bridge_wbtest.mbt","e14_bridge_wbtest.mbt"] {
+      while !@fs.exists(root+"/"+name+".exit") {@async.sleep(10000)}
+      assert_eq(@fs.read_file(root+"/"+name+".exit").text().trim(),"0",msg=name)
+    }
+  })
+  for mode in ["replay","yosys","xsim"] {
+    @shell.Cmd("moon",["run","scripts/pblaze3-comm-launch.mbtx",mode,root,"v1"]).run()
+  }
+  @shell.Cmd("moon",["run","scripts/pblaze3-comm-work.mbtx","phase"]).run()
+}

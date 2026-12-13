@@ -1,0 +1,38 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let output=root+"/gates-v6"
+  let proof=root+"/pcie-relocation-v5/check.tcl"
+  let digest=hash(@fs.read_file(proof).binary())
+  assert_false(@fs.exists(output))
+  let a=@fs.read_file(root+"/gates-v1/audit.tcl").text()
+  let marker="puts $f \"MONITOR_PHYSICAL_PASS\""
+  assert_eq(a.split(marker).count(),2)
+  let check="if {[lindex [exec sha256sum $image/pcie-relocation-check.tcl] 0] ne {"+digest+"}} {error {exact relocation proof required}}\n"+(
+    #|foreach leaf {pcie-relocation-check.tcl pcie-relocation-state.dat} {
+    #| if {[exec sha256sum $image/$leaf] ni [split [read_text $image/frequency.txt] "\n"]} {error {relocation evidence not bound to accepted image}}
+    #|}
+    #|source $image/pcie-relocation-check.tcl
+    #|mfp1_move_check $image $f
+    #|puts $f {MFP1_REOPENED_PCIE_REGISTER_STATE_PASS}
+  )+"\n"+marker
+  let audit=a.replace(old=marker,new=check)
+  let p=@fs.read_file(root+"/gates-v1/program.tcl").text()
+  assert_eq(p.split("open_hw_manager").count(),2)
+  let program=p.replace(old="open_hw_manager",new=(
+    #|if {{MFP1_EXACT_PCIE_REGISTER_RELOCATION_STATE_UNCHANGED_PASS} ni [split [read_text $img/frequency.txt] "\n"] || {MFP1_REOPENED_PCIE_REGISTER_STATE_PASS} ni [split $physical "\n"]} {error {independent PCIe register relocation equivalence required}}
+    #|open_hw_manager
+  ))
+  for required in ["ROUTED_FULLY","get_property SLACK $p]<0","pblaze_assert_transport_reset_boundary routed $f","REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS"] {assert_true(audit.contains(required))}
+  @fs.mkdir(output)
+  @fs.write_file(output+"/audit.tcl",audit,create_mode=CreateNew)
+  @fs.write_file(output+"/program.tcl",program,create_mode=CreateNew)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-relocation-gates.mbtx").binary(),create_mode=CreateNew)
+  let inputs=StringBuilder()
+  for path in [proof,root+"/gates-v1/audit.tcl",root+"/gates-v1/program.tcl","scripts/pblaze3-metaprefetch-relocation-gates.mbtx"] {inputs.write_string(hash(@fs.read_file(path).binary())+"  "+path+"\n")}
+  @fs.write_file(output+"/inputs.sha256",inputs.to_string(),create_mode=CreateNew)
+  println("MFP1_INDEPENDENT_RELOCATION_AUDIT_AND_PROGRAM_GATES_PREPARED")
+}

@@ -1,0 +1,142 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+fn once(text : String, before : String, after : String) -> String raise {
+  assert_eq(text.split(before).count(), 2, msg="template identity")
+  text.replace(old=before, new=after)
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard (args.length() == 2 || args.length() == 3) &&
+    args is [template, output, ..] &&
+    !@fs.exists(output) else {
+    fail(
+      "ACCEPTANCE_PRESERVING_POSTROUTE_TEMPLATE FRESH_TCL_DRIVER [ddr-tree|first-word]",
+    )
+  }
+  let tree = args.length() == 3 && args[2] == "ddr-tree"
+  let first_word = args.length() == 3 && args[2] == "first-word"
+  guard args.length() == 2 || tree || first_word else {
+    fail("ddr-tree or first-word mode")
+  }
+  let repair =
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|set names [list {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst/next_word0_carry_i_4__0/I2} {pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_pcie_req/dma_pcie_rc/rclp_mem_addr[5]_i_1/I0}]
+    #|set originals {}
+    #|foreach name $names ref {LUT4 LUT6} period {5.0 4.0} fanout {20 2} {
+    #| set pin [get_pins -quiet $name]
+    #| if {[llength $pin]!=1 || [get_property DIRECTION $pin] ne {IN} || [get_property REF_NAME [get_cells -of_objects $pin]] ne $ref} {error {measured common path pin differs}}
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]]!=0 || [llength [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]!=$fanout} {error {measured upstream net differs}}
+    #| set p [get_timing_paths -delay_type max -through $pin -max_paths 1]
+    #| if {[llength $p]!=1 || [get_property SLACK $p]>=0 || [get_property SLACK $p]<-0.1 || abs([get_property REQUIREMENT $p]-$period)>0.0001} {error {measured bounded path differs}}
+    #| lappend originals [list [get_property NAME $net] [get_property SLACK $p] [get_property DATAPATH_DELAY $p]]
+    #| puts $log "UPSTREAM_ROUTE_BEFORE pin=$pin net=$net slack=[get_property SLACK $p] data_delay=[get_property DATAPATH_DELAY $p] route_budget_ps=500"
+    #|}
+    #|flush $log
+    #|# Preserve each other branch. This is a router budget, never set_max_delay.
+    #|foreach name $names {
+    #| set pin [get_pins $name]
+    #| route_design -unroute -pins $pin
+    #| route_design -pins $pin -max_delay 500
+    #|}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {upstream branch route incomplete}}
+    #|foreach name $names original $originals {
+    #| set pin [get_pins $name]
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[get_property NAME $net] ne [lindex $original 0]} {error {logical net identity changed}}
+    #| set p [get_timing_paths -delay_type max -through $pin -max_paths 1]
+    #| puts $log "UPSTREAM_ROUTE_AFTER pin=$pin net=$net slack=[get_property SLACK $p] data_delay=[get_property DATAPATH_DELAY $p]"
+    #|}
+    #|flush $log
+    #|write_checkpoint refined.dcp
+  let repair = if tree {
+    let repair = once(
+      repair, "set originals {}\nforeach name $names ref {LUT4 LUT6} period {5.0 4.0} fanout {20 2}",
+      "set names [lrange $names 0 0]\nset originals {}\nforeach name $names ref {LUT4} period {5.0} fanout {20}",
+    )
+    once(
+      repair,
+      "route_design -unroute -pins $pin\n route_design -pins $pin -max_delay 500",
+      (
+        #|set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+        #| if {[get_property IS_ROUTE_FIXED $net]} {error {input branch already fixed}}
+        #| route_design -unroute -nets $net
+        #| route_design -pins $pin -max_delay 500
+        #| set critical_tree [get_property ROUTE $net]
+        #| if {$critical_tree eq {}} {error {critical branch route absent}}
+        #| puts $log "DDR_CRITICAL_TREE net=$net route=$critical_tree"; flush $log
+        #| # Preserve this branch while adding the other nineteen loads.
+        #| set_property FIXED_ROUTE $critical_tree $net
+        #| route_design -preserve
+        #| set_property IS_ROUTE_FIXED false $net
+        #| reset_property FIXED_ROUTE $net
+        #| if {[get_property IS_ROUTE_FIXED $net]} {error {temporary routing lock remains}}
+      ),
+    )
+  } else {
+    repair
+  }
+  let repair = if first_word {
+    let repair = once(
+      repair, "USE_READ.read_data_inst/next_word0_carry_i_4__0/I2", "USE_READ.read_addr_inst/cmd_queue/inst/next_word0_carry_i_8__0/I1",
+    )
+    let repair = once(
+      repair, "ref {LUT4 LUT6} period {5.0 4.0} fanout {20 2}", "ref {LUT6 LUT6} period {5.0 4.0} fanout {7 2}",
+    )
+    let repair = once(
+      repair, "foreach name $names {", "foreach name $names budget {400 500} {",
+    )
+    let repair = once(
+      repair, "route_design -pins $pin -max_delay 500", "route_design -pins $pin -max_delay $budget",
+    )
+    let repair = once(
+      repair, "route_budget_ps=500", "route_budget_ps=DDR400_PCIE500",
+    )
+    once(
+      repair,
+      "write_checkpoint refined.dcp",
+      (
+        #|route_design -finalize
+        #|write_checkpoint refined.dcp
+        #|close_design
+        #|open_checkpoint refined.dcp
+        #|puts $log {REOPENED_FINALIZED_CHECKPOINT_FOR_ALL_ACCEPTANCE_GATES}
+        #|flush $log
+      ),
+    )
+  } else {
+    repair
+  }
+  let script = once(
+    @fs.read_file(template).text(),
+    "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp",
+    repair,
+  )
+  let script = once(
+    script,
+    "Post-route physical optimization from the failed candidate; no source, clock or timing-exception changes. Directive=AggressiveExplore; preserve completed route.",
+    if tree {
+      "Rebuild the twenty-load DDR common upstream tree: route the critical load first, temporarily preserve that branch while completing other loads, then release the physical routing lock. No RTL, netlist, placement, clock or STA exception changes; retain all original acceptance gates."
+    } else if first_word {
+      "Repair the measured first-word common DDR branch and PCIe tag-RAM branch after parallel FIFO-register replication. Router budgets 400/500 ps; finalize and reopen the checkpoint before original STA/physical acceptance. No clock, RTL, logical-netlist or STA exception changes."
+    } else {
+      "Route two measured common upstream branches with a 500 ps router interconnect budget. No RTL, netlist, placement, clock or timing-exception changes; retain all original STA and physical acceptance gates."
+    },
+  )
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate), msg="unchanged acceptance gate")
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

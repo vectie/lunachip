@@ -1,0 +1,79 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn word(bytes : Bytes, index : Int) -> Int64 {
+  let i = index * 4
+  (bytes[i].to_uint() | (bytes[i+1].to_uint()<<8) |
+    (bytes[i+2].to_uint()<<16) | (bytes[i+3].to_uint()<<24)).to_int64()
+}
+
+async fn main {
+  guard @env.args()[1:] is [directory, output] && !@fs.exists(output) else {
+    fail("QUALIFIED_PREPARED_E142_PROGRAMS FRESH_STATIC_MICROTILE_SCENARIO")
+  }
+  let hashes : Map[String, String] = Map([])
+  let manifest_path = directory + "/manifest.json"
+  hashes[manifest_path] = @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(manifest_path).binary()))
+  guard @json.parse(@fs.read_file(manifest_path).text()) is { "steps": Array(steps), .. } && steps.length() == 5 else { fail("five prepared positions") }
+  let positions : Array[Json] = []
+  for position, step in steps {
+    guard step is { "programs": Array(programs), .. } else { fail("programs") }
+    let mut commands = 0L
+    let mut logical = 0L
+    let mut initial256 = 0L
+    let mut initial64 = 0L
+    let mut stripes256 = 0L
+    let mut max_group = 0L
+    for program in programs {
+      guard program is { "file": String(file), .. } && !file.contains("/") else { fail("basename") }
+      let path = directory + "/" + file
+      let bytes = @fs.read_file(path).binary()
+      hashes[path] = @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+      assert_eq(bytes.length() % 64, 0)
+      for instruction in 0..<(bytes.length()/64) {
+        let start = instruction * 16
+        if word(bytes, start) != 4L { continue }
+        assert_eq(word(bytes, start+10), 4L)
+        let n = word(bytes, start+4)
+        let k = word(bytes, start+5)
+        let mut group = 1024L
+        while n % group != 0L { group /= 2L }
+        assert_true(group >= 64L && n <= 4096L && k % 256L == 0L)
+        commands += 1L
+        logical += n * k * 2L
+        initial256 += group * 256L * 2L / 8L * 7L
+        initial64 += group * 64L * 2L / 8L * 7L
+        stripes256 += n / group * (k / 256L)
+        max_group = max_group.max(group)
+      }
+    }
+    assert_eq(logical, 1191968768L)
+    assert_eq(commands, 178L)
+    positions.push({
+      "position": position, "matrix_descriptors": commands,
+      "unchanged_matrix_issue_edges": logical / 128L,
+      "unchanged_physical_weight_payload_bytes": logical / 8L * 7L,
+      "initial_bank_payload_bytes_256_columns": initial256,
+      "initial_bank_payload_bytes_64_columns": initial64,
+      "initial_fill_service_time_difference_ms_at_peak": (initial256 - initial64).to_double() / 12800000.0,
+      "bank_handoffs_256_columns": stripes256,
+      "bank_handoffs_64_columns": stripes256 * 4L,
+      "max_double_buffer_logical_bytes_256_columns": max_group * 256L * 2L * 2L,
+      "max_double_buffer_logical_bytes_64_columns": max_group * 64L * 2L * 2L,
+    })
+  }
+  @fs.write_file(output, ({
+    "status": "PASS", "schema": "lunachip.weight-microtile-static-scenario/v1",
+    "positions": Json(positions), "source_sha256": ToJson::to_json(hashes),
+    "implemented": false,
+    "layout_proposal": "For future qualification: 1 KiB logical slots with eight rows times 64 columns, tile-major order across all row contexts. Preserve one read per weight and original per-row column order. E14 payload remains 896 bytes per slot. Requires new layout identity/admission, packer/inverse proof, bank write mapping and ownership/issue changes.",
+    "limitations": "Initial-fill service-time difference is a peak-bandwidth arithmetic scenario, not predicted token savings or measured stalls. Smaller microtiles multiply bank switches by four and may add control/arbitration costs. Tile-major physical addresses could improve DRAM locality, but this has not been implemented, synthesized or measured. Logical buffer capacity excludes BRAM granularity, other scratch memories and control resources.",
+  } : Json).stringify(indent=2) + "\n", create_mode=CreateNew)
+  println("WEIGHT_MICROTILE_STATIC_SCENARIO_NO_PERFORMANCE_CLAIM")
+}

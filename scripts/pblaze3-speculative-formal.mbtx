@@ -1,0 +1,111 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json"}
+----
+fn once(text : String, old : String, next : String) -> String raise {
+  assert_eq(text.split(old).count(),2,msg=old);text.replace(old~,new=next)
+}
+async fn main {
+  guard @env.args()[1:] is [tag,..previous] && !tag.contains("/") && previous.length()<=2 && previous.iter().all(x=> !x.contains("/")) && (previous.length()<2 || previous[1]=="negatives") else {fail("TAG [EXISTING_EXPORT_TAG [negatives]]")}
+  let negatives=previous.length()==2
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let output=root+"/formal-"+tag
+  assert_false(@fs.exists(output))
+  if previous.is_empty() {
+  let code=@shell.Cmd("moon",["run","--target","native","--release","--deny-warn","cmd/pblaze3","--","export-throughput-probe","pair-fallback",output],
+    stdout=ToFile(root+"/formal-export-"+tag+".log"),stderr=ToFile(root+"/formal-export-"+tag+".stderr")).status()
+  assert_eq(code,0)
+  } else {
+    @fs.mkdir(output)
+    for name in ["probe.json","design.sv","design.lcir","ordinary.sv"] {
+      @fs.write_file(output+"/"+name,@fs.read_file(root+"/formal-"+previous[0]+"/"+name).binary(),create_mode=CreateNew)
+    }
+  }
+  guard @json.parse(@fs.read_file(output+"/probe.json").text()) is {"top":String(top),"ports":Object(ports),"inputs":Object(inputs),"outputs":Object(outputs),..} else {fail("ports")}
+  // Exact source graph match to the whole-system export, apart from the
+  // design label. The actual emitted expander source must occur verbatim.
+  let rtl=@fs.read_file(output+"/design.sv").text()
+  assert_true(@fs.read_file(root+"/board-v2/core.sv").text().contains(rtl),msg="board must embed this exact proof subject")
+  let declarations : Array[String]=[];let connections : Array[String]=[];let wires=StringBuilder()
+  for name,width in inputs {
+    guard width is Number(w,..) && ports[name] is String(pin) else {fail("input")}
+    declarations.push("input wire [\{w.to_int()-1}:0] "+name);connections.push("."+pin+"("+name+")")
+  }
+  for name,width in outputs {
+    guard width is Number(w,..) && ports[name] is String(pin) else {fail("output")}
+    wires.write_string("wire [\{w.to_int()-1}:0] "+name+";\n");connections.push("."+pin+"("+name+")")
+  }
+  let text=StringBuilder()
+  text.write_string("module pair_contract("+declarations.join(",\n")+");\n"+wires.to_string()+top+" dut("+connections.join(",\n")+");\n")
+  text.write_string((
+    #|reg started=0;
+    #|reg [2:0] credit=0;
+    #|reg half=0,pair_ref=0;
+    #|reg [2:0] row=0;
+    #|reg first_ref=0,last_ref=0;
+    #|reg [31:0] a0=0,a1=0;
+    #|wire take=input_valid && input_ready;
+    #|always @(posedge clock) begin
+    #| if(reset || clear) begin credit<=0;half<=0;started<=1;end
+    #| else begin
+    #|  credit<=credit+(take?(input_pair?3'd2:3'd1):3'd0)-(issue?3'd1:3'd0);
+    #|  if(take) half<=0; else if(issue) half<=pair_ref && !half;
+    #| end
+    #| if(take) begin pair_ref<=input_pair;row<=input_row;first_ref<=input_first;last_ref<=input_last;a0<=activation0;a1<=activation1;end
+    #| if(started && !reset && !clear) begin
+    #|  assert(credit<=2);
+    #|  assert(!issue || running);
+    #|  if(issue) begin
+    #|   assert(credit>0);
+    #|   assert(slot==(pair_ref?{row,half}:{1'b0,row}));
+    #|   assert(phase==({1'b0,row,1'b0}+{4'b0,row[2]}+{4'b0,half}));
+    #|   assert(ring==phase);
+    #|   assert(first==first_ref && last==last_ref);
+    #|   assert(activation==(half?a1:a0));
+    #|  end
+    #| end
+    #| if(reset || clear || !running) assert(!issue && !input_ready);
+    #|end
+    #|
+  ))
+  for i in 0..<32 {text.write_string("reg [31:0] saved\{i}=0;\nalways @(posedge clock) begin\nif(take) saved\{i}<=weight\{i};\nif(started && !reset && !clear && issue) assert(mac_weight\{i}==saved\{i});\nend\n")}
+  text.write_string("endmodule\n")
+  let original=text.to_string();@fs.write_file(output+"/formal.sv",original,create_mode=CreateNew)
+  let image="ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let positive=["control"]+Array::makei(32,i=>"weight\{i}")
+  if negatives {
+    let prior=root+"/formal-"+previous[0]
+    assert_eq(@fs.read_file(prior+"/formal.sv").text(),original)
+    for name in positive {
+      assert_eq(@fs.read_file(prior+"/"+name+"/proof.exit").text().trim(),"0")
+      assert_true(@fs.read_file(prior+"/"+name+"/proof.log").text().contains("SAT proof finished - no model found: SUCCESS!"))
+      assert_eq(@fs.read_file(prior+"/"+name+"/design.sv").text(),rtl)
+    }
+    @fs.write_file(output+"/retained-positive-evidence.txt",prior+"\n",create_mode=CreateNew)
+  }
+  for name in (if negatives {[]} else {positive})+["negative_credit","negative_phase","negative_payload","negative_single_slot"] {
+    let negative=name.has_prefix("negative")
+    let dir=output+"/"+name;@fs.mkdir(dir)
+    @fs.write_file(dir+"/design.sv",rtl,create_mode=CreateNew)
+    let rows=original.split("\n").filter(line=>{
+      if !line.contains("assert(") {true}
+      else if name=="negative_payload" {line.contains("assert(mac_weight0==")}
+      else if name=="control" || negative {!line.contains("assert(mac_weight")}
+      else {line.contains("assert(mac_"+name+"==")}
+    }).to_array().join("\n")
+    let formal=match name {
+      "negative_credit"=>once(rows,"assert(credit<=2);","assert(credit==0);")
+      "negative_phase"=>once(rows,"assert(ring==phase);","assert(ring!=phase);")
+      "negative_payload"=>once(rows,"assert(mac_weight0==saved0);","assert(mac_weight0==(saved0^32'd1));")
+      "negative_single_slot"=>once(rows,"assert(slot==(pair_ref?{row,half}:{1'b0,row}));","assert(slot=={row,half});")
+      _=>rows
+    }
+    @fs.write_file(dir+"/formal.sv",formal,create_mode=CreateNew)
+    let command="read_verilog -formal -sv design.sv formal.sv; hierarchy -check -top pair_contract; proc; flatten; opt; async2sync; chformal -lower; check -assert; sat -seq "+(if negative {"12"} else {"42"})+" -timeout 120 -set-init-zero -set-at 1 reset 1 -prove-asserts "+(if negative {"-dump_vcd counterexample.vcd -dump_json counterexample.json"} else {"-verify"})
+    @fs.write_file(dir+"/proof.ys",command+"\n",create_mode=CreateNew)
+    let code=@shell.Cmd("podman",["--storage-driver=vfs","run","--rm","--userns=keep-id","--user=1000:1000","--network=none","--read-only","--cap-drop=ALL","--security-opt=no-new-privileges","-v",dir+":/work:rw","-w","/work","--entrypoint=yosys",image,"-Q","-T","-e",".*","-p",command],stdout=ToFile(dir+"/proof.log"),stderr=ToFile(dir+"/proof.stderr")).status()
+    @fs.write_file(dir+"/proof.exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=name)
+    assert_true(@fs.read_file(dir+"/proof.log").text().contains(if negative {"SAT proof finished - model found: FAIL!"} else {"SAT proof finished - no model found: SUCCESS!"}),msg=name)
+    println("PASS "+name)
+  }
+  @fs.write_file(output+"/PASS","Exact whole-system expander RTL; 42-edge mixed single/paired conservation, phase, slot, both activations and all 1024 weight bits with arbitrary stalls/reset/clear; four retained negative-control traces. Not CDC analog safety, unbounded liveness, arithmetic or full-device proof.\n",create_mode=CreateNew)
+}

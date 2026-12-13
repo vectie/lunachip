@@ -1,0 +1,28 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env"}
+----
+fn once(s : String,a : String,b : String) -> String raise {assert_eq(s.split(a).count(),2,msg=a);s.replace(old=a,new=b)}
+async fn main {
+  assert_eq(@env.args().length(),1)
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  let old="/work/builds/pblaze3-scratch-20261211-a1"
+  for name in ["benchmark","campaign","suite","report","compare","summary","costs","compare-baseline","pcie","bus-skew","cdc-check"] {
+    let dest="scripts/pblaze3-gemv2-"+name+".mbtx"
+    assert_false(@fs.exists(dest))
+    let text=@fs.read_file(old+"/final-tools/pblaze3-scratch-"+name+".mbtx").text().replace_all(old=old,new=root).replace_all(old="scripts/pblaze3-scratch-",new="scripts/pblaze3-gemv2-")
+    let text=if name=="benchmark" {
+      let text=once(text,"assert_eq(image_tag, \"v2\"", "assert_eq(image_tag, \"v1\"")
+      let text=once(text,"\"PBLAZE3_SHARED_LOAD\":\"1\",", "\"PBLAZE3_GEMV_ROWS2\":\"1\",\"PBLAZE3_SHARED_LOAD\":\"1\",")
+      text.replace_all(old="NATIVE_PHASE_PASS-v2",new="NATIVE_PHASE_PASS-v1").replace_all(old="explicit SLD1 qualified",new="explicit G2R1 qualified")
+    } else if name=="compare-baseline" {
+      let text=once(text,"let old = \"/work/builds/pblaze3-stream512-20261211-a1\"", "let old = \""+old+"\"")
+      once(text,"only SLD1 shared LOAD and split scratch are new.","G2R1 scratch FP32 two-row interleaving is new; SLD1 and weight streams are retained.")
+    } else if name=="costs" {once(text,"let old = \"/work/builds/pblaze3-stream512-20261211-a1\"", "let old = \""+old+"\"")}
+    else if name=="suite" {text.replace_all(old="NATIVE_PHASE_PASS-v2",new="NATIVE_PHASE_PASS-v1")}
+    else {text}
+    @fs.write_file(dest,text,create_mode=CreateNew)
+  }
+  @fs.write_file(root+"/prompts.json",@fs.read_file(old+"/prompts.json").binary(),create_mode=CreateNew)
+  @fs.write_file(root+"/campaign-prepare.mbtx",@fs.read_file("scripts/pblaze3-gemv2-campaign-prepare.mbtx").binary(),create_mode=CreateNew)
+  println("G2R1_CAMPAIGN_TOOLS_PREPARED")
+}

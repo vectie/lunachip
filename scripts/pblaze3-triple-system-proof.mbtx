@@ -1,0 +1,129 @@
+----
+import {
+ "moonbitlang/async@0.22.11/fs",
+ "moonbitlang/async@0.22.11/shell",
+ "moonbitlang/core/env",
+ "moonbitlang/core/string",
+ "moonbitlang/x@0.5.9/crypto",
+}
+----
+// Prove production combinational cones from the exact, pinned candidate.
+// Commit, read-enable and decoded opcode predicates are arbitrary inputs.
+// Neither reachability nor the arithmetic or CDC behavior is assumed proved.
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("fresh tag")}
+  let root="/work/builds/pblaze3-triple-system-20261212-a1"
+  let old="/work/builds/pblaze3-triple24-20261212-a1"
+  let out=root+"/proof-"+tag
+  let src=root+"/export-v3"
+  let file=src+"/core.sv"
+  let bytes=@fs.read_file(file).binary()
+  assert_eq(hash(bytes),"88418b43d7bcf5db4a7b12fdb1eaee8cd4da33007083362b312efad090790d68")
+  assert_eq(bytes,@fs.read_file(root+"/board-v3/core.sv").binary())
+  assert_eq(@fs.read_file(old+"/lane-v2/array.sv").binary(),@fs.read_file(src+"/ordered-array.sv").binary())
+  for (name,other) in [("triple-issue","issue-v1"),("ordered-lane","lane-v2")] {
+    let l=@fs.read_file(src+"/"+name+".lcir").text().split("\n").to_array()
+    let r=@fs.read_file(old+"/"+other+"/design.lcir").text().split("\n").to_array()
+    assert_true(l[1].has_prefix("DESIGN ") && r[1].has_prefix("DESIGN "))
+    assert_eq(l[0],r[0]);assert_eq(l[2:].to_owned(),r[2:].to_owned())
+  }
+  for (key,phase,result) in [("induction","v3","Induction step proven: SUCCESS!"),("control","v3","SAT proof finished - no model found: SUCCESS!"),("payload","v2","Induction step proven: SUCCESS!")] {
+    let path=old+"/proof-"+phase+"/"+key
+    assert_true(@fs.read_file(path+"/proof.log").text().contains(result))
+    assert_eq(@fs.read_file(path+"/proof.exit").text().trim().to_owned(),"0")
+  }
+  let rtl=@fs.read_file(file).text()
+  let top=rtl.split("endmodule").to_array()[0]
+  let decl : Map[Int,String]=Map([])
+  let expr : Map[Int,String]=Map([])
+  let ram : Map[Int,Array[Int]]=Map([])
+  let functions=StringBuilder()
+  let mut inside=false
+  for line in top.split("\n") {
+    if line.has_prefix("  function automatic") {inside=true}
+    if inside {functions.write_string(line.to_owned()+"\n")}
+    if line.has_prefix("  endfunction") {inside=false}
+    if line.has_prefix("  logic ") && line.contains("lc_n") && line.has_suffix(";") {
+      let n=line.split("lc_n").to_array()[1]
+      decl[@string.parse_int(n[:n.length()-1])]=line.to_owned()
+    }
+    if line.has_prefix("  assign lc_n") {
+      let n=line.split("lc_n").to_array()[1].split(" ").to_array()[0]
+      expr[@string.parse_int(n)]=line.to_owned()
+    }
+    if line.contains(" layer_memory_") {
+      let i=@string.parse_int(line.split(" layer_memory_").to_array()[1].split("(").to_array()[0])
+      let p=line.split("(lc_n").to_array()
+      ram[i]=p[1:].map(x=>@string.parse_int(x.split(")").to_array()[0]))
+    }
+  }
+  assert_eq(ram.length(),157)
+  let inputs=[51,82,87,91,101,107,119,430,1133,1906,36509,36511,15740,15742]
+  let used : Map[Int,Bool]=Map([])
+  let body=StringBuilder()
+  fn visit(i : Int) -> Unit raise {
+    if used.contains(i) {return}
+    used[i]=true
+    if inputs.contains(i) {return}
+    guard expr.get(i) is Some(line) else {fail("unreviewed cone input \{i}")}
+    for token in line.split("lc_n").to_array()[2:] {
+      let mut j=0
+      while j<token.length() && token[j]>='0' && token[j]<='9' {j+=1}
+      visit(@string.parse_int(token[:j]))
+    }
+    body.write_string(decl[i]+"\n"+line+"\n")
+  }
+  let props=StringBuilder()
+  for i in 93..<157 {
+    assert_eq(ram[i][2],4899)
+    assert_eq(ram[i][5],4802)
+  }
+  visit(4899)
+  props.write_string((
+    #|wire [9:0] ahead = lc_n107 + (lc_n1906 * 2);
+    #|wire [4:0] group_ref = lc_n51==23 ? {1'b0,ahead[9:6]} : 0;
+    #|wire host = lc_n51==0 || lc_n51==14 || lc_n51==15;
+    #|wire many = lc_n91 && (lc_n82==9 || lc_n82==10);
+    #|wire [1:0] owner = host ? 0 : many ? lc_n119 : lc_n87[1:0];
+    #|wire broadcast = lc_n51==8 && lc_n101;
+    #|always @* begin
+    #| if(group_ref<8 && lc_n119<3)begin
+    #|   assert(lc_n4899==3*group_ref+lc_n119);
+    #|   assert(lc_n4899<24);
+    #| end
+    #|end
+  )+"\n")
+  for side in 0..<2 {
+    for c in 0..<3 {
+      for lane in 0..<4 {
+        let idx=4+side*13+c*4+lane
+        let re=ram[idx][1]
+        let we=ram[idx][4]
+        visit(re);visit(we)
+        let read=if side==0 {"lc_n430"} else {"lc_n1133"}
+        let extra=if side==1 && c==2 {" || (lc_n91 && lc_n82==10)"} else {""}
+        let pair=if c<2 {" || lc_n82==3"} else {""}
+        props.write_string("always @* begin\n")
+        props.write_string(" assert(lc_n\{re} == (\{read} && (((host ? 0 : many ? \{side} : lc_n87[1:0]) == \{c})\{extra})));\n")
+        props.write_string(" assert(lc_n\{we} == (((lc_n15740 && lc_n15742) || (lc_n36511 && lc_n36509[1:0]==\{lane})) && ((broadcast && (lc_n82==4\{pair})) || owner==\{c})));\nend\n")
+      }
+    }
+  }
+  let ports=inputs.map(i=>decl[i].replace(old="  logic",new="input wire").replace(old=";",new=""))
+  let source="module tv_contract("+ports.join(",") + ");\n"+functions.to_string()+body.to_string()+props.to_string()+"endmodule\n"
+  @fs.mkdir(out)
+  let image="ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  for negative in [true,false] {
+    let mode=if negative {"negative"} else {"positive"}
+    let item=if negative {source.replace(old="==3*group_ref",new="==2*group_ref")} else {source}
+    assert_true(!negative || item!=source)
+    @fs.write_file(out+"/"+mode+".sv",item)
+    let ys="read_verilog -formal -sv -noautowire "+mode+".sv; prep -top tv_contract; chformal -lower; check -assert; sat -prove-asserts -show-inputs "+(if negative {"-falsify -dump_vcd negative.vcd"} else {"-verify"})
+    @fs.write_file(out+"/"+mode+".ys",ys)
+    let code=@shell.Cmd("podman",["--storage-driver=vfs","run","--rm","--network=none","-v",out+":/work","--user","0:0","--workdir","/work","--entrypoint","yosys",image,"-Q","-T","-e",".*","-s",mode+".ys"],stdout=ToFile(out+"/"+mode+".log"),stderr=ToFile(out+"/"+mode+".stderr")).status()
+    assert_eq(code,0,msg=mode)
+    assert_true(@fs.read_file(out+"/"+mode+".log").text().contains(if negative {"SAT proof finished - model found: FAIL!"} else {"SAT proof finished - no model found: SUCCESS!"}))
+  }
+  @fs.write_file(out+"/PASS","TV31 24 scratch read and write enables plus shared result slot. Negative stride-2 witness. Standalone lane array and issue IR identity retained. Core SHA256 "+hash(bytes)+"\n")
+}

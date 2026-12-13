@@ -162,13 +162,12 @@ prepare_volumes() {
     --platform "$platform" --label dev.lunachip.phase4.transport=permission-init \
     --user 0:0 --network none --read-only --cap-drop ALL \
     --security-opt no-new-privileges --pids-limit 512 \
-    --env PYTHONDONTWRITEBYTECODE=1 \
     --mount "type=volume,source=$output_volume,target=/out" \
-    --entrypoint /usr/bin/python3 "$image" -c \
-    'import os; os.chmod("/out", 0o777); print("LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-python-os-chmod-v1")') ||
+    --entrypoint /bin/sh "$image" -ec \
+    'tar -C /out --no-recursion --mode=0777 -cf - . | tar -C /out --no-same-owner -xpf - && echo LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-tar-directory-mode-v2') ||
     fail "could not initialize output-volume permissions"
   [ "$permission_receipt" = \
-    'LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-python-os-chmod-v1' ] ||
+    'LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-tar-directory-mode-v2' ] ||
     fail "unexpected output-volume permission receipt"
   printf '%s\n' "$permission_receipt"
   staging_container /work "$input_volume"
@@ -209,7 +208,7 @@ run_job_container() {
     printf '%s\n' 'LUNACHIP-YOSYS-TRANSPORT 1'
     printf 'MODE %s\n' "$mount_mode"
     if [ "$mount_mode" = volume ]; then
-      printf '%s\n' 'PERMISSION-INITIALIZER pinned-image-python-os-chmod-v1'
+      printf '%s\n' 'PERMISSION-INITIALIZER pinned-image-tar-directory-mode-v2'
     else
       printf '%s\n' 'PERMISSION-INITIALIZER none'
     fi

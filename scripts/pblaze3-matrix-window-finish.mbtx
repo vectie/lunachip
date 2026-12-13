@@ -1,0 +1,50 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn once(s : String,a : String,b : String) -> String raise {
+  assert_eq(s.split(a).count(),2,msg=a)
+  s.replace(old=a,new=b)
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && ["v1","v2","v3"].contains(tag) else {fail("qualified campaign tag")}
+  let source="/work/src/moonbit1-migration-20261128"
+  let root="/work/builds/pblaze3-matrix-window-20261212-a1"
+  let dir=root+"/finish-"+tag
+  assert_true(@fs.exists(root+"/campaign-"+tag+"/PASS"))
+  @fs.mkdir(dir)
+  async fn run(label : String,args : Array[String],cwd : String) -> Unit {
+    let code=@shell.Cmd("moon",args,cwd~,stdout=ToFile(dir+"/"+label+".log"),stderr=ToFile(dir+"/"+label+".stderr")).status()
+    @fs.write_file(dir+"/"+label+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=label)
+  }
+  run("results",["run","scripts/pblaze3-matrix-window-results.mbtx",tag],source+"/lunachip")
+  run("issue150-route",["run","scripts/pblaze3-matrix-window-route.mbtx",tag],source+"/lunachip")
+  for repo in ["lunaflux","lunachip"] {
+    for (label,args) in [("info",["info"]),("fmt",["fmt"]),("check",["check","--target","native","--deny-warn"]),("test",["test","--target","native","--release","--deny-warn"])] {
+      run(repo+"-"+label,args,source+"/"+repo)
+    }
+  }
+  @shell.Cmd("sha256sum",["--quiet","--check",root+"/campaign-"+tag+"/inputs.sha256"]).run()
+  let receipt : Map[String,String]=Map([])
+  let paths=["lunaflux/cmd/lunachip_qwen/speculative_trials.mbt","lunaflux/cmd/lunachip_qwen/speculative_benchmark.mbt","lunaflux/cmd/lunachip_qwen/speculative_lookahead_wbtest.mbt"]
+  for script in ["draft","probe","budget","feedback","board","results","route","finish"] {
+    paths.push("lunachip/scripts/pblaze3-matrix-window-"+script+".mbtx")
+  }
+  for path in paths {
+    let b=@fs.read_file(source+"/"+path).binary()
+    receipt[path]=@crypto.bytes_to_hex_string(@crypto.sha256(b))
+    @fs.write_file(dir+"/"+path.split("/").to_array().last().unwrap().to_owned(),b,create_mode=CreateNew)
+  }
+  @fs.write_file(dir+"/source-sha256.json",Json(receipt).stringify(indent=2)+"\n",create_mode=CreateNew)
+  guard @json.parse(@fs.read_file(root+"/result-"+tag+".json").text()) is {"status":"PASS","cross_campaign_full_151936_word_rows":912,..} else {fail("metrics")}
+  @fs.write_file(root+"/closeout.json",({"status":"QUALIFIED_EXISTING_G2R1_WINDOW_OVERLAP","metrics":"result-"+tag+".json",
+    "hardware_recovery":"/mnt/lunachip-archive/pblaze3-gemv2-20261212-a1-v1","source":dir+"/source-sha256.json","validation":dir,
+    "clock_probe":"probe-v1/clocks.tsv","higher_issue_attempts":"issue150-"+tag+"/attempts.tsv","feedback":"feedback.json","widths":"budget.json"}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  let retain=@fs.read_file("scripts/pblaze3-gemv2-retain.mbtx").text()
+  let retain=once(retain,"pblaze3-gemv2-20261212-a1","pblaze3-matrix-window-20261212-a1")
+  let retain=once(retain,"kept.contains(\"gemv-benefit-v1.json\") && kept.contains(\"source-v1/SOURCE_PHASE_PASS\")","kept.contains(\"result-"+tag+".json\") && kept.contains(\"finish-"+tag+"/source-sha256.json\")")
+  let retain=once(retain,"name.has_suffix(\".whl\")","name.has_suffix(\".whl\") || name.has_suffix(\".exe\")")
+  let retain=once(retain,"Includes G2R1 attempts, RTL, logs, solver models/traces, source delta and model logits.","Includes the matrix budget, CPU draft traces, fixed-route clock probes, source and physical full-logit captures. Prior hardware is referenced by the pinned parent archive.")
+  @fs.write_file(dir+"/retain.mbtx",retain,create_mode=CreateNew)
+  // Keep retention status logs outside the tree being hashed.
+  @shell.Cmd("moon",["run",dir+"/retain.mbtx",tag],cwd=source+"/lunachip").run()
+}

@@ -1,0 +1,32 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is [kind,tag] && ["pair","tiered"].contains(kind) && !tag.contains("/") else {fail("pair|tiered TAG")}
+  let campaign="/work/builds/"+(if kind=="pair" {"pblaze3-dual-vector-20261210-a1"} else {"pblaze3-lossless-next-20261210-a1"})
+  let vm=campaign+"-probe-"+tag
+  let out=campaign+"/inspect-"+tag
+  assert_false(@fs.exists(out));@fs.mkdir(out)
+  let tcl=$|open_checkpoint {\{vm}/routed.dcp}
+    $|report_timing -from [all_registers] -to [all_registers] -delay_type min_max -max_paths 8 -path_type full_clock_expanded -file {\{vm}/internal-paths.rpt}
+    $|report_timing -delay_type min -max_paths 4 -path_type full_clock_expanded -file {\{vm}/hold-paths.rpt}
+    $|set f [open {\{vm}/internal-slack.txt} w]
+    $|foreach kind {max min} {
+    $| set p [get_timing_paths -from [all_registers] -to [all_registers] -delay_type $kind -max_paths 1]
+    $| puts $f "$kind [get_property SLACK $p]"
+    $|}
+    $|close $f
+    $|
+  @fs.write_file(out+"/inspect.tcl",tcl,create_mode=CreateNew)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let remote="ssh "+ssh.map(quote).join(" ")
+  @shell.Cmd("rsync",["-a","-e",remote,out+"/inspect.tcl",peer+":"+vm+"/inspect.tcl"]).run()
+  @shell.Cmd("ssh",ssh+[peer,"/tools/amd-2026.1/2026.1/Vivado/bin/vivado -mode batch -nojournal -nolog -source "+quote(vm+"/inspect.tcl")],
+    stdout=ToFile(out+"/vivado.log"),stderr=ToFile(out+"/vivado.stderr")).run()
+  for name in ["internal-paths.rpt","hold-paths.rpt","internal-slack.txt"] {
+    @shell.Cmd("rsync",["-a","-e",remote,peer+":"+vm+"/"+name,out+"/"+name]).run()
+  }
+  println("EXISTING_ROUTED_CHECKPOINT_INSPECTED_NO_REBUILD")
+}

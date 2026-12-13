@@ -1,0 +1,43 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+async fn verify(root : String) -> Map[String,Bytes] {
+  let result : Map[String,Bytes]=Map([])
+  for row in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest,name)) && !name.contains("/") else { fail("flat inventory") }
+    let bytes=@fs.read_file(root+"/"+name.to_owned()).binary()
+    assert_eq(hash(bytes),digest.to_owned()); result[name.to_owned()]=bytes
+  }
+  result
+}
+async fn main {
+  guard @env.args()[1:] is [physical,corrected,old_tb,new_tb,output] && !@fs.exists(output) else { fail("FROZEN_PHYSICAL_BOARD CORRECTED_METADATA_BOARD PHYSICAL_TB CORRECTED_TB FRESH_DELTA") }
+  let a=verify(physical);let b=verify(corrected)
+  let changed=["job.json","board.json"]
+  let removed=["compact-bridge-PASS","compact-bridge-bridge.sha256","compact-bridge-inputs.sha256"]
+  assert_eq(a.length(),b.length()+removed.length())
+  for name,bytes in a {
+    if removed.contains(name) { assert_false(b.contains(name)) }
+    else if changed.contains(name) {
+      guard @json.parse(@fs.read_file(corrected+"/"+name).text()) is {
+        "lossless_e14_capability":"E143","context16_bridge_byte_identical_to_baseline":false,
+        "compact_bridge_proof_embedded":false,"contiguous_requires_fresh_bridge_receipt":true,..
+      } else { fail("corrected metadata") }
+    } else { assert_eq(Some(bytes),b.get(name),msg=name) }
+  }
+  assert_eq(@fs.read_file(old_tb).binary(),@fs.read_file(new_tb).binary())
+  @fs.mkdir(output)
+  for name in changed+["SHA256SUMS"] { @fs.write_file(output+"/"+name,@fs.read_file(corrected+"/"+name).binary(),create_mode=CreateNew) }
+  @fs.write_file(output+"/correction.json",({
+    "status":"PASS","physical_source":physical,"corrected_source":corrected,
+    "base_inventory_sha256":hash(@fs.read_file(physical+"/SHA256SUMS").binary()),
+    "corrected_inventory_sha256":hash(@fs.read_file(corrected+"/SHA256SUMS").binary()),
+    "changed_files":Json(changed),"removed_stale_proof_files":Json(removed),
+    "all_other_inputs_byte_identical":true,"testbench_byte_identical":true,
+    "restoration":"Copy the retained physical source into a fresh directory; overlay job.json, board.json and SHA256SUMS from this delta; remove exactly removed_stale_proof_files; verify SHA256SUMS. Existing physical and simulation receipts continue to bind the original immutable physical source, qualified with identity-v1/metadata-notes.json. No placement, constraints, RTL, bitstream or timing evidence is rewritten.",
+    "scope":"Metadata correction only. Does not claim a new physical build. The corrected full temporary copy need not be duplicated in the recovery archive."
+  }:Json).stringify(indent=2)+"\n")
+  println("E143_METADATA_ONLY_CORRECTION_ALL_RTL_CONSTRAINTS_AND_BENCH_EXACT_PASS")
+}

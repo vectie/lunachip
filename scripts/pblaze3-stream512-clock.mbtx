@@ -1,0 +1,79 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn quote(s : String) -> String { "'" + s.replace_all(old="'", new="'\\''") + "'" }
+fn once(s : String, a : String, b : String) -> String raise { assert_eq(s.split(a).count(), 2, msg=a); s.replace(old=a, new=b) }
+async fn main {
+  guard @env.args()[1:] is [mode] && ["prepare", "physical", "xsim"].contains(mode) else { fail("prepare|physical|xsim: v10 actual MAC 4800/17 MHz") }
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  let source = root + "/board-v2"; let board = root + "/board-v10"
+  let ssh = ["-o", "ControlMaster=no", "-o", "ControlPath=none", "-i", "/data/lunachip-prx100/vm/id_ed25519", "-o", "UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts", "-p", "22240"]
+  let peer = "builder@127.0.0.1"
+  async fn copy(from : String, to : String) -> Unit { @shell.Cmd("rsync", ["-a", "--checksum", "--exclude=.Xil", "-e", "ssh " + ssh.map(quote).join(" "), from, to]).run() }
+  if mode == "prepare" {
+    assert_false(@fs.exists(board)); @fs.mkdir(board)
+    assert_eq(hash(@fs.read_file(source + "/SHA256SUMS").binary()), "5ad393ba6f5cc492b264f324fe8deccaa4d4b0dda53349540d72945753b585da")
+    let sums = StringBuilder()
+    for line in @fs.read_file(source + "/SHA256SUMS").text().trim().split("\n") {
+      guard line.split_once("  ") is Some((digest, entry)) && !entry.contains("/") else { fail("flat source") }
+      let name = entry.to_owned(); let old = @fs.read_file(source + "/" + name).binary(); assert_eq(hash(old), digest.to_owned())
+      let next = if name == "build.tcl" {
+        let text = @utf8.decode(old)
+        for marker in ["290909091", "290.909", "3.4375"] { assert_true(text.contains(marker)) }
+        @utf8.encode(text.replace_all(old="290909091", new="282352941").replace_all(old="290.909", new="282.353").replace_all(old="3.4375", new="3.541666666666667"))
+      } else if ["job.json", "board.json"].contains(name) {
+        guard @json.parse(@utf8.decode(old)) is Object(fields) && fields["ordered_array_hz"] == Json(290909091) else { fail("clock metadata") }
+        fields["ordered_array_hz"] = 282352941
+        if name == "board.json" { fields["core_clock_hz"] = 133333333; fields["requested_mac_hz"] = 282352941 }
+        @utf8.encode(Json(fields).stringify(indent=2) + "\n")
+      } else if name == "dual-vector-source-identity.json" {
+        @utf8.encode(once(@utf8.decode(old), "3200MHz/11 MAC", "4800MHz/17 MAC (v10 clock-only adaptation from board-v2)"))
+      } else { old }
+      @fs.write_file(board + "/" + name, next, create_mode=CreateNew); sums.write_string(hash(next) + "  " + name + "\n")
+    }
+    @fs.write_file(board + "/SHA256SUMS", sums.to_string(), create_mode=CreateNew)
+    let out = root + "/clock-v10"; @fs.mkdir(out)
+    @fs.write_file(out + "/driver.mbtx", @fs.read_file("scripts/pblaze3-stream512-clock.mbtx").binary(), create_mode=CreateNew)
+    let recipe = @fs.read_file(root + "/repair-v3/repair.tcl").text()
+    let recipe = once(recipe, "5ad393ba6f5cc492b264f324fe8deccaa4d4b0dda53349540d72945753b585da", hash(@fs.read_file(board + "/SHA256SUMS").binary()))
+    let recipe = once(recipe, "exact board-v2 required", "exact board-v10 clock source required")
+    let recipe = once(recipe, "physical_clock_guard $log\nforeach delay", (
+      #|set mmcm [get_cells pblaze3_i/clocks/inst/mmcm_adv_inst]
+      #|if {[llength $mmcm]!=1 || [get_property REF_NAME $mmcm] ne {MMCME2_ADV} || [get_property CLKOUT1_DIVIDE $mmcm]!=9 || [get_property CLKOUT0_DIVIDE_F $mmcm]!=4.125} {error {exact original source dividers}}
+      #|set vco [expr {1000000000.0/[get_property CLKIN1_PERIOD $mmcm]*[get_property CLKFBOUT_MULT_F $mmcm]/[get_property DIVCLK_DIVIDE $mmcm]}]
+      #|if {abs($vco-1200000000.0)>1} {error {1200 MHz VCO required}}
+      #|set original_cells [lsort [get_cells -hier -filter {IS_PRIMITIVE}]]
+      #|puts $log {S512_MAC_CLOCK_ONLY: CLKOUT0_DIVIDE_F 4.125 -> 4.25; VCO, core, MIG, data logic and routing unchanged}
+      #|set_property CLKOUT0_DIVIDE_F 4.25 $mmcm
+      #|physical_clock_guard $log
+      #|if {$original_cells ne [lsort [get_cells -hier -filter {IS_PRIMITIVE}]]} {error {primitive identity changed}}
+      #|foreach delay
+    ).trim().to_owned())
+    let recipe = once(recipe, "phys_opt_design -directive AggressiveExplore", "# Actual divider changed above; no placement, routing, data-path or timing-exception edits.")
+    let recipe = once(recipe, "S512_POSTROUTE_AGGRESSIVE_EXPLORE; same board-v2 RTL, clocks, timing constraints and arithmetic; no resynthesis or manual netlist ECO", "S512_MAC_CLOCK_V10; board-v2 RTL and data routes; actual MAC 282352941Hz; scheduler 133333333Hz; MIG 200000000Hz")
+    let recipe = once(recipe, "ACCEPT MAC_HZ=290909091", "ACCEPT MAC_HZ=282352941")
+    @fs.write_file(out + "/physical.tcl", recipe, create_mode=CreateNew)
+    let sim = @fs.read_file(root + "/xsim-v1.tcl").text().replace_all(old="dual_vector_133_mac291", new="dual_vector_133_mac282")
+    let sim = once(sim, "mac_half_ps=1719", "mac_half_ps=1771")
+    @fs.write_file(out + "/xsim.tcl", sim, create_mode=CreateNew)
+    @fs.write_file(out + "/clock.json", ({"source": "board-v2; original routed-candidate v2", "scheduler_hz": 133333333, "mac_before_hz": 290909091, "mac_after_hz": 282352941, "mig_hz": 200000000, "mac_divide_before": 4.125, "mac_divide_after": 4.25, "xsim_core_half_ps": 3750, "xsim_mac_half_ps": 1771, "xsim_quantization": "half-period rounded to nearest integer ps; actual hardware period 85/24 ns", "reason": "Original setup -0.006ns; v3-v9 repairs failed. Clock difference must be disclosed in performance comparison."} : Json).stringify(indent=2) + "\n", create_mode=CreateNew)
+    copy(board + "/", peer + ":" + root + "-board-v10/")
+    copy(out + "/", peer + ":" + root + "-clock-v10/")
+    for tag in ["v6", "v7", "v8", "v9"] {
+      assert_eq(@fs.read_file(root + "/route-" + tag + ".exit").text().trim(), "1")
+      assert_false(@fs.exists(root + "/failed-physical-" + tag))
+      @shell.Cmd("rsync", ["-a", "--checksum", "--exclude=*.dcp", "--exclude=.Xil", "-e", "ssh " + ssh.map(quote).join(" "), peer + ":" + root + "-route-" + tag + "/", root + "/failed-physical-" + tag + "/"]).run()
+    }
+  } else {
+    let stem = root + (if mode == "physical" { "/route-v10" } else { "/xsim-job-v10" })
+    assert_false(@fs.exists(stem + ".log"))
+    let tail = if mode == "physical" { [root + "-board-v10", root + "-route-v2/routed-candidate.dcp", "fdc0240d2679006ea39a8fe46f36fc1a21828d041d0c0dba89a8a82c2889ac9e", root + "-route-v10"] } else { [root + "-board-v10", root + "-bench-v1", root + "-xsim-v10"] }
+    let args = ["/tools/amd-2026.1/2026.1/Vivado/bin/vivado", "-mode", "batch", "-nojournal", "-nolog", "-source", root + "-clock-v10/" + mode + ".tcl", "-tclargs"] + tail
+    let code = @shell.Cmd("ssh", ssh + [peer, args.map(quote).join(" ")], stdout=ToFile(stem + ".log"), stderr=ToFile(stem + ".stderr")).status()
+    @fs.write_file(stem + ".exit", code.to_string() + "\n", create_mode=CreateNew)
+    if mode == "xsim" { copy(peer + ":" + root + "-xsim-v10/", root + "/xsim-v10/") }
+    assert_eq(code, 0, msg=mode)
+  }
+  println("S512_CLOCK_V10_" + mode + "_PASS")
+}

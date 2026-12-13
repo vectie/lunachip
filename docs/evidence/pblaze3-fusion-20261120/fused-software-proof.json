@@ -1,0 +1,40 @@
+{
+  "schema": "lunachip.pblaze3-fused-software-proof/v1",
+  "status": "PASS",
+  "physical_execution_of_fused_image": false,
+  "reference": "original accepted physical Qwen3-0.6B logits",
+  "candidate": "LunaFlux complete Qwen3-0.6B ISA emulator with SWG1 lowering",
+  "prompt": "Hello",
+  "client_sha256": "ceb1263680d11883d597601fe0f31dffa44ef58c89145c4f4d650f7c0b0a267a",
+  "positions": [
+    {
+      "position": 0,
+      "reference": "/work/builds/pblaze3-pcie-command-ram-20261118-c1/candidate-warm1/benchmark/trial0-p0-logits.bin",
+      "candidate": "/work/builds/pblaze3-fusion-20261120-a1/fused-software-v1/p0-emulator-logits.bin",
+      "words": 151936,
+      "sha256": "29fa26bdca1b643662bbf1daaa63ab8731329cff620299f3f81e7fb9b66b309f"
+    },
+    {
+      "position": 1,
+      "reference": "/work/builds/pblaze3-pcie-command-ram-20261118-c1/candidate-warm1/benchmark/trial0-p1-logits.bin",
+      "candidate": "/work/builds/pblaze3-fusion-20261120-a1/fused-software-v1/p1-emulator-logits.bin",
+      "words": 151936,
+      "sha256": "4aabcc2078e8519e1e3dd44b003f27bab1de7e33ce9bf95c4d0c4773f9cee34d"
+    },
+    {
+      "position": 2,
+      "reference": "/work/builds/pblaze3-pcie-command-ram-20261118-c1/candidate-warm1/benchmark/trial0-p2-logits.bin",
+      "candidate": "/work/builds/pblaze3-fusion-20261120-a1/fused-software-v1/p2-emulator-logits.bin",
+      "words": 151936,
+      "sha256": "ec99c8689018bcff3ba10a6f06356b74ee9985b70d37e90a3632b41effbd244b"
+    },
+    {
+      "position": 3,
+      "reference": "/work/builds/pblaze3-pcie-command-ram-20261118-c1/candidate-warm1/benchmark/trial0-p3-logits.bin",
+      "candidate": "/work/builds/pblaze3-fusion-20261120-a1/fused-software-v1/p3-emulator-logits.bin",
+      "words": 151936,
+      "sha256": "0a9bff74417ce6b234fa8b0e2b6e209cac67a20cbdce4bd8ecfd0c9cd593ec2d"
+    }
+  ],
+  "scope": "Complete four-position logits are byte-identical; no optimized FPGA performance claim"
+}

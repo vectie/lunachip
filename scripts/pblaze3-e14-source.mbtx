@@ -1,0 +1,133 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+///|
+async fn retain(
+  root : String,
+  relative : String,
+  output : String,
+  rows : Array[String],
+  copied : Array[String],
+  baseline : String?,
+) -> Unit {
+  for name in @fs.readdir(root + "/" + relative, sort=true) {
+    let child = if relative == "" { name } else { relative + "/" + name }
+    if name.has_prefix(".") ||
+      [
+        "_build", "target", "artifacts", "node_modules", "cache", "caches", "vendor",
+      ].contains(name) ||
+      child == "docs/evidence" {
+      continue
+    }
+    match @fs.kind(root + "/" + child, follow_symlink=false) {
+      Directory => retain(root, child, output, rows, copied, baseline)
+      Regular => {
+        if !([".mbt", ".mbtx", ".mbti", ".mbt.md", ".c", ".h"].any(s => {
+            name.has_suffix(s)
+          }) ||
+          [
+            "moon.mod", "moon.pkg", "moon.lock", "moon.mod.json", "moon.pkg.json",
+            "AGENTS.md", "PBLAZE3_MATRIX_E14.md", "LUNAFLUX_PBLAZE3_CONTRACT.md",
+            "LUNACHIP_BACKEND.md", "PBLAZE3_300MHZ_INTEGRATION.md", "PBLAZE3_FUSED_INFERENCE.md",
+            "PBLAZE3_READY_CLOSURE.md", "PBLAZE3_E14_ALIGNED_DDR.md", "PBLAZE3_PIPELINE_240.md",
+            "PBLAZE3_PIPELINE_240_HISTORY.md", "PBLAZE3_PIPELINE_240_BOUNDARIES.md",
+            "PBLAZE3_PIPELINE_240_RETIME.md", "ADR_PBLAZE3_PIPELINE_COMPOSITION.md",
+          ].contains(name)) {
+          continue
+        }
+        let bytes = @fs.read_file(root + "/" + child).binary()
+        let row = @crypto.bytes_to_hex_string(@crypto.sha256(bytes)) +
+          "  " +
+          child
+        rows.push(row)
+        if baseline is Some(base) && @fs.exists(base + "/" + child) {
+          assert_true(
+            @fs.kind(base + "/" + child, follow_symlink=false) == Regular,
+          )
+          if @fs.read_file(base + "/" + child).binary() == bytes {
+            continue
+          }
+        }
+        let directory = output + "/" + relative
+        if !@fs.exists(directory) {
+          @fs.mkdir(directory, recursive=true)
+        }
+        @fs.write_file(output + "/" + child, bytes, create_mode=CreateNew)
+        assert_true(bytes == @fs.read_file(output + "/" + child).binary())
+        copied.push(row)
+      }
+      _ => () // Compiler caches and README aliases are not snapshot inputs.
+    }
+  }
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard args is [chip, flux, output, ..] &&
+    (args.length() == 3 || args.length() == 4) &&
+    !@fs.exists(output) else {
+    fail("CHIP_SOURCE FLUX_SOURCE FRESH_SNAPSHOT [RETAINED_BASE_SNAPSHOT]")
+  }
+  for (name, root) in [("lunachip", chip), ("lunaflux", flux)] {
+    let destination = output + "/" + name
+    let rows = []
+    let copied = []
+    let baseline = if args.length() == 4 {
+      Some(args[3] + "/" + name)
+    } else {
+      None
+    }
+    @fs.mkdir(destination, recursive=true)
+    retain(root, "", destination, rows, copied, baseline)
+    assert_true(rows.length() > 100)
+    @fs.write_file(
+      destination + "/SHA256SUMS",
+      copied.join("\n") + "\n",
+      create_mode=CreateNew,
+    )
+    if baseline is Some(base) {
+      let inventory = @fs.read_file(base + "/SHA256SUMS").binary()
+      let current : Map[String, Bool] = Map([])
+      for row in rows {
+        current[row.split("  ").to_array()[1].to_owned()] = true
+      }
+      let removed : Array[String] = []
+      for row in @fs.read_file(base + "/SHA256SUMS").text().trim().split("\n") {
+        guard row.split("  ").to_array() is [_, path] else {
+          fail("baseline inventory row")
+        }
+        if !current.contains(path.to_owned()) {
+          removed.push(path.to_owned())
+        }
+      }
+      let metadata : Json = {
+        "schema": "lunachip.source-delta/v1",
+        "base": base,
+        "base_inventory_sha256": @crypto.bytes_to_hex_string(
+          @crypto.sha256(inventory),
+        ),
+        "removed_paths": ToJson::to_json(removed),
+        "restoration": "Verify the retained base inventory, copy that source tree into a fresh working directory, overlay this delta's changed source files, remove only removed_paths there, then verify CURRENT_SOURCE_SHA256SUMS. Do not modify the retained base. SHA256SUMS covers only payload files present in this delta.",
+      }
+      @fs.write_file(
+        destination + "/SOURCE_DELTA.json",
+        metadata.stringify(indent=2) + "\n",
+        create_mode=CreateNew,
+      )
+      @fs.write_file(
+        destination + "/CURRENT_SOURCE_SHA256SUMS",
+        rows.join("\n") + "\n",
+        create_mode=CreateNew,
+      )
+    }
+    println(
+      "SOURCE_SNAPSHOT \{name} current=\{rows.length()} copied=\{copied.length()}",
+    )
+  }
+}

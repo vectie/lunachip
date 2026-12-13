@@ -1,0 +1,56 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json"}
+----
+fn once(s : String, anchor : String, value : String) -> String raise {
+  assert_eq(s.split(anchor).count(),2,msg=anchor)
+  s.replace(old=anchor,new=value)
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && ["v1","v2","v3"].contains(tag) else {fail("fresh cohort tag v1/v2/v3")}
+  let parent="/work/builds/pblaze3-gemv2-20261212-a1"
+  let root="/work/builds/pblaze3-matrix-window-20261212-a1"
+  let source="/work/src/moonbit1-migration-20261128/lunaflux"
+  let bin=source+"/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe"
+  let work=root+"/campaign-"+tag
+  @fs.mkdir(work)
+  let probe=@fs.read_file(root+"/probe-v1/clocks.tsv").text()
+  assert_true(probe.contains("7.500\t3.542\t0.000\t0.016\t"))
+  assert_true(@fs.exists(parent+"/physical-v1/BUILD_COMPLETE"))
+  let inputs=[parent+"/PROGRAMMED-v1",parent+"/physical-v1/pblaze3.bit",parent+"/physical-v1/timing.rpt",parent+"/digital-v1/receipt.json",root+"/probe-v1/clocks.tsv",bin,source+"/cmd/lunachip_qwen/speculative_trials.mbt",source+"/cmd/lunachip_qwen/speculative_benchmark.mbt"]
+  @shell.Cmd("sha256sum",inputs,stdout=ToFile(work+"/inputs.sha256")).run()
+  @fs.write_file(work+"/lunachip_qwen.exe",@fs.read_file(bin).binary(),create_mode=CreateNew)
+  @shell.Cmd("chmod",["0555",work+"/lunachip_qwen.exe"]).run()
+  let template="scripts/pblaze3-gemv2-"
+  let bench=once(@fs.read_file(template+"benchmark.mbtx").text(),
+    "let dest=root+\"/physical-run-\"+tag","let dest=\""+root+"/physical-run-\"+tag")
+  let bench=once(bench,"\"PBLAZE3_CONTEXT16\":\"1\"","\"PBLAZE3_DRAFT_LOOKAHEAD\":\"1\",\"PBLAZE3_CONTEXT16\":\"1\"")
+  let bench=once(bench,"let client=\""+bin+"\"","let client=\""+work+"/lunachip_qwen.exe\"")
+  let bench=once(bench,"@fs.read_file(\""+template+"benchmark.mbtx\")","@fs.read_file(\""+work+"/bench.mbtx\")")
+  let bench=once(bench,"\"client_phase\":\"NATIVE_PHASE_PASS-v1\"","\"client_phase\":\"window_lookahead_native\",\"hardware_qualification\":\""+parent+"/digital-v1\"")
+  @fs.write_file(work+"/bench.mbtx",bench,create_mode=CreateNew)
+  @fs.write_file(work+"/profile.mbtx",once(@fs.read_file(template+"report.mbtx").text(),parent,root),create_mode=CreateNew)
+  let compare=once(@fs.read_file(template+"compare-baseline.mbtx").text(),parent,root)
+  let compare=once(compare,"/work/builds/pblaze3-scratch-20261211-a1",parent)
+  let compare=once(compare,"G2R1 scratch FP32 two-row interleaving is new; SLD1 and weight streams are retained.","CPU lookahead overlaps verification on the identical qualified G2R1 bitstream.")
+  let compare=once(compare,"assert_true(@fs.exists(root + \"/campaign-\" + tag + \"/PASS\"))","assert_true(@fs.exists(root + \"/campaign-\" + tag + \"/RUNS_COMPLETE\"))")
+  @fs.write_file(work+"/compare.mbtx",compare,create_mode=CreateNew)
+  async fn run(label : String,args : Array[String]) -> Unit {
+    let stem=work+"/"+label
+    let code=@shell.Cmd("moon",["run"]+args,stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+    @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label)
+  }
+  for i,case_id in ["1","0","2","3","4","5","hello"] {
+    let kinds=if i%2==0 {["q4","q8"]} else {["q8","q4"]}
+    for kind in kinds {
+      let name=kind+"-"+(if case_id=="hello" {"hello"} else {"c"+case_id})+"-"+tag
+      run(name,[work+"/bench.mbtx","v1",if kind=="q4" {"Q4_K_M"} else {"Q8_0"},"10",case_id,if case_id=="hello" {"4"} else {"12"},name])
+      run(name+"-profile",[work+"/profile.mbtx",name])
+      guard @json.parse(@fs.read_file(root+"/physical-run-"+name+"/benchmark/speculative-measurements.json").text()) is {"draft_lookahead":true,..} else {fail("wrong client mode")}
+      println("VERIFIED "+name)
+    }
+  }
+  @fs.write_file(work+"/RUNS_COMPLETE","14 physical runs passed\n",create_mode=CreateNew)
+  run("compare",[work+"/compare.mbtx",tag])
+  @fs.write_file(work+"/PASS","Physical baseline logits and profile reconciliation passed\n",create_mode=CreateNew)
+}

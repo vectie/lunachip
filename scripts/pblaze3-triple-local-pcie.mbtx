@@ -1,0 +1,79 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let root="/work/builds/pblaze3-triple-local-20261212-a1"
+  let stem=root+"/route-c120"
+  assert_false(@fs.exists(stem+".tcl"))
+  assert_true(@fs.exists(root+"/digital-v3/PASS"))
+  assert_eq(@fs.read_file(root+"/route-v3-final.exit").text().trim(),"1")
+  assert_true(@fs.read_file(root+"/route-v3-final.log").text().contains("max timing failed"))
+  @shell.Cmd("sha256sum",["--quiet","-c",root+"/source-v4.sha256"]).run()
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let checkpoint=root+"-route-v3-final/routed-candidate.dcp"
+  let command=@shell.Cmd("ssh",ssh+[peer,"sha256sum "+quote(checkpoint)]).output();command.check()
+  guard command.stdout().trim().split_once("  ") is Some((digest,path)) && digest.length()==64 && path==checkpoint else {fail("parent SHA256")}
+  let previous=@fs.read_file(root+"/route-report-v3-final/timing-result.json").text()
+  assert_true(previous.contains(command.stdout().trim().to_owned()) && previous.contains("BLOCKED_TIMING"))
+  let source=@fs.read_file(root+"/route-v3-final.tcl").text()
+  guard source.split_once("set mmcm [get_cells -quiet") is Some((head,_)) &&
+    source.split_once("write_checkpoint routed-candidate.dcp\n") is Some((_,tail)) else {fail("120 MHz parent recipe")}
+  let parent=@fs.read_file(root+"/route-v3-final.sha256").text().split(" ").next().unwrap().to_owned()
+  assert_eq(head.split(parent).count(),2)
+  let pre=head.to_owned().replace(old=parent,new=digest.to_owned())
+    .replace(old="TV31 post-route recovery from fully routed checkpoint.",new="TV31 PCIe RX data interconnect only.")
+  let repair=
+    #|physical_clock_guard $log
+    #|report_timing_summary -max_paths 4 -file before-summary.rpt
+    #|set paths [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 32 -nworst 1]
+    #|if {[llength $paths]!=1} {error {one failing endpoint required}}
+    #|set path [lindex $paths 0]
+    #|set endpoint [get_property ENDPOINT_PIN $path]
+    #|set expected {pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/pcie_top_i/pcie_7x_i/pcie_bram_top/pcie_brams_rx/brams[1].ram/use_sdp.ramb36sdp/genblk3_0.bram36_dp_bl.bram36_tdp_bl/DIBDI[25]}
+    #|if {$endpoint ne $expected || [get_property SLACK $path]<-0.010} {error {unexpected setup failure}}
+    #|set pin [get_pins -quiet $endpoint]
+    #|if {[llength $pin]!=1 || [get_property NAME $pin] ne $endpoint || [get_property DIRECTION $pin] ne {IN}} {error {exact input sink required}}
+    #|if {[get_property REF_NAME [get_cells -of_objects $pin]] ne {RAMB36E1}} {error {RAMB36 sink required}}
+    #|proc topology {pin} {
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]] || [llength [get_clocks -quiet -of_objects $pin]]} {error {one nonclock data net required}}
+    #| set drivers [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #| if {[llength $drivers]!=1 || [get_property REF_NAME [get_cells -of_objects $drivers]] ne {PCIE_2_1}} {error {PCIe driver required}}
+    #| return [list [get_property NAME $net] [get_property NAME $drivers] [lsort [get_pins -leaf -of_objects [get_nets -segments $net]]]]
+    #|}
+    #|set original [topology $pin]
+    #|set inventory [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|puts $log "PCIE_RX_DATA $endpoint $original"
+    #|foreach pass {before after} {
+    #| if {$pass eq {after}} {
+    #|  puts $log {ROUTER_ONLY_BUDGET_PS min=380 max=850}; flush $log
+    #|  route_design -unroute -pins $pin
+    #|  route_design -max_delay 850 -min_delay 380 -timing_summary -pins $pin
+    #|  if {$original ne [topology $pin] || $inventory ne [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]]} {error {logic changed}}
+    #|  puts $log {PCIE_SINGLE_DATA_SINK_ROUTE_ONLY_IDENTITY_PASS}
+    #| }
+    #| foreach delay {max min} {
+    #|  report_timing -to $pin -delay_type $delay -max_paths 4 -file selected-$delay-$pass.rpt
+    #|  set p [get_timing_paths -to $pin -delay_type $delay -max_paths 1]
+    #|  if {[llength $p]!=1} {error {missing PCIe path}}
+    #|  puts $log "$pass $delay RX_SLACK=[get_property SLACK $p]"; flush $log
+    #| }
+    #|}
+    #|report_timing_summary -max_paths 4 -file after-summary.rpt
+    #|write_checkpoint routed-candidate.dcp
+  let tcl=pre+repair+"\n"+tail.to_owned()
+  for marker in ["physical_clock_guard $log","pblaze_assert_transport_reset_boundary routed $log","error \"$delay timing failed\"","error {fixed clock changed}","write_checkpoint accepted.dcp","eval [string range $recipe $final end]","SCHEDULER_HZ=120000000"] {
+    assert_true(tcl.contains(marker),msg=marker)
+  }
+  @fs.write_file(stem+".tcl",tcl,create_mode=CreateNew)
+  @fs.write_file(stem+".sha256",command.stdout(),create_mode=CreateNew)
+  @fs.write_file(stem+".mbtx",@fs.read_file("scripts/pblaze3-triple-local-pcie.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","-e","ssh "+ssh.map(quote).join(" "),stem+".tcl",peer+":"+root+"-route-c120.tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-route-c120.tcl","-tclargs",root+"-board-v3",checkpoint,root+"-route-c120"]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+  @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0,msg="TV31 PCIe route")
+  println("TV31_PCIE_ROUTE_PASS")
+}

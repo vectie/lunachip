@@ -1,0 +1,43 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("FRESH_TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let output=root+"/cdc-review-"+tag
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  let vm=root+"-cdc-review-"+tag
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let script=
+    #|if {[version -short] ne "2026.1" || $argc!=2} {error {CHECKPOINT FRESH_OUTPUT}}
+    #|lassign $argv input output
+    #|if {[file exists $output]} {error {fresh evidence required}}
+    #|file mkdir $output
+    #|cd $output
+    #|set_param general.maxThreads 2
+    #|set f [open inputs.sha256 {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $input [info script]];close $f
+    #|open_checkpoint $input
+    #|report_cdc -details -file cdc.rpt
+    #|report_exceptions -coverage -file exceptions.rpt
+    #|set f [open boundary-registers.txt {WRONLY CREAT EXCL}]
+    #|foreach path {commands results fast_reset result_fault_crossing} {
+    #| set cells [get_cells -hierarchical -filter "NAME =~ pblaze3_i/accelerator/inst/matrix_i/$path/* && IS_SEQUENTIAL == 1"]
+    #| if {[llength $cells]==0} {error "missing boundary $path"}
+    #| puts $f "BOUNDARY $path registers=[llength $cells]"
+    #| foreach cell $cells {
+    #|  if {[string toupper [get_property ASYNC_REG $cell]] in {1 TRUE}} {puts $f "SYNC $cell [get_property REF_NAME $cell]"}
+    #| }
+    #|}
+    #|close $f
+    #|puts {DUV1_PLACED_CDC_REPORT_ONLY_NOT_ROUTED_ACCEPTANCE}
+  @fs.write_file(output+"/inspect.tcl",script,create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","-e","ssh "+ssh.map(quote).join(" "),output+"/inspect.tcl",peer+":"+vm+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",vm+".tcl","-tclargs",root+"-route-v2/refined.dcp",vm]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(output+"/console.log"),stderr=ToFile(output+"/console.stderr")).status()
+  @fs.write_file(output+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--exclude=.Xil","-e","ssh "+ssh.map(quote).join(" "),peer+":"+vm+"/",output+"/reports/"]).run()
+  assert_eq(code,0,msg="read-only placed CDC report")
+}

@@ -1,0 +1,52 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto"}
+----
+async fn main {
+  guard @env.args()[1:] is [mode, tag] && !tag.contains("/") && ["replay", "request", "request-negative", "adaptive", "e13", "e14", "negative"].contains(mode) else { fail("replay|request|request-negative|adaptive|e13|e14|negative TAG") }
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  let stem = root + "/bridge-" + mode
+  let input = stem + "-canonical-" + tag
+  async fn run(label : String, args : Array[String]) -> Unit {
+    let log = stem + "-" + label + "-" + tag
+    assert_false(@fs.exists(log + ".log"))
+    let code = @shell.Cmd("moon", args, stdout=ToFile(log + ".log"), stderr=ToFile(log + ".stderr")).status()
+    @fs.write_file(log + ".exit", code.to_string() + "\n", create_mode=CreateNew)
+    assert_eq(code, 0, msg=label); println("PASS " + mode + " " + label)
+  }
+  let kind = match mode {
+    "replay" => "adaptive-prefetch-bridge-replay"
+    "request" => "adaptive-request-formal"
+    "request-negative" => "adaptive-request-negative"
+    "e13" => "adaptive-prefetch-e13-bridge-formal"
+    "e14" => "adaptive-prefetch-e14-bridge-formal"
+    "negative" => "adaptive-prefetch-bridge-negative"
+    _ => "adaptive-prefetch-bridge-formal"
+  }
+  run("export", ["run", "--target", "native", "--release", "--deny-warn", "cmd/pblaze3_axi", "--", kind, input])
+  let request = mode.has_prefix("request")
+  let actual = if request { input } else { stem + "-actual-" + tag }
+  if !request {
+    run("bind", ["run", "scripts/pblaze3-compact-proof-inputs.mbtx", root + "/export-" + tag, input, actual])
+  }
+  let gate_input = if !request && mode != "replay" {
+    let scoped = stem + "-scoped-" + tag
+    run("scope", ["run", "scripts/pblaze3-adaptive-proof-scope.mbtx", actual, scoped])
+    let target = stem + "-abc-" + tag
+    assert_false(@fs.exists(target)); @fs.mkdir(target)
+    let sums = StringBuilder()
+    for name in @fs.readdir(scoped, sort=true) {
+      let bytes = @fs.read_file(scoped + "/" + name).binary()
+      sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(bytes)) + "  " + scoped + "/" + name + "\n")
+      if name == "job.sby" {
+        let text = @fs.read_file(scoped + "/" + name).text()
+        assert_eq(text.split("smtbmc bitwuzla\n").count(), 2)
+        assert_true(text.contains("mode bmc\ndepth 40\n"))
+        @fs.write_file(target + "/" + name, text.replace(old="smtbmc bitwuzla\n", new="abc bmc3\n"), create_mode=CreateNew)
+      } else { @fs.write_file(target + "/" + name, bytes, create_mode=CreateNew) }
+    }
+    @fs.write_file(target + "/solver-inputs.sha256", sums.to_string(), create_mode=CreateNew)
+    @fs.write_file(target + "/solver-scope.txt", "Only solver backend changes. Production RTL, observer ports, assertions, assumptions, reset and depth40 are retained. Internal debug names hidden for trace size only. No unbounded liveness claim.\n", create_mode=CreateNew)
+    target
+  } else { actual }
+  run("gate", ["run", "scripts/pblaze3-e14-gate.mbtx", if mode.has_suffix("negative") { "negative" } else if mode == "replay" { "replay" } else { "formal" }, gate_input, "/work/cache/pblaze3-adaptive-" + mode, stem + "-" + tag])
+}

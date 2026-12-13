@@ -1,0 +1,63 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(bytes : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(bytes))}
+async fn inventory(root : String,relative : String,kept : Array[String],omitted : Array[String]) -> Unit {
+  for name in @fs.readdir(root+"/"+relative,sort=true) {
+    let path=if relative=="" {name} else {relative+"/"+name}
+    if relative.has_prefix("old-export-") && !["SHA256SUMS","job.json"].contains(name) {
+      omitted.push(path);continue
+    }
+    // Keep model inputs and all attempts, but not installed tools or compiler
+    // outputs. Their versions, source archive and command logs remain inputs.
+    if name.has_suffix(".dcp") || name.has_suffix(".whl") ||
+      ["_build","obj_dir","ccache",".Xil","xsim.dir","offline-converter","llama-build","prior-cache-inputs"].contains(name) ||
+      path=="baseline-export-v1" || path=="conversion-input" || path=="llama-source-transport.tar.gz" ||
+      path=="llama.cpp-88405c1afe4557e6e90e078650d94d61a3a568aa" {
+      omitted.push(path);continue
+    }
+    assert_false(path.contains("\n") || path.contains("\\"),msg="inventory path")
+    match @fs.kind(root+"/"+path,follow_symlink=false) {
+      Directory=>inventory(root,path,kept,omitted)
+      Regular=>kept.push(path)
+      _=>fail("unexpected evidence symlink or special file: "+path)
+    }
+  }
+}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("FRESH_ARCHIVE_TAG")}
+  let name="pblaze3-scratch-20261211-a1"
+  let root="/work/builds/"+name
+  guard @json.parse(@fs.read_file(root+"/closeout.json").text()) is {"status":String(_),..} else {fail("explicit closeout required")}
+  let output="/mnt/lunachip-archive/"+name+"-"+tag
+  assert_false(@fs.exists(output))
+  @shell.Cmd("mountpoint",["-q","/mnt/lunachip-archive"]).run()
+  let kept : Array[String]=[];let omitted : Array[String]=[]
+  inventory(root,"",kept,omitted)
+  assert_true(kept.contains("evaluation-v2.json") && kept.contains("source-v1/SOURCE_PHASE_PASS"))
+  @fs.mkdir(output)
+  @fs.write_file(output+"/RETAINED_FILES",kept.join("\n")+"\n",create_mode=CreateNew)
+  // Hash in bounded argument batches; don't materialize GiB model inputs in
+  // the Wasm process. sha256sum and cmp are read-only evidence operations.
+  let sums=StringBuilder()
+  let mut i=0
+  while i<kept.length() {
+    let end=(i+100).min(kept.length())
+    let result=@shell.Cmd("sha256sum",kept[i:end].to_owned(),cwd=root).output()
+    result.check();sums.write_string(result.stdout());i=end
+  }
+  @fs.write_file(output+"/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--files-from="+output+"/RETAINED_FILES",root+"/",output+"/evidence/"]).run()
+  for cwd in [root,output+"/evidence"] {
+    @shell.Cmd("sha256sum",["--quiet","--check",output+"/SHA256SUMS"],cwd~).run()
+  }
+  for path in kept {@shell.Cmd("cmp",["--silent",root+"/"+path,output+"/evidence/"+path]).run()}
+  let after : Array[String]=[];let after_omitted : Array[String]=[]
+  inventory(root,"",after,after_omitted)
+  assert_eq(after,kept);assert_eq(after_omitted,omitted)
+  @fs.write_file(output+"/RECOVERY.json",({"status":"VERIFIED_SELECTED_RECOVERY_ARCHIVE","files":kept.length(),
+    "sha256_inventory":hash(@fs.read_file(output+"/SHA256SUMS").binary()),"original":root,
+    "omitted_paths":omitted,"removed_paths":[],
+    "scope":"Selected evidence has matching SHA256 and byte-for-byte cmp. Includes SLD1 attempts, RTL, logs, solver models/traces, source delta and model logits. Installed tools/compiler outputs and regenerable DCPs stay on NVMe/VM. Frozen CPU drafts, original model and older proofs are referenced by pinned paths/hashes in the verified prior recovery archives without copying old regression archives. No existing file was removed. Physical outcome is closeout.json; this archive does not upgrade failed timing or unmeasured performance."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("DUV1_RECOVERY_VERIFIED "+output)
+}

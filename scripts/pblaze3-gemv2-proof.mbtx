@@ -1,0 +1,37 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && ["prepare","positive","negative"].contains(mode) && !tag.contains("/") else {fail("prepare|positive|negative FRESH_TAG")}
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  if mode=="prepare" {
+    let log=root+"/control-export-"+tag;assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd("moon",["test","--target","native","--release","--deny-warn","designs/qwen_layer/gemv_two_rows_control_wbtest.mbt"],env={"LUNACHIP_G2R1_PROOF_PRINT":"1"},stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0)
+    let text=@fs.read_file(log+".log").text()
+    for kind in ["positive","negative"] {
+      let output=root+"/control-"+kind+"-input-"+tag;assert_false(@fs.exists(output));@fs.mkdir(output)
+      let parts=text.split("G2R1-PROOF-BEGIN "+kind+"\n").to_array();assert_eq(parts.length(),2)
+      let section=parts[1].split("G2R1-PROOF-END").to_array()[0].to_owned()
+      let top=section.split("G2R1-PROOF-TOP ").to_array()[1].split("\n").to_array()[0].to_owned()
+      let ports : Map[String,String]=Map([])
+      for line in section.split("\n") {if line.has_prefix("G2R1-PORT ") {let fields=line.split(" ").to_array();assert_eq(fields.length(),3);ports[fields[1].to_owned()]=fields[2].to_owned()}}
+      assert_eq(ports.length(),26)
+      let source=section.split("G2R1-SV-BEGIN\n").to_array()[1].split("G2R1-SV-END").to_array()[0].to_owned()
+      let pins=["clock","reset","healthy","extra_stage","rows","columns","equivalent"].map(name=>"."+ports[name]+"("+name+")")
+      let formal="module formal;\n(* gclk *) reg clock;\n(* anyseq *) reg reset,healthy;\n(* anyconst *) reg extra_stage;\n(* anyconst *) reg [3:0] rows,columns;\nwire equivalent;\n"+top+" dut("+pins.join(",")+");\nreg [7:0] step=0;\nalways @(posedge clock) begin\n if(step<200)step<=step+1;\n assume(rows>=2 && rows<=5 && columns>=4 && columns<=8);\n if(step==0)assume(reset);else begin assume(!reset);assert(equivalent);end\n if(step<6)assume(healthy);\nend\nendmodule\n"
+      let job="[options]\nmode bmc\ndepth 150\n"+(if kind=="negative" {"expect fail\n"} else {""})+"[engines]\nsmtbmc bitwuzla\n[script]\nread_verilog -formal -sv source.sv formal.sv\nprep -top formal\n[files]\nsource.sv\nformal.sv\n"
+      @fs.write_file(output+"/source.sv",source,create_mode=CreateNew)
+      @fs.write_file(output+"/formal.sv",formal,create_mode=CreateNew)
+      @fs.write_file(output+"/job.sby",job,create_mode=CreateNew)
+      @fs.write_file(output+"/scope.json",({"kind":kind,"source_export_sha256":hash(@fs.read_file(log+".log").binary()),"scheduler_source_sha256":hash(@fs.read_file("designs/qwen_layer/gemv_two_rows.mbt").binary()),"scope":"Bounded 150-edge control cut using actual G2R1 admit/schedule helpers. Any fixed rows 2..5, columns 4..8, stride16/1, seven/eight-edge ordered return, arbitrary health loss after admission. Initial reset then no further reset. Independent issued/returned row counters check A/B addresses, alternating rows, each column exactly once, no same-row consecutive issue, ordered complete row commits, no late work after fault and completion by edge140 without fault. Generic state8 row advance and fixed-latency return are explicit environment models. FP32 arithmetic, scratch mapping, other strides and reset during execution are separate complete native/RTL gates. Not an unbounded whole-core proof. Negative mutates the real lane update to constant0."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+    }
+  } else {
+    let stem=root+"/control-"+mode+"-job-"+tag;assert_false(@fs.exists(stem+".log"))
+    let code=@shell.Cmd("moon",["run","--deny-warn","scripts/pblaze3-e14-gate.mbtx","--",if mode=="negative" {"negative"} else {"formal"},root+"/control-"+mode+"-input-"+tag,"/work/cache/pblaze3-gemv2-control-"+mode,root+"/control-"+mode+"-"+tag],stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+    @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0)
+  }
+  @fs.write_file(root+"/proof-driver-"+mode+"-"+tag+".mbtx",@fs.read_file("scripts/pblaze3-gemv2-proof.mbtx").binary(),create_mode=CreateNew)
+  println("G2R1_CONTROL_"+mode+"_PASS")
+}

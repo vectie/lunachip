@@ -1,0 +1,90 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/x@0.5.9/crypto"}
+----
+// Reuse the frozen TV31 measurement and physical gates. Keep derived files in
+// this campaign, never in the old source bundle or native build cache.
+fn patch(s : String,a : String,b : String) -> String raise {
+  assert_true(s.contains(a),msg=a)
+  s.replace_all(old=a,new=b)
+}
+async fn main {
+  guard @env.args()[1:] is [route] &&
+    ["v2","v2-final","v2-repair","v2-pcie"].contains(route) else {fail("qualified candidate tag")}
+  let root="/work/builds/pblaze3-logits-overlap-20261213-a1"
+  let old="/work/builds/pblaze3-triple-local-20261212-a1"
+  let gates=root+"/gates-c120"
+  let files=StringBuilder()
+  async fn input(path : String) -> String {
+    let f=@fs.read_file(path)
+    files.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(f.binary()))+"  "+path+"\n")
+    f.text()
+  }
+  async fn save(name : String,contents : String) -> Unit {
+    let path=root+"/"+name
+    if @fs.exists(path) {assert_eq(@fs.read_file(path).text(),contents,msg=path)}
+    else {@fs.write_file(path,contents,create_mode=CreateNew)}
+  }
+  if !@fs.exists(gates) {@fs.mkdir(gates)}
+  for name in ["audit","program"] {
+    let text=input(old+"/gates-c120/"+name+".tcl")
+    let s=if name=="program" {
+      patch(text,"foreach marker {{PASS LOCAL","foreach marker {{WB11_EXACT_PASS bank=0 alias=0} {WB11_EXACT_PASS bank=1 alias=0} {WB11_EXACT_PASS bank=1 alias=1} {WB11_FAILED_B_NO_COMMIT_PASS} {PASS LOCAL")
+    } else if route=="v2-pcie" {text} else {
+      // Parent was a one-sink PCIe ECO. Ordinary routes have no such edit.
+      patch(text,"if {{PCIE_SINGLE_DATA_SINK_ROUTE_ONLY_IDENTITY_PASS} ni [split [read_text $image/frequency.txt] \"\\n\"]} {error {PCIe identity}}",
+        "if {[string first {PCIE_SINGLE_DATA_SINK} [read_text $image/frequency.txt]]>=0} {error {unexpected PCIe ECO}}")
+    }
+    save("gates-c120/"+name+".tcl",s)
+  }
+  for item in ["checked120","bus-skew","pcie","benchmark120","trial120","results120","report120","ratio","cdc","xpm"] {
+    let source=if ["ratio","cdc","xpm"].contains(item) {"scripts/pblaze3-triple-local-"+item+".mbtx"}else{old+"/drivers/"+item+".mbtx"}
+    let base=patch(input(source),old,root)
+    let next=match item {
+      "checked120"=>{
+        base.replace(old="let tag=\"v3\"",new="let tag=\"v2\"")
+          .replace(old="let route=\"c120\"",new="let route=\""+route+"\"")
+          .replace_all(old="scripts/pblaze3-triple-local-",new=root+"/drivers/")
+          .replace_all(old="digital-v3",new="digital-v2")
+          .replace_all(old="source-v4",new="source-v2")
+          .replace_all(old="triple-simulation-v3",new="triple-simulation-v2")
+      }
+      "ratio"=>{
+        base.replace_all(old="board-v3",new="board-v2").replace_all(old="-v3/",new="-v2/").replace_all(old="tb-v3.sv",new="tb-v2.sv")
+          .replace(old="replay-c120/",new="replay-v2/")
+          .replace(old="60310 stalled=258850 clear_edges=5111",new="84857 stalled=308087 clear_edges=5595")
+          .replace(old="[local_marker,",new="[local_marker,\"WB11_EXACT_PASS bank=0 alias=0\",\"WB11_EXACT_PASS bank=1 alias=0\",\"WB11_EXACT_PASS bank=1 alias=1\",\"WB11_FAILED_B_NO_COMMIT_PASS\",")
+          .replace(old="x.has_prefix(\"PASS TV31 \")",new="x.has_prefix(\"WB11_\") || x.has_prefix(\"PASS TV31 \")")
+      }
+      "xpm"|"cdc"=>base.replace_all(old="-v3/",new="-v2/").replace_all(old="-route-c120",new="-route-"+route)
+      "benchmark120"=>{
+        base.replace(old="image_tag, \"v3\"",new="image_tag, \"v2\"")
+          .replace_all(old="chip-phase-v4",new="chip-phase-v2").replace_all(old="flux-phase-v2",new="flux-phase-v1")
+          .replace(old="\"PBLAZE3_TRIPLE_VECTOR\":\"1\"",new="\"PBLAZE3_LOGITS_OVERLAP\":\"1\",\"PBLAZE3_TRIPLE_VECTOR\":\"1\"")
+      }
+      "trial120"=>base.replace_all(old="-v3",new="-v2").replace(old="\"v3\"",new="\"v2\"")
+      "report120"=>base.replace(old="10.825801405299446",new="13.467343793049196")
+      "results120"=>{
+        let counters=
+          #|      guard trial is {"wb_before":Array(before),"wb_after":Array(after),"samples":Array(wb_samples),..} && before.length()==4 && after.length()==4 else {fail("WB11 snapshots")}
+          #|      let wb=Array::makei(4,i=>(number(after[i]).to_int64()+4294967296L-number(before[i]).to_int64())%4294967296L)
+          #|      let mut lanes=0
+          #|      for sample in wb_samples {
+          #|        guard sample is Object(fields) else {fail("window")}
+          #|        lanes+=if fields.contains("proposal2") {3} else if fields.contains("proposal") {2} else {1}
+          #|      }
+          #|      assert_eq(wb[0],lanes.to_int64()*37L*64L,msg="all complete 4K blocks acknowledged exactly once")
+          #|      assert_true(wb[1]>0L && wb[1]<=wb[0] && wb[2]>0L && wb[2]<=wb[0]*64L)
+          #|      for index,name in ["wb_b","wb_matrix_b","wb_matrix_words","wb_fence"] {add(name,wb[index].to_double())}
+          #|      assert_eq(options["PBLAZE3_LOGITS_OVERLAP"],Json("1"))
+        patch(base,"      let v=b+",""+counters+"\n      let v=b+")
+          .replace(old="else {\"TV31\"}",new="else {\"WB11\"}")
+          .replace(old="let baseline=tag==\"baseline\"",new="assert_true(tag!=\"baseline\");let baseline=false")
+          .replace(old="\"synchronous_draft_ms\":",new="\"wb_matrix_b_percent\":100.0*totals[\"wb_matrix_b\"]/totals[\"wb_b\"],\"wb_matrix_fill_percent\":100.0*totals[\"wb_matrix_words\"]/(64.0*totals[\"wb_b\"]),\"wb_fence_ms\":totals[\"wb_fence\"]/n/120000.0,\"synchronous_draft_ms\":")
+      }
+      _=>base
+    }
+    save("drivers/"+item+".mbtx",next)
+  }
+  save("result-baseline.json",input(old+"/result-v1.json"))
+  save("parent-inputs.sha256",files.to_string())
+}

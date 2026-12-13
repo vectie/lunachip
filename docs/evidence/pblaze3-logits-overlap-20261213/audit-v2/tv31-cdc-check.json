@@ -1,0 +1,388 @@
+{
+  "status": "PASS",
+  "report": "/work/builds/pblaze3-logits-overlap-20261213-a1/audit-v2/cdc.rpt",
+  "report_sha256": "588fe0720ff9262dac3d36398195fc462c4b4ae182d8b47a580338ed9ed21816",
+  "checkpoint_sha256": "5ad5725d9588065e553b708e2492123975c736e7f3cfc23c360fd84f0f929d13",
+  "xpm_inventory_sha256": "d2efd31ed542f5c1f28f47a98ef2dc393f10b88df44dfa2fa56e41e65938ce5f",
+  "baseline": "/work/builds/pblaze3-descriptor-prefetch-20261209-a1/audit-v1/cdc.rpt",
+  "baseline_sha256": "600c5683a7aafb426a8803020e16554e84d8afc777b592cf0ba8a815d31a191e",
+  "dual_boundary_paths": [
+    "1 CDC-3 Info 1-bit synchronized with ASYNC_REG property 2 False Path pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/xpm_fifo_rst_inst/gen_rst_ic.fifo_rd_rst_ic_reg/C pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/xpm_fifo_rst_inst/gen_rst_ic.rrst_wr_inst/syncstages_ff_reg[0]/D",
+    "2 CDC-3 Info 1-bit synchronized with ASYNC_REG property 3 False Path pblaze3_i/accelerator/inst/matrix_i/result_fault_reg/C pblaze3_i/accelerator/inst/matrix_i/result_fault_crossing/syncstages_ff_reg[0]/D",
+    "2056 CDC-3 Info 1-bit synchronized with ASYNC_REG property 2 False Path pblaze3_i/accelerator/inst/matrix_i/results/storage/gnuram_async_fifo.xpm_fifo_base_inst/xpm_fifo_rst_inst/gen_rst_ic.fifo_wr_rst_ic_reg/C pblaze3_i/accelerator/inst/matrix_i/results/storage/gnuram_async_fifo.xpm_fifo_base_inst/xpm_fifo_rst_inst/gen_rst_ic.wrst_rd_inst/syncstages_ff_reg[0]/D",
+    "1128 CDC-3 Info 1-bit synchronized with ASYNC_REG property 2 False Path pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/xpm_fifo_rst_inst/gen_rst_ic.fifo_wr_rst_ic_reg/C pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/xpm_fifo_rst_inst/gen_rst_ic.wrst_rd_inst/syncstages_ff_reg[0]/D",
+    "1129 CDC-3 Info 1-bit synchronized with ASYNC_REG property 3 False Path pblaze3_i/accelerator/inst/matrix_i/reset_hold_reg[15]/C pblaze3_i/accelerator/inst/matrix_i/fast_reset/syncstages_ff_reg[0]/D",
+    "1130 CDC-3 Info 1-bit synchronized with ASYNC_REG property 2 False Path pblaze3_i/accelerator/inst/matrix_i/results/storage/gnuram_async_fifo.xpm_fifo_base_inst/xpm_fifo_rst_inst/gen_rst_ic.fifo_rd_rst_ic_reg/C pblaze3_i/accelerator/inst/matrix_i/results/storage/gnuram_async_fifo.xpm_fifo_base_inst/xpm_fifo_rst_inst/gen_rst_ic.rrst_wr_inst/syncstages_ff_reg[0]/D"
+  ],
+  "inherited_critical_paths": [
+    "CDC-12 Critical Multi-clock fan-in to synchronizer 2 False Path pblaze3_i/transport_supervisor/inst/hold_i/lc_n2_reg[7]/C pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/gt_top_i/pipe_wrapper_i/reset_n_reg1_reg/CLR",
+    "CDC-12 Critical Multi-clock fan-in to synchronizer 2 False Path pblaze3_i/mig/u_pblaze3_mig_0_mig/u_ddr3_infrastructure/rstdiv0_sync_r1_reg_rep/C pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/gt_top_i/pipe_wrapper_i/reset_n_reg1_reg/CLR",
+    "CDC-12 Critical Multi-clock fan-in to synchronizer 2 False Path pblaze3_i/transport_supervisor/inst/hold_i/lc_n2_reg[7]/C pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/gt_top_i/pipe_wrapper_i/reset_n_reg1_reg/CLR",
+    "CDC-12 Critical Multi-clock fan-in to synchronizer 2 False Path pblaze3_i/mig/u_pblaze3_mig_0_mig/u_ddr3_infrastructure/rstdiv0_sync_r1_reg_rep/C pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/gt_top_i/pipe_wrapper_i/reset_n_reg1_reg/CLR",
+    "CDC-13 Critical 1-bit CDC path on a non-FD primitive 0 False Path pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/gt_top_i/pipe_wrapper_i/pipe_clock_int.pipe_clock_i/pclk_sel_reg/C pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/gt_top_i/pipe_wrapper_i/pipe_clock_int.pipe_clock_i/pclk_i1_bufgctrl.pclk_i1/S1",
+    "CDC-13 Critical 1-bit CDC path on a non-FD primitive 0 False Path pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/gt_top_i/pipe_wrapper_i/pipe_clock_int.pipe_clock_i/pclk_sel_reg/C pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/gt_top_i/pipe_wrapper_i/pipe_clock_int.pipe_clock_i/pclk_i1_bufgctrl.pclk_i1/S1",
+    "CDC-10 Critical Combinational logic detected before a synchronizer 3 False Path pblaze3_i/mig/u_pblaze3_mig_0_mig/u_ddr3_infrastructure/rstdiv0_sync_r1_reg_rep/C pblaze3_i/transport_supervisor/inst/fault_cdc/arststages_ff_reg[0]/PRE"
+  ],
+  "xpm_distributed_memory": {
+    "commands": {
+      "data_bits": 1127,
+      "min_data_ns": 5.455,
+      "data_requirement_ns": 7.5,
+      "min_enable_ns": 0.104,
+      "enable_sources": [
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/gen_pf_ic_rc.ram_empty_i_reg/C",
+          "FDSE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n12_reg[3]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n12_reg[0]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n10_reg[0]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n12_reg[1]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n10_reg[1]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n12_reg[2]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n7_reg[3]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n7_reg[1]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n7_reg[0]_replica/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/mac_clear_reg/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/xpm_fifo_rst_inst/gen_rst_ic.fifo_rd_rst_ic_reg_replica/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n9_reg_replica/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n7_reg[2]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n7_reg[4]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n12_reg[4]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n11_reg[0]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n11_reg[1]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/cmd_reg[1126]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/cmd_reg[1125]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/head_valid_reg/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/xpm_fifo_rst_inst/gen_rst_ic.fifo_rd_rst_ic_reg_replica_1/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/gen_fwft.empty_fwft_i_reg/C",
+          "FDSE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/FSM_sequential_gen_fwft.curr_fwft_state_reg[0]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/FSM_sequential_gen_fwft.curr_fwft_state_reg[1]/C",
+          "FDRE",
+          "clk_mac_pblaze3_clocks_0"
+        ]
+      ],
+      "pointers": {
+        "rd": {
+          "bits": 5,
+          "stages": 2,
+          "min_gray_ns": 2.711,
+          "min_internal_ns": 7.8
+        },
+        "wr": {
+          "bits": 5,
+          "stages": 2,
+          "min_gray_ns": 6.821,
+          "min_internal_ns": 3.226
+        }
+      }
+    },
+    "results": {
+      "data_bits": 2053,
+      "min_data_ns": 1.309,
+      "data_requirement_ns": 3.542,
+      "min_enable_ns": 0.812,
+      "enable_sources": [
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/results/storage/gnuram_async_fifo.xpm_fifo_base_inst/gen_pf_ic_rc.ram_empty_i_reg/C",
+          "FDSE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n51_reg[4]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n51_reg[3]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n51_reg[2]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n51_reg[1]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n51_reg[0]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/control_i/lc_n954_reg/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/control_i/lc_n959_reg[1]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/control_i/lc_n959_reg[0]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n1937_reg/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n106_reg[8]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n106_reg[6]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n106_reg[1]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n106_reg[0]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n106_reg[2]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n106_reg[3]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n106_reg[4]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n106_reg[5]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n106_reg[7]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n106_reg[9]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n1910_reg/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n1916_reg/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n1871_reg/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n110_reg[0]_replica/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n110_reg[1]_replica/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n110_reg[3]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n110_reg[2]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/control_i/lc_n960_reg/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/reset_core/U0/PR_OUT_DFF[0].FDRE_PER_replica_79/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n111_reg[1]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/core_i/lc_n111_reg[0]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/control_i/lc_n957_reg/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/reset_core/U0/PR_OUT_DFF[0].FDRE_PER_replica_3/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/reset_hold_reg[15]/C",
+          "FDSE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/results/storage/gnuram_async_fifo.xpm_fifo_base_inst/xpm_fifo_rst_inst/gen_rst_ic.fifo_rd_rst_ic_reg/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/results/storage/gnuram_async_fifo.xpm_fifo_base_inst/gen_fwft.empty_fwft_i_reg/C",
+          "FDSE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/results/storage/gnuram_async_fifo.xpm_fifo_base_inst/FSM_sequential_gen_fwft.curr_fwft_state_reg[0]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ],
+        [
+          "pblaze3_i/accelerator/inst/matrix_i/results/storage/gnuram_async_fifo.xpm_fifo_base_inst/FSM_sequential_gen_fwft.curr_fwft_state_reg[1]/C",
+          "FDRE",
+          "clk_core_pblaze3_clocks_0"
+        ]
+      ],
+      "pointers": {
+        "rd": {
+          "bits": 5,
+          "stages": 2,
+          "min_gray_ns": 6.917,
+          "min_internal_ns": 3.214
+        },
+        "wr": {
+          "bits": 5,
+          "stages": 2,
+          "min_gray_ns": 2.732,
+          "min_internal_ns": 7.894
+        }
+      }
+    }
+  },
+  "scope": "No new Critical CDC relative to reference. Six explicit CDC-3 Info paths. Every additional matrix entry must be an internal XPM CDC-15 datapath-only timed bit with exact port, a local enable cone and two ASYNC_REG stages per Gray bit. Separate skew, reset, hold and functional checks required. Does not establish analog metastability margin."
+}

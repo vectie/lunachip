@@ -12,6 +12,16 @@ pub fn formal_bundle(
   group64_rows~ : Bool = false,
   stripe512~ : Bool = false,
   prefetch_row_blocks~ : Bool = false,
+  lossless_e14~ : Bool = false,
+  compact_extent~ : Bool = false,
+  capture_stream_header~ : Bool = false,
+  staged_response_last~ : Bool = false,
+  contiguous_weights~ : Bool = false,
+  paired_e13~ : Bool = false,
+  paired_requests~ : Bool = false,
+  adaptive_weights~ : Bool = false,
+  metadata_prefetch~ : Bool = false,
+  adaptive_requests~ : Bool = true,
 ) -> ReadOnlyArray[@projection.Artifact] raise {
   let hw = @axi.bridge(
     streaming~,
@@ -24,6 +34,14 @@ pub fn formal_bundle(
     group64_rows~,
     stripe512~,
     prefetch_row_blocks~,
+    lossless_e14~,
+    compact_extent~,
+    capture_stream_header~,
+    staged_response_last~,
+    contiguous_weights~,
+    paired_e13~,
+    adaptive_weights~,
+    metadata_prefetch~,
   )
   let design = @ir.Design::single("pblaze3-axi/v1", hw)
   let e = @systemverilog.emit_design(design)
@@ -128,10 +146,23 @@ pub fn formal_bundle(
   }
   let long_len = if wide1024 { 3 } else { 32 / lanes - 1 }
   let align_high = if wide1024 { 8 } else { 6 }
-  let extra_burst = if stripe512 {
+  let extra_burst = if lossless_e14 {
+    " || ((m_axi_arlen==7 || m_axi_arlen==6) && m_axi_araddr[9:0]==0)"
+  } else if stripe512 {
     " || (m_axi_arlen==7 && m_axi_araddr[9:0]==0)"
   } else {
     ""
+  }
+  let extra_burst = if paired_e13 {
+    extra_burst + " || (m_axi_arlen==12 && m_axi_araddr[10:0]==0)"
+  } else {
+    extra_burst
+  }
+  let extra_burst = if adaptive_weights {
+    extra_burst +
+    " || ((m_axi_arlen==11 || m_axi_arlen==13) && m_axi_araddr[10:0]==0)"
+  } else {
+    extra_burst
   }
   let deep_properties = if deep_batch {
     // Isolate the new read protocol on the complete production bridge.
@@ -152,7 +183,30 @@ pub fn formal_bundle(
   } else {
     ""
   }
-  let deep_properties = if prefetch_row_blocks {
+  let deep_properties = if lossless_e14 {
+    (
+      #|always @* if(request_valid) begin
+      #| assume(!request_write && request_wide && request_line && request_burst);
+      #| assume(request_data==32'hfa000800 || request_data==32'hfa001000 || request_data==32'hfa001800 ||
+      #|        request_data==32'hfe000800 || request_data==32'hfe001000 || request_data==32'hfe001800);
+      #|end
+      #|reg [35:0] expected_ar, last_byte;
+      #|reg [12:0] row_step;
+      #|reg [9:0] count_ar, limit_ar;
+      #|always @(posedge clock) if(!reset) begin
+      #| if(request_valid && request_ready) begin
+      #|   expected_ar<={4'b0,request_address}; count_ar<=0; row_step<=request_data[12:0];
+      #|   limit_ar<=request_data[26] ? 512 : 32;
+      #|   last_byte<={4'b0,request_address}+(request_data[26] ? 511 : 31)*{23'b0,request_data[12:0]}+1023;
+      #| end
+      #| if(m_axi_arvalid) begin
+      #|   assert({4'b0,m_axi_araddr}==expected_ar && last_byte<36'h080000000);
+      #|   assert(m_axi_araddr[9:0]==0 && m_axi_arlen==6 && count_ar<limit_ar);
+      #| end
+      #| if(m_axi_arvalid && m_axi_arready) begin expected_ar<=expected_ar+row_step; count_ar<=count_ar+1; end
+      #|end
+    )
+  } else if prefetch_row_blocks {
     (
       #|always @* if(request_valid) begin
       #| assume(!request_write && request_wide && request_line && request_burst);
@@ -244,6 +298,76 @@ pub fn formal_bundle(
   } else {
     deep_properties
   }
+  let deep_properties = if adaptive_weights &&
+    !adaptive_requests &&
+    !paired_requests {
+    let original = "assume(request_data==32'hfa000800 || request_data==32'hfa001000 || request_data==32'hfa001800 ||\n        request_data==32'hfe000800 || request_data==32'hfe001000 || request_data==32'hfe001800);"
+    assert_eq(deep_properties.split(original).count(), 2)
+    deep_properties.replace(
+      old=original,
+      new="assume(request_data==32'hfa000400 || request_data==32'hfe000400 || request_data==32'hfa000800 || request_data==32'hfa001000 || request_data==32'hfa001800 || request_data==32'hfe000800 || request_data==32'hfe001000 || request_data==32'hfe001800);",
+    )
+  } else {
+    deep_properties
+  }
+  let deep_properties = if adaptive_weights && adaptive_requests {
+    (
+      #|always @* if(request_valid) begin
+      #| assume(!request_write && request_wide && request_line && request_burst);
+      #| assume(request_data==32'hf5000400 || request_data==32'hf9000400 || request_data==32'hfd000400);
+      #|end
+      #|reg [35:0] expected_ar,last_byte;
+      #|reg [31:0] expected_meta;
+      #|reg [9:0] count_ar,limit_ar;
+      #|reg [2:0] count_meta,limit_meta;
+      #|always @(posedge clock) if(!reset) begin
+      #| if(request_valid && request_ready) begin
+      #|   expected_ar<={4'b0,request_address};count_ar<=0;count_meta<=0;
+      #|   limit_ar<=request_data==32'hf5000400 ? 128 : (request_data[26] ? 256:16);
+      #|   last_byte<={4'b0,request_address}+(request_data==32'hf5000400 ? 262143 : (request_data[26] ? 524287:32767));
+      #|   expected_meta<=32'h7ff00000+{12'b0,request_address[30:18],7'b0};
+      #|   limit_meta<=({2'b0,request_address[17:11]}+(request_data==32'hf5000400 ? 255 : (request_data[26] ? 383:143)))>>7;
+      #| end
+      #| if(m_axi_arvalid) begin
+      #|   assert(last_byte<36'h07ff00000);
+      #|   assert({1'b0,m_axi_araddr[11:0]}+(({5'b0,m_axi_arlen}+1)<<7)<=4096);
+      #|   if(m_axi_araddr>=32'h7ff00000) begin
+      #|     assert(m_axi_araddr==expected_meta && m_axi_arlen==0 && count_meta<limit_meta);
+      #|   end else begin
+      #|     assert({4'b0,m_axi_araddr}==expected_ar && m_axi_araddr[10:0]==0);
+      #|     assert(m_axi_arlen>=11 && m_axi_arlen<=13 && count_ar<limit_ar && count_meta==limit_meta);
+      #|   end
+      #| end
+      #| if(m_axi_arvalid && m_axi_arready) begin
+      #|   if(m_axi_araddr>=32'h7ff00000) begin expected_meta<=expected_meta+128;count_meta<=count_meta+1;end
+      #|   else begin expected_ar<=expected_ar+2048;count_ar<=count_ar+1;end
+      #| end
+      #|end
+    )
+  } else if paired_requests {
+    (
+      #|always @* if(request_valid) begin
+      #| assume(!request_write && request_wide && request_line && request_burst);
+      #| assume(request_data==32'hfb000400 || request_data==32'hff000400);
+      #|end
+      #|reg [35:0] expected_ar, last_byte;
+      #|reg [9:0] count_ar, limit_ar;
+      #|always @(posedge clock) if(!reset) begin
+      #| if(request_valid && request_ready) begin
+      #|   expected_ar<={4'b0,request_address}; count_ar<=0;
+      #|   limit_ar<=request_data[26] ? 256 : 16;
+      #|   last_byte<={4'b0,request_address}+(request_data[26] ? 524287 : 32767);
+      #| end
+      #| if(m_axi_arvalid) begin
+      #|   assert({4'b0,m_axi_araddr}==expected_ar && last_byte<36'h080000000);
+      #|   assert(m_axi_araddr[10:0]==0 && m_axi_arlen==12 && count_ar<limit_ar);
+      #| end
+      #| if(m_axi_arvalid && m_axi_arready) begin expected_ar<=expected_ar+2048; count_ar<=count_ar+1; end
+      #|end
+    )
+  } else {
+    deep_properties
+  }
   let properties = (
       #|reg [1:0] f_boot=0;
       #|always @(posedge clock) if(f_boot<2) f_boot<=f_boot+1;
@@ -312,6 +436,56 @@ pub fn formal_bundle(
   } else {
     properties
   }
+  let properties = if adaptive_weights {
+    let credit = "m_axi_rvalid && m_axi_rready && m_axi_rlast"
+    assert_eq(properties.split(credit).count(), 2)
+    (
+      #|reg [3:0] f_lengths [0:15];
+      #|reg [3:0] f_head=0,f_tail=0,f_beat=0;
+      #|wire f_complete=m_axi_rvalid && m_axi_rready && m_axi_rlast &&
+      #| f_beat==f_lengths[f_head] && m_axi_rresp==0 && !bridge_poisoned;
+      #|always @(posedge clock) begin
+      #| if(reset) begin f_head<=0;f_tail<=0;f_beat<=0;end
+      #| else begin
+      #|  if(m_axi_arvalid && m_axi_arready) begin f_lengths[f_tail]<=m_axi_arlen[3:0];f_tail<=f_tail+1;end
+      #|  if(m_axi_rvalid && m_axi_rready && !bridge_poisoned) begin
+      #|   if(f_complete) begin f_head<=f_head+1;f_beat<=0;end
+      #|   else f_beat<=f_beat+1;
+      #|  end
+      #| end
+      #|end
+    ) +
+    "\n" +
+    properties.replace(old=credit, new="f_complete")
+  } else if lossless_e14 {
+    // An invalid RLAST cannot return a credit. After poisoning, ownership is
+    // retained until coordinated reset; arbitrary drain beats do not invent
+    // completed transactions. The reference counts physical seven-beat rows,
+    // independently of the decoder's eight logical output packets.
+    let credit = "m_axi_rvalid && m_axi_rready && m_axi_rlast"
+    assert_eq(properties.split(credit).count(), 2)
+    (
+      #|reg [2:0] f_input_beat=0;
+      #|always @(posedge clock) begin
+      #| if(reset) f_input_beat<=0;
+      #| else if(m_axi_rvalid && m_axi_rready) f_input_beat<=f_input_beat==6 ? 0 : f_input_beat+1;
+      #|end
+    ) +
+    "\n" +
+    properties.replace(
+      old=credit,
+      new=credit + " && f_input_beat==6 && m_axi_rresp==0 && !bridge_poisoned",
+    )
+  } else {
+    properties
+  }
+  let properties = if paired_requests {
+    properties
+    .replace_all(old="reg [2:0] f_input_beat", new="reg [3:0] f_input_beat")
+    .replace_all(old="f_input_beat==6", new="f_input_beat==12")
+  } else {
+    properties
+  }
   let wrapper = "module pblaze3_axi_formal(" +
     inputs.join(",\n") +
     ");\n" +
@@ -339,7 +513,13 @@ pub fn formal_bundle(
     },
     {
       path: "claim.txt",
-      content: if prefetch_row_blocks {
+      content: if adaptive_weights && adaptive_requests {
+        "40-edge bounded adaptive read safety on production bridge. f9/fd only; arbitrary address, response data/framing, health and stalls. Independent metadata/data address counters and length FIFO check aperture, 4KiB boundaries, ordered unique slots, burst lengths, credit ownership and stable channels. Negative forbids fifth outstanding read. Legacy modes, full transactions and exact data require separate replay."
+      } else if paired_requests {
+        "40-edge bounded paired E13 safety: symbolic 16/256 physical requests, all address bits, arbitrary health, framing and stalls. Thirteen physical beats per 2 KiB logical pair; ordered 1664-byte bursts stay in-page and in the conservative 2 GiB extent. Poisoned credits remain owned until reset. Negative forbids fifth outstanding read. Full transactions/data require separate native and RTL replay."
+      } else if lossless_e14 {
+        "40-edge bounded safety on the E141 bridge. Symbolic 32/512-row requests at all three pitches, arbitrary address, health, response framing and stalls. Physical seven-beat credit accounting is separate from eight logical packets; poisoned credits remain owned until reset. Check burst length 6, conservative 2 GiB extent, ordered addresses and stable channels. Negative forbids the fifth outstanding read. Full-length/data correctness are checked separately in exhaustive native and independent RTL replay."
+      } else if prefetch_row_blocks {
         "40-edge bounded check on the 512-row lookahead reader. Check full extent, ordered 1 KiB addresses, stall stability and outstanding credit at each Qwen pitch. Negative control forbids the fifth outstanding read. Full-length transactions are exercised in simulation."
       } else if stripe512 {
         "Bounded to 40 edges on the deployed bridge. Symbolic 512 B and 1 KiB row slices at all three Qwen strides, addresses, stalls, DDR health and AXI responses. Check each burst address, size, credit, aperture and stability. Negative control forbids a fifth outstanding read.\n"

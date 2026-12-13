@@ -1,0 +1,37 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {
+    fail("FRESH_READ_ONLY_PLACED_PROBE_TCL")
+  }
+  let tcl =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {PLACED_CHECKPOINT FRESH_REPORTS}}
+    #|lassign $argv checkpoint output
+    #|set checkpoint [file normalize $checkpoint]; set output [file normalize $output]
+    #|if {[file exists $output]} {error {fresh report directory required}}
+    #|file mkdir $output; cd $output
+    #|set f [open identity.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|puts $f {READ_ONLY_PLACED_ESTIMATES_NOT_ROUTED_TIMING_ACCEPTANCE}; flush $f
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $checkpoint
+    #|if {[get_property PART [current_design]] ne {xc7k325tffg900-2}} {error {part identity}}
+    #|foreach {role pin period} {core pblaze3_i/clocks/clk_core 5.000 mac pblaze3_i/clocks/clk_mac 3.333333333333333 mig pblaze3_i/mig/ui_clk 5.000} {
+    #| set c [get_clocks -of_objects [get_pins $pin]]
+    #| if {[llength $c]!=1 || abs([get_property PERIOD $c]-$period)>0.00051} {error {200/300/200 clock identity}}
+    #| report_timing -group $c -max_paths 64 -nworst 2 -path_type full_clock_expanded -file $role-paths.rpt
+    #| foreach p [get_timing_paths -group $c -max_paths 32 -nworst 1] {
+    #|  puts $f "PATH role=$role slack=[get_property SLACK $p] from=[get_property STARTPOINT_PIN $p] to=[get_property ENDPOINT_PIN $p]"
+    #| }
+    #| flush $f
+    #|}
+    #|close $f
+    #|puts {READ_ONLY_PLACED_PROBE_COMPLETE_NOT_ACCEPTANCE}
+  @fs.write_file(output, tcl, create_mode=CreateNew)
+}

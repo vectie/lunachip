@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "report_sha256": "03ef9141b4c8c837075d59c7fd8290b398367ddaf65c53fe8b114b46fd0964e9",
+  "inputs_sha256": "cfa288333972928b9c7c0bf10bcad80335fefd6f29c43e0232d19a2069f4d938",
+  "checkpoint_sha256": "5ad5725d9588065e553b708e2492123975c736e7f3cfc23c360fd84f0f929d13",
+  "checkpoint": "/work/builds/pblaze3-logits-overlap-20261213-a1-route-m274/accepted.dcp",
+  "constraint_count": 36,
+  "minimum_slack_ns": 2.917,
+  "scope": "Bus skew only; setup/hold/CDC/reset qualification required separately."
+}

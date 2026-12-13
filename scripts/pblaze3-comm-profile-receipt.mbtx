@@ -1,0 +1,57 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let previous="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let output=root+"/profile-equivalence-v1"
+  assert_false(@fs.exists(output))
+  let hashes : Map[String,String]=Map([])
+  async fn retain(path : String) -> Bytes {let b=@fs.read_file(path).binary();hashes[path]=hash(b);b}
+  for profile in ["e13","e14","adaptive"] {
+    let parent=previous+(match profile {"e13"=>"/e13-bridge-formal-trace-input-v2";"e14"=>"/e14-bridge-formal-trace-input-v2";_=>"/bridge-formal-trace-input-v3"})
+    let original=@fs.read_file(parent+"/formal.sv").text();ignore(retain(parent+"/formal.sv"))
+    let marker="always @* if(request_valid) begin\n"
+    assert_eq(original.split(marker).count(),2)
+    let block=marker+original.split(marker).to_array()[1].split("end\n").to_array()[0].to_owned()+"end\n"
+    let aliases=StringBuilder()
+    for name in ["request_valid","request_write","request_wide","request_line","request_burst","request_data"] {
+      let rows=original.split("\n").filter(line=>line.has_prefix(".lc_i") && line.contains("("+name+")")).to_array()
+      assert_eq(rows.length(),1)
+      let port=rows[0].split("(").to_array()[0].strip_prefix(".").unwrap().to_owned()
+      aliases.write_string("wire "+(if name=="request_data" {"[31:0] "} else {""})+name+"="+port+";\n")
+    }
+    for mode in ["formal","negative"] {
+      let tag=profile+(if mode=="formal" {""} else {"-negative"})
+      let input=root+"/equivalence-"+tag+"-input-v1";let result=root+"/equivalence-"+tag+"-v1"
+      let source=root+"/equivalence-"+mode+"-input-v1"
+      guard @json.parse(@fs.read_file(result+"/receipt.json").text()) is {"status":"PASS","mode":String(found),"input":String(path),"inputs_sha256":Object(inputs),..} else {fail("completed profile equivalence "+tag)}
+      assert_eq(found,mode);assert_eq(path,input)
+      for name,digest in inputs {assert_eq(Json(hash(retain(input+"/"+name))),digest)}
+      guard @json.parse(@fs.read_file(input+"/binding.json").text()) is {"profile":String(p),"parent":String(parent_path),"source":String(source_path),"parent_sha256":Object(parents),"exact_original_assumption_block":String(assumptions),"aliases":String(port_aliases),"outputs":87,"depth":40,..} else {fail("original profile binding")}
+      assert_eq(p,profile);assert_eq(parent_path,parent);assert_eq(source_path,source);assert_eq(assumptions,block);assert_eq(port_aliases,aliases.to_string())
+      for path,digest in parents {assert_eq(Json(hash(retain(path))),digest)}
+      for name in ["old.sv","new.sv"] {assert_eq(retain(input+"/"+name),retain(source+"/"+name))}
+      let miter=@fs.read_file(source+"/formal.sv").text()
+      let expected=miter.replace(old="endmodule\n",new=aliases.to_string()+block+"endmodule\n")
+      assert_eq(@fs.read_file(input+"/formal.sv").text(),expected,msg="only exact original assumptions and aliases may be added")
+      assert_eq(@fs.read_file(input+"/job.sby").text(),@fs.read_file(source+"/job.sby").text().replace(old="prep -top bridge_equivalence\n",new="prep -top bridge_equivalence -flatten\nopt -full\n"))
+      assert_eq(@fs.read_file(result+"/result/status").text().trim().split(" ").to_array()[0],if mode=="formal" {"PASS"} else {"FAIL"})
+      if mode=="negative" {
+        let lines=expected.split("\n").to_array()
+        let wrong=Array::makei(lines.length(),i=>(i+1,lines[i])).filter(p=>p.1.has_prefix("assert(old_") && p.1.contains("!=new_"))
+        assert_eq(wrong.length(),1)
+        let failures=@fs.read_file(result+"/formal.stdout").text().split("\n").filter(s=>s.contains("Assert failed in") || s.contains("failed assertion ")).to_array()
+        assert_true(!failures.is_empty())
+        assert_true(failures.all(s=>s.contains("formal.sv:"+wrong[0].0.to_string()+".")))
+        ignore(retain(result+"/result/engine_0/trace.vcd"))
+      }
+      for name in ["receipt.json","result/status","formal.stdout","image.txt","version.stdout"] {ignore(retain(result+"/"+name))}
+    }
+  }
+  @fs.mkdir(output)
+  @fs.write_file(output+"/receipt.json",({"status":"PASS","schema":"lunachip.original-profile-port-equivalence/v1","profiles":["e13","e14","adaptive"],"outputs_each":87,"depth":40,"negative_each":true,"old_bridge_sha256":hash(retain(previous+"/board-v3/bridge.sv")),"new_bridge_sha256":hash(retain(root+"/board-v1/bridge.sv")),"input_sha256":Json(hashes),"scope":"Exact original per-format environment blocks, all external outputs equal for40steps and a separate same-environment negative for each. The three original protocol proofs transfer over identical external traces. This is not an arbitrary mixed-format or unbounded equivalence claim; mixed-format functional replay remains separately required."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","THREE_ORIGINAL_PROFILE_ALL87_PORTS_BMC40_AND_THREE_NEGATIVES_PASS\n",create_mode=CreateNew)
+  println("THREE_ORIGINAL_PROFILE_EQUIVALENCE_CONJUNCTION_PASS")
+}

@@ -1,0 +1,68 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+// A legacy-profile elaboration repair must not invalidate the running row4
+// implementation job. Prove the complete target export byte-identical before
+// reusing its digital and physical evidence; rerun the full native inventory.
+async fn main {
+  guard @env.args()[1:] is [source, campaign, .. options] &&
+    (options.is_empty() || options == ["emission"]) &&
+    source.has_prefix("/work/src/") &&
+    !@fs.exists(campaign + (if options.is_empty() { "/legacy-repair-v1" } else { "/legacy-repair-v2" })) else {
+    fail("NVME_SOURCE_PARENT EXISTING_ROW4_CAMPAIGN_WITH_FRESH_REPAIR_OUTPUT [emission]")
+  }
+  let emission = options == ["emission"]
+  let before_version = if emission { "v2" } else { "v1" }
+  let version = if emission { "v3" } else { "v2" }
+  let chip = source + "/lunachip"
+  let out = campaign + (if emission { "/legacy-repair-v2" } else { "/legacy-repair-v1" })
+  @fs.mkdir(out)
+  async fn run(label : String, args : Array[String]) -> Unit {
+    let code = @shell.Cmd("moon", args, cwd=chip,
+      stdout=ToFile(out + "/" + label + ".log"),
+      stderr=ToFile(out + "/" + label + ".stderr")).status()
+    @fs.write_file(out + "/" + label + ".exit", code.to_string() + "\n")
+    assert_eq(code, 0, msg=label)
+    println("PASS " + label)
+  }
+  run("info", ["info", "--target", "native"])
+  run("fmt", ["fmt"])
+  run("freeze", ["run", "scripts/pblaze3-prefetch-source.mbtx", chip,
+    source + "/lunaflux", campaign + "/source-" + before_version,
+    campaign + "/source-supplement-before-fix-" + before_version, campaign + "/source-" + version])
+  run("legacy", ["test", "--target", "native", "--release", "--deny-warn", "--jobs", "2",
+    "designs/qwen_layer/parallel_test.mbt", "designs/qwen_layer/memory_test.mbt",
+    "designs/qwen_layer/batch_test.mbt", "targets/prx100_layer/sixteen_row_test.mbt"])
+  if emission {
+    run("legacy-emission", ["test", "--target", "native", "--release", "--deny-warn", "--jobs", "2",
+      "validation/pblaze3_layer/integrated_wbtest.mbt"])
+  }
+  run("export", ["run", "--target", "native", "--release", "cmd/pblaze3", "--",
+    "export-inference-ordered-array-fast-scheduler", campaign + "/digital-" + version,
+    "fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4-row4"])
+  let names = @fs.readdir(campaign + "/digital-v1", sort=true)
+  assert_eq(names, @fs.readdir(campaign + "/digital-" + version, sort=true))
+  let hashes = StringBuilder()
+  for name in names {
+    let before = @fs.read_file(campaign + "/digital-v1/" + name).binary()
+    let after = @fs.read_file(campaign + "/digital-" + version + "/" + name).binary()
+    assert_eq(before, after, msg=name)
+    hashes.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(after)) + "  " + name + "\n")
+  }
+  assert_true(names.contains("core.lcir") && names.contains("core.sv"))
+  @fs.write_file(out + "/byte-identical-target.sha256", hashes.to_string())
+  @fs.write_file(out + "/TARGET_IDENTICAL", "Every exported file compared byte for byte, including canonical IR and all RTL. Legacy disabled branch alone changed. Existing row4 digital and physical jobs remain applicable.\n")
+  println("ROW4_COMPLETE_TARGET_BYTE_IDENTICAL_AFTER_LEGACY_REPAIR")
+  run("full-phase", ["run", "scripts/pblaze3-context16-phase.mbtx", chip,
+    campaign + "/chip-phase-" + version, "release"])
+  run("source-receipt", ["run", "scripts/pblaze3-source-freeze-receipt.mbtx", chip,
+    campaign + "/source-" + version + "/lunachip/CURRENT_SOURCE_SHA256SUMS",
+    campaign + "/chip-phase-" + version + "/test.log", campaign + "/chip-source-freeze-" + version])
+  @fs.write_file(out + "/PASS", "Legacy compatibility repaired; identical row4 target and full native phase passed.\n")
+}

@@ -1,0 +1,109 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(x : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(x)) }
+fn once(s : String, old : String, next : String) -> String raise {
+  assert_eq(s.split(old).count(), 2, msg=old)
+  s.replace(old~, new=next)
+}
+fn quote(s : String) -> String { "'" + s.replace_all(old="'", new="'\\''") + "'" }
+async fn inventory(root : String) -> Map[String, Bytes] {
+  let files : Map[String, Bytes] = Map([])
+  for line in @fs.read_file(root + "/SHA256SUMS").text().trim().split("\n") {
+    guard line.split_once("  ") is Some((sum, name)) && !name.contains("/") else { fail("flat inventory") }
+    let bytes = @fs.read_file(root + "/" + name.to_owned()).binary()
+    assert_eq(hash(bytes), sum.to_owned())
+    files[name.to_owned()] = bytes
+  }
+  files
+}
+fn clocks(s : String) -> String raise {
+  for marker in ["6.666666666666667", "3.333333333333333"] { assert_true(s.contains(marker), msg=marker) }
+  s.replace_all(old="6.666666666666667", new="7.500")
+    .replace_all(old="3.333333333333333", new="3.4375")
+    .replace_all(old="150000000", new="133333333")
+    .replace_all(old="300000000", new="290909091")
+    .replace_all(old="150/300 target", new="133.333/290.909 target")
+    .replace_all(old="150 MHz", new="133.333 MHz")
+}
+async fn main {
+  guard @env.args()[1:] is [mode, tag] && !tag.contains("/") else { fail("prepare|opt|route TAG") }
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  let old = "/work/builds/pblaze3-speculative-20261210-a1"
+  let ssh = ["-o", "ControlMaster=no", "-o", "ControlPath=none", "-i", "/data/lunachip-prx100/vm/id_ed25519", "-o", "UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts", "-p", "22240"]
+  let peer = "builder@127.0.0.1"
+  async fn copy(from : String, to : String) -> Unit {
+    @shell.Cmd("rsync", ["-a", "--checksum", "-e", "ssh " + ssh.map(quote).join(" "), from, to]).run()
+  }
+  async fn vm(label : String, args : Array[String]) -> Unit {
+    let stem = root + "/" + label + "-" + tag
+    assert_false(@fs.exists(stem + ".log"))
+    let code = @shell.Cmd("ssh", ssh + [peer, args.map(quote).join(" ")], stdout=ToFile(stem + ".log"), stderr=ToFile(stem + ".stderr")).status()
+    @fs.write_file(stem + ".exit", code.to_string() + "\n", create_mode=CreateNew)
+    assert_eq(code, 0, msg=label)
+  }
+  let vivado = "/tools/amd-2026.1/2026.1/Vivado/bin/vivado"
+  let board = root + "/board-" + tag
+  let vmboard = root + "-board-" + tag
+  match mode {
+    "prepare" => {
+      assert_true(@fs.exists(root + "/BASELINE_RTL_PASS"))
+      assert_false(@fs.exists(board))
+      let files = inventory(old + "/board-v2")
+      let next = inventory(root + "/export-v1")
+      assert_eq(@fs.read_file(old + "/export-v3/ordered-array.sv").binary(), next["ordered-array.sv"])
+      for name in ["core.sv", "core.lcir", "controller.sv", "controller.lcir", "bridge.sv", "bridge.lcir", "paired-issue.lcir"] { files[name] = next[name] }
+      let wrapper = once(@utf8.decode(next["pblaze3_layer_system.sv"]), "FREQ_HZ 33333333", "FREQ_HZ 133333333")
+      let wrapper = once(wrapper, "(s_axi_awaddr - 32'h40000000)", "(s_axi_awaddr - 32'h80100000)")
+      let wrapper = once(wrapper, "(s_axi_araddr - 32'h40000000)", "(s_axi_araddr - 32'h80100000)")
+      files["pblaze3_layer_system.sv"] = @utf8.encode(wrapper)
+      files["pblaze3_jtag_ddr_status.sv"] = @utf8.encode(once(@utf8.decode(files["pblaze3_jtag_ddr_status.sv"]), "FREQ_HZ 150000000", "FREQ_HZ 133333333"))
+      let recipe = clocks(@utf8.decode(files["build.tcl"]))
+      let recipe = once(recipe, "CONFIG.CLKOUT1_REQUESTED_OUT_FREQ 300.000", "CONFIG.CLKOUT1_REQUESTED_OUT_FREQ 290.909")
+      let recipe = once(recipe, "CONFIG.CLKOUT2_REQUESTED_OUT_FREQ 150.000", "CONFIG.CLKOUT2_REQUESTED_OUT_FREQ 133.333")
+      files["build.tcl"] = @utf8.encode(recipe)
+      guard @json.parse(@utf8.decode(next["job.json"])) is Object(job) && @json.parse(@utf8.decode(files["board.json"])) is Object(info) else { fail("metadata") }
+      assert_eq(job["adaptive_stream512"], Json(true))
+      for fields in [job, info] {
+        fields["dual_vector"] = true
+        fields["dual_vector_abi"] = "DUV1"
+        fields["adaptive_stream512"] = true
+        fields["adaptive_stream512_abi"] = "S512"
+        fields["adaptive_stream512_capability_offset"] = 732
+        fields["jtag_inference_core_hz"] = 133333333
+        fields["ordered_array_hz"] = 290909091
+        fields["descriptor_prefetch"] = false
+      }
+      job["sources"] = Json(["core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv"].map(name => ({"path": name, "sha256": hash(files[name])} : Json)))
+      files["job.json"] = @utf8.encode(Json(job).stringify(indent=2) + "\n")
+      files["board.json"] = @utf8.encode(Json(info).stringify(indent=2) + "\n")
+      files["dual-vector-source-identity.json"] = @utf8.encode(({"status": "PREPARED_NOT_QUALIFIED", "baseline": old + "/board-v2", "export": root + "/export-v1", "ordered_mac_array_exact": true, "axi_bridge_changed": true, "stream_slots": 128, "logical_bytes": 262144, "clocks": "400MHz/3 scheduler; 3200MHz/11 MAC; 200MHz MIG", "scope": "S512 request geometry; full new bridge and physical gates required. Board-v1 BD validation stopped before synthesis due to inherited status-module interface frequency annotation; corrected here."} : Json).stringify(indent=2) + "\n")
+      @fs.mkdir(board)
+      let names = files.keys().to_array(); names.sort()
+      let sums = StringBuilder()
+      for name in names { @fs.write_file(board + "/" + name, files[name], create_mode=CreateNew); sums.write_string(hash(files[name]) + "  " + name + "\n") }
+      @fs.write_file(board + "/SHA256SUMS", sums.to_string(), create_mode=CreateNew)
+      @fs.write_file(root + "/board-driver-" + tag + ".mbtx", @fs.read_file("scripts/pblaze3-stream512-board.mbtx").binary(), create_mode=CreateNew)
+      copy(board + "/", peer + ":" + vmboard + "/")
+    }
+    "opt" => vm("opt", [vivado, "-mode", "batch", "-nojournal", "-nolog", "-source", vmboard + "/build.tcl", "-tclargs", root + "-opt-" + tag, "optimize", "/work/builds/pblaze3-program-fetch4-20261202-a1-opt-v1"])
+    "route" => {
+      assert_eq(@fs.read_file(root + "/opt-" + tag + ".exit").text().trim(), "0")
+      let result = @shell.Cmd("ssh", ssh + [peer, "cat " + quote(root + "-opt-" + tag + "/OPTIMIZE_COMPLETE")]).output(); result.check()
+      let retained = root + "/OPTIMIZE_COMPLETE-" + tag
+      if @fs.exists(retained) { assert_eq(@fs.read_file(retained).text(), result.stdout()) }
+      else { @fs.write_file(retained, result.stdout(), create_mode=CreateNew) }
+      let rows = result.stdout().trim().split("\n").to_array(); assert_eq(rows.length(), 2)
+      guard rows[0].split_once("  ") is Some((digest, path)) && path == root + "-opt-" + tag + "/project/pblaze3.runs/impl_1/pblaze3_wrapper_opt.dcp" else { fail("optimized identity") }
+      assert_eq(rows[1].to_owned(), hash(@fs.read_file(board + "/SHA256SUMS").binary()) + "  " + vmboard + "/SHA256SUMS")
+      let template = @fs.read_file("/work/builds/pblaze3-twenty-tps-20261206-a1/route-v6.tcl").text()
+      let recipe = clocks(once(template, "c5b20ec2a3cf5699b13a19ce7c1a27c2640e022f857972cf7d5b47a9b78a27ae", digest.to_owned()))
+      let script = root + "/route-" + tag + ".tcl"
+      @fs.write_file(script, recipe, create_mode=CreateNew)
+      copy(script, peer + ":" + root + "-route-" + tag + ".tcl")
+      vm("route", [vivado, "-mode", "batch", "-nojournal", "-nolog", "-source", root + "-route-" + tag + ".tcl", "-tclargs", vmboard, path.to_owned(), root + "-route-" + tag])
+    }
+    _ => fail("mode")
+  }
+  println("S512_" + mode + "_PASS")
+}

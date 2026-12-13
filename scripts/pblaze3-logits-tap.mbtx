@@ -1,0 +1,94 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is ["v2"] else {fail("v2")}
+  let root="/work/builds/pblaze3-logits-overlap-20261213-a1"
+  let stem=root+"/route-v2-tap"
+  assert_false(@fs.exists(stem+".tcl"))
+  assert_true(@fs.exists(root+"/digital-v2/PASS"))
+  assert_eq(@fs.read_file(root+"/route-v2.exit").text().trim(),"1")
+  let failure=@fs.read_file(root+"/route-v2.log").text()
+  assert_true(failure.contains("max timing failed") || failure.contains("min timing failed"))
+  @shell.Cmd("sha256sum",["--quiet","-c",root+"/source-v2.sha256"]).run()
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let parent=root+"-route-v2-final"
+  let checkpoint=parent+"/routed-candidate.dcp"
+  let command=@shell.Cmd("ssh",ssh+[peer,"sha256sum "+quote(checkpoint)]).output();command.check()
+  guard command.stdout().trim().split_once("  ") is Some((digest,path)) && digest.length()==64 && path==checkpoint else {fail("parent SHA256")}
+  assert_eq(digest.to_owned(),"5c392155c424eca3b5395ea937ee47a93fc0bd712c8892f3bcf69803a3bcb6eb")
+  assert_eq(@fs.read_file(root+"/route-v2-final.exit").text().trim(),"1")
+  assert_true(@fs.read_file(root+"/route-v2-final.log").text().contains("max timing failed"))
+  let source=@fs.read_file(root+"/route-v2.tcl").text()
+  let opt=@fs.read_file(root+"/OPTIMIZE_COMPLETE-v2").text().trim().split("\n").to_array()
+  guard opt.length()==2 && opt[0].split_once("  ") is Some((original,_)) &&
+    source.split_once("set base {pblaze3_i/weight_width/") is Some((head,_)) &&
+    source.split_once("write_checkpoint routed-candidate.dcp\n") is Some((_,tail)) else {fail("fixed parent recipe")}
+  assert_eq(head.split(original.to_owned()).count(),2)
+  let pre=head.to_owned().replace(old=original.to_owned(),new=digest.to_owned())
+    .replace(old="exact adaptive optimized checkpoint required",new="exact routed TV31 checkpoint required")
+    .replace(old="Ordinary placement from completed synthesis/optimization; no incremental-license feature.",new="TV31 post-route recovery from fully routed checkpoint. Fixed clocks, constraints and acceptance.")
+  let pre=pre.replace(old="CLKOUT1_DIVIDE $mmcm]!=9",new="CLKOUT1_DIVIDE $mmcm]!=10")
+    .replace(old="set_property CLKOUT1_DIVIDE 10 $mmcm",new="# Divider 10 already present and verified above.")
+  let repair=
+    #|physical_clock_guard $log
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {incomplete route}}
+    #|set parent [file dirname $checkpoint]
+    #|if {[file exists $parent/BUILD_COMPLETE] || [exec sha256sum $bundle/SHA256SUMS] ni [split [contents $parent/frequency.txt] "\n"]} {error {wrong source}}
+    #|set prefix pblaze3_i/accelerator/inst/matrix_i
+    #|set broken [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 32 -nworst 1]
+    #|if {[llength $broken]!=4} {error {unexpected number of endpoints}}
+    #|foreach path $broken {
+    #| if {[get_property SLACK $path]<-0.012 || [get_property STARTPOINT_PIN $path] ne {pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n10_reg[0]/C} || ![string match $prefix/commands/storage/*/CE [get_property ENDPOINT_PIN $path]]} {error {unexpected failure cone}}
+    #|}
+    #|proc topology {pin} {
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]] || [llength [get_clocks -quiet -of_objects $pin]]} {error {one nonclock data net required}}
+    #| set drivers [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #| if {[llength $drivers]!=1} {error {single driver required}}
+    #| return [list [get_property NAME $net] [get_property NAME $drivers] [lsort [get_pins -leaf -of_objects [get_nets -segments $net]]]]
+    #|}
+    #|report_timing_summary -max_paths 12 -file before-summary.rpt
+    #|set target $prefix/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/gen_sdpram.xpm_memory_base_inst_i_3_replica_22
+    #|set cell [get_cells $target]
+    #|if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne "LUT3"} {error {unexpected replica}}
+    #|set pin [get_pins $target/I0]
+    #|set prior [topology $pin]
+    #|puts $log "WB11_TAP $prior";flush $log
+    #|if {[lindex $prior 1] ne "$prefix/commands/storage_i_2/O" || [llength [lindex $prior 2]]!=1175} {error {wrong data tap}}
+    #|set success 0
+    #|foreach pair {{382 175} {396 330}} {
+    #| lassign $pair hi lo
+    #| route_design -unroute -pins $pin
+    #| route_design -max_delay $hi -min_delay $lo -pins $pin
+    #| if {$prior ne [topology $pin] || $inventory ne [lsort [get_cells -hier -filter {IS_PRIMITIVE == 1}]] || ![report_route_status -boolean_check ROUTED_FULLY]} {error {topology changed or routing incomplete}}
+    #| set ok 1
+    #| foreach delay {max min} {
+    #|  set p [get_timing_paths -delay_type $delay -max_paths 1]
+    #|  if {[llength $p]!=1} {error {timing absent}}
+    #|  if {[get_property SLACK $p]<0} {set ok 0}
+    #|  puts $log [list $hi $delay SLACK [get_property SLACK $p] FROM [get_property STARTPOINT_PIN $p] TO [get_property ENDPOINT_PIN $p]]
+    #| }
+    #| flush $log
+    #| if {$ok} {set success 1;break}
+    #|}
+    #|if {!$success} {error {WB11 shared enable tap could not close}}
+    #|puts $log {WB11_DATA_ROUTE_ONLY_IDENTITY_PASS}
+    #|report_timing_summary -max_paths 12 -file after-summary.rpt
+    #|write_checkpoint routed-candidate.dcp
+  let tcl=pre+repair+"\n"+tail.to_owned()
+  for marker in ["physical_clock_guard $log","pblaze_assert_transport_reset_boundary routed $log","error \"$delay timing failed\"","error {fixed clock changed}","write_checkpoint accepted.dcp","eval [string range $recipe $final end]"] {
+    assert_true(tcl.contains(marker),msg=marker)
+  }
+  @fs.write_file(stem+".tcl",tcl,create_mode=CreateNew)
+  @fs.write_file(stem+".sha256",command.stdout(),create_mode=CreateNew)
+  @fs.write_file(stem+".mbtx",@fs.read_file("/work/builds/pblaze3-logits-overlap-20261213-a1/drivers/tap.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","-e","ssh "+ssh.map(quote).join(" "),stem+".tcl",peer+":"+root+"-route-v2-tap.tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-route-v2-tap.tcl","-tclargs",root+"-board-v2",checkpoint,root+"-route-v2-tap"]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+  @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0,msg="TV31 fixed clock recovery")
+  println("TV31_POSTROUTE_PASS")
+}

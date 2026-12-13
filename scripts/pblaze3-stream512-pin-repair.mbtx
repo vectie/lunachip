@@ -1,0 +1,62 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto"}
+----
+fn quote(s : String) -> String { "'" + s.replace_all(old="'", new="'\\''") + "'" }
+fn once(s : String, a : String, b : String) -> String raise { assert_eq(s.split(a).count(), 2, msg=a); s.replace(old=a, new=b) }
+async fn main {
+  guard @env.args()[1:] is [tag] && ["v4", "v5", "v8", "v9"].contains(tag) else { fail("v4 enable | v5 upstream | v8 upstream tree | v9 launch-register tree") }
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  for tag in ["v2", "v3"] { assert_eq(@fs.read_file(root + "/route-" + tag + ".exit").text().trim(), "1") }
+  if tag != "v4" { assert_eq(@fs.read_file(root + "/route-v4.exit").text().trim(), "1") }
+  if ["v8", "v9"].contains(tag) { assert_eq(@fs.read_file(root + "/route-v5.exit").text().trim(), "1") }
+  let output = root + "/repair-" + tag
+  assert_false(@fs.exists(output)); @fs.mkdir(output)
+  let identity = @fs.read_file(root + "/repair-v3/parent.sha256").text()
+  let checkpoint = root + "-route-v2/routed-candidate.dcp"
+  guard identity.trim().split_once("  ") is Some((digest, path)) && path == checkpoint && digest.length() == 64 else { fail("same original checkpoint") }
+  let template_path = "/work/builds/pblaze3-metadata-prefetch-20261208-a1/route-v14.tcl"
+  let template = @fs.read_file(template_path).text()
+  let begin = "set pin [get_pins {"
+  let end = "write_checkpoint routed-candidate.dcp"
+  assert_eq(template.split(begin).count(), 2); assert_eq(template.split(end).count(), 2)
+  let body = begin + template.split(begin).to_array()[1].split(end).to_array()[0].to_owned()
+  let pin = if tag == "v9" { "pblaze3_i/accelerator/inst/matrix_i/expander_i/valid_stage_i_6/I0" } else if tag == "v4" { "pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/gen_sdpram.xpm_memory_base_inst/gen_wr_a.gen_word_narrow.mem_reg_15/ENARDEN" } else { "pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/rdp_inst/gen_sdpram.xpm_memory_base_inst_i_2_replica_comp/I4" }
+  let driver = if tag == "v9" { "pblaze3_i/accelerator/inst/matrix_i/expander_i/lc_n42_reg[1]/Q" } else if tag == "v4" { "pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/rdp_inst/gen_sdpram.xpm_memory_base_inst_i_2_replica_comp/O" } else { "pblaze3_i/accelerator/inst/matrix_i/expander_i/storage_i_3__0_comp/O" }
+  let body = once(body, "pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_pcie_req/axidma_rrq_arb/Fifowhead.fifoInfo/rreq_head_info_ff[0][rcb][1]_i_3_comp/I5", pin)
+  let body = once(body, "pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_pcie_req/axidma_rrq_arb/Fifowhead.fifoInfo/rreq_head_info_ff_reg[0][rcb][1]_i_2/O[1]", driver)
+  let body = once(body, "int(floor($before))-25", "int(floor($before))-50")
+  let body = body.replace_all(old="measured CARRY output required", new="measured critical data driver required").replace_all(old="MFP1_SINGLE_BRANCH", new="S512_SINGLE_BRANCH")
+  let count = if tag == "v9" { "6" } else { "4" }
+  let body = if tag != "v4" { once(body, "route_design -unroute -pins $pin", "if {[llength $sinks]!=" + count + " || [llength [get_clocks -quiet -of_objects $net]]!=0 || [get_property IS_ROUTE_FIXED $net]} {error {exact observed unfixed nonclock upstream net required}}\nroute_design -unroute -nets $net") } else { body }
+  let body = if ["v8", "v9"].contains(tag) {
+    once(body, "if {![report_route_status -boolean_check ROUTED_FULLY]} {route_design -preserve -no_psir}", (
+      #|set critical_tree [get_property ROUTE $net]
+      #|if {$critical_tree eq {}} {error {critical route tree absent}}
+      #|puts $log [list S512_TEMPORARY_FIXED_TREE $net $critical_tree];flush $log
+      #|set_property FIXED_ROUTE $critical_tree $net
+      #|route_design -preserve -no_psir
+      #|set_property IS_ROUTE_FIXED false $net
+      #|reset_property FIXED_ROUTE $net
+      #|if {[get_property IS_ROUTE_FIXED $net]} {error {temporary route lock remains}}
+    ))
+  } else { body }
+  let original = @fs.read_file(root + "/repair-v3/repair.tcl").text()
+  let script = once(original, "phys_opt_design -directive AggressiveExplore", body)
+  let script = once(script, "S512_POSTROUTE_AGGRESSIVE_EXPLORE; same board-v2 RTL, clocks, timing constraints and arithmetic; no resynthesis or manual netlist ECO", "S512_SINGLE_BRANCH_ROUTE; same board-v2 RTL, clocks, timing constraints and arithmetic; 50 ps tighter router budget on measured critical path; variant=" + tag + "; no resynthesis or logic ECO")
+  for forbidden in ["set_max_delay", "set_min_delay", "set_multicycle_path", "set_false_path", "place_cell", "phys_opt_design -", "place_design -"] { assert_false(script.contains(forbidden)) }
+  @fs.write_file(output + "/repair.tcl", script, create_mode=CreateNew)
+  @fs.write_file(output + "/driver.mbtx", @fs.read_file("scripts/pblaze3-stream512-pin-repair.mbtx").binary(), create_mode=CreateNew)
+  @fs.write_file(output + "/parent.sha256", identity, create_mode=CreateNew)
+  @fs.write_file(output + "/template.sha256", @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(template_path).binary())) + "  " + template_path + "\n", create_mode=CreateNew)
+  let ssh = ["-o", "ControlMaster=no", "-o", "ControlPath=none", "-i", "/data/lunachip-prx100/vm/id_ed25519", "-o", "UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts", "-p", "22240"]
+  let peer = "builder@127.0.0.1"; let transport = "ssh " + ssh.map(quote).join(" ")
+  let failed = if tag == "v4" { "v3" } else if ["v8", "v9"].contains(tag) { "v5" } else { "v4" }
+  if !@fs.exists(root + "/failed-physical-" + failed) { @shell.Cmd("rsync", ["-a", "--checksum", "--exclude=*.dcp", "--exclude=.Xil", "-e", transport, peer + ":" + root + "-route-" + failed + "/", root + "/failed-physical-" + failed + "/"]).run() }
+  let remote = root + "-repair-" + tag + ".tcl"
+  @shell.Cmd("rsync", ["-a", "--checksum", "-e", transport, output + "/repair.tcl", peer + ":" + remote]).run()
+  let args = ["/tools/amd-2026.1/2026.1/Vivado/bin/vivado", "-mode", "batch", "-nojournal", "-nolog", "-source", remote, "-tclargs", root + "-board-v2", checkpoint, digest.to_owned(), root + "-route-" + tag]
+  let code = @shell.Cmd("ssh", ssh + [peer, args.map(quote).join(" ")], stdout=ToFile(root + "/route-" + tag + ".log"), stderr=ToFile(root + "/route-" + tag + ".stderr")).status()
+  @fs.write_file(root + "/route-" + tag + ".exit", code.to_string() + "\n", create_mode=CreateNew)
+  assert_eq(code, 0, msg="single measured FIFO enable branch repair")
+  println("S512_SINGLE_BRANCH_PHYSICAL_FINALIZATION_PASS")
+}

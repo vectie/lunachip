@@ -1,0 +1,261 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn hash(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [mode, bundle, bench, output] &&
+    (mode == "replay" || mode == "replay133mac291" || mode == "yosys") &&
+    !@fs.exists(output) else {
+    fail("replay|replay133mac291|yosys BOARD TESTBENCH FRESH_EVIDENCE")
+  }
+  guard @json.parse(@fs.read_file(bundle + "/job.json").text())
+    is {
+      "context16": true,
+      "dual_vector": true,
+      "dual_vector_abi": "DUV1",
+      "matrix_contexts": 16,
+      "matrix_stripe_max_columns": 256,
+      "ordered_reduction_issue_interval": 2,
+      "jtag_inference_core_hz": Number(core_hz, ..),
+      ..
+    } else {
+    fail("E142 context16 profile required")
+  }
+  let nominal_hz = core_hz.to_int()
+  assert_eq(core_hz, nominal_hz.to_double())
+  if mode == "replay133mac291" { assert_eq(nominal_hz, 150000000) }
+  let hz = if mode == "replay133mac291" {133333333} else {nominal_hz}
+  let mac_hz = if mode == "replay133mac291" {290909091} else {300000000}
+  let mac_half_ps = if mode == "replay133mac291" {1719} else {1667}
+  let half_ps = match hz {
+    120000000 => 4167
+    133333333 => 3750
+    150000000 => 3333
+    200000000 => 2500
+    240000000 => 2083
+    _ => fail("qualified clock experiment target required")
+  }
+  for row in @fs.read_file(bundle + "/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, name)) && !name.contains("/") else {
+      fail("inventory")
+    }
+    assert_eq(
+      hash(@fs.read_file(bundle + "/" + name.to_owned()).binary()),
+      digest.to_owned(),
+    )
+  }
+  let replay = mode == "replay" || mode == "replay133mac291"
+  let image = if replay {
+    "docker.io/verilator/verilator@sha256:c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299"
+  } else {
+    "ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  }
+  let expected = if replay {
+    "ccc16904fb51ec6ef45cec7c4ac30e239eb5e9a62b9ef3156a2b9b5b1fb09423"
+  } else {
+    "5a4191a1b674e2ca9eff5af1929f0fd217c95cce45a641259ce09274ecdde44a"
+  }
+  let identity = @shell.Cmd("podman", [
+    "--storage-driver=vfs", "image", "inspect", "--format", "{{.Id}}", image,
+  ]).output()
+  identity.check()
+  let actual = identity.stdout().trim().to_owned()
+  assert_true(actual == expected || actual == "sha256:" + expected)
+  @fs.mkdir(output)
+  @fs.write_file(
+    output + "/clock.json",
+    (
+      {
+        "board_nominal_scheduler_hz": nominal_hz,
+        "scheduler_requested_hz": hz,
+        "scheduler_half_period_ps": half_ps,
+        "array_requested_hz": mac_hz,
+        "array_half_period_ps": mac_half_ps,
+        "scope": "Functional clock-ratio replay only. Testbench DDR pacing is cycle based and must not predict physical MIG performance.",
+      } : Json).stringify(indent=2) +
+    "\n",
+  )
+  @fs.write_file(output + "/image.txt", image + "\n" + actual + "\n")
+  let cache = "/work/cache/pblaze3-verilator"
+  let inputs = StringBuilder()
+  for path in [bundle + "/SHA256SUMS", bench, "scripts/pblaze3-speculative-validate.mbtx"] {
+    inputs.write_string(hash(@fs.read_file(path).binary()) + "  " + path + "\n")
+  }
+  if replay {
+    @fs.mkdir(output + "/prior-cache-inputs")
+    for
+      name in [
+        "core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv", "fused-system-tb.sv",
+        "obj_dir/Vordered_system_tb__verFiles.dat",
+      ] {
+      let bytes = @fs.read_file(cache + "/" + name).binary()
+      let saved = output +
+        "/prior-cache-inputs/" +
+        name.replace_all(old="/", new="-")
+      @fs.write_file(saved, bytes)
+      assert_eq(@fs.read_file(saved).binary(), bytes)
+    }
+    for
+      (name, digest) in [
+        (
+          "input-q-readback.bin", "7592f6e783c400f502653f77d9b483cb03e96c3061af16f538da0d695d21bc53",
+        ),
+        (
+          "prefill-t0-input-norm.bin", "272322b93b1850be287ee6801364df07684946bf9b1ddc4b0a69da1d7c26712c",
+        ),
+        (
+          "prefill-t0-q-raw.bin", "f24ebec13f888418d624e488d7592200d66578088b63950a9769eb1037d933a6",
+        ),
+      ] {
+      let path = cache + "/reference/" + name
+      assert_eq(hash(@fs.read_file(path).binary()), digest)
+      inputs.write_string(digest + "  " + path + "\n")
+    }
+    for
+      name in [
+        "core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv",
+      ] {
+      @fs.write_file(
+        cache + "/" + name,
+        @fs.read_file(bundle + "/" + name).binary(),
+      )
+    }
+    @fs.write_file(cache + "/fused-system-tb.sv", @fs.read_file(bench).binary())
+  }
+  @fs.write_file(output + "/inputs.sha256", inputs.to_string())
+  let common = [
+    "--storage-driver=vfs",
+    "run",
+    "--rm",
+    "--network=none",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--pids-limit=512",
+    "--tmpfs",
+    "/tmp:rw,nosuid,nodev,size=512m",
+    "-e",
+    "CCACHE_DIR=/work/ccache",
+    "-v",
+    if replay {
+      cache + ":/work"
+    } else {
+      bundle + ":/work:ro"
+    },
+    "--user",
+    "0:0",
+  ]
+  async fn run(label : String, program : String, args : Array[String]) -> Unit {
+    println("START " + label)
+    let arguments = common +
+      [
+        "--workdir",
+        if label == "replay" {
+          "/work/reference"
+        } else {
+          "/work"
+        },
+        "--entrypoint",
+        program,
+        image,
+      ] +
+      args
+    @fs.write_file(
+      output + "/" + label + ".command.json",
+      ({ "program": "podman", "arguments": Json(arguments) } : Json).stringify(
+        indent=2,
+      ),
+    )
+    let code = @shell.Cmd(
+      "podman",
+      arguments,
+      stdout=ToFile(output + "/" + label + ".log"),
+      stderr=ToFile(output + "/" + label + ".stderr"),
+    ).status()
+    @fs.write_file(output + "/" + label + ".exit", code.to_string() + "\n")
+    assert_eq(code, 0, msg=label)
+    println("PASS " + label)
+  }
+  if replay {
+    run("version", "verilator", ["--version"])
+    assert_true(
+      @fs.read_file(output + "/version.log").text().contains("Verilator 5.050"),
+    )
+    run("build", "verilator", [
+      "--binary", "--timing", "--assert", "--top-module", "ordered_system_tb", "-DLUNACHIP_SIM_GLBL",
+      "-Wno-fatal", "-j", "4", "--output-split", "10000", "core.sv", "controller.sv",
+      "bridge.sv", "pblaze3_layer_system.sv", "fused-system-tb.sv", "vendor/glbl.v",
+      "vendor/xpm_cdc/hdl/xpm_cdc_compat.sv", "vendor/xpm_memory/hdl/xpm_memory.sv",
+      "vendor/xpm_fifo/hdl/xpm_fifo.sv",
+    ])
+    run("replay", "/work/obj_dir/Vordered_system_tb", [
+      "+core_half_ps=" + half_ps.to_string(),
+      "+mac_half_ps=" + mac_half_ps.to_string(),
+      "+group32",
+      "+stripe512",
+      "+prefetch_rows",
+      "+scalar_add",
+      "+reduce",
+      "+unary",
+      "+fused",
+    ])
+    let log = @fs.read_file(output + "/replay.log").text()
+    for
+      marker in [
+        "DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS",
+        "PASS DUV1 n=64 paired=1", "PASS DUV1 n=512 paired=1 warm=1",
+        "PASS DUV1 n=128 paired=0 warm=1", "PASS DUV1 cancellation mode=1",
+        "PASS DUV1 cancellation mode=2", "PASS DUV1 cancellation mode=3",
+      ] {
+      assert_true(log.contains(marker), msg=marker)
+    }
+    for marker in ["FATAL", "Fatal", "ERROR", "%Error"] {
+      assert_false(log.contains(marker), msg=marker)
+    }
+  } else {
+    run("version", "yosys", ["-V"])
+    assert_true(
+      @fs.read_file(output + "/version.log").text().contains("Yosys 0.68"),
+    )
+    for name in ["core", "controller", "bridge"] {
+      let source = @fs.read_file(bundle + "/" + name + ".sv").text()
+      let top = source
+        .split("\n")
+        .find_first(l => l.has_prefix("module "))
+        .unwrap()[7:]
+        .split("(")
+        .to_array()[0]
+        .trim()
+        .to_owned()
+      let command = "read_verilog -sv -noautowire -defer " +
+        name +
+        ".sv; hierarchy -check -top " +
+        top +
+        "; proc; opt; memory_dff; memory_collect; opt; check -assert; scc -expect 0; stat"
+      run(name, "yosys", ["-Q", "-T", "-e", ".*", "-p", command])
+      assert_true(
+        @fs.read_file(output + "/" + name + ".log")
+        .text()
+        .contains("Found and reported 0 problems."),
+      )
+    }
+  }
+  @fs.write_file(
+    output + "/PASS",
+    "DUV1 " +
+    mode +
+    " passed; physical and full-model qualification remain separate.\n",
+  )
+}

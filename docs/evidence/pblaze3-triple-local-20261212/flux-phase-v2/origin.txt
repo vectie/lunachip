@@ -1,0 +1,2 @@
+Inherited unchanged client. Native run at /work/builds/pblaze3-triple-system-20261212-a1/flux-phase-v2. Repeated full software simulation separately.
+Total tests: 5598, passed: 5598, failed: 0.

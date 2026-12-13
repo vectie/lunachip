@@ -1,0 +1,40 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell"}
+----
+// Keep the first host binary's receipts immutable. Requalify the corrected
+// word-index decoder and the single-buffer observer with the same board.
+async fn main {
+  let dir="/work/builds/pblaze3-logits-overlap-20261213-a1/drivers/"
+  for name in ["selected-checked120","ratio274","digital","selected-benchmark120",
+    "onebank-benchmark","selected-trial120","onebank-trial","onebank-results","results120"] {
+    let path=dir+name+".mbtx"
+    let old=@fs.read_file(path).text()
+    let s=old.replace_all(old="digital-v2",new="digital-v3")
+      .replace_all(old="source-v2",new="source-v3")
+      .replace_all(old="triple-simulation-v2",new="triple-simulation-v3")
+      .replace_all(old="deps-v2",new="deps-v3")
+      .replace_all(old="flux-phase-v1",new="flux-phase-v2")
+      .replace_all(old="digital-\"+tag+\"",new="digital-v3")
+      .replace_all(old="digital-\"+image_tag+\"",new="digital-v3")
+      .replace_all(old="\"digital-\"+image_tag+\"",new="\"digital-v3")
+      .replace_all(old="\"digital-\"+tag+\"",new="\"digital-v3")
+      .replace_all(old="\"/digital-\"+tag]",new="\"/digital-v3\"]")
+    let updated=match name {
+      "digital"=>s.replace_all(old="xsim-c120",new="xsim-m274")
+        .replace_all(old="replay-v2",new="replay-m274")
+      "onebank-benchmark"=>s.replace(old="\"PBLAZE3_LOGITS_OVERLAP\":\"0\"",new="\"PBLAZE3_LOGITS_OVERLAP\":\"0\",\"PBLAZE3_LOGITS_OBSERVE\":\"1\"")
+      "onebank-results"=>{
+        let metrics=@fs.read_file(dir+"results120.mbtx").text()
+        metrics.replace(old="wb[1]>0L && wb[1]<=wb[0] && wb[2]>0L && wb[2]<=wb[0]*64L",new="wb[1]==0L && wb[2]==0L")
+          .replace(old="options[\"PBLAZE3_LOGITS_OVERLAP\"],Json(\"1\")",new="options[\"PBLAZE3_LOGITS_OVERLAP\"],Json(\"0\")")
+          .replace(old="else {\"WB11\"}",new="else {\"WB11-single-buffer\"}")
+      }
+      _=>s
+    }
+    if updated!=old {
+      @fs.write_file(dir+"pre-snapshot-"+name+".mbtx",old,create_mode=CreateNew)
+      @fs.write_file(path,updated)
+      @shell.Cmd("moon",["check","--deny-warn",path]).run()
+    }
+  }
+}

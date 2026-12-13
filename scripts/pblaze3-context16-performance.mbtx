@@ -1,0 +1,316 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn number(j : Json) -> Double raise {
+  match j {
+    Number(n, ..) => n
+    String(s) => @string.parse_int64(s).to_double()
+    _ => fail("numeric field")
+  }
+}
+
+///|
+fn object(j : Json) -> Map[String, Json] raise {
+  guard j is Object(m) else { fail("object field") }
+  m
+}
+
+///|
+async fn read(path : String) -> Json {
+  @json.parse(@fs.read_file(path).text())
+}
+
+///|
+fn hash(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [reference_manifest, reference, out, .. runs] &&
+    !runs.is_empty() &&
+    !@fs.exists(out) else {
+    fail(
+      "QUALIFIED_REFERENCE_MANIFEST REFERENCE_LOGITS_DIR FRESH_REPORT RUN_DIR...",
+    )
+  }
+  let ref_manifest = object(read(reference_manifest))
+  let refs = []
+  for p in 0..<4 {
+    refs.push(@fs.read_file(reference + "/trial0-p\{p}-logits.bin").binary())
+  }
+  let hashes : Map[String, String] = Map([])
+  let rate_trials : Array[Double] = []
+  let sums : Map[String, Double] = Map([])
+  let mut us = 0.0
+  let mut tokens = 0
+  let mut chain = 0.0
+  let mut payload = 0.0
+  let mut logical_payload = 0.0
+  let mut matrix = 0.0
+  let mut scheduler_hz = 0.0
+  let mut encoding : Bool? = None
+  let mut contiguous_layout : Bool? = None
+  let mut subtile_layout : Bool? = None
+  let mut paired_layout : Bool? = None
+  let mut adaptive_layout : Bool? = None
+  let metadata_modes : Array[Json] = []
+  let descriptor_modes : Array[Bool] = []
+  let position_chain = Array::make(4, 0.0)
+  let position_host_us = Array::make(4, 0.0)
+  for run in runs {
+    assert_false(
+      @fs.exists(run + "/transport/mig-profile.tsv"),
+      msg="MIG diagnostic reads must not enter performance comparisons",
+    )
+    let dir = run + "/benchmark"
+    let descriptor_path=dir+"/descriptor-prefetch.json"
+    let descriptor_enabled=@fs.exists(descriptor_path)
+    descriptor_modes.push(descriptor_enabled)
+    if descriptor_enabled {
+      guard read(descriptor_path) is {"capability":"DPF1","planned_per_position":Array(counts),
+        "configuration_outside_timed_path":true,"weight_layout_unchanged":true,"hardware_hits_measured":false,..} else {fail("DPF1 startup admission")}
+      assert_true(counts.length()>=4 && counts[:4].iter().all(n=>n==Json(149)))
+      hashes[descriptor_path]=hash(@fs.read_file(descriptor_path).binary())
+    }
+    assert_true(descriptor_modes.all(mode=>mode==descriptor_modes[0]),msg="separate descriptor prefetch reports required")
+    let mode_path = dir + "/metadata-prefetch.json"
+    if @fs.exists(mode_path) {
+      let receipt = read(mode_path)
+      guard receipt is {"capability":"MFP1", "enabled":mode,
+        "configuration_outside_timed_path":true, "weight_layout_unchanged":true, ..} &&
+        (mode==Json(true) || mode==Json(false)) else {fail("qualified metadata prefetch mode")}
+      metadata_modes.push(mode)
+      hashes[mode_path]=hash(@fs.read_file(mode_path).binary())
+    } else {
+      metadata_modes.push(Json(null))
+    }
+    assert_true(metadata_modes.all(mode=>mode==metadata_modes[0]),
+      msg="separate performance reports required for metadata prefetch modes")
+    let manifest = object(read(dir + "/manifest.json"))
+    assert_eq(
+      manifest["source_manifest_sha256"],
+      ref_manifest["source_manifest_sha256"],
+    )
+    let bytes = @fs.read_file(dir + "/benchmark-result.json").binary()
+    hashes[run + "/benchmark/benchmark-result.json"] = hash(bytes)
+    let benchmark_json = @json.parse(@utf8.decode(bytes))
+    guard benchmark_json
+      is {
+        "status": "PASS",
+        "physical_execution": true,
+        "context16": true,
+        "lossless_e14": true,
+        "core_clock_hz": Number(actual_hz, ..),
+        "host_transport": "pcie-xdma",
+        "weight_bytes_uploaded": "0",
+        "weights_resident": true,
+        "programs_resident_in_ddr": true,
+        "trials": Array(trials),
+        ..
+      } &&
+      trials.length() == 3 else {
+      fail("warm physical benchmark required")
+    }
+    assert_true(
+      actual_hz > 0.0 &&
+      actual_hz <= 1000000000.0 &&
+      actual_hz == actual_hz.to_int64().to_double(),
+    )
+    if scheduler_hz == 0.0 {
+      scheduler_hz = actual_hz
+    }
+    assert_eq(
+      actual_hz,
+      scheduler_hz,
+      msg="separate reports required for different clocks",
+    )
+    let cycles_bytes = @fs.read_file(run + "/cycles.json").binary()
+    hashes[run + "/cycles.json"] = hash(cycles_bytes)
+    guard @json.parse(@utf8.decode(cycles_bytes))
+      is {
+        "status": "PASS",
+        "tokens": 12,
+        "clock_hz": Number(profile_hz, ..),
+        "totals": Object(counts),
+        "matrix_phase_cycles": m,
+        "matrix_weight_payload_bytes": w,
+        ..
+      } else {
+      fail("reconciled cycle profile required")
+    }
+    assert_eq(profile_hz, scheduler_hz)
+    matrix += number(m)
+    let profile = object(@json.parse(@utf8.decode(cycles_bytes)))
+    let e14 = benchmark_json is { "lossless_e14": true, .. }
+    let e13 = benchmark_json is { "paired_e13":true,.. }
+    let adaptive=benchmark_json is {"adaptive_weights":true,..}
+    if adaptive_layout is Some(previous) {assert_eq(previous,adaptive)}
+    adaptive_layout=Some(adaptive)
+    if paired_layout is Some(previous) { assert_eq(previous,e13) }
+    paired_layout=Some(e13)
+    if encoding is Some(previous) {
+      assert_eq(
+        previous,
+        e14,
+        msg="separate reports required for different encodings",
+      )
+    }
+    encoding = Some(e14)
+    let contiguous = benchmark_json is { "contiguous_weights": true, .. }
+    if contiguous_layout is Some(previous) { assert_eq(previous, contiguous, msg="separate reports required for different weight layouts") }
+    contiguous_layout = Some(contiguous)
+    let subtile = benchmark_json is { "subtile_weights":true,.. }
+    if subtile_layout is Some(previous) { assert_eq(previous,subtile,msg="separate reports required for readiness layouts") }
+    subtile_layout=Some(subtile)
+    assert_eq(profile.get("subtile_weights").unwrap_or(Json(false)),Json(subtile))
+    if e14 {
+      assert_true(
+        profile.contains("matrix_physical_weight_payload_bytes"),
+        msg="encoded weights require physical byte accounting",
+      )
+    }
+    let physical = profile
+      .get("matrix_physical_weight_payload_bytes")
+      .unwrap_or(w)
+    assert_true(number(physical) > 0.0 && number(physical) <= number(w))
+    if adaptive {
+      guard benchmark_json is {"matrix_physical_weight_bytes_per_token":expected,"matrix_encoded_payload_bytes_per_token":encoded,"matrix_metadata_read_bytes_per_token":metadata,..} else {fail("adaptive traffic")}
+      assert_eq(number(physical),12.0*number(expected))
+      assert_eq(number(expected),number(encoded)+number(metadata))
+    } else if e13 {
+      assert_true(number(physical)*16.0>=number(w)*13.0 && number(physical)*8.0<=number(w)*7.0)
+      guard benchmark_json is {"matrix_physical_weight_bytes_per_token":expected,..} else { fail("E13 traffic") }
+      assert_eq(number(physical),12.0*number(expected))
+    } else { assert_eq(number(physical) * 8.0, number(w) * (if e14 { 7.0 } else { 8.0 })) }
+    payload += number(physical)
+    logical_payload += number(w)
+    for key, value in counts {
+      sums[key] = sums.get(key).unwrap_or(0.0) + number(value)
+    }
+    for index, trial in trials {
+      let t = object(trial)
+      assert_eq(t["tokens"], [9707, 21806, 0, 358, 2776])
+      assert_eq(t["generated_tokens"], 4)
+      let time = number(t["generation_host_us"])
+      us += time
+      rate_trials.push(4000000.0 / time)
+      guard t["samples"] is Array(samples) && samples.length() == 4 else {
+        fail("samples")
+      }
+      for p, sample in samples {
+        let s = object(sample)
+        guard s["launches"] is Array(launches) && launches.length() == 1 else {
+          fail("one token start")
+        }
+        let launch = object(launches[0])
+        assert_eq(launch["status"], 5)
+        assert_eq(launch["error"], 0)
+        let chain_cycles = number(launch["chain_cycles"])
+        chain += chain_cycles
+        position_chain[p] += chain_cycles
+        position_host_us[p] += number(s["host_us"])
+        let path = dir + "/trial\{index}-p\{p}-logits.bin"
+        let actual = @fs.read_file(path).binary()
+        assert_eq(actual.length(), 151936 * 4)
+        assert_true(actual == refs[p], msg="full logits differ: " + path)
+        hashes[path] = hash(actual)
+        tokens += 1
+      }
+    }
+  }
+  let outputs = tokens.to_double()
+  let ideal_mig_ms = payload / outputs / 12800000.0
+  let packet_ms = sums["weight_packet"] / outputs / scheduler_hz * 1000.0
+  let rate_matching_ms = if ideal_mig_ms > packet_ms {
+    ideal_mig_ms - packet_ms
+  } else {
+    0.0
+  }
+  let positions : Array[Json] = []
+  for p in 0..<4 {
+    positions.push({
+      "position": p,
+      "mean_start_to_done_cycles": position_chain[p] / (outputs / 4.0),
+      "mean_host_ms": position_host_us[p] / (outputs / 4.0) / 1000.0,
+    })
+  }
+  let row : Json = {
+    "status": "PASS",
+    "context16": true,
+    "contiguous_weights": contiguous_layout.unwrap(),
+    "subtile_weights": subtile_layout.unwrap(),
+    "paired_e13": paired_layout.unwrap(),
+    "adaptive_weights":adaptive_layout.unwrap(),
+    "metadata_prefetch_enabled":metadata_modes[0],
+    "descriptor_prefetch_enabled":descriptor_modes[0],
+    "weight_layout": if adaptive_layout.unwrap() {"adaptive-12-13-14-context16-k256-subtile64/v1"} else if paired_layout.unwrap() { "e13-e14-context16-k256-subtile64/v1" } else if subtile_layout.unwrap() { "e14-context16-k256-subtile64/v1" } else if contiguous_layout.unwrap() { "e14-context16-k256-contiguous/v1" } else { "e14-context16-k256-pair-half/v1" },
+    "matrix_contexts": 16,
+    "matrix_stripe_columns": 256,
+    "tokens": tokens,
+    "host_transport": "pcie-xdma",
+    "scheduler_hz": scheduler_hz,
+    "lossless_e14": encoding.unwrap(),
+    "MIG_hz": 200000000,
+    "MIG_bits": 512,
+    "scheduler_interface_bits": 1024,
+    "scheduler_interface_peak_GB_s": scheduler_hz * 128.0 / 1000000000.0,
+    "ideal_continuous_MIG_payload_ms_per_output": ideal_mig_ms,
+    "ideal_rate_matching_idle_ms_per_output": rate_matching_ms,
+    "rate_matching_note": "Subtract decoded scheduler packet time from the physical MIG payload floor. Lossless E14/E13 decoding expands physical payload into unchanged logical BF16 packets before the scheduler. This lower bound is not a measured memory stall cause.",
+    "generated_tokens_s": outputs * 1000000.0 / us,
+    "trials_tokens_s": ToJson::to_json(rate_trials),
+    "host_ms_per_output": us / outputs / 1000.0,
+    "mean_start_to_done_cycles": chain / outputs,
+    "mean_start_to_done_ms": chain / outputs / scheduler_hz * 1000.0,
+    "per_position": ToJson::to_json(positions),
+    "mean_core_plus_loader_cycles": (
+      sums["core"] +
+      sums["loader_request"] +
+      sums["loader_response"] +
+      sums["loader_launch"]
+    ) /
+    outputs,
+    "weight_wait_ms_per_output": (sums["bank"] - sums["handoff"]) /
+    outputs /
+    (scheduler_hz / 1000.0),
+    "weight_bank_state_ms_per_output": sums["bank"] /
+    outputs /
+    (scheduler_hz / 1000.0),
+    "weight_handoff_ms_per_output": sums["handoff"] /
+    outputs /
+    (scheduler_hz / 1000.0),
+    "weight_no_response_ms_per_output": (sums["first_wait"] + sums["gap_wait"]) /
+    outputs /
+    (scheduler_hz / 1000.0),
+    "matrix_weights_GB_s": payload / (matrix / scheduler_hz) / 1000000000.0,
+    "matrix_weights_percent_of_MIG_peak": payload /
+    (matrix / scheduler_hz) /
+    128000000.0,
+    "wall_weights_GB_s": payload / us / 1000.0,
+    "wall_weights_percent_of_MIG_peak": payload / us / 128.0,
+    "weight_bytes_per_output": payload / outputs,
+    "logical_BF16_weight_bytes_per_output": logical_payload / outputs,
+    "matrix_logical_BF16_equivalent_GB_s": logical_payload /
+    (matrix / scheduler_hz) /
+    1000000000.0,
+    "wall_logical_BF16_equivalent_GB_s": logical_payload / us / 1000.0,
+    "weight_bandwidth_accounting": "MIG percentages and weight GB/s use physical AXI payload; logical BF16 equivalent throughput is reported separately and is not physical bus utilization.",
+    "full_logits_checked": tokens,
+    "full_logits_entries": 151936,
+    "reference": reference,
+    "input_and_logits_sha256": ToJson::to_json(hashes),
+    "cycle_totals": ToJson::to_json(sums),
+  }
+  @fs.write_file(out, row.stringify(indent=2) + "\n", create_mode=CreateNew)
+  println("Full logits and performance report PASS")
+}

@@ -45,18 +45,18 @@ fn without(value : Json, keys : Array[String]) -> Json raise {
   for key in keys {
     fields.remove(key)
   }
-  fields.to_json()
+  Json(fields)
 }
 
 ///|
-fn safe_id(value : String, dots? : Bool = false) -> Bool {
+fn safe_id(value : String, dots~ : Bool = false) -> Bool {
   !value.is_empty() &&
   value
   .iter()
   .all(ch => {
-    ch is ('a'..='z') ||
-    ch is ('A'..='Z') ||
-    ch is ('0'..='9') ||
+    ch is ('a'..<='z') ||
+    ch is ('A'..<='Z') ||
+    ch is ('0'..<='9') ||
     ch == '_' ||
     ch == '-' ||
     (dots && ch == '.')
@@ -124,7 +124,7 @@ fn mapped_bits(value : Json, forward : Map[String, Json]) -> Json raise {
       _ => fail("invalid net bit")
     }
   }
-  result.to_json()
+  Json(result)
 }
 
 ///|
@@ -154,8 +154,8 @@ fn verify_projection(
   after : Json,
   dut : String,
   selected : Map[String, Unit],
-  observations : Array[(String, Int)],
-) -> Int raise {
+  observations : Array[(String, Int32)],
+) -> Int32 raise {
   guard without(before, ["modules"]) == without(after, ["modules"]) else {
     fail("JSON root metadata changed")
   }
@@ -260,12 +260,12 @@ fn verify_projection(
   for name, _ in selected {
     guard name.has_prefix("lc_n") &&
       name.length() > 4 &&
-      name[4:].iter().all(ch => ch is ('0'..='9')) &&
+      name[4:].iter().all(ch => ch is ('0'..<='9')) &&
       !new_nets.contains(name) else {
       fail("selection is not a removed lc_n wire")
     }
     guard old_nets.get(name) is Some(net) else { fail("selected net absent") }
-    guard field(net, "hide_name") == (0 : Int).to_json() else {
+    guard field(net, "hide_name") == Json((0 : Int32)) else {
       fail("selected net was already private")
     }
     for bit in array(field(net, "bits")) {
@@ -279,7 +279,7 @@ fn verify_projection(
       .filter(pair => {
         pair.0.has_prefix("$") &&
         !old_nets.contains(pair.0) &&
-        field(pair.1, "hide_name") == (1 : Int).to_json() &&
+        field(pair.1, "hide_name") == Json((1 : Int32)) &&
         field(pair.1, "bits") == bits &&
         without(pair.1, ["bits", "hide_name"]) ==
         without(net, ["bits", "hide_name"])
@@ -297,7 +297,7 @@ fn verify_projection(
 }
 
 ///|
-async fn inventory(root : String, model? : Bool = false) -> String {
+async fn inventory(root : String, model~ : Bool = false) -> String {
   let result : Array[String] = []
   for name in @fs.readdir(root, include_hidden=true, sort=true) {
     if model &&
@@ -332,11 +332,11 @@ fn mutated_element(
   let elements = object(module_fields[section]).copy()
   let element = object(elements[key]).copy()
   element[changed] = value
-  elements[key] = element.to_json()
-  module_fields[section] = elements.to_json()
-  modules[dut] = module_fields.to_json()
-  root["modules"] = modules.to_json()
-  root.to_json()
+  elements[key] = Json(element)
+  module_fields[section] = Json(elements)
+  modules[dut] = Json(module_fields)
+  root["modules"] = Json(modules)
+  Json(root)
 }
 
 ///|
@@ -346,7 +346,7 @@ async fn rejection_controls(
   after : Json,
   dut : String,
   hidden : Map[String, Unit],
-  observations : Array[(String, Int)],
+  observations : Array[(String, Int32)],
 ) -> Unit {
   let module_fields = field(field(after, "modules"), dut)
   let cells = object(field(module_fields, "cells")).to_array()
@@ -370,7 +370,7 @@ async fn rejection_controls(
         "cells",
         cell_name,
         "type",
-        "mutated-cell-type".to_json(),
+        Json("mutated-cell-type"),
       ),
     ),
     (
@@ -381,7 +381,7 @@ async fn rejection_controls(
         "ports",
         "lc_formal_observe_" + observations[0].0,
         "direction",
-        "input".to_json(),
+        Json("input"),
       ),
     ),
     (
@@ -392,7 +392,7 @@ async fn rejection_controls(
         "netnames",
         net_name,
         "hide_name",
-        (0 : Int).to_json(),
+        Json((0 : Int32)),
       ),
     ),
   ]
@@ -408,7 +408,7 @@ async fn rejection_controls(
         let changed = bits.copy()
         changed[0] = changed[1]
         let ports = connections.copy()
-        ports[port] = changed.to_json()
+        ports[port] = Json(changed)
         controls.push(
           (
             "connection-alias",
@@ -418,7 +418,7 @@ async fn rejection_controls(
               "cells",
               key,
               "connections",
-              ports.to_json(),
+              Json(ports),
             ),
           ),
         )
@@ -461,12 +461,12 @@ async fn command(
   arguments : Array[String],
 ) -> @shell.Output {
   let description : Map[String, Json] = {
-    "program": program.to_json(),
-    "arguments": arguments.to_json(),
+    "program": Json(program),
+    "arguments": Json(arguments),
   }
   @fs.write_file(
     run + "/" + label + ".command.json",
-    description.to_json().stringify(),
+    Json(description).stringify(),
     create_mode=CreateNew,
   )
   let output = @shell.Cmd(program, arguments).output(max_output_bytes=16000000)
@@ -526,20 +526,18 @@ async fn project(
     [
       "--user",
       "0:0",
-      "--env",
-      "PYTHONDONTWRITEBYTECODE=1",
       "--mount",
       "type=volume,source=\{output},target=/out",
       "--entrypoint",
-      "/usr/bin/python3",
+      "/bin/sh",
       image,
-      "-c",
-      "import os; os.chmod(\"/out\", 0o777); print(\"LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-python-os-chmod-v1\")",
+      "-ec",
+      "tar -C /out --no-recursion --mode=0777 -cf - . | tar -C /out --no-same-owner -xpf - && echo LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-tar-directory-mode-v2",
     ],
   )
   init.check()
   guard init.stdout().trim() ==
-    "LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-python-os-chmod-v1" else {
+    "LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-tar-directory-mode-v2" else {
     fail("permission initializer drift")
   }
   let staging = docker(
@@ -661,7 +659,7 @@ async fn main {
   guard source_set.contains("\nFAMILY flux-tile-dependency\n") else {
     fail("not a dependency-family export")
   }
-  let observations : Array[(String, Int)] = []
+  let observations : Array[(String, Int32)] = []
   for line in source_set.split("\n") {
     let tokens = words(line)
     if tokens is ["OBSERVATION", role, "node", _, "width", width] {

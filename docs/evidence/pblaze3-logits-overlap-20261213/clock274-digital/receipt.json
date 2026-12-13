@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "clock_hz": [
+    120000000,
+    274285714
+  ],
+  "half_ps": [
+    4167,
+    1823
+  ],
+  "matching_markers": [
+    "WB11_EXACT_PASS bank=0 alias=0 ack_in_matrix=150 words=9566 fence=3208",
+    "WB11_EXACT_PASS bank=1 alias=0 ack_in_matrix=150 words=9583 fence=3191",
+    "WB11_EXACT_PASS bank=1 alias=1 ack_in_matrix=0 words=0 fence=15175",
+    "WB11_FAILED_B_NO_COMMIT_PASS",
+    "PASS TV31 n=512 shared=0 warm=0 weight_beats=6674 metadata=4 load=64 outputs=1536",
+    "PASS TV31 n=128 shared=0 warm=1 weight_beats=1669 metadata=8 load=64 outputs=384",
+    "PASS TV31 n=512 shared=1 warm=1 weight_beats=6674 metadata=4 load=32 outputs=1536",
+    "PASS TV31 n=64 shared=0 warm=1 weight_beats=834 metadata=4 load=64 outputs=192",
+    "PASS TV31 cancellation mode=1 no output",
+    "PASS TV31 cancellation mode=2 no output",
+    "PASS TV31 cancellation mode=3 no output",
+    "PASS TV31 n=512 shared=0 warm=1 weight_beats=6674 metadata=4 load=64 outputs=1536",
+    "PASS LOCAL simultaneous=84856 stalled=308045 clear_edges=5444 consecutive=6144"
+  ],
+  "sha256": {
+    "board-v2/SHA256SUMS": "6622deebe04d6f62446d6b2353b0e7d3d3ac5045e625e1ab88fb7af6399b5fe8",
+    "tb-v2.sv": "faf9aa5342908c47f51c3a55641399c90dfb3634b93edf680fec3d21f4b82649",
+    "digital-v3/board.sha256": "d9856629a9af0a0df84db0acc925c0df92f9fdc438752d38040e1b18a1ae8856",
+    "digital-v3/PASS": "899a79cf91f711eca315c9e57803afd03f1dd97ab70afdf366ca29c9da19ef74",
+    "digital-v3/receipt.json": "ea6f533fc6f54ad0f7f05cf9fd31b86f9ed3423ef1ca78ea305eaf5659e01056",
+    "replay-m274/PASS": "2c2d5c90fb86e7d9567983848c8b4f94a753f73d9c094faac58c3089ded1f7ae",
+    "replay-m274/inputs.sha256": "08598858347d2198555cfcf8dcf52fda197f6d2df4055da15b36dd19ecb0bf68",
+    "replay-m274/clock.json": "7a6885001f36741bc2293be30d92ae5261aec8e85003dbb071ebed940d257b46",
+    "xsim-m274.tcl": "bba4b82c3a738afd6ca517be87120184dd8e3e2ebeccf5e6ecc561bc479fcdae",
+    "replay-m274/replay.command.json": "0f777124da49a888a6bf50dbd6b6edb614663bb0782a238ae7d9c71d8d38c259",
+    "replay-m274/replay.log": "21c26fb1de2102db1b4d005f29852c1bb1254fc7f5e6d7bad988adc2a791963b",
+    "xsim-m274.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "xsim-m274/simulate.console": "f47ac37f1659aa4a4e22775913358efdf1386ea89e17f1085a58e15f64e891f1",
+    "xsim-m274/inputs.sha256": "4bed275041732926f6928b9d743ea81ae5fc94ef7f7969a0a047b47443e25837",
+    "xsim-m274/SIMULATION_COMPLETE": "ca4465a1b61e889b4c0d0c7a748b2baab11ced5b2eed2912a1762adc07df3115"
+  },
+  "scope": "Same sources, XPM and Verilator at rounded physical clock ratio. Independent of timing, skew, CDC and board gates."
+}

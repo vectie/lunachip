@@ -22,7 +22,7 @@ fn sha(data : Bytes) -> String {
 }
 
 ///|
-fn property(index : Int, name : String) -> String {
+fn property(index : Int32, name : String) -> String {
   "lc_p\{index}_b\{@crypto.bytes_to_hex_string(@utf8.encode(name))}"
 }
 
@@ -52,7 +52,7 @@ fn queue_assertions() -> Array[String] {
 }
 
 ///|
-fn bank_assertions(first : Int, end : Int) -> Array[String] {
+fn bank_assertions(first : Int32, end : Int32) -> Array[String] {
   let labels : Array[String] = []
   for memory in first..<end {
     for role in ["read", "write"] {
@@ -247,13 +247,10 @@ async fn logged(
   label : String,
   program : String,
   args : Array[String],
-) -> Int {
+) -> Int32 {
   @fs.write_file(
     run + "/" + label + ".command.json",
-    { "program": program.to_json(), "args": args.to_json() }
-    .to_json()
-    .stringify() +
-    "\n",
+    Json({ "program": Json(program), "args": Json(args) }).stringify() + "\n",
     create_mode=CreateNew,
   )
   let start = @env.now()
@@ -495,19 +492,17 @@ async fn main {
     checked(run, "gid", "id", ["-g"])
   @fs.write_file(
     run + "/context.json",
-    {
-      "docker_context": @env.get_env_var("DOCKER_CONTEXT")
-      .unwrap_or("default")
-      .to_json(),
-      "mode": mode.to_json(),
-      "bundle": bundle.to_json(),
-      "baseline": baseline_arg.to_json(),
-      "image": image.to_json(),
-      "observed_image_id": image_id.to_json(),
-      "runtime_user": uid.to_json(),
-    }
-    .to_json()
-    .stringify() +
+    Json({
+      "docker_context": Json(
+        @env.get_env_var("DOCKER_CONTEXT").unwrap_or("default"),
+      ),
+      "mode": Json(mode),
+      "bundle": Json(bundle),
+      "baseline": Json(baseline_arg),
+      "image": Json(image),
+      "observed_image_id": Json(image_id),
+      "runtime_user": Json(uid),
+    }).stringify() +
     "\n",
     create_mode=CreateNew,
   )
@@ -533,18 +528,16 @@ async fn main {
     "no-new-privileges",
     "--pids-limit",
     "512",
-    "--env",
-    "PYTHONDONTWRITEBYTECODE=1",
     "--mount",
     "type=volume,source=\{output},target=/out",
     "--entrypoint",
-    "/usr/bin/python3",
+    "/bin/sh",
     image,
-    "-c",
-    "import os; os.chmod(\"/out\", 0o777); print(\"LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-python-os-chmod-v1\")",
+    "-ec",
+    "tar -C /out --no-recursion --mode=0777 -cf - . | tar -C /out --no-same-owner -xpf - && echo LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-tar-directory-mode-v2",
   ])
   guard permission_receipt ==
-    "LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-python-os-chmod-v1" else {
+    "LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-tar-directory-mode-v2" else {
     fail("unexpected pinned output-volume permission receipt")
   }
   let staging = stage(run, image, platform, input, "/work", "input-stage")

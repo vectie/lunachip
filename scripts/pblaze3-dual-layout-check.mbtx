@@ -1,0 +1,14 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("TAG")}
+  let root="/work/builds/pblaze3-dual-vector-20261210-a1/layout-"+tag
+  assert_false(@fs.exists(root));@fs.mkdir(root)
+  let repo="/work/src/moonbit1-migration-20261128/lunaflux"
+  @shell.Cmd("moon",["test","--target","native","--release","--deny-warn","integration/lunachip_qwen/dual_vector_weights_wbtest.mbt"],cwd=repo,
+    stdout=ToFile(root+"/unit.log"),stderr=ToFile(root+"/unit.stderr")).run()
+  @shell.Cmd("moon",["run","--target","native","--release","cmd/lunachip_qwen","--","dual-vector-proof","/work/models/qwen3-0.6b-c1899de",root+"/checkpoint-proof.json"],cwd=repo,
+    stdout=ToFile(root+"/checkpoint.log"),stderr=ToFile(root+"/checkpoint.stderr")).run()
+  println("DUAL_LAYOUT_UNIT_AND_FULL_CHECKPOINT_PASS")
+}

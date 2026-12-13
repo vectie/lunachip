@@ -1,0 +1,93 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+fn once(text : String, old : String, next : String) -> String raise {
+  assert_eq(text.split(old).count(),2,msg=old)
+  text.replace(old~,new=next)
+}
+async fn main {
+  guard @env.args()[1:] is [path,output] && !@fs.exists(output) else {fail("G2R1_TB FRESH_TV31_TB")}
+  let tb=@fs.read_file(path).text()
+  assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary())),"2395e3d974a56e2c425d38f8eb2345e0201f1393ea9af5f23498c931e5a3ae44")
+  // Context two receives the negated second input. These real reference
+  // projections are nonzero, so flipping the sign commutes with ordered RNE.
+  let tb=once(tb,"dual_stores[4096]","dual_stores[6144]")
+    .replace_all(old="addr<32'h10001000",new="addr<32'h10002000")
+  let tb=once(tb,"dual_x[beat_addr+i]","(dual_x[(beat_addr+i)%4096] ^ ((beat_addr>=4096 && i%4==3) ? 8'h80:8'h00))")
+  let extra =
+    #|always @(posedge clock) if(!reset && dut.ddr_request_valid && dut.ddr_request_ready && dut.ddr_request_data[31:28]==4'hf)
+    #| $display("TV31 request data=%h state=%0d cycles=%0d",dut.ddr_request_data,dut.d_state,cycles);
+    #|task automatic tv_case(input int n,input bit shared=0,input int cancel=0,input bit warm=0);
+    #| logic [31:0] v,gold,key,best;
+    #| int sw,sg,sm,sl,m,id;
+    #| if(!warm)begin
+    #|   reset=1;memory_healthy=1;dual_bad_r=0;
+    #|   repeat(24)@(negedge clock);reset=0;repeat(32)@(negedge clock);
+    #| end else begin
+    #|   @(negedge clock);written_beats=0;burst_beats=0;completed_writes=0;
+    #| end
+    #| read_word('h2e8,v);if(v!==32'h54563331)$fatal(1,"TV31 capability");
+    #| rows=n;inner=1024;packed_layout=8;weight_base=32'h40000000;
+    #| prepare_adaptive();for(int i=0;i<16384;i++)seen_slots[i]=0;
+    #| for(int i=0;i<n*4;i++)begin
+    #|   dual_stores[i]=shared ? dual_expected[i]:expected[i];
+    #|   dual_stores[n*4+i]=dual_expected[i];
+    #|   dual_stores[n*8+i]=dual_expected[i]^((!shared && i%4==3)?8'h80:8'h00);
+    #| end
+    #| for(int i=0;i<1024;i++)wr('h40000+4*i,{x[4*i+3],x[4*i+2],x[4*i+1],x[4*i]});
+    #| m=shared ? 1:2;
+    #| for(int slot=0;slot<m+5;slot++)for(int j=0;j<16;j++)begin
+    #|   v=0;
+    #|   if(slot<m)case(j)
+    #|     0:v=14;4:v=1024;6:v=1;8:v=32'h10000000+slot*4096;
+    #|     10:v=shared ? 4:0;15:v=shared ? 0:slot+1;default:begin end
+    #|   endcase
+    #|   if(slot==m)case(j) 0:v=4;1:v=4096;4:v=n;5,7:v=1024;6:v=1;8:v=weight_base;10:v=10;default:begin end endcase
+    #|   if(slot>m && slot<m+4)case(j)
+    #|     0:v=15;2:v=4096;4:v=n;6:v=1;8:v=32'h60000000+(slot-m-1)*n*4;15:v=slot-m-1;default:begin end
+    #|   endcase
+    #|   wr('h20000+4*(slot*16+j),v);
+    #| end
+    #| wr('h44,n);wr('h48,32'h60000000);
+    #| wr('h2d0,n);wr('h2d4,32'h60000000+n*4);
+    #| wr('h2ec,n);wr('h2f0,32'h60000000+n*8);
+    #| wr('h2c4,1);
+    #| sw=dual_weight_beats;sg=group_requests;sm=metadata_beats;sl=load_requests;
+    #| wr('h14,m+5);wr('h10,1);
+    #| if(cancel!=0)begin
+    #|   wait(dut.d_mac_issue);repeat(7)@(negedge clock);
+    #|   if(cancel==1)reset=1;else if(cancel==2)memory_healthy=0;else dual_bad_r=1;
+    #|   repeat(128)@(negedge clock);
+    #|   if(cancel!=1)begin read_word(8,v);if(!v[3])$fatal(1,"TV31 cancellation did not fault");end
+    #|   if(written_beats!=0)$fatal(1,"TV31 cancelled work published output");
+    #|   reset=1;memory_healthy=1;dual_bad_r=0;
+    #|   repeat(24)@(negedge clock);reset=0;repeat(32)@(negedge clock);
+    #|   read_word(8,v);if(v!==1)$fatal(1,"TV31 reset recovery");
+    #|   $display("PASS TV31 cancellation mode=%0d no output",cancel);return;
+    #| end
+    #| do begin read_word(8,v);if(v[3])$fatal(1,"TV31 fault n=%0d state=%h",n,dut.d_state);end while(!v[2]);
+    #| if(load_requests-sl!=32*m || dual_weight_beats-sw!=adaptive_payload_beats)$fatal(1,"TV31 LOAD/physical weights");
+    #| if(group_requests-sg!=(n==512 ? 4:n/16) || metadata_beats-sm!=(n==512 ? 4:n/16))$fatal(1,"TV31 metadata count group=%0d meta=%0d n=%0d",group_requests-sg,metadata_beats-sm,n);
+    #| if(written_beats!=3*n/32 || completed_writes!=3*n/64)$fatal(1,"TV31 stores incomplete");
+    #| read_word('h30,v);if(v!==3*n*1024)$fatal(1,"TV31 useful product count %0d",v);
+    #| read_word('h34,v);if(v!==n*1024/2+m*1024+3*n)$fatal(1,"TV31 logical DDR count");
+    #| for(int c=0;c<3;c++)begin
+    #|   best=0;id=0;
+    #|   for(int r=0;r<n;r++)begin
+    #|     for(int j=0;j<4;j++)gold[8*j+:8]=dual_stores[4*(c*n+r)+j];
+    #|     if(gold[30:0]==0 || gold[30:23]==255)$fatal(1,"invalid sign reference");
+    #|     key=order_key(gold);if(r==0 || key>best)begin best=key;id=r;end
+    #|   end
+    #|   read_word(c==0 ? 'h4c : (c==1 ? 'h2d8:'h2f4),v);
+    #|   if(v!==id)$fatal(1,"TV31 argmax c=%0d expected=%0d got=%0d",c,id,v);
+    #| end
+    #| $display("PASS TV31 n=%0d shared=%0d warm=%0d weight_beats=%0d metadata=%0d load=%0d outputs=%0d",n,shared,warm,dual_weight_beats-sw,metadata_beats-sm,load_requests-sl,3*n);
+    #|endtask
+  let tb=once(tb,"task automatic duv_case",extra+"\ntask automatic duv_case")
+  let tb=once(tb," duv_case(64);", " tv_case(512);tv_case(128,0,0,1);tv_case(512,1,0,1);tv_case(64,0,0,1);\n for(int mode=1;mode<=3;mode++)tv_case(512,0,mode);\n tv_case(512,0,0,1);\n duv_case(64);")
+  @fs.write_file(output,tb,create_mode=CreateNew)
+}

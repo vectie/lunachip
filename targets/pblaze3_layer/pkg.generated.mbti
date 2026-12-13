@@ -6,9 +6,9 @@ import {
 }
 
 // Values
-pub fn controller(profile? : Bool, wide512? : Bool, wide1024? : Bool, scalar_lines? : Bool, store_bursts? : Bool, chain? : Bool, program_bursts? : Bool, stream_unary? : Bool, indirect_bf16? : Bool, deep_batch? : Bool, strided_rows? : Bool, group64_rows? : Bool, stripe512? : Bool, prefetch_row_blocks? : Bool) -> @ir.Module raise
+pub fn controller(profile? : Bool, wide512? : Bool, wide1024? : Bool, scalar_lines? : Bool, store_bursts? : Bool, chain? : Bool, program_bursts? : Bool, stream_unary? : Bool, indirect_bf16? : Bool, deep_batch? : Bool, strided_rows? : Bool, group64_rows? : Bool, stripe512? : Bool, prefetch_row_blocks? : Bool, fused_swiglu? : Bool, lossless_e14? : Bool, context16? : Bool, contiguous_weights? : Bool, subtile_weights? : Bool, paired_e13? : Bool, adaptive_weights? : Bool, metadata_prefetch? : Bool, descriptor_prefetch? : Bool, dual_vector? : Bool, triple_vector? : Bool, logits_overlap? : Bool, adaptive_stream512? : Bool, shared_load? : Bool, gemv_rows2? : Bool, pipeline_argmax? : Bool, store_observer? : Bool, pipeline_commands? : Bool, pipeline_host_admission? : Bool, pipeline_core_returns? : Bool, pipeline_csr_reads? : Bool, pipeline_memory_requests? : Bool, pipeline_chain_statistics? : Bool) -> @ir.Module raise
 
-pub fn mig_monitor() -> @ir.Module raise
+pub fn mig_monitor(classify_metadata? : Bool) -> @ir.Module raise
 
 // Errors
 

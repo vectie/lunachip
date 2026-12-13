@@ -1,0 +1,62 @@
+----
+import { "moonbitlang/async@0.22.11", "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn identity(root : String) -> Unit {
+  for (name,value) in [("vendor","0x10ee"),("device","0x7024"),("subsystem_device","0x7a31")] {
+    assert_eq(@fs.read_file(root+"/"+name).text().trim().to_owned(),value)
+  }
+}
+async fn write(path : String,value : String) -> Unit {
+  @shell.Cmd("sudo",["-n","tee",path],stdin=Text(value+"\n")).run()
+}
+async fn main {
+  guard @env.args()[1:] is [mode,output] && ["quiesce","restore"].contains(mode) &&
+    ["/work/builds/pblaze3-program-fetch4-20261202-a1/","/work/builds/pblaze3-weight-supply-20261206-a1/","/work/builds/pblaze3-twenty-tps-20261206-a1/","/work/builds/pblaze3-comm-pipeline-20261206-a1/","/work/builds/pblaze3-comm-writeback-20261206-a1/","/work/builds/pblaze3-metadata-prefetch-20261208-a1/","/work/builds/pblaze3-descriptor-prefetch-20261209-a1/","/work/builds/pblaze3-speculative-20261210-a1/"].any(prefix=>output.has_prefix(prefix)) else { fail("quiesce|restore CAMPAIGN_SCOPED_EVIDENCE") }
+  let host=@shell.Cmd("hostname",[]).output();host.check();assert_eq(host.stdout().trim().to_owned(),"QaQ")
+  let bdf="0000:b3:00.0"
+  let root="/sys/bus/pci/devices/"+bdf
+  let parent="/sys/bus/pci/devices/0000:b2:00.0"
+  assert_eq(@fs.read_file(parent+"/class").text().trim().to_owned(),"0x060400")
+  if mode=="quiesce" {
+    assert_false(@fs.exists(output));identity(root)
+    let physical=@shell.Cmd("readlink",["-f",root]).output();physical.check()
+    assert_eq(physical.stdout().trim().to_owned(),"/sys/devices/pci0000:b2/0000:b2:00.0/0000:b3:00.0")
+    let driver=@shell.Cmd("readlink",["-f",root+"/driver"]).output();driver.check()
+    assert_eq(driver.stdout().trim().to_owned(),"/sys/bus/pci/drivers/xdma")
+    let control=@shell.Cmd("readlink",["-f","/sys/class/xdma/xdma0_control/device"]).output();control.check()
+    assert_eq(control.stdout().trim().to_owned(),physical.stdout().trim().to_owned())
+    let nodes=@fs.readdir("/dev",sort=true).filter(name=>name.has_prefix("xdma0_")).map(name=>"/dev/"+name)
+    for required in ["control","user","h2c_0","c2h_0"] { assert_true(nodes.contains("/dev/xdma0_"+required)) }
+    assert_eq(@shell.Cmd("sudo",["-n","fuser"]+nodes).status(),1,msg="all card handles must be closed")
+    @fs.mkdir(output)
+    @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-program-fetch4-pcie.mbtx").binary(),create_mode=CreateNew)
+    @shell.Cmd("sudo",["-n","lspci","-s",bdf,"-vv"],stdout=ToFile(output+"/before.txt")).run()
+    write(root+"/driver/unbind",bdf)
+    @shell.Cmd("sudo",["-n","setpci","-s",bdf,"COMMAND=0000:0004"]).run()
+    write(root+"/remove","1");assert_false(@fs.exists(root))
+    @fs.write_file(output+"/QUIESCED",bdf+"\n"+@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(output+"/driver.mbtx").binary()))+"\n",create_mode=CreateNew)
+    println("EXACT_B3_PCIE_QUIESCED_BEFORE_JTAG_REPROGRAM")
+  } else {
+    assert_false(@fs.exists(output+"/RESTORED"));assert_false(@fs.exists(root))
+    assert_eq(@fs.read_file(output+"/QUIESCED").text(),bdf+"\n"+@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(output+"/driver.mbtx").binary()))+"\n")
+    assert_eq(@fs.read_file(output+"/driver.mbtx").binary(),@fs.read_file("scripts/pblaze3-program-fetch4-pcie.mbtx").binary())
+    write(parent+"/rescan","1")
+    let nodes=["/dev/xdma0_control","/dev/xdma0_user","/dev/xdma0_h2c_0","/dev/xdma0_c2h_0"]
+    @async.with_timeout(10000,()=>{
+      while true {
+        let mut ready=@fs.exists(root)
+        for path in nodes { ready=@fs.exists(path) && ready }
+        if ready { break };@async.sleep(100)
+      }
+    })
+    identity(root)
+    assert_eq(@fs.read_file(root+"/current_link_speed").text().trim().to_owned(),"5.0 GT/s PCIe")
+    assert_eq(@fs.read_file(root+"/current_link_width").text().trim().to_owned(),"8")
+    @shell.Cmd("sudo",["-n","chgrp","jiaanguo"]+nodes).run()
+    @shell.Cmd("sudo",["-n","chmod","660"]+nodes).run()
+    @shell.Cmd("sudo",["-n","lspci","-s",bdf,"-vv"],stdout=ToFile(output+"/after.txt")).run()
+    @fs.write_file(output+"/RESTORED","EXACT_B3_PCIE_RESTORED_GEN2_X8_NO_GLOBAL_RESCAN\n",create_mode=CreateNew)
+    println("EXACT_B3_PCIE_RESTORED_GEN2_X8_NO_GLOBAL_RESCAN")
+  }
+}

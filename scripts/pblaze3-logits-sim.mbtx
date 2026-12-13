@@ -1,0 +1,25 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json"}
+----
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else { fail("TAG") }
+  let root="/work/builds/pblaze3-logits-overlap-20261213-a1"
+  let dest=root+"/triple-simulation-"+tag
+  assert_false(@fs.exists(dest));@fs.mkdir(dest)
+  let exe="/work/src/moonbit1-migration-20261128/lunaflux/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe"
+  @fs.write_file(dest+"/driver.mbtx",@fs.read_file("/work/builds/pblaze3-logits-overlap-20261213-a1/drivers/sim.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("sha256sum",[exe],stdout=ToFile(dest+"/executable.sha256")).run()
+  guard @json.parse(@fs.read_file("/work/builds/pblaze3-speculative-20261210-a1/prompts.json").text()) is {"prompts":Array(prompts),..} else {fail("fixed prompts")}
+  for i,p in prompts {
+    guard p is String(prompt) else {fail("prompt")}
+    let code=@shell.Cmd(exe,["simulate-triple","/work/builds/pblaze3-resident-20261030-a1/model-inputs/device-contract.json","/work/models/qwen3-0.6b-c1899de","f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",dest+"/case\{i}",prompt,if i%2==0 {"7"} else {"8"}],env={"PBLAZE3_LOGITS_OVERLAP":"1","PBLAZE3_GEMV_ROWS2":"1","PBLAZE3_SHARED_LOAD":"1","PBLAZE3_STREAM512":"1","PBLAZE3_BF16_INPUT":"1","PBLAZE3_FUSED_SWIGLU":"1","PBLAZE3_LOSSLESS_E14":"1","PBLAZE3_CONTEXT16":"1","PBLAZE3_CONTIGUOUS_WEIGHTS":"1","PBLAZE3_SUBTILE_WEIGHTS":"1","PBLAZE3_ADAPTIVE_WEIGHTS":"1"},stdout=ToFile(dest+"/case\{i}.log"),stderr=ToFile(dest+"/case\{i}.stderr")).status()
+    @fs.write_file(dest+"/case\{i}.exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg="full triple target case\{i}")
+    guard @json.parse(@fs.read_file(dest+"/case\{i}/triple-result.json").text()) is {"status":"PASS","records":Array(records),..} else {fail("receipt")}
+    for r in 0..<3 {
+      guard records[r] is {"width":3,"published":Number(count,..),..} && count.to_int()==r+1 else {fail("forced branch")}
+    }
+    println("TRIPLE_TARGET_PASS case\{i}")
+  }
+  @fs.write_file(dest+"/PASS","Six full-model triple/serial target comparisons with forced rejection and continuation; not physical throughput or measured acceptance.\n",create_mode=CreateNew)
+}

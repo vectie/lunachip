@@ -43,6 +43,7 @@ fn fast_normalize_product(
   b : @wire.ModuleBuilder,
   sig : @wire.Signal,
   exponent : @wire.Signal,
+  parallel_count~ : Bool = false,
 ) -> (@wire.Signal, @wire.Signal) raise {
   let mut value = sig
   let shifts : Array[@wire.Signal] = []
@@ -53,11 +54,21 @@ fn fast_normalize_product(
       b.shift_left(value, u(b, 6, distance.to_uint64())),
       value,
     )
-    shifts.push(b.reinterpret(empty, @wire.uint(1)))
+    if !parallel_count {
+      shifts.push(b.reinterpret(empty, @wire.uint(1)))
+    }
   }
-  let mut count = shifts[0]
-  for shift in shifts[1:] {
-    count = cat(b, count, shift)
+  // Keep the full normalized product unchanged. Preparing the exponent's
+  // distance directly from the raw product removes the shift/mux dependency
+  // chain without adding a pipeline edge or changing multiplication rounding.
+  let count = if parallel_count {
+    parallel_product_distance(b, sig)
+  } else {
+    let mut count = shifts[0]
+    for shift in shifts[1:] {
+      count = cat(b, count, shift)
+    }
+    count
   }
   (
     value,

@@ -1,0 +1,31 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [repo, output, .. options] &&
+    (options.is_empty() || options == ["release"] || options == ["release","jobs4"]) &&
+    repo.has_prefix("/work/src/") && !@fs.exists(output) else {
+    fail("NVME_REPOSITORY FRESH_EVIDENCE [release [jobs4]]")
+  }
+  @fs.mkdir(output)
+  @fs.write_file(output + "/test-mode.txt", if options.is_empty() { "native debug\n" } else { "native release, complete test inventory, no filtering\n" })
+  for command in ["info", "fmt", "check", "test"] {
+    let args = if command == "fmt" { [command] } else if command == "info" {
+      [command, "--target", "native"]
+    } else { [command, "--target", "native", "--deny-warn", "--jobs", if options==["release","jobs4"] {"4"} else {"2"}] }
+    if command == "test" && !options.is_empty() { args.push("--release") }
+    println("START " + command)
+    let code = @shell.Cmd("moon", args, cwd=repo,
+      stdout=ToFile(output + "/" + command + ".log"),
+      stderr=ToFile(output + "/" + command + ".stderr")).status()
+    @fs.write_file(output + "/" + command + ".exit", code.to_string() + "\n")
+    assert_eq(code, 0, msg=command)
+    println("PASS " + command)
+  }
+  @fs.write_file(output + "/PASS", "moon info, fmt, native check/test with deny-warn.\n")
+}

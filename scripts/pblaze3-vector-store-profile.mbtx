@@ -1,0 +1,118 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn word(bytes : Bytes, offset : Int32) -> Int32 {
+  (bytes[offset].to_uint() |
+  (bytes[offset + 1].to_uint() << 8) |
+  (bytes[offset + 2].to_uint() << 16) |
+  (bytes[offset + 3].to_uint() << 24)).reinterpret_as_int()
+}
+
+///|
+fn span_safe(src : Int32, dst : Int32, n : Int32) -> Bool {
+  src == dst || dst + n <= src || src + n <= dst
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [root, output] && !@fs.exists(output) else {
+    fail("BENCHMARK_DIRECTORY FRESH_PROFILE")
+  }
+  let manifest = @fs.read_file(root + "/manifest.json").binary()
+  guard @json.parse(@fs.read_file(root + "/manifest.json").text())
+    is { "steps": Array(steps), .. } && steps.length() >= 4 else {
+    fail("four measured positions")
+  }
+  let groups : Map[String, Int64] = Map([])
+  let sums = Array::make(16, 0L)
+  let aligned2 = Array::make(16, 0L)
+  let aligned4 = Array::make(16, 0L)
+  let counts = Array::make(16, 0L)
+  let hashes : Map[String, String] = Map([])
+  let mut reductions = 0L
+  let mut store_words = 0L
+  let mut norm_fusion = 0L
+  for step in steps[:4] {
+    guard step is { "programs": Array(programs), .. } else { fail("programs") }
+    for program in programs {
+      guard program is { "file": String(file), .. } && !file.contains("/") else {
+        fail("program basename")
+      }
+      let bytes = @fs.read_file(root + "/" + file).binary()
+      hashes[file] = @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+      assert_eq(bytes.length() % 64, 0)
+      for index in 0..<(bytes.length() / 64) {
+        let base = index * 64
+        let op = word(bytes, base)
+        let dst = word(bytes, base + 4)
+        let a = word(bytes, base + 8)
+        let b = word(bytes, base + 12)
+        let n = word(bytes, base + 16)
+        let k = word(bytes, base + 20)
+        let flags = word(bytes, base + 40)
+        let unary = op == 1 || op == 12
+        let binary = op == 2 || op == 3 || op == 13
+        let safe_b = unary || flags == 2 ||
+          (if flags == 1 { b < dst || dst + n <= b } else { span_safe(b, dst, n) })
+        let vector = (unary || binary) && !(op == 13 && flags == 1) &&
+          n >= 4 && span_safe(a, dst, n) && safe_b
+        if vector {
+          sums[op] += n.to_int64()
+          counts[op] += 1L
+          if (a | dst | n) % 2 == 0 && (unary || flags != 0 || b % 2 == 0) {
+            aligned2[op] += n.to_int64()
+          }
+          if (a | dst | n) % 4 == 0 && (unary || flags != 0 || b % 4 == 0) {
+            aligned4[op] += n.to_int64()
+          }
+        }
+        if (op == 5 || op == 6 || op == 7) && flags == 0 &&
+          (if op == 5 { k } else { n }) >= 4 {
+          reductions += n.to_int64() * (if op == 5 { k.to_int64() } else { 1L })
+        }
+        if op == 15 {
+          store_words += (n / 64 * 64).to_int64()
+        }
+        if op == 3 && flags == 1 && index + 1 < bytes.length() / 64 {
+          let next = base + 64
+          if word(bytes, next) == 3 && word(bytes, next + 40) == 0 &&
+            word(bytes, next + 8) == dst && word(bytes, next + 16) == n {
+            norm_fusion += n.to_int64()
+          }
+        }
+        let key = "op\{op}/n\{n}/k\{k}/flags\{flags}/a_mod4=\{a % 4}/b_mod4=\{b % 4}/dst_mod4=\{dst % 4}"
+        groups[key] = groups.get(key).unwrap_or(0L) + 1L
+      }
+    }
+  }
+  let vector_words = sums.iter().fold(init=0L, (a, b) => a + b)
+  let report : Json = {
+    "schema": "lunachip.vector-store-profile/v1",
+    "positions": 4,
+    "scheduler_hz": 150000000,
+    "manifest_sha256": @crypto.bytes_to_hex_string(@crypto.sha256(manifest)),
+    "program_sha256": ToJson::to_json(hashes),
+    "eligible_vector_elements_per_output": vector_words.to_double() / 4.0,
+    "ordered_reduction_terms_per_output": reductions.to_double() / 4.0,
+    "predicted_stream_issue_ms": (vector_words + reductions).to_double() / 600000.0,
+    "two_lane_issue_saving_ceiling_ms": aligned2.iter().fold(init=0L, (a, b) => a + b).to_double() / 1200000.0,
+    "four_lane_issue_saving_ceiling_ms": aligned4.iter().fold(init=0L, (a, b) => a + b).to_double() / 800000.0,
+    "store_second_pass_saving_ceiling_ms": store_words.to_double() / 600000.0,
+    "adjacent_norm_fusion_saving_ceiling_ms": norm_fusion.to_double() / 600000.0,
+    "vector_elements_total_by_opcode": ToJson::to_json(sums),
+    "vector_descriptors_total_by_opcode": ToJson::to_json(counts),
+    "aligned2_elements_total_by_opcode": ToJson::to_json(aligned2),
+    "aligned4_elements_total_by_opcode": ToJson::to_json(aligned4),
+    "descriptor_shapes_total": ToJson::to_json(groups),
+    "scope": "Four actual timed-position programs. Issue-cycle ceilings omit new drain/control overhead and timing effects. Reductions retain original ordered FP32 feedback. Store second pass is a committed-argmax observer and cannot be removed without preserving B-response fault semantics.",
+  }
+  @fs.write_file(output, report.stringify(indent=2) + "\n", create_mode=CreateNew)
+  println(report.stringify(indent=2))
+}

@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "clock_hz": [
+    120000000,
+    282352941
+  ],
+  "half_ps": [
+    4167,
+    1771
+  ],
+  "matching_markers": [
+    "PASS TV31 n=512 shared=0 warm=0 weight_beats=6674 metadata=4 load=64 outputs=1536",
+    "PASS TV31 n=128 shared=0 warm=1 weight_beats=1669 metadata=8 load=64 outputs=384",
+    "PASS TV31 n=512 shared=1 warm=1 weight_beats=6674 metadata=4 load=32 outputs=1536",
+    "PASS TV31 n=64 shared=0 warm=1 weight_beats=834 metadata=4 load=64 outputs=192",
+    "PASS TV31 cancellation mode=1 no output",
+    "PASS TV31 cancellation mode=2 no output",
+    "PASS TV31 cancellation mode=3 no output",
+    "PASS TV31 n=512 shared=0 warm=1 weight_beats=6674 metadata=4 load=64 outputs=1536",
+    "PASS LOCAL simultaneous=60310 stalled=258850 clear_edges=5111 consecutive=6144"
+  ],
+  "sha256": {
+    "board-v3/SHA256SUMS": "b9b2eb49116c5111f3c364824f7ada7bd60b3dcd83e2a68d91774ecff7f176ac",
+    "tb-v3.sv": "50056df196ea46297c443a663911b8aa57c18b94549b56a33e4fb0a916d6143f",
+    "digital-v3/board.sha256": "4fd74d0611a5f9c6ea47cebb703eb3b94efab63b71c3043ac76efbbac41963ab",
+    "digital-v3/PASS": "642cd8cae5b6a0eedaded14db28ce9e0a4f9e32194a2c65e87cd536ba9005826",
+    "digital-v3/receipt.json": "78b1a671fb6bb93ddc32649d62e0dde1f7ce32ad95539a130ca8d875572cd84f",
+    "replay-c120/PASS": "2c2d5c90fb86e7d9567983848c8b4f94a753f73d9c094faac58c3089ded1f7ae",
+    "replay-c120/inputs.sha256": "cf3b22564b7b4201e6edb214649c6e91137c2a09dcc93f9ba3ca3310e046d959",
+    "replay-c120/clock.json": "2cc2d06086072a1e6ebfd720bfdf3a99da734278a5e1db367abc11d8a6cf7902",
+    "xsim-c120.tcl": "7e9d897f9d31850c1bbdeddae90df0c1808dfbad71a79382a715766179455b69",
+    "replay-c120/replay.command.json": "870bfc2dadfc06d3f600737c2c054c5e8502de8e129667d0914776e1c5584d02",
+    "replay-c120/replay.log": "0470c7f10e208c858fb056653f2bfa92a7f01ba3f208abbcb743642953e2b500",
+    "xsim-c120.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "xsim-c120/simulate.console": "f5c4e510c25e35d8cbb2de3b5d3e4c132eb3e831b008e78a8fedf1eccb4905f0",
+    "xsim-c120/inputs.sha256": "a9881ecad8ab07cf8b1515185214ac7269c3e3779af42fcb4341b4acfa429669",
+    "xsim-c120/SIMULATION_COMPLETE": "12bef4f168b33850fa25563d93384f9ed5c0588e3d7ebf0aa764f22d38bf2082"
+  },
+  "scope": "Same sources, XPM and Verilator at rounded physical clock ratio. Independent of timing, skew, CDC and board gates."
+}

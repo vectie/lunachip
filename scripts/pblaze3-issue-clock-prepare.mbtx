@@ -1,0 +1,158 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+fn hash(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+///|
+fn replace_exact(
+  text : String,
+  old : String,
+  replacement : String,
+  count : Int32,
+) -> String raise {
+  assert_eq(text.split(old).count(), count + 1, msg=old)
+  text.replace_all(old~, new=replacement)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [base, mhz, output] && !@fs.exists(output) else {
+    fail("ACCEPTED_E142_PREFETCH_BOARD 150|200|240 FRESH_BOARD")
+  }
+  let (hz, period, requested) = match mhz {
+    "150" => (150000000, "6.666666666666667", "150.000")
+    "200" => (200000000, "5.000000000000000", "200.000")
+    "240" => (240000000, "4.166666666666667", "240.000")
+    _ => fail("supported exact MMCM targets")
+  }
+  let files : Map[String, Bytes] = Map([])
+  for line in @fs.read_file(base + "/SHA256SUMS").text().trim().split("\n") {
+    guard line.split_once("  ") is Some((digest, name)) &&
+      !name.contains("/") &&
+      name != "." &&
+      name != ".." &&
+      !files.contains(name.to_owned()) else {
+      fail("flat inventory")
+    }
+    let bytes = @fs.read_file(base + "/" + name.to_owned()).binary()
+    assert_eq(hash(bytes), digest.to_owned())
+    files[name.to_owned()] = bytes
+  }
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) &&
+    @json.parse(@utf8.decode(files["board.json"])) is Object(board) else {
+    fail("metadata")
+  }
+  for
+    (key, value) in [
+      ("context16", Json(true)),
+      ("eager_stripe_prefetch", Json(true)),
+      ("matrix_contexts", Json(16)),
+      ("matrix_stripe_max_columns", Json(256)),
+      ("ordered_reduction_issue_interval", Json(2)),
+      ("jtag_inference_core_hz", Json(120000000)),
+      ("requested_mac_hz", Json(300000000)),
+      ("mig_ui_hz", Json(200000000)),
+    ] {
+    assert_eq(job[key], value, msg=key)
+  }
+  let unchanged : Map[String, String] = Map([])
+  for
+    name in [
+      "core.sv", "core.lcir", "controller.sv", "controller.lcir", "bridge.sv", "bridge.lcir",
+    ] {
+    unchanged[name] = hash(files[name])
+  }
+  for name in ["pblaze3_layer_system.sv", "pblaze3_jtag_ddr_status.sv"] {
+    files[name] = @utf8.encode(
+      replace_exact(
+        @utf8.decode(files[name]),
+        "FREQ_HZ 120000000",
+        "FREQ_HZ " + hz.to_string(),
+        1,
+      ),
+    )
+  }
+  let mut recipe = @utf8.decode(files["build.tcl"])
+  for
+    (old, next, count) in [
+      ("8.333333333333333", period, 3),
+      (
+        "scope source must run at 120 MHz",
+        "scope source must run at " + mhz + " MHz",
+        1,
+      ),
+      ("$core_hz!=120000000", "$core_hz!=" + hz.to_string(), 1),
+      ("120/300 target", mhz + "/300 target", 1),
+      (
+        "CONFIG.CLKOUT2_REQUESTED_OUT_FREQ 120.000",
+        "CONFIG.CLKOUT2_REQUESTED_OUT_FREQ " + requested,
+        1,
+      ),
+    ] {
+    recipe = replace_exact(recipe, old, next, count)
+  }
+  files["build.tcl"] = @utf8.encode(recipe)
+  job["jtag_inference_core_hz"] = Json(hz)
+  job["core_period_ns"] = Json(period)
+  job["scheduler_clock_only_experiment"] = true
+  job["arithmetic_and_issue_edges_unchanged"] = true
+  job["sources"] = Json(
+    ["core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv"].map(name => {
+      ({ "path": name, "sha256": hash(files[name]) } : Json)
+    }),
+  )
+  // The inherited board metadata predates E142 and still described II=4.
+  // Carry tested execution metadata from the checked job, preserving board ABI.
+  for
+    key in [
+      "ordered_reduction_issue_interval", "scheduler_reduction_retire_edges", "short_reduction_feedback",
+      "context16", "matrix_contexts", "matrix_stripe_max_columns", "eager_stripe_prefetch",
+      "weight_bank_release", "weight_memory_encoding",
+    ] {
+    board[key] = job[key]
+  }
+  board["core_clock_hz"] = Json(hz)
+  board["scheduler_clock_only_experiment"] = true
+  files["job.json"] = @utf8.encode(Json(job).stringify(indent=2) + "\n")
+  files["board.json"] = @utf8.encode(Json(board).stringify(indent=2) + "\n")
+  files["issue-clock-base-inventory.txt"] = @fs.read_file(base + "/SHA256SUMS").binary()
+  files["issue-clock-identity.json"] = @utf8.encode(
+    (
+      {
+        "status": "PREPARED",
+        "scheduler_hz": hz,
+        "mac_hz": 300000000,
+        "mig_hz": 200000000,
+        "base": base,
+        "unchanged_functional_sources": Json(unchanged),
+        "scope": "Clock metadata and clock generator configuration only. No arithmetic, issue interval, accumulation order, weights or added pipeline edges. Timing and clock-ratio replay remain required.",
+      } : Json).stringify(indent=2) +
+    "\n",
+  )
+  @fs.mkdir(output)
+  let names = files.keys().to_array()
+  names.sort()
+  let inventory = StringBuilder()
+  for name in names {
+    @fs.write_file(output + "/" + name, files[name], create_mode=CreateNew)
+    inventory.write_string(hash(files[name]) + "  " + name + "\n")
+  }
+  @fs.write_file(
+    output + "/SHA256SUMS",
+    inventory.to_string(),
+    create_mode=CreateNew,
+  )
+  println(
+    "E142_CLOCK_ONLY_PREPARED " + mhz + "MHz unchanged arithmetic and pipeline",
+  )
+}

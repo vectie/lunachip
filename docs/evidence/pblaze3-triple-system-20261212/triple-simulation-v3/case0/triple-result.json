@@ -1,0 +1,103 @@
+{
+  "status": "PASS",
+  "physical_execution": false,
+  "forced_branches": true,
+  "exact_generated_logit_words": 1519360,
+  "prompt_positions_checked": 4,
+  "tokens": [
+    785,
+    6722,
+    315,
+    9625,
+    374,
+    12095,
+    13,
+    576,
+    6722,
+    315,
+    15344,
+    374
+  ],
+  "records": [
+    {
+      "position": 4,
+      "inputs": [
+        374,
+        12096,
+        13
+      ],
+      "targets": [
+        12095,
+        13,
+        576
+      ],
+      "published": 1,
+      "width": 3,
+      "program_chunks": 21,
+      "matrices": 971,
+      "load_words": 485312,
+      "broadcast_words": 287744,
+      "saved_load_words": 575488,
+      "exact_logit_words": 455808
+    },
+    {
+      "position": 5,
+      "inputs": [
+        12095,
+        13,
+        577
+      ],
+      "targets": [
+        13,
+        576,
+        745
+      ],
+      "published": 2,
+      "width": 3,
+      "program_chunks": 22,
+      "matrices": 971,
+      "load_words": 542656,
+      "broadcast_words": 345088,
+      "saved_load_words": 690176,
+      "exact_logit_words": 455808
+    },
+    {
+      "position": 7,
+      "inputs": [
+        576,
+        6722,
+        315
+      ],
+      "targets": [
+        6722,
+        315,
+        15344
+      ],
+      "published": 3,
+      "width": 3,
+      "program_chunks": 25,
+      "matrices": 971,
+      "load_words": 657344,
+      "broadcast_words": 459776,
+      "saved_load_words": 919552,
+      "exact_logit_words": 455808
+    },
+    {
+      "position": 10,
+      "inputs": [
+        15344
+      ],
+      "targets": [
+        374
+      ],
+      "published": 1,
+      "width": 1,
+      "program_chunks": 11,
+      "matrices": 971,
+      "load_words": 640320,
+      "broadcast_words": 0,
+      "saved_load_words": 0,
+      "exact_logit_words": 151936
+    }
+  ]
+}

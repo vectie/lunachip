@@ -1,0 +1,42 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/encoding/utf8"}
+----
+async fn main {
+  guard @env.args()[1:] is [model,out] && !@fs.exists(out) else {fail("MODEL FRESH_REPORT")}
+  let file=@fs.open(model,mode=ReadOnly);defer file.close()
+  let first=file.read_exactly_at(8,position=0L)
+  let mut bytes=0L
+  for i in 0..<8 {bytes=bytes|(first[i].to_int64()<<(8*i))}
+  assert_true(bytes>0L && bytes<1048576L)
+  guard @json.parse(@utf8.decode(file.read_exactly_at(bytes.to_int(),position=8L))) is Object(tensors) else {fail("header")}
+  let groups : Map[String,Int]=Map([])
+  let details : Array[Json]=[]
+  let mut total=0L
+  let mut packets=0L
+  for name,tensor in tensors {
+    if name=="lm_head.weight" {continue}
+    guard tensor is {"dtype":"BF16","shape":[Number(n,..),Number(k,..)],..} else {continue}
+    let rows=n.to_int();let columns=k.to_int()
+    assert_true(n==rows.to_double() && k==columns.to_double() && rows%64==0)
+    let mut first=0
+    let mut edges=0L
+    let mut count=0
+    while first<rows {
+      let descriptor=(rows-first).min(4096)
+      let mut group=512
+      while descriptor%group!=0 {group/=2}
+      let number=descriptor/group
+      groups[group.to_string()]=groups.get(group.to_string()).unwrap_or(0)+number
+      edges+=18L*columns.to_int64()*number.to_int64()
+      count+=number;first+=descriptor
+    }
+    total+=edges;packets+=2L*(rows/64).to_int64()*columns.to_int64()
+    details.push({"matrix":name,"groups":count,"ring_edges":edges})
+  }
+  assert_eq(details.length(),197);assert_eq(packets,18624512L)
+  @fs.write_file(out,({"status":"GEOMETRY_BUDGET_ONLY","groups_by_rows":ToJson::to_json(groups),
+    "vector_packets":packets,"fixed_phase_edges":total,"fixed_phase_issue_ms_at_300MHz":total.to_double()/300000.0,
+    "ideal_full_16_slot_issue_ms":packets.to_double()*18.0/16.0/300000.0,
+    "details":Json(details),"scope":"Header-only estimate using 512-or-smaller groups and fixed 18-edge recurrence; charges empty row phases, excludes group launch/drain, misses, CDC, DDR stalls, scalar work, speculation and model acceptance."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("PAIR_SHAPE_PHASE_BUDGET_RECORDED")
+}

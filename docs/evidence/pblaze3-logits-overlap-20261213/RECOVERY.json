@@ -1,0 +1,15 @@
+{
+  "status": "VERIFIED_SELECTED_RECOVERY_ARCHIVE",
+  "files": 11700,
+  "sha256_inventory": "443d7bd059657be25039d46760ba348419e43ba26863284567066d16ae3da836",
+  "original": "/work/builds/pblaze3-logits-overlap-20261213-a1",
+  "omitted_paths": [
+    "drivers/_build",
+    "replay-v2/prior-cache-inputs",
+    "physical-v2/accepted.dcp",
+    "physical-v2/routed-candidate.dcp",
+    "replay-m274/prior-cache-inputs"
+  ],
+  "removed_paths": [],
+  "scope": "Selected evidence has matching SHA256 and byte-for-byte cmp. Includes WB11 single/double buffer cohorts, XPM crossing audits, accepted bitstream, WB11 attempts, RTL, logs, solver models/traces, source delta and model logits. Installed tools/compiler outputs and regenerable DCPs stay on NVMe/VM. Frozen CPU drafts, original model and older proofs are referenced by pinned paths/hashes in the verified prior recovery archives without copying old regression archives. No existing file was removed. Physical outcome is closeout.json; this archive does not upgrade failed timing or unmeasured performance."
+}

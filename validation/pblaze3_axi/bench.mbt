@@ -8,6 +8,7 @@ priv struct Bench {
   rows : StringBuilder
   memory : Map[UInt64, UInt64]
   reads : Array[UInt64]
+  read_lengths : Array[Int32]
   delivered_at_ar : Array[Int32]
   writes : Array[UInt64]
   responses : Array[(Array[UInt64], UInt64, UInt64)]
@@ -20,6 +21,9 @@ priv struct Bench {
   latency : Int32
   read_credits : Int32
   stripe512 : Bool
+  lossless_e14 : Bool
+  paired_e13 : Bool
+  adaptive_weights : Bool
   mut outstanding : Int32
   mut peak_outstanding : Int32
   mut bd : Int32?
@@ -221,6 +225,9 @@ fn Bench::step(self : Bench) -> Unit raise {
         len == 0 ||
         (len == 3 && self.lanes == 32) ||
         (len == 7 && self.stripe512 && self.lanes == 32) ||
+        (len == 6 && self.lossless_e14 && self.lanes == 32) ||
+        (len == 12 && self.paired_e13 && self.lanes == 32) ||
+        ((len == 11 || len == 13) && self.adaptive_weights && self.lanes == 32) ||
         (self.lanes >= 8 && len == 32 / self.lanes - 1),
       )
       assert_eq(1UL << value(self.sim, "m_axi_arsize").to_int(), bytes)
@@ -241,7 +248,11 @@ fn Bench::step(self : Bench) -> Unit raise {
       }
       self.outstanding += 1
       self.peak_outstanding = self.peak_outstanding.max(self.outstanding)
-      assert_true(self.outstanding <= (if self.lanes >= 8 { 16 } else { 1 }))
+      self.read_lengths.push(len)
+      assert_true(
+        self.outstanding <= (if self.lanes >= 8 { 16 } else { 1 }),
+        msg="cycle=\{self.cycle} outstanding=\{self.outstanding} read_fault=\{self.read_fault} bad_last=\{self.bad_last}",
+      )
       self.reads.push(a)
       self.delivered_at_ar.push(self.responses.length())
     }
@@ -340,6 +351,15 @@ fn bench(
   latency~ : Int32 = 0,
   read_credits~ : Int32 = 32,
   compare_staged_response_last~ : Bool = false,
+  lossless_e14~ : Bool = false,
+  contiguous_weights~ : Bool = false,
+  paired_e13~ : Bool = false,
+  adaptive_weights~ : Bool = false,
+  metadata_prefetch~ : Bool = false,
+  compact_extent~ : Bool = false,
+  capture_stream_header~ : Bool = false,
+  staged_fill~ : Bool = false,
+  staged_response_last~ : Bool = false,
 ) -> Bench raise {
   let hw = @axi.bridge(
     streaming~,
@@ -351,6 +371,15 @@ fn bench(
     stripe512~,
     prefetch_row_blocks~,
     store_bursts=deep_batch,
+    lossless_e14~,
+    contiguous_weights~,
+    paired_e13~,
+    adaptive_weights~,
+    metadata_prefetch~,
+    compact_extent~,
+    capture_stream_header~,
+    staged_fill~,
+    staged_response_last~,
   )
   let s = @sim.Simulator::prepare(hw)
   for node in hw.nodes() {
@@ -373,6 +402,10 @@ fn bench(
             stripe512~,
             prefetch_row_blocks~,
             store_bursts=deep_batch,
+            lossless_e14~,
+            contiguous_weights~,
+            paired_e13~,
+            adaptive_weights~,
             staged_response_last=true,
           ),
         ),
@@ -388,6 +421,7 @@ fn bench(
     rows: StringBuilder(),
     memory: Map([]),
     reads: [],
+    read_lengths: [],
     delivered_at_ar: [],
     writes: [],
     responses: [],
@@ -408,6 +442,9 @@ fn bench(
     latency,
     read_credits,
     stripe512,
+    lossless_e14,
+    paired_e13,
+    adaptive_weights,
     outstanding: 0,
     peak_outstanding: 0,
     bd: None,

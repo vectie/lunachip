@@ -15,9 +15,20 @@ fn cycle_profile(
   fn state(s : UInt64) -> @wire.Signal raise {
     eq(b, c["state"], s)
   }
-  let bank = state(18UL)
-  let issue = state(20UL)
-  let handoff = b.bit_and(b.register_in(d, bank, reset~), issue)
+  let original_bank = state(18UL)
+  let original_issue = state(20UL)
+  let handoff = b.bit_and(
+    b.register_in(d, original_bank, reset~),
+    original_issue,
+  )
+  let (bank, issue) = match c.get("subtile_wait") {
+    Some(wait) =>
+      (
+        b.bit_or(original_bank, wait),
+        b.bit_and(original_issue, b.bit_not(wait)),
+      )
+    None => (original_bank, original_issue)
+  }
   let drain = state(21UL)
   let advance = state(22UL)
   let write = state(23UL)

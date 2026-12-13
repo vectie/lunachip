@@ -1,0 +1,42 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [baseline, output] && !@fs.exists(output) else {
+    fail("QUALIFIED_120MHZ_PROGRAM_DRIVER NEW_FUSED_DRIVER")
+  }
+  let source = @fs.read_file(baseline).text()
+  let marker = "set img [file normalize [lindex $argv 0]]"
+  assert_eq(source.split(marker).count(), 2)
+  assert_eq(source.split("$argc!=3").count(), 2)
+  let additional =
+    #|# Vendor XPM replay and full Verilator replay cover different scopes.
+    #|if {[string first {PASS SWG1 focused vendor replay} [read_text simulate.console]]<0} {error {focused vendor replay missing}}
+    #|set full [file normalize [lindex $argv 3]]
+    #|set receipt [read_text $full/SIMULATION_COMPLETE]
+    #|if {{BOARD_PCIE_BASE_PASS 0x80100000} ni [split $receipt "\n"]} {error {physical PCIe address-map replay required}}
+    #|foreach name {inputs.sha256 simulate.console} {
+    #| if {[exec sha256sum $full/$name] ni [split $receipt "\n"]} {error "full replay receipt differs: $name"}
+    #|}
+    #|if {![regexp -line {^FULL_VERILATOR_SWG1_PASS 5.050 amd64 c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299$} $receipt] || ![regexp -line {^PINNED_YOSYS_SWG1_PASS 0.68 10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775$} $receipt]} {error {full replay or pinned synthesis absent}}
+    #|set full_inventory [lindex [split [read_text $full/inputs.sha256] "\n"] 0]
+    #|if {$full_inventory ne $inventory} {error {full and focused replay source inventories differ}}
+    #|set full_log [read_text $full/simulate.console]
+    #|if {[string first {PASS complete ordered system replay} $full_log]<0 || [regexp {(FATAL|Fatal|ERROR)} $full_log]} {error {full replay incomplete}}
+  @fs.write_file(
+    output,
+    source
+    .replace(old="$argc!=3", new="$argc!=4")
+    .replace(
+      old="COMPLETE_SYSTEM_SIMULATION",
+      new="FOCUSED_VENDOR_SIMULATION FULL_VERILATOR_RECEIPT",
+    )
+    .replace(old=marker, new=additional + "\n" + marker),
+    create_mode=CreateNew,
+  )
+}

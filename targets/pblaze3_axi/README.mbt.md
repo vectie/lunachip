@@ -53,6 +53,14 @@ fault 1. Independent AW and W stalls preserve the address and data.
 
 ## Qwen streaming interface
 
+The opt-in `lossless_e14=true` 1024-bit/1 KiB profile accepts exact `fa`/`fe`
+encoded row tags. It issues seven physical 128-byte beats and restores eight
+logical BF16 beats, retaining the original row pitch and checked 1024-byte
+extent. Physical read credits and logical packet completion are separate;
+malformed framing freezes credits until coordinated reset. Raw requests on the
+same profile remain supported. This experimental encoding is not yet physically
+qualified; see [the E141 contract and evidence](../../docs/PBLAZE3_MATRIX_E14.md).
+
 The 256-bit image uses `bridge(streaming=true)`. The 512-bit image uses
 `bridge(streaming=true, wide512=true)`. Both use a 40 MHz compute clock,
 a 200 MHz MIG user clock and a 64-bit DDR3-1600 bus on this board.

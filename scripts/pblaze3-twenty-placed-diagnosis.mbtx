@@ -1,0 +1,40 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is [tag] && tag=="v6" else {fail("v6")}
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let name="placed-diagnosis-"+tag
+  let script=root+"/"+name+".tcl"
+  assert_false(@fs.exists(script))
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let checkpoint=root+"-route-"+tag+"/placed.dcp"
+  let identity=@shell.Cmd("ssh",ssh+[peer,"sha256sum "+quote(checkpoint)]).output();identity.check()
+  guard identity.stdout().trim().split_once("  ") is Some((digest,path)) && path==checkpoint && digest.length()==64 else {fail("placed checkpoint identity")}
+  @fs.write_file(root+"/"+name+".sha256",identity.stdout(),create_mode=CreateNew)
+  let tcl=
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {CHECKPOINT FRESH_OUTPUT}}
+    #|lassign $argv checkpoint output
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {@DIGEST@}} {error {placed checkpoint identity}}
+    #|file mkdir $output
+    #|set f [open $output/identity.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|puts $f {READ_ONLY_PLACEMENT_ESTIMATE. Not routed timing or a programming receipt.}
+    #|close $f
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $checkpoint
+    #|report_design_analysis -congestion -file $output/congestion.rpt
+    #|report_timing -delay_type max -max_paths 16 -file $output/worst-setup.rpt
+    #|report_timing_summary -file $output/timing-summary.rpt
+    #|close_design
+  @fs.write_file(script,tcl.replace(old="@DIGEST@",new=digest.to_owned())+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),script,peer+":"+root+"-"+name+".tcl"]).run()
+  let command=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-"+name+".tcl","-tclargs",checkpoint,root+"-"+name]
+  let code=@shell.Cmd("ssh",ssh+[peer,command.map(quote).join(" ")],stdout=ToFile(root+"/"+name+".log"),stderr=ToFile(root+"/"+name+".stderr")).status()
+  @fs.write_file(root+"/"+name+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),peer+":"+root+"-"+name+"/",root+"/"+name+"/"]).run()
+  println("READ_ONLY_SPREAD_PLACEMENT_DIAGNOSIS_REPORTED")
+}

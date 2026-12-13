@@ -1,0 +1,73 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+#derive(FromJson)
+struct Memory { address : UInt64; words : Array[UInt32] }
+#derive(FromJson)
+struct Fixture {
+  schema : String
+  source_program : String
+  program_words : Array[UInt32]
+  assets : Array[Memory]
+  outputs : Array[Memory]
+}
+
+async fn main {
+  guard @env.args()[1:] is [source, path, output] && !@fs.exists(output) else { fail("BASELINE_FIXTURE E142_FIXTURE FRESH_RECEIPT") }
+  let old : Fixture = @json.from_json(@json.parse(@fs.read_file(source).text()))
+  let next : Fixture = @json.from_json(@json.parse(@fs.read_file(path).text()))
+  assert_eq(next.schema, "lunachip.adapter-fixture/v1")
+  assert_true(@fs.file_size(path) <= 1048576L)
+  assert_eq(next.program_words[48:].to_owned(), old.program_words[96:].to_owned())
+  assert_eq(next.outputs.length(), old.outputs.length()-1)
+  for i in 1..<next.outputs.length() {
+    assert_eq(next.outputs[i].address, old.outputs[i+1].address)
+    assert_eq(next.outputs[i].words, old.outputs[i+1].words)
+  }
+  let encoded = Array::make(next.program_words.length()*4, b'\x00')
+  for i, word in next.program_words { for j in 0..<4 { encoded[i*4+j] = (word>>(8*j)).to_byte() } }
+  assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(Bytes::from_array(encoded[:]))), next.source_program)
+  let bytes : Map[UInt64, Byte] = Map([])
+  for asset in next.assets {
+    assert_true(asset.words.length() <= 4096 && !asset.words.is_empty())
+    assert_true(asset.address % 4UL == 0UL && asset.address + asset.words.length().to_uint64()*4UL <= 0x80000000UL)
+    for i, word in asset.words { for j in 0..<4 {
+      let address = asset.address + (4*i+j).to_uint64()
+      assert_false(bytes.contains(address))
+      bytes[address] = (word>>(8*j)).to_byte()
+    } }
+  }
+  let output_ranges : Array[(UInt64, UInt64)] = []
+  for address in 0x7fff0000UL..<0x7fff0040UL { assert_false(bytes.contains(address), msg="reserved resident identity") }
+  for memory in next.outputs {
+    let start = memory.address-4UL
+    let end = memory.address+memory.words.length().to_uint64()*4UL+4UL
+    assert_true(memory.address >= 4UL && memory.address%4UL == 0UL && end<=0x80000000UL)
+    for (a,b) in output_ranges { assert_true(end<=a || start>=b, msg="overlapping output or sentinel") }
+    output_ranges.push((start,end))
+    for address in start..<end { assert_false(bytes.contains(address)) }
+  }
+  // Independently invert the hardware group/half/paired-row mapping and E14.
+  for row in 0..<64 { for col in 0..<1024 {
+    let physical_row = row/2+(if col>=512 {32} else {0})
+    let physical_column = col%512/256*512+row%2*256+col%256
+    let slot = physical_row*2+physical_column/512
+    let bit = physical_column%512*14
+    let address = 0x50000000UL+(slot*1024+bit/8).to_uint64()
+    let packed = bytes[address].to_uint() | (bytes[address+1UL].to_uint()<<8) | (bytes[address+2UL].to_uint()<<16)
+    let code = (packed>>(bit%8))&16383U
+    let word = (code&127U)|(((code>>8)+80U)<<7)|((code&128U)<<8)
+    assert_eq(word, 0x3f80U+row.reinterpret_as_uint())
+  } }
+  for slot in 0..<128 { for i in 896..<1024 { assert_eq(bytes[0x50000000UL+(slot*1024+i).to_uint64()], b'\x00') } }
+  for i in 0..<1024 { for j, b in [b'\x00',b'\x00',b'\x80',b'\x3f'] { assert_eq(bytes[0x7fff1000UL+(i*4+j).to_uint64()], b) } }
+  assert_eq(next.outputs[0].words, Array::makei(64,r => Float::from_double((1024+8*r).to_double()).reinterpret_as_uint()))
+  @fs.write_file(output, "E142_FIXTURE_OFFLINE_PASS all65536BF16words guards original_scalar_descriptors_and_outputs\n", create_mode=CreateNew)
+  println("E142_FIXTURE_OFFLINE_PASS")
+}

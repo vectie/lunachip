@@ -1,0 +1,59 @@
+{
+  "status": "PASS",
+  "profile": "TV31",
+  "scheduler_hz": 120000000,
+  "array_hz": 282352941,
+  "outputs": 216,
+  "windows": 75,
+  "width_1_2_3": [
+    0,
+    3,
+    72
+  ],
+  "positions": 222,
+  "proposals": 147,
+  "accepted": 141,
+  "discarded_positions": 6,
+  "matrix_ms": {
+    "packet": 26.945185185185185,
+    "command_credit": 7.425660300925926,
+    "exclusive_wait": 1.7036484182098766,
+    "handoff": 0.01318287037037037,
+    "drain": 0.8153166280864198,
+    "advance": 0.02700613425925926,
+    "row_write": 1.0620370370370371
+  },
+  "nonmatrix_ms": {
+    "load": 5.5979378086419755,
+    "store": 2.688876273148148,
+    "scratch_gemv": 6.597785185185185,
+    "loader": 2.9493126929012345,
+    "descriptor": 2.663949074074074,
+    "remaining": 9.194262731481489
+  },
+  "host_outside_FPGA_ms": 6.5695318040123425,
+  "serial_control_tps": 6.648538892262591,
+  "observed_tps": 13.467343793049196,
+  "gap_to_20_ms": 24.25369214351852,
+  "gap_to_20_FPGA_only_ms": 17.684160339506178,
+  "ideal_matrix_ms_at_actual_widths": 34.05871409468717,
+  "matrix_avoidable_upper_ms": 3.933322479386902,
+  "minimum_nonmatrix_to_hide_at_zero_host_ms": 13.750837860119276,
+  "same_cycles_at_133mhz_ms": 60.915744457844916,
+  "scope": "Per committed output. The matrix bound sums max of peak DDR, scheduler packet issue and one 64-lane MAC per fast tick separately per actual window. Assumes full overlap inside each window and serial windows, no tails, handoff or drains. The same-cycle clock counterfactual is arithmetic only. Changing clocks also changes stalls. CPU work concurrent with the FPGA is not added twice.",
+  "inputs_sha256": {
+    "/work/builds/pblaze3-triple-local-20261212-a1/result-v1.json": "58856a72360507e2f60dbb816290c1724ceb70b9ad9be1ea30d2febb40ed62ec",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c0-v1/profile-report.json": "063cebc94469b9b92d86a8405bc676504dbe46ddd220c277f30075d371f5e9d7",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c0-v1/benchmark/speculative-measurements.json": "2120659845ce37fa6c0113430af564f74804a424f045abec1a3fe4899ac52bad",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c1-v1/profile-report.json": "7e7fb9d223387256dae148c3b501870ea5268f62ea121723bfba0d22e5acbc7e",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c1-v1/benchmark/speculative-measurements.json": "ef32b72765fbdb27b2918202373e57259c15a82200a7ae8c19bcac148bc226f4",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c2-v1/profile-report.json": "23cef161cc602419e165a1403e09045a2cc8ad12f4197a2bf45ee98706decd13",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c2-v1/benchmark/speculative-measurements.json": "5e4c2f61a6a1c475032d1e7ef645ac651f6fcbdf7d31c3985d6015981ea17198",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c3-v1/profile-report.json": "f49a83a469ae41e960bfe81daaa3e7d8b2a425c8a5b295b9eb9be19d9b03bc00",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c3-v1/benchmark/speculative-measurements.json": "8513be8bf1c885877ffb614e9c26f83b01cf711a231e3f80659395dee294f22a",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c4-v1/profile-report.json": "484f934fa54d010a951e53cc93460497a552562d2f44424373673dba1cbb936b",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c4-v1/benchmark/speculative-measurements.json": "2c7b37457ff1086754bc1a2a9769cab473cff6fac498b244a5bc0679eb9ec6a7",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c5-v1/profile-report.json": "81e7b5adc57035b1a51f02e54d78885950c428eac9537c411c518abb06721434",
+    "/work/builds/pblaze3-triple-local-20261212-a1/physical-run-q8-c5-v1/benchmark/speculative-measurements.json": "c2da6caa11489660fe7a2a5659306f78fae677e5a527b7ae0ff17f5a53a50774"
+  }
+}

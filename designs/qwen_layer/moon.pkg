@@ -8,11 +8,16 @@ import {
   "vectie/lunachip/wave",
   "vectie/lunachip/wave/sim",
   "moonbitlang/core/math",
+  "vectie/lunachip/ir",
+  "vectie/lunachip/emit/systemverilog" @sv,
+  "moonbitlang/core/env",
 } for "test"
 
 import {
   "vectie/lunachip/wave",
   "vectie/lunachip/wave/sim",
+  "vectie/lunachip/emit/systemverilog" @sv,
+  "moonbitlang/core/env",
 } for "wbtest"
 
 supported_targets = "native"

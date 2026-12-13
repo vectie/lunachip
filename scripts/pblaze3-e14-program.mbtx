@@ -1,0 +1,40 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [baseline, output] && !@fs.exists(output) else {
+    fail("QUALIFIED_FUSED_PROGRAM_DRIVER NEW_E14_DRIVER")
+  }
+  let source = @fs.read_file(baseline).text()
+  let marker = "set img [file normalize [lindex $argv 0]]"
+  assert_eq(source.split(marker).count(), 2)
+  let extra =
+    #|if {{REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS} ni [split $physical "\n"]} {error {independent reopened timing required}}
+    #|cd $simulation
+    #|if {[exec sha256sum e14.console] ni [split $simulated "\n"]} {error {E141 vendor log identity differs}}
+    #|set e14_vendor [read_text e14.console]
+    #|if {[string first {PASS E141 focused vendor replay} $e14_vendor]<0 || [regexp {(FATAL|Fatal|ERROR)} $e14_vendor]} {error {E141 vendor replay incomplete}}
+    #|foreach marker {{PASS E141 exact physical bytes and complete ordered matrix replay} {PASS in-flight reset with outstanding matrix work}} {if {[string first $marker $full_log]<0} {error "missing $marker"}}
+    #|if {{E141_BRIDGE_DIGITAL_GATES_PASS bounded40_negative9} ni [split $receipt "\n"]} {error {E141 physical credit and decoder proof receipt required}}
+    #|if {{E141_FULL_MODEL_EXACT_ROUNDTRIP_PASS} ni [split $receipt "\n"]} {error {E141 model proof receipt required}}
+  @fs.write_file(
+    output,
+    source.replace(
+      old=marker,
+      new=extra +
+        "\n" +
+        marker +
+        "\n" +
+        (
+          #|if {[string first {E141_PCIE_TAG_REGISTER_CLONE} [read_text $img/frequency.txt]]>=0 && {PCIE_TAG_CLONE_REOPENED_EQUIVALENCE_PASS} ni [split $physical "\n"]} {error {independent PCIe replica equivalence required}}
+          #|if {[string first {E141_CORE_REQUEST_LUT_CLONE} [read_text $img/frequency.txt]]>=0 && {CORE_REQUEST_CLONE_REOPENED_EQUIVALENCE_PASS} ni [split $physical "\n"]} {error {independent request replica equivalence required}}
+        ),
+    ),
+    create_mode=CreateNew,
+  )
+}

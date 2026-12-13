@@ -1,0 +1,151 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+fn once(source : String, old : String, next : String) -> String raise {
+  assert_eq(source.split(old).count(), 2, msg=old)
+  source.replace(old~, new=next)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, bundle, checkpoint_sha, output] &&
+    !@fs.exists(output) &&
+    checkpoint_sha.length() == 64 &&
+    checkpoint_sha
+    .iter()
+    .all(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) else {
+    fail("ACCEPTED_PREFETCH_ROUTE BOARD OPTIMIZED_SHA256 FRESH_TCL")
+  }
+  let job = @json.parse(@fs.read_file(bundle + "/job.json").text())
+  let memory_ports = job
+    is {
+      "pipeline_scheduler_memory": true,
+      "arithmetic_and_issue_intervals_unchanged": true,
+      ..
+    } || job is { "vector4": true, "pipeline_scheduler_memory": true,
+      "elementwise_lanes": 4, "ordered_reduction_unchanged": true, .. }
+  assert_true(
+    memory_ports ||
+    job
+    is {
+      "scheduler_clock_only_experiment": true,
+      "arithmetic_and_issue_edges_unchanged": true,
+      ..
+    },
+  )
+  guard job
+    is {
+      "jtag_inference_core_hz": Number(hz, ..),
+      "core_period_ns": String(period),
+      "eager_stripe_prefetch": true,
+      "ordered_reduction_issue_interval": 2,
+      ..
+    } else {
+    fail("qualified E142 clock or memory-port profile")
+  }
+  let mhz = hz.to_int() / 1000000
+  assert_true(
+    [150, 200, 240].contains(mhz) && hz == (mhz * 1000000).to_double(),
+  )
+  let original = @fs.read_file(template).text()
+  let mut result = once(
+    original, "d42eb7783734d8ea3a9753260c48061b2a195783b310318161792e36fb4d5bc8",
+    checkpoint_sha,
+  )
+  result = once(
+    result,
+    "pblaze3_i/clocks/clk_core 8.333333333333333",
+    "pblaze3_i/clocks/clk_core " + period,
+  )
+  result = once(
+    result,
+    "SCHEDULER_HZ=120000000",
+    "SCHEDULER_HZ=" + (mhz * 1000000).to_string(),
+  )
+  let replication =
+    #|phys_opt_design -directive AggressiveExplore
+    #|# Preserve every arithmetic edge. Only vendor physical replication of
+    #|# existing FDRE drivers is requested, scoped to observed core bottlenecks.
+    #|set core_clock [get_clocks -of_objects [get_pins pblaze3_i/clocks/clk_core]]
+    #|if {[llength $core_clock]!=1} {error {one scheduler clock required}}
+    #|report_timing -group $core_clock -max_paths 64 -file core-before-replication.rpt
+    #|set selected {}
+    #|set rf [open issue-clock-replication.txt {WRONLY CREAT EXCL}]
+    #|puts $rf [exec sha256sum $bundle/core.sv $bundle/core.lcir $bundle/SHA256SUMS $checkpoint]
+    #|# Baseline path: FDRE address/control fanout 260, 7.995 ns routing,
+    #|# zero LUT levels. Select actual direct FDRE-to-BRAM address nets,
+    #|# including equivalent renamed/merged registers after fresh synthesis.
+    #|foreach ram [get_cells -hier -filter {NAME =~ *accelerator/inst/core_i/* && REF_NAME =~ RAMB*}] {
+    #| foreach pin [get_pins -of_objects $ram -filter {DIRECTION == IN && REF_PIN_NAME =~ ADDR*}] {
+    #|  set net [get_nets -of_objects $pin]
+    #|  if {[llength $net]!=1} {continue}
+    #|  set segments [get_nets -segments $net]
+    #|  set drivers [get_pins -leaf -of_objects $segments -filter {DIRECTION == OUT}]
+    #|  if {[llength $drivers]!=1} {continue}
+    #|  set driver [get_cells -of_objects $drivers]
+    #|  if {[get_property REF_NAME $driver] ne {FDRE} || ![string match {*accelerator/inst/core_i/*} $driver]} {continue}
+    #|  set count [llength [get_pins -leaf -of_objects $segments -filter {DIRECTION == IN}]]
+    #|  if {$count<32} {continue}
+    #|  if {[llength [get_clocks -quiet -of_objects $net]]} {error {address data must not be a clock}}
+    #|  puts $rf "BRAM_ADDRESS_BEFORE net=$net driver=$drivers fanout=$count endpoint=$pin"
+    #|  lappend selected $net
+    #| }
+    #|}
+    #|# Also cover observed high-fanout ingress/reset control drivers, but only
+    #|# actual failing scheduler paths in the accelerator, never unrelated IP.
+    #|foreach path [get_timing_paths -group $core_clock -slack_lesser_than 0 -max_paths 256 -nworst 1] {
+    #| set driver [get_cells -of_objects [get_pins [get_property STARTPOINT_PIN $path]]]
+    #| if {[llength $driver]!=1 || [get_property REF_NAME $driver] ne {FDRE} || ![string match {*accelerator/inst/*} $driver]} {continue}
+    #| set q [get_pins -of_objects $driver -filter {REF_PIN_NAME == Q}]
+    #| set net [get_nets -of_objects $q]
+    #| if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]]} {continue}
+    #| set count [llength [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]
+    #| if {$count<128} {continue}
+    #| puts $rf "FAILING_CONTROL_BEFORE net=$net driver=$q fanout=$count slack=[get_property SLACK $path] endpoint=[get_property ENDPOINT_PIN $path]"
+    #| lappend selected $net
+    #|}
+    #|set selected [lsort -unique $selected]
+    #|puts $rf "SELECTED_VENDOR_REPLICATION_NETS [llength $selected]"; flush $rf
+    #|if {[llength $selected]} {phys_opt_design -force_replication_on_nets $selected}
+    #|puts $rf {VENDOR_PHYSICAL_OPTIMIZATION_ONLY_NO_ADDED_PIPELINE_EDGE_NOT_TIMING_ACCEPTANCE}; close $rf
+    #|report_timing -group $core_clock -max_paths 64 -file core-after-replication.rpt
+    #|report_high_fanout_nets -max_nets 50 -file issue-clock-high-fanout.rpt
+    #|write_checkpoint refined.dcp
+  result = once(
+    result,
+    "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp",
+    if memory_ports {
+      (
+        #|phys_opt_design -directive AggressiveExplore
+        #|set core_clock [get_clocks -of_objects [get_pins pblaze3_i/clocks/clk_core]]
+        #|if {[llength $core_clock]!=1} {error {one scheduler clock required}}
+        #|report_timing -group $core_clock -max_paths 64 -file core-before-replication.rpt
+        #|report_high_fanout_nets -max_nets 50 -file issue-clock-high-fanout.rpt
+        #|write_checkpoint refined.dcp
+      )
+    } else {
+      replication
+    },
+  )
+  for
+    gate in [
+      "DDR_CARRY_REMAP_SCOPE_PASS", "physical_clock_guard $log", "pblaze_assert_transport_reset_boundary routed $log",
+      "ROUTED_FULLY", "get_property SLACK $p]<0", "write_checkpoint accepted.dcp",
+      "eval [string range $recipe $final end]",
+    ] {
+    assert_true(original.contains(gate))
+    assert_eq(result.split(gate).count(), original.split(gate).count())
+  }
+  @fs.write_file(output, result, create_mode=CreateNew)
+  println(
+    "CLOCK_ROUTE_PREPARED scheduler_MHz=" +
+    mhz.to_string() +
+    " all timing gates retained",
+  )
+}

@@ -1,0 +1,56 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env" }
+----
+async fn main {
+  guard @env.args()[1:] is [input,output] && !@fs.exists(output) else {fail("FORMAL_INPUT FRESH_PROBE")}
+  let original=@fs.read_file(input+"/formal.sv").text()
+  let ports=original.split(");\nwire bridge_poisoned;").to_array()
+  assert_eq(ports.length(),2)
+  let declarations=ports[0].to_owned().replace(old="module pblaze3_axi_formal(",new="").replace_all(old="input wire",new="reg").replace_all(old=",\n",new=";\n")+";\n"
+  let instance=ports[1].split(");\n").to_array()[0].to_owned()+");\n"
+  let assignments=StringBuilder()
+  for line in declarations.split("\n") {
+    if line.has_prefix("reg ") {assignments.write_string(line.strip_suffix(";").unwrap().split(" ").last().unwrap().to_owned()+"=0;\n")}
+  }
+  let behavior=(
+    #|reg reset=1;
+    #|task edge_step; begin #5;clock=1;#5;clock=0;#1;end endtask
+    #|integer i, guard_cycles;
+    #|initial begin
+  )+"\n"+assignments.to_string()+(
+    #|edge_step();edge_step();reset=0;calibrated=1;response_ready=1;
+    #|request_valid=1;request_wide=1;request_line=1;request_burst=1;request_data=32'hf9000400;
+    #|edge_step();request_valid=0;m_axi_arready=1;
+    #|while(!m_axi_arvalid) edge_step();
+    #|if(m_axi_araddr!=32'h7ff00000 || m_axi_arlen!=0) $fatal(1,"metadata AR");
+    #|edge_step();m_axi_arready=0;m_axi_rvalid=1;m_axi_rlast=1;
+  )+"\n"+Array::makei(32,i=>"m_axi_rword"+i.to_string()+"=32'h80808080;").join("\n")+"\n"+(
+    #|edge_step();m_axi_rvalid=0;m_axi_rlast=0;m_axi_arready=1;
+    #|while(!m_axi_arvalid) edge_step();
+    #|if(m_axi_araddr!=0 || m_axi_arlen!=13) $fatal(1,"payload AR");
+    #|edge_step();m_axi_arready=0;m_axi_rvalid=1;
+    #|for(i=0;i<14;i=i+1) begin
+    #| guard_cycles=0;
+    #| while(!m_axi_rready && guard_cycles<100) begin edge_step();guard_cycles=guard_cycles+1;end
+    #| if(guard_cycles==100) $fatal(1,"no RREADY");
+    #| m_axi_rlast=(i==13);if(i==13) calibrated=0;
+    #| edge_step();
+    #|end
+    #|$display("PROBE after good final R and simultaneous calibration loss: ready=%0d poison=%0d",m_axi_rready,bridge_poisoned);
+    #|if(m_axi_rready) $fatal(1,"UNOWNED_RESPONSE_AFTER_FINAL_R_CALIBRATION_LOSS");
+    #|$display("PASS final physical response ownership");$finish;
+    #|end
+    #|initial begin #100000;$fatal(1,"timeout");end
+    #|endmodule
+  )
+  @fs.mkdir(output)
+  @fs.write_file(output+"/dut.sv",@fs.read_file(input+"/dut.sv").binary(),create_mode=CreateNew)
+  @fs.write_file(output+"/probe.sv","module probe;\n"+declarations+"wire bridge_poisoned;\n"+instance+behavior,create_mode=CreateNew)
+  let image="docker.io/verilator/verilator@sha256:c531ae1e5da8e7293a2bd6793060c2bf484dac358746e69bcc3e689ec265b299"
+  let common=["--storage-driver=vfs","run","--rm","--network=none","--read-only","--cap-drop=ALL","--security-opt=no-new-privileges","--tmpfs","/tmp:rw,nosuid,nodev,size=512m","-e","CCACHE_DIR=/cache/ccache","-v",output+":/input:ro","-v","/work/cache/pblaze3-adaptive-fault-probe:/cache","--entrypoint"]
+  if !@fs.exists("/work/cache/pblaze3-adaptive-fault-probe") {@fs.mkdir("/work/cache/pblaze3-adaptive-fault-probe")}
+  @shell.Cmd("podman",common+["verilator",image,"--binary","--timing","-Wno-fatal","-j","4","--top-module","probe","--Mdir","/cache/obj","/input/dut.sv","/input/probe.sv"],stdout=ToFile(output+"/build.log"),stderr=ToFile(output+"/build.stderr")).run()
+  let code=@shell.Cmd("podman",common+["/cache/obj/Vprobe",image],stdout=ToFile(output+"/probe.log"),stderr=ToFile(output+"/probe.stderr")).status()
+  @fs.write_file(output+"/probe.exit",code.to_string()+"\n",create_mode=CreateNew)
+  println("PROBE exit="+code.to_string())
+}

@@ -1,0 +1,56 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output, bel] && !@fs.exists(output) else {
+    fail("PROVEN_FDRE_CLONE_TEMPLATE FRESH_TCL_DRIVER OBSERVED_FREE_BEL")
+  }
+  guard bel.has_prefix("SLICE_X") &&
+    bel.iter().all(c => c is ('A'..<='Z' | '0'..<='9' | '_' | '/')) &&
+    bel.split("/").to_array() is [_, suffix] &&
+    ["AFF", "BFF", "CFF", "DFF", "A5FF", "B5FF", "C5FF", "D5FF"].contains(suffix.to_owned()) else {
+    fail("literal slice flip-flop BEL required")
+  }
+  let mut script = @fs.read_file(template).text()
+  // Specialize the previously qualified parallel-register proof to the
+  // measured PCIe tag branch. No pipeline edge or arithmetic changes.
+  for
+    (before, after) in [
+      ("pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst", "pblaze3_i/xdma/inst/udma_wrapper/dma_top/dma_pcie_req/dma_pcie_rc"),
+      ("next_word0_carry_i_4__0/I2", "rclp_mem_addr\\[5\\]_i_44/I3"),
+      ("ne {LUT4}", "ne {LUT6}"),
+      ("SLICE_X100Y150", "SLICE_X131Y306"),
+      ("SLICE_X103Y149", "SLICE_X129Y295"),
+      ("[llength $original_sinks]!=20", "[llength $original_sinks]!=33"),
+      ("twenty original data loads", "thirty-three original data loads"),
+      ("[get_property SLACK $p]<-0.1", "[get_property SLACK $p]<-0.3"),
+      ("[get_property REQUIREMENT $p]-5.0", "[get_property REQUIREMENT $p]-4.0"),
+      ("bounded 200 MHz", "bounded 250 MHz"),
+      ("[get_property PERIOD $source_clock]-5.0", "[get_property PERIOD $source_clock]-4.0"),
+      ("rd_cmd_fix_source_eco", "e14_pcie_tag_source_eco"),
+      ("SLICE_X102Y151/CFF", bel),
+      ("qualified nearby BEL occupied", "observed nearby BEL occupied"),
+      ("The first placement probe established this free, control-set-compatible BEL.", "Read-only inventory found a free BEL. place_cell must establish full site legality."),
+      ("[llength $a]!=19", "[llength $a]!=32"),
+      ("19/1", "32/1"),
+      ("measured common DDR critical branch", "measured PCIe tag critical branch (E141_PCIE_TAG_REGISTER_CLONE)"),
+    ] {
+    assert_true(script.contains(before), msg="clone template identity: " + before)
+    script = script.split(before).join(after)
+  }
+  for
+    gate in [
+      "REGISTER_CLONE_EQUIVALENCE_PASS", "same original driver and shared input net required",
+      "initial state or inversion differs", "32/1 sink partition required", "error \"$delay timing failed\"",
+      "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate))
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

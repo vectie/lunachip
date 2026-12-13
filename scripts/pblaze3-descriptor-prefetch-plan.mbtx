@@ -1,0 +1,59 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn word(b : Bytes, at : Int) -> UInt64 { b[at].to_uint64() | (b[at+1].to_uint64()<<8) | (b[at+2].to_uint64()<<16) | (b[at+3].to_uint64()<<24) }
+async fn main {
+  guard @env.args()[1:] is [mode,tag] && ["prepare","verify"].contains(mode) && !tag.contains("/") else {fail("prepare|verify TAG")}
+  let root="/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+  let baseline="/work/builds/pblaze3-twenty-tps-20261206-a1/flux-prepare-v1"
+  let flux="/work/src/moonbit1-migration-20261128/lunaflux"
+  let output=root+"/flux-prepare-"+tag
+  guard @json.parse(@fs.read_file(baseline+"/manifest.json").text()) is {"association_label":String(label),"weights":weights,..} else {fail("baseline manifest")}
+  if mode=="prepare" {
+  assert_false(@fs.exists(output))
+  @shell.Cmd("moon",["build","--target","native","--release","--deny-warn","cmd/lunachip_qwen"],cwd=flux,
+    stdout=ToFile(root+"/flux-build-"+tag+".log"),stderr=ToFile(root+"/flux-build-"+tag+".stderr")).run()
+  @shell.Cmd(flux+"/_build/native/release/build/cmd/lunachip_qwen/lunachip_qwen.exe",[
+    "prepare-fast","/work/builds/pblaze3-resident-20261030-a1/model-inputs/device-contract.json",
+    "/work/models/qwen3-0.6b-c1899de",label,output,"Hello","4"],
+    env={"PBLAZE3_DESCRIPTOR_PREFETCH":"1","PBLAZE3_CONTEXT16":"1","PBLAZE3_CONTIGUOUS_WEIGHTS":"1","PBLAZE3_SUBTILE_WEIGHTS":"1",
+      "PBLAZE3_PAIRED_E13":"0","PBLAZE3_ADAPTIVE_WEIGHTS":"1","PBLAZE3_LOSSLESS_E14":"1","PBLAZE3_FUSED_SWIGLU":"1",
+      "PBLAZE3_ALIGN_MATRIX_1K":"1","PBLAZE3_TOKEN_QUEUE":"1","PBLAZE3_GREEDY_QUEUE":"1"},
+    stdout=ToFile(output+".log"),stderr=ToFile(output+".stderr")).run()
+  }
+  guard @json.parse(@fs.read_file(output+"/manifest.json").text()) is {"steps":Array(steps),"weights":new_weights,..} else {fail("new manifest")}
+  assert_eq(weights,new_weights,msg="unchanged weight layout")
+  let inputs : Map[String,String]=Map([]);let counts : Array[Int]=[]
+  for step in steps {
+    guard step is {"programs":Array(programs),"constants_file":String(constants),"descriptor_fetch_plans":Array(plans),..} else {fail("step")}
+    assert_eq(@fs.read_file(baseline+"/"+constants).binary(),@fs.read_file(output+"/"+constants).binary())
+    let mut count=0
+    for program in programs {
+      guard program is {"file":String(file),..} && !file.contains("/") else {fail("program file")}
+      let old=@fs.read_file(baseline+"/"+file).binary();let bytes=@fs.read_file(output+"/"+file).binary()
+      assert_eq(old.length(),bytes.length());assert_eq(bytes.length()%64,0)
+      inputs[baseline+"/"+file]=hash(old);inputs[output+"/"+file]=hash(bytes)
+      for pc in 0..<(bytes.length()/64) {
+        let at=pc*64
+        for j in 0..<44 {assert_eq(bytes[at+j],old[at+j],msg="opcode/operands unchanged")}
+        if word(bytes,at+44)==0UL {for j in 44..<64 {assert_eq(bytes[at+j],old[at+j])};continue}
+        count+=1
+        assert_true(pc+1<bytes.length()/64-1,msg="target precedes HALT in same chunk")
+        assert_eq(word(bytes,at+44),0x44504631UL);assert_eq(word(bytes,at),4UL);assert_eq(word(bytes,at+64),4UL)
+        assert_eq(word(bytes,at+48),word(bytes,at+64+32));assert_eq(word(bytes,at+52),word(bytes,at+64+16))
+        assert_eq(word(bytes,at+56),word(bytes,at+64+20));assert_eq(word(bytes,at+60),8UL)
+        assert_eq(word(bytes,at+20),word(bytes,at+64+20))
+        for j in 44..<64 {assert_eq(old[at+j],b'\x00')}
+      }
+    }
+    let mut reported=0
+    for plan in plans {guard plan is {"descriptor_prefetch_count":Number(n,..),..} else {fail("plan count")};reported+=n.to_int()}
+    assert_eq(count,149);assert_eq(count,reported);counts.push(count)
+  }
+  let map="adaptive-metadata.bin";let a=@fs.read_file(baseline+"/"+map).binary();let b=@fs.read_file(output+"/"+map).binary()
+  assert_eq(a,b);inputs[baseline+"/"+map]=hash(a);inputs[output+"/"+map]=hash(b)
+  assert_eq(counts.length(),5)
+  @fs.write_file(root+"/actual-plan-"+tag+".json",({"status":"PASS","physical_execution":false,"hints_per_position":Json(counts),"source_sha256":Json(inputs),"scope":"Actual five prepared Qwen positions (first four used by the four-output benchmark): first eleven words and constants/weight layout/metadata exact; only bounded DPF1 tails changed; each target remains in same chunk before HALT."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("DPF1_ACTUAL_MODEL_5x149_HINTS_OPERANDS_LAYOUT_METADATA_EXACT_PASS")
+}

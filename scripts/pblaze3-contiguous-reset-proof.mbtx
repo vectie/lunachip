@@ -1,0 +1,110 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [board, route, audit, program, inventory, output] && !@fs.exists(output) else {
+    fail("E143_BOARD ROUTE AUDIT PROGRAM COMPLETE_RESET_INVENTORY FRESH_READ_ONLY_RESET_DRIVERS")
+  }
+  let checkpoint = "beefac24e40acc4c6ed2017a14076de4069e773d21fafab13051082c594fe99c"
+  let observed = @fs.read_file(inventory).text()
+  assert_true(observed.has_prefix(checkpoint + "  "))
+  assert_true(observed.has_suffix("E143_COMPLETE_RESET_REPLICA_INVENTORY_AND_INPUT_NETS_PASS\n"))
+  assert_eq(observed.split("\nCELL ").count(), 16)
+  assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(board + "/SHA256SUMS").binary())),
+    "06ef8568abbf2cac6f0bf3074ad263fd3ab4b9c6757d7a91851a301a8854ec8b")
+  let gates = @fs.read_file(board + "/pcie-gates.tcl").text()
+  guard gates.split_once("# Exact asynchronous sys_rst_n boundary") is Some((replicas, _)) else {
+    fail("reviewed reset-output equivalence helper required")
+  }
+  let whitelist = "ni {FANOUT_OPT {FANOUT_OPT PLACEMENT_OPT}}"
+  assert_eq(replicas.split(whitelist).count(), 3)
+  for marker in ["foreach suffix {C CE D PRE}", "{INIT IS_C_INVERTED IS_PRE_INVERTED}",
+    "ORIG_CELL_NAME", "ORIG_REF_NAME", "IS_ORIG_CELL"] { assert_true(replicas.contains(marker)) }
+  // Complete inventory: thirteen output copies, no internal-reset copy.
+  // Every original structural/input/property check remains; the wrapper
+  // additionally constrains every replica name and its precise provenance.
+  let extra = "# complete read-only inventory SHA256=" +
+    @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(inventory).binary())) + "\n" + replicas.to_owned()
+    .replace_all(old=whitelist, new="ni {FANOUT_OPT {FANOUT_OPT PLACEMENT_OPT} {FANOUT_OPT CRITICAL_CELL_OPT} CRITICAL_CELL_OPT}")
+    .replace(old="{INIT IS_C_INVERTED IS_PRE_INVERTED}",
+      new="{INIT IS_C_INVERTED IS_PRE_INVERTED IS_D_INVERTED IS_CE_INVERTED}") + (
+    #|rename pblaze_reset_output_replicas pblaze_reset_output_replicas__equivalence
+    #|proc pblaze_reset_output_replicas {report} {
+    #| set found [pblaze_reset_output_replicas__equivalence $report]
+    #| set base [pblaze_reset_base]
+    #| set expected {}
+    #| foreach {suffix provenance} {
+    #|  {} {FANOUT_OPT CRITICAL_CELL_OPT}
+    #|  _1 {FANOUT_OPT PLACEMENT_OPT}
+    #|  _2 FANOUT_OPT _3 FANOUT_OPT _4 FANOUT_OPT _5 FANOUT_OPT
+    #|  _6 FANOUT_OPT _7 FANOUT_OPT _8 FANOUT_OPT _9 FANOUT_OPT _10 FANOUT_OPT
+    #|  _11 CRITICAL_CELL_OPT _12 CRITICAL_CELL_OPT
+    #| } {
+    #|  set clone $base/user_reset_out_reg_replica$suffix
+    #|  lappend expected $clone/PRE
+    #|  set cell [get_cells -quiet $clone]
+    #|  if {[llength $cell]!=1 || [get_property PHYS_OPT_MODIFIED $cell] ne $provenance} {error "exact replica provenance differs: $clone"}
+    #| }
+    #| if {$found ne [lsort $expected]} {error {exact thirteen observed E143 output-reset replicas required}}
+    #| set original [get_cells $base/user_reset_out_reg]
+    #| if {[get_property PHYS_OPT_MODIFIED $original] ne {FANOUT_OPT}} {error {exact original provenance differs}}
+    #| set internal [get_cells $base/user_reset_int_reg]
+    #| if {[get_cells -quiet -include_replicated_objects $internal] ne $internal} {error {unexpected internal-reset replica}}
+    #| puts $report {E143_RESET_OUTPUT_REPLICA_EXACT_INPUTS_AND_PROPERTIES_PASS}
+    #| flush $report
+    #| return $found
+    #|}
+    #|
+  )
+  for forbidden in ["set_property", "set_false_path", "connect_net", "route_design", "create_cell"] {
+    assert_false(extra.contains(forbidden))
+  }
+  let hash = @crypto.bytes_to_hex_string(@crypto.sha256(@utf8.encode(extra)))
+  let original = @fs.read_file(route).text()
+  guard original.split_once("set base {pblaze3_i/weight_width/") is Some((head, _)) &&
+    original.split_once("write_checkpoint routed-candidate.dcp\n") is Some((_, tail)) else {
+    fail("qualified route structure")
+  }
+  let optimized = "8a3b14f04e43b603e99cd3f572e558edf3f7968e57cdb31af7a336e90757bb20"
+  assert_true(head.contains(optimized))
+  let source = "source $bundle/pcie-gates.tcl"
+  assert_eq(head.split(source).count(), 2)
+  let resumed = head.to_owned().replace(old=optimized, new=checkpoint)
+    .replace(old="exact E142 optimized checkpoint required", new="exact unchanged E143 routed checkpoint required")
+    .replace(old="Ordinary placement from completed synthesis/optimization; no incremental-license feature.",
+      new="Read-only exact reset-output replica equivalence qualification; unchanged routed circuit and timing constraints.")
+    .replace(old=source, new=source + "\n" +
+      "set reset_proof [file join [file dirname [file normalize [info script]]] reset-output-check.tcl]\n" +
+      "if {[lindex [exec sha256sum $reset_proof] 0] ne {" + hash + "}} {error {reset proof identity differs}}\nsource $reset_proof")
+    .replace(old="set_param general.maxThreads 4", new=
+      "file copy $reset_proof reset-output-check.tcl\nputs $log [exec sha256sum $output/reset-output-check.tcl]\nset_param general.maxThreads 4") +
+    "if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input must already be fully routed}}\n" + tail.to_owned()
+  for marker in ["get_property SLACK $p]<0", "pblaze_assert_transport_reset_boundary routed $log",
+    "physical_clock_guard $log", "write_checkpoint accepted.dcp"] {
+    assert_true(resumed.contains(marker))
+  }
+  let a = @fs.read_file(audit).text()
+  assert_eq(a.split(source).count(), 2)
+  let audited = a.replace(old=source, new=source + "\n" +
+    "set reset_proof $image/reset-output-check.tcl\n" +
+    "if {[lindex [exec sha256sum $reset_proof] 0] ne {" + hash + "}} {error {independent reset proof identity differs}}\n" +
+    "if {[exec sha256sum $reset_proof] ni [split [read_text $image/frequency.txt] \"\\n\"]} {error {reset proof not bound to image}}\nsource $reset_proof")
+  let p = @fs.read_file(program).text()
+  let physical_gate = "if {{MONITOR_PHYSICAL_PASS} ni [split $physical \"\\n\"]} {error {physical audit incomplete}}"
+  assert_eq(p.split(physical_gate).count(), 2)
+  let programmed = p.replace(old=physical_gate, new=physical_gate + "\n" +
+    "if {{E143_RESET_OUTPUT_REPLICA_EXACT_INPUTS_AND_PROPERTIES_PASS} ni [split $physical \"\\n\"]} {error {independent reset-output replica equivalence required}}")
+  @fs.mkdir(output)
+  for (name, text) in [("reset-output-check.tcl", extra), ("resume.tcl", resumed), ("audit.tcl", audited), ("program.tcl", programmed)] {
+    @fs.write_file(output + "/" + name, text, create_mode=CreateNew)
+  }
+  @fs.write_file(output + "/driver.mbtx", @fs.read_file("scripts/pblaze3-contiguous-reset-proof.mbtx").binary(), create_mode=CreateNew)
+  @fs.write_file(output + "/complete-reset-inventory.txt", @fs.read_file(inventory).binary(), create_mode=CreateNew)
+  println("E143_READ_ONLY_EXACT_RESET_REPLICA_PROOF_DRIVERS_CREATED")
+}

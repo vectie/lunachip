@@ -1,0 +1,39 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/x@0.5.9/crypto"}
+----
+fn once(s : String, old : String, next : String) -> String raise {
+  assert_eq(s.split(old).count(), 2, msg=old)
+  s.replace(old~, new=next)
+}
+async fn main {
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  let old = "/work/builds/pblaze3-speculative-20261210-a1"
+  let sums = StringBuilder()
+  for name in ["bus-skew", "cdc-check", "benchmark", "campaign", "suite", "summary", "report", "compare"] {
+    let from = "scripts/pblaze3-speculative-" + name + ".mbtx"
+    let target = "scripts/pblaze3-stream512-" + name + ".mbtx"
+    assert_false(@fs.exists(target))
+    let bytes = @fs.read_file(from).binary()
+    sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(bytes)) + "  " + from + "\n")
+    let text = @fs.read_file(from).text().replace_all(old~, new=root)
+      .replace_all(old="pblaze3-speculative-", new="pblaze3-stream512-")
+      .replace_all(old="lunaflux-phase-v4", new="NATIVE_PHASE_PASS-v1")
+    let text = if name == "benchmark" {
+      let text = once(text,
+        "let chip_phase=match image_tag {\"v2\" | \"v4\"=>\"v1\";\"v3\"=>\"v2\";_=>fail(\"explicit qualified image version required\")}",
+        "assert_eq(image_tag, \"v1\", msg=\"explicit S512 qualified image required\")")
+      let text = once(text,
+        "[\"lunachip-phase-\"+chip_phase+\"/PASS\",\"NATIVE_PHASE_PASS-v1/PASS\",\"formal-v3/PASS\",\"digital-\"+image_tag+\"/PASS\",\"pcie-\"+pcie_tag+\"/RESTORED\"]",
+        "[\"NATIVE_PHASE_PASS-v1\",\"digital-\"+image_tag+\"/PASS\",\"pcie-\"+pcie_tag+\"/RESTORED\"]")
+      let text = once(text, "let server=root+\"/llama-build/bin/llama-server\"", "let prior=\"" + old + "\"\n  let server=prior+\"/llama-build/bin/llama-server\"")
+      let text = text.replace_all(old="root+\"/draft-\"", new="prior+\"/draft-\"")
+      once(text, "\"PBLAZE3_METADATA_PREFETCH\":\"1\"", "\"PBLAZE3_STREAM512\":\"1\",\"PBLAZE3_METADATA_PREFETCH\":\"1\"")
+    } else { text }
+    @fs.write_file(target, text, create_mode=CreateNew)
+    @shell.Cmd("moon", ["check", "--deny-warn", "--no-mbti", target], stdout=ToFile(root + "/generated-" + name + ".log"), stderr=ToFile(root + "/generated-" + name + ".stderr")).run()
+  }
+  @fs.write_file(root + "/derived-tools.sha256", sums.to_string(), create_mode=CreateNew)
+  let prompts = @fs.read_file(old + "/prompts.json").binary()
+  @fs.write_file(root + "/prompts.json", prompts, create_mode=CreateNew)
+  println("S512_TOOLS_PREPARED_NOT_PHYSICAL_RESULT")
+}

@@ -1,0 +1,33 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let checkpoint=root+"-route-v7/routed-candidate.dcp"
+  let digest="23c0c2ff3bc1d4803f0a42a1f4943c66f5975dc36982d7f3dcc164948ca0e5b3"
+  let output=root+"-route-v8"
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let transport="ssh "+ssh.map(quote).join(" ")
+  assert_eq(@fs.read_file(root+"/route-v7.exit").text().trim(),"1")
+  assert_eq(@fs.read_file(root+"/local-route-v7/remaining-negative.txt").text().trim().split("\n").count(),7)
+  for suffix in [".tcl",".console.log",".console.stderr",".exit"] {assert_false(@fs.exists(root+"/route-v8"+suffix))}
+  let original=@fs.read_file(root+"/route-v2.tcl").text()
+  let old="5ab9eead76b8bddb861eed4ed5e453f3ba1e2573a858ed2085a601cbbdb7586f"
+  assert_eq(original.split(old).count(),2)
+  assert_eq(original.split("phys_opt_design -directive AggressiveExplore").count(),2)
+  let driver=original.replace(old=old,new=digest)
+    .replace(old="LOCAL_REPAIR_INPUT setup=-0.128 hold=0.015 negative_endpoints=134",new="LOCAL_REPAIR_INPUT setup=-0.185 negative_endpoints=7 source=v7; broadcast violations removed by routing, no manual replicas")
+  for gate in ["error \"$delay timing failed\"","error {incomplete final route}","pblaze_assert_transport_reset_boundary routed $log","physical_clock_guard $log","ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=150000000 MIG_UI_HZ=200000000"] {assert_true(driver.contains(gate),msg=gate)}
+  for disallowed in ["place_design -directive","route_design -directive","opt_design -property_opt_only"] {assert_false(driver.contains(disallowed))}
+  @fs.write_file(root+"/route-v8.tcl",driver,create_mode=CreateNew)
+  @fs.write_file(root+"/final-physopt-driver-v8.mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-final-physopt.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","-e",transport,root+"/route-v8.tcl",peer+":"+root+"-route-v8.tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-route-v8.tcl","-tclargs",root+"-board-v1",checkpoint,output]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(root+"/route-v8.console.log"),stderr=ToFile(root+"/route-v8.console.stderr")).status()
+  @fs.write_file(root+"/route-v8.exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","--exclude=.Xil","-e",transport,peer+":"+output+"/",root+"/local-route-v8/"]).run()
+  assert_eq(code,0,msg="full unchanged physical acceptance")
+  assert_true(@fs.exists(root+"/local-route-v8/BUILD_COMPLETE"))
+}

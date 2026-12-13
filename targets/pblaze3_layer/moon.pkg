@@ -9,4 +9,11 @@ import {
   "vectie/lunachip/wave/sim",
 } for "test"
 
+import {
+  "vectie/lunachip/wave",
+  "vectie/lunachip/wave/sim",
+  "vectie/lunachip/emit/systemverilog" @sv,
+  "moonbitlang/core/env",
+} for "wbtest"
+
 supported_targets = "native"

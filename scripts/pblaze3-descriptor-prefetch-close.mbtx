@@ -1,0 +1,54 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let root="/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+  let source="/work/src/moonbit1-migration-20261128"
+  let archive="/mnt/lunachip-archive/pblaze3-descriptor-prefetch-20261209-a1"
+  assert_false(@fs.exists(archive));assert_false(@fs.exists(root+"/acceptance-v1.json"))
+  guard @json.parse(@fs.read_file(root+"/measured-v1.json").text()) is {
+    "status":"PASS","target_20_reached":false,"actual_timed_programs_match_qualified_plans":true,
+    "full_logits_headline_each_mode":24,"full_logits_diagnostic_each_mode":12,"entries_each":151936,..
+  } else {fail("complete measured DPF1 comparison")}
+  async fn run(label : String,args : Array[String]) -> Unit {
+    let log=root+"/close-"+label+"-v1";assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd("moon",args,stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=label)
+  }
+  run("source",["run","scripts/pblaze3-prefetch-source.mbtx",source+"/lunachip",source+"/lunaflux",
+    root+"/source-v1",root+"/source-v1",root+"/source-final-v1"])
+  for repo in ["lunachip","lunaflux"] {
+    run(repo+"-final-freeze",["run","scripts/pblaze3-source-freeze-receipt.mbtx",source+"/"+repo,
+      root+"/source-final-v1/"+repo+"/CURRENT_SOURCE_SHA256SUMS",root+"/"+repo+"-phase-v1/test.log",root+"/"+repo+"-source-final-freeze-v1"])
+  }
+  let inputs : Map[String,String]=Map([])
+  for path in ["measured-v1.json","physical-selection-v1.json","program-selection-v1.json",
+    "physical-v1/accepted.dcp","physical-v1/pblaze3.bit","physical-v1/BUILD_COMPLETE",
+    "physical-v1/worst-setup.rpt","physical-v1/worst-hold.rpt","physical-v1/utilization.rpt",
+    "audit-v1/monitor-physical.txt","digital-receipt-v1/SIMULATION_COMPLETE",
+    "identity-v1/identity.json","lunachip-source-final-freeze-v1/receipt.json","lunaflux-source-final-freeze-v1/receipt.json",
+    "baseline-run-v1/performance.json","off-run-v1/performance.json","on-run-v1/performance.json",
+    "off-diagnostic-v1/PASS","on-diagnostic-v1/PASS"] {
+    inputs[path]=hash(@fs.read_file(root+"/"+path).binary())
+  }
+  assert_eq(inputs["physical-v1/pblaze3.bit"],"e01401f5fa2f0b9a4ac78a039ee484041142c2aa50edcbfe33d58dc314961672")
+  assert_eq(inputs["physical-v1/accepted.dcp"],"95b2e4087d39d38ac8f4e0101b08701c2f3337dee92e55a7fb43292ffe3ccb4a")
+  @fs.write_file(root+"/acceptance-v1.json",({
+    "schema":"lunachip.descriptor-prefetch-acceptance/v1","status":"PASS","target_20_reached":false,
+    "generated_tokens_s":10.825801405299446,"historical_baseline_tokens_s":10.657936585019751,
+    "same_image_off_tokens_s":10.657739928436769,"mean_fpga_cycles_per_output":13721603.958333334,
+    "scheduler_hz":150000000,"array_hz":300000000,"mig_ui_hz":200000000,
+    "setup_ns":0.007,"hold_ns":0.022,"luts":146641,"ffs":197060,"bram36_equivalent":392.5,"dsps":138,
+    "full_logits_vectors_checked":96,"entries_each":151936,"inputs_sha256":Json(inputs),
+    "recovery":archive+"/campaign","recovery_verification":archive+"/verification.json",
+    "scope":"DPF1 adjacent first-stripe weight and metadata prefetch qualified at unchanged clocks and exact BF16/ordered FP32 semantics. Same-image OFF/ON, separate classified diagnostics and fresh prior-image control all pass complete logits. Hello four-output protocol includes first-token prefill. Recorded hints are software opportunities, not hardware hit counts. 20 tokens/s remains unachieved. Archive status is established separately by its verification.json; no campaign file is written after archiving starts."
+  }:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  // No stdout/exit files inside root here: the campaign must stay immutable
+  // throughout and after the archive's whole-directory byte comparison.
+  @shell.Cmd("moon",["run","scripts/pblaze3-store-observer-archive.mbtx",root,archive]).run()
+  guard @json.parse(@fs.read_file(archive+"/verification.json").text()) is {
+    "status":"PASS","campaign_result":"ACCEPTED_BOARD_CAMPAIGN",..
+  } else {fail("verified HDD recovery")}
+  println("DPF1_MEASURED_EXACT_MODEL_AND_FINAL_SOURCE_HDD_RECOVERY_PASS")
+}

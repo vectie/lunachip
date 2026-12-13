@@ -1,0 +1,89 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(bytes : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(bytes))}
+async fn main {
+  guard @env.args()[1:] is [profile] && ["e13","e14"].contains(profile) else {fail("e13|e14")}
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let output=root+"/credit-lemma-"+profile+"-receipt-v1"
+  assert_false(@fs.exists(output))
+  let source=root+"/"+profile+"-partition-input-v1-0"
+  let rest_input=root+"/credit-split-"+profile+"-rest-input-v1"
+  let rest_gate=root+"/credit-split-"+profile+"-rest-v1"
+  let retained : Map[String,String]=Map([])
+  async fn read(path : String) -> Bytes {let bytes=@fs.read_file(path).binary();retained[path]=hash(bytes);bytes}
+  let production=read(root+"/board-v3/bridge.sv")
+  let original=@fs.read_file(source+"/formal.sv").text()
+  let fragments=original.split("assert(").to_array()
+  assert_eq(original.split("assert").count(),fragments.length())
+  let parts : Array[(String,String)]=[]
+  for fragment in fragments[1:] {
+    let text=fragment.to_owned();let mut depth=1;let mut end=0
+    while depth>0 {let c=text.get_char(end).unwrap();if c=='(' {depth+=1} else if c==')' {depth-=1};end+=1}
+    let expression=text[:end-1].to_owned();let suffix=text[end:].to_owned()
+    assert_true(suffix.has_prefix(";"));parts.push((expression,suffix))
+  }
+  assert_eq(parts.filter(p=>p.0=="f_read<=16").length(),1)
+  assert_eq(original,fragments[0].to_owned()+parts.map(p=>"assert("+p.0+")"+p.1).join(""))
+  let assertions=parts.filter(p=>p.0!="1'b1").length()
+  assert_true(assertions>50)
+  let job=@fs.read_file(source+"/job.sby").text()
+  assert_true(job.contains("mode bmc\ndepth 40\n") && job.contains("smtbmc bitwuzla\n"))
+  assert_eq(job.split("expect pass\n").count(),2)
+  async fn gate(input : String,dir : String,mode : String) -> Unit {
+    guard @json.parse(@fs.read_file(dir+"/receipt.json").text()) is {"status":"PASS","mode":String(actual_mode),"input":String(actual_input),"image":String(image),"inputs_sha256":Object(hashes),..} else {fail("complete gate "+dir)}
+    assert_eq(actual_mode,mode);assert_eq(actual_input,input)
+    assert_eq(image,"ghcr.io/zubax/zubax-fpga-toolchain-oss@sha256:10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775")
+    assert_eq(hashes.length(),@fs.readdir(input).length())
+    for name,digest in hashes {assert_eq(Json(hash(read(input+"/"+name))),digest)}
+    assert_eq(@fs.read_file(dir+"/result/status").text().trim().split(" ").to_array()[0],if mode=="negative" {"FAIL"} else {"PASS"})
+    assert_true(@fs.read_file(dir+"/version.stdout").text().has_prefix("Yosys 0.68"))
+    for name in ["receipt.json","image.txt","version.stdout","formal.stdout","formal.exit","result/status"] {ignore(read(dir+"/"+name))}
+  }
+  let expected_rest=fragments[0].to_owned()+parts.map(p=>"assert("+(if p.0=="f_read<=16" {"1'b1"} else {p.0})+")"+p.1).join("")
+  let source_hashes : Map[String,String]=Map([])
+  for name in @fs.readdir(source,sort=true) {
+    source_hashes[name]=hash(read(source+"/"+name))
+    if name=="formal.sv" {assert_eq(@fs.read_file(rest_input+"/"+name).text(),expected_rest);ignore(read(rest_input+"/"+name))}
+    else {assert_eq(read(rest_input+"/"+name),read(source+"/"+name))}
+  }
+  assert_eq(read(source+"/dut.sv"),production)
+  assert_eq(@fs.readdir(rest_input).length(),@fs.readdir(source).length()+1)
+  guard @json.parse(@fs.read_file(rest_input+"/credit-split.json").text()) is Object(rest_manifest) else {fail("rest manifest")}
+  assert_eq(rest_manifest["profile"],Json(profile));assert_eq(rest_manifest["part"],Json("rest"));assert_eq(rest_manifest["parent"],Json(source));assert_eq(rest_manifest["parent_sha256"],Json(source_hashes))
+  gate(rest_input,rest_gate,"formal")
+  // Acyclic dependency: this antecedent has only original environmental
+  // assumptions; the credit bound was replaced by true, never assumed.
+  for mode in ["formal","negative"] {
+    let input=root+"/credit-lemma-"+profile+"-"+mode+"-input-v1"
+    let dir=root+"/credit-lemma-"+profile+"-"+mode+"-v1"
+    let expected=fragments[0].to_owned()+parts.map(p=>{
+      if p.0=="f_read<=16" {"assert("+(if mode=="negative" {"f_read<=4"} else {p.0})+")"+p.1}
+      else {"assume("+p.0+")"+p.1}
+    }).join("")
+    for name in @fs.readdir(source,sort=true) {
+      if name=="formal.sv" {assert_eq(@fs.read_file(input+"/"+name).text(),expected);ignore(read(input+"/"+name))}
+      else if name=="job.sby" {assert_eq(@fs.read_file(input+"/"+name).text(),if mode=="negative" {job.replace(old="expect pass\n",new="expect fail\n")} else {job});ignore(read(input+"/"+name))}
+      else {assert_eq(read(input+"/"+name),read(source+"/"+name))}
+    }
+    assert_eq(@fs.readdir(input).length(),@fs.readdir(source).length()+1)
+    guard @json.parse(@fs.read_file(input+"/lemma-dependencies.json").text()) is {"profile":String(p),"mode":String(m),"parent":String(parent),"independent_rest_gate":String(antecedent),"dependencies_sha256":Object(hashes),..} else {fail("lemma dependency manifest")}
+    assert_eq(p,profile);assert_eq(m,mode);assert_eq(parent,source);assert_eq(antecedent,rest_gate)
+    assert_eq(hashes[root+"/board-v3/bridge.sv"],Json(hash(production)))
+    assert_eq(hashes[rest_gate+"/receipt.json"],Json(hash(read(rest_gate+"/receipt.json"))))
+    for path,digest in hashes {assert_eq(Json(hash(read(path))),digest)}
+    gate(input,dir,mode)
+    if mode=="negative" {
+      let rows=expected.split("\n").to_array()
+      let wanted=Array::makei(rows.length(),i=>(i+1,rows[i])).filter(p=>p.1.trim()=="assert(f_read<=4);")
+      assert_eq(wanted.length(),1)
+      let failures=@fs.read_file(dir+"/formal.stdout").text().split("\n").filter(row=>row.contains("Assert failed in")).to_array()
+      assert_true(!failures.is_empty() && failures.all(row=>row.contains("formal.sv:"+wanted[0].0.to_string()+".")))
+      ignore(read(dir+"/result/engine_0/trace.vcd"))
+    }
+  }
+  @fs.mkdir(output)
+  @fs.write_file(output+"/receipt.json",({"status":"PASS","schema":"lunachip.bounded-credit-lemma/v1","profile":profile,"parent":source,"bridge_sha256":hash(production),"depth":40,"nonconstant_assertions":assertions,"input_sha256":Json(retained),"scope":"Original control conjunction established at depth40 by an acyclic proof dependency. Independent rest proof removes only the credit assertion and assumes no credit property. Its complete original guarded assertions become the only extra assumptions of the credit proof, with state, DUT and original environment unchanged. Independent lemma-negative changes only16 to4 and fails only the intended credit assertion. Every input is reconstructed and hashed. This is bounded proved-lemma reuse, not independent credit proof, unbounded proof or physical qualification."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","EXACT_CONTROL_BMC40_PROVED_REST_LEMMAS_AND_CREDIT_NEGATIVE_PASS\n",create_mode=CreateNew)
+  println("EXACT_CONTROL_BMC40_PROVED_REST_LEMMAS_AND_CREDIT_NEGATIVE_PASS "+profile)
+}

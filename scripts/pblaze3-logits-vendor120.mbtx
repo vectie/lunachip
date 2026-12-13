@@ -1,0 +1,43 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(x : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(x))}
+fn once(s : String, old : String, next : String) -> String raise {assert_eq(s.split(old).count(),2,msg=old);s.replace(old~,new=next)}
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("TAG")}
+  let root="/work/builds/pblaze3-logits-overlap-20261213-a1"
+  let old="/work/builds/pblaze3-gemv2-20261212-a1"
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  async fn copy(from : String,to : String) -> Unit {@shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),from,to]).run()}
+  async fn vm(label : String,args : Array[String]) -> Unit {
+    let stem=root+"/"+label+"-"+tag;assert_false(@fs.exists(stem+".log"))
+    let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(stem+".log"),stderr=ToFile(stem+".stderr")).status()
+    @fs.write_file(stem+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=label)
+  }
+  let vivado="/tools/amd-2026.1/2026.1/Vivado/bin/vivado"
+  let bench=root+"/bench-"+tag
+  @fs.mkdir(bench)
+  let input=root+"/tb-v2.sv"
+  assert_true(@fs.exists(root+"/replay-v2/PASS"))
+  let retained=@fs.read_file(root+"/replay-v2/inputs.sha256").text()
+  for name in ["input-q-readback.bin","prefill-t0-input-norm.bin","prefill-t0-q-raw.bin","dual-input.bin","dual-expected.bin","dual-system-tb.sv"] {
+    let bytes=@fs.read_file(if name=="dual-system-tb.sv" {input} else {old+"/bench-v2/"+name}).binary()
+    assert_true(retained.contains(hash(bytes)+"  "))
+    @fs.write_file(bench+"/"+name,bytes,create_mode=CreateNew)
+  }
+  let tcl=once(@fs.read_file(old+"/xsim-v2.tcl").text(),"foreach marker {{G2R1_ROW","foreach marker {{WB11_EXACT_PASS bank=0 alias=0} {WB11_EXACT_PASS bank=1 alias=0} {WB11_EXACT_PASS bank=1 alias=1} {WB11_FAILED_B_NO_COMMIT_PASS} {PASS TV31 n=512 shared=0} {PASS TV31 n=128 shared=0} {PASS TV31 n=512 shared=1} {PASS TV31 cancellation mode=1} {PASS TV31 cancellation mode=2} {PASS TV31 cancellation mode=3} {G2R1_ROW")
+    .replace(old="DUV1_XPM_VENDOR_REPLAY_PASS",new="TV31_XPM_VENDOR_REPLAY_PASS")
+  let tcl=once(tcl,"core_half_ps=3750","core_half_ps=4167").replace_all(old="dual_vector_133_mac282",new="triple_local_120_mac282")
+  let path=root+"/xsim-"+tag+".tcl"
+  @fs.write_file(path,tcl,create_mode=CreateNew)
+  copy(path,peer+":"+root+"-xsim-"+tag+".tcl")
+  copy(bench+"/",peer+":"+root+"-bench-"+tag+"/")
+  try vm("xsim",[vivado,"-mode","batch","-nojournal","-nolog","-source",root+"-xsim-"+tag+".tcl","-tclargs",root+"-board-v2",root+"-bench-"+tag,root+"-xsim-"+tag]) catch {
+    e=>{copy(peer+":"+root+"-xsim-"+tag+"/",root+"/xsim-"+tag+"/");raise e}
+  }
+  copy(peer+":"+root+"-xsim-"+tag+"/",root+"/xsim-"+tag+"/")
+  assert_true(@fs.exists(root+"/xsim-"+tag+"/SIMULATION_COMPLETE"))
+  println("TV31_VENDOR_PASS")
+}

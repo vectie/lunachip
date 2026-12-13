@@ -1,0 +1,80 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn number(j : Json) -> Double raise {
+  match j {
+    Number(n, ..) => n
+    String(s) => @string.parse_int64(s).to_double()
+    _ => fail("integer count")
+  }
+}
+
+async fn main {
+  guard @env.args()[1:] is [baseline, candidate, output] && !@fs.exists(output) else {
+    fail("ACCEPTED_PROGRAM_DIRECTORY FRESH_PREPARATION FRESH_RECEIPT")
+  }
+  let hashes : Map[String, String] = Map([])
+  for root in [baseline, candidate] {
+    let path = root + "/manifest.json"
+    hashes[path] = @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))
+  }
+  guard @json.parse(@fs.read_file(baseline + "/manifest.json").text())
+    is { "steps": Array(old), .. } &&
+    @json.parse(@fs.read_file(candidate + "/manifest.json").text())
+    is { "steps": Array(next), .. } else { fail("prepared positions") }
+  assert_eq(old.length(), next.length())
+  assert_eq(next.length(), 5)
+  let mut programs = 0
+  let mut scalar = 0.0
+  let mut vector4 = 0.0
+  let mut elements = 0.0
+  for i, step in next {
+    guard step is { "programs": Array(ps), "vector_issue_plans": Array(plans),
+      "constants_file": String(constants), .. } &&
+      old[i] is { "programs": Array(before), "constants_file": String(old_constants), .. } else {
+      fail("retained planning counts")
+    }
+    assert_eq(ps, before)
+    assert_eq(constants, old_constants)
+    for p in ps {
+      guard p is { "file": String(file), .. } && !file.contains("/") else { fail("basename") }
+      let a = @fs.read_file(baseline + "/" + file).binary()
+      let b = @fs.read_file(candidate + "/" + file).binary()
+      assert_eq(a, b, msg=file)
+      hashes[file] = @crypto.bytes_to_hex_string(@crypto.sha256(b))
+      programs += 1
+    }
+    assert_eq(@fs.read_file(baseline + "/" + constants).binary(),
+      @fs.read_file(candidate + "/" + constants).binary())
+    if i < 4 {
+      for p in plans {
+        guard p is { "issue_plan": Object(cost), .. } else { fail("cost") }
+        scalar += number(cost["scalar_issue_cycles"])
+        vector4 += number(cost["vector4_issue_cycles"])
+        elements += number(cost["vector4_elements"])
+      }
+    }
+  }
+  assert_eq(scalar / 4.0, 900640.0)
+  assert_eq(vector4 / 4.0, 225160.0)
+  assert_eq(elements, scalar)
+  @fs.write_file(output, ({
+    "status": "PASS",
+    "positions": next.length(),
+    "program_chunks_byte_identical": programs,
+    "constant_payloads_byte_identical": next.length(),
+    "scalar_eligible_issue_cycles_per_output": scalar / 4.0,
+    "vector4_eligible_issue_cycles_per_output": vector4 / 4.0,
+    "predicted_issue_saving_ms_at_150mhz": (scalar - vector4) / 600000.0,
+    "source_sha256": ToJson::to_json(hashes),
+    "scope": "All five prepared positions match accepted program and constant bytes. First four timed positions retain exact preparation-time counts. This proves compiler fast-path coverage and descriptor identity, not physical execution or speed.",
+  } : Json).stringify(indent=2) + "\n", create_mode=CreateNew)
+  println("VECTOR4_LUNAFLUX_FIVE_POSITION_BYTES_AND_COVERAGE_PASS")
+}

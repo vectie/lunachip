@@ -1,0 +1,136 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+fn once(text : String, before : String, after : String) -> String raise {
+  assert_eq(text.split(before).count(), 2, msg="template identity")
+  text.replace(old=before, new=after)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("ACCEPTANCE_PRESERVING_POSTROUTE_TEMPLATE FRESH_TCL_DRIVER")
+  }
+  let repair =
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|proc topnet {pin} {
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $net]!=1} {error "one canonical net required for $pin"}
+    #| return [get_property NAME $net]
+    #|}
+    #|set fdre_model {/tools/amd-2026.1/2026.1/Vivado/data/verilog/src/unisims/FDRE.v}
+    #|set fdre_text [contents $fdre_model]
+    #|foreach property {IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {
+    #| if {[string first "$property = 1'b0" $fdre_text]<0} {error {FDRE default inversion model differs}}
+    #|}
+    #|puts $log [exec sha256sum $fdre_model]
+    #|proc fdre_bit {cell property} {
+    #| set raw [get_property $property $cell]
+    #| if {$raw eq {} && $property ne {INIT}} {return 0}
+    #| if {$raw in {0 1}} {return $raw}
+    #| if {[regexp -nocase {^1'[bhd]([01])$} $raw all bit]} {return $bit}
+    #| if {[string equal -nocase $raw false]} {return 0}
+    #| if {[string equal -nocase $raw true]} {return 1}
+    #| error "explicit binary FDRE parameter required: $cell $property $raw"
+    #|}
+    #|set parent {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst}
+    #|set moved_name $parent/next_word0_carry_i_4__0/I2
+    #|set moved [get_pins -quiet $moved_name]
+    #|if {[llength $moved]!=1 || [get_property REF_NAME [get_cells -of_objects $moved]] ne {LUT4} || [get_property LOC [get_cells -of_objects $moved]] ne {SLICE_X100Y150}} {error {measured critical load differs}}
+    #|set original_net [get_nets [topnet $moved]]
+    #|set driver [get_pins -leaf -of_objects [get_nets -segments $original_net] -filter {DIRECTION == OUT}]
+    #|set original [get_cells -of_objects $driver]
+    #|if {[llength $driver]!=1 || [llength $original]!=1 || [get_property REF_NAME $original] ne {FDRE} || [get_property LOC $original] ne {SLICE_X103Y149} || [get_property REF_PIN_NAME $driver] ne {Q}} {error {measured FDRE driver differs}}
+    #|set original_sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $original_net] -filter {DIRECTION == IN}]]]
+    #|if {[llength $original_sinks]!=20 || [lsearch -exact $original_sinks $moved_name]<0} {error {twenty original data loads required}}
+    #|set p [get_timing_paths -delay_type max -through $moved -max_paths 1]
+    #|if {[llength $p]!=1 || [get_property SLACK $p]>=0 || [get_property SLACK $p]<-0.1 || abs([get_property REQUIREMENT $p]-5.0)>0.0001} {error {bounded 200 MHz violation required}}
+    #|set before_count [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set before_seq [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]
+    #|set parameters [dict create]
+    #|foreach property {INIT IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {
+    #| if {[lsearch -exact [list_property $original] $property]<0} {error {FDRE parameter unavailable}}
+    #| dict set parameters $property [fdre_bit $original $property]
+    #|}
+    #|if {![dict exists $parameters INIT]} {error {explicit initial state required}}
+    #|set inputs [dict create]
+    #|foreach name {C CE D R} {dict set inputs $name [topnet [get_pins $original/$name]]}
+    #|set input_drivers [dict create]
+    #|dict for {name net} $inputs {
+    #| set drivers [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments [get_nets $net]] -filter {DIRECTION == OUT}]]]
+    #| if {[llength $drivers]!=1} {error {one original input driver required}}
+    #| dict set input_drivers $name $drivers
+    #|}
+    #|set source_clock [get_clocks -of_objects [get_pins $original/C]]
+    #|if {[llength $source_clock]!=1 || abs([get_property PERIOD $source_clock]-5.0)>0.0001} {error {original clock differs}}
+    #|set clone_name $parent/rd_cmd_fix_source_eco
+    #|if {[llength [get_cells -quiet $clone_name]] || [llength [get_nets -quiet $parent/rd_cmd_fix_source_eco_net]]} {error {fresh clone required}}
+    #|# Remove only this branch before disconnecting it; avoid a dangling antenna.
+    #|route_design -unroute -pins $moved
+    #|set clone [create_cell -reference FDRE $clone_name]
+    #|dict for {name value} $parameters {
+    #| if {$name eq {INIT}} {set_property $name "1'b$value" $clone} else {set_property $name $value $clone}
+    #|}
+    #|dict for {name net} $inputs {connect_net -hierarchical -net [get_nets $net] -objects [get_pins $clone_name/$name]}
+    #|set clone_net [create_net $parent/rd_cmd_fix_source_eco_net]
+    #|connect_net -net $clone_net -objects [get_pins $clone_name/Q]
+    #|disconnect_net -net [get_nets -of_objects $moved] -pinlist $moved
+    #|connect_net -net $clone_net -objects $moved
+    #|# The first placement probe established this free, control-set-compatible BEL.
+    #|set bel [get_bels -quiet SLICE_X102Y151/CFF]
+    #|if {[llength $bel]!=1 || [llength [get_cells -quiet -of_objects $bel]]} {error {qualified nearby BEL occupied}}
+    #|place_cell [list $clone $bel]
+    #|puts $log "REGISTER_CLONE original=$original clone=$clone bel=[get_bels -of_objects $clone] parameters=$parameters inputs=$inputs moved=$moved_name"
+    #|proc check_register_clone {} {
+    #| global original original_net original_sinks moved_name clone clone_name clone_net parameters inputs input_drivers source_clock before_count before_seq log
+    #| puts $log "REGISTER_CLONE_INVENTORY before=$before_count after=[llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]] seq_before=$before_seq seq_after=[llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]] original_ref=[get_property REF_NAME $original] original_loc=[get_property LOC $original] clone_ref=[get_property REF_NAME $clone] clone_loc=[get_property LOC $clone]"
+    #| flush $log
+    #| if {[get_property REF_NAME $original] ne {FDRE} || [get_property REF_NAME $clone] ne {FDRE} || [get_property LOC $original] ne {SLICE_X103Y149} || [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$before_count+1 || [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]!=$before_seq+1} {error {register inventory differs}}
+    #| dict for {name value} $parameters {
+    #|  puts $log "REGISTER_CLONE_PARAMETER name=$name original_raw=[get_property $name $original] clone_raw=[get_property $name $clone] expected_bit=$value"; flush $log
+    #|  if {[fdre_bit $original $name]!=$value || [fdre_bit $clone $name]!=$value} {error {initial state or inversion differs}}
+    #| }
+    #| dict for {name net} $inputs {
+    #|  set a [topnet [get_pins $original/$name]]
+    #|  set b [topnet [get_pins $clone_name/$name]]
+    #|  set drivers [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments [get_nets $a]] -filter {DIRECTION == OUT}]]]
+    #|  puts $log "REGISTER_CLONE_INPUT_CHECK pin=$name prior_net=$net original_net=$a clone_net=$b prior_drivers=[dict get $input_drivers $name] current_drivers=$drivers"; flush $log
+    #|  if {$a ne $b || $drivers ne [dict get $input_drivers $name]} {error {same original driver and shared input net required}}
+    #| }
+    #| if {[get_clocks -of_objects [get_pins $clone_name/C]] ne $source_clock} {error {same physical clock required}}
+    #| set a [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $original_net] -filter {DIRECTION == IN}]]]
+    #| set b [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $clone_net] -filter {DIRECTION == IN}]]]
+    #| if {$b ne [list $moved_name] || [llength $a]!=19 || [lsort [concat $a $b]] ne $original_sinks} {error {19/1 sink partition required}}
+    #| foreach pair [list [list $original_net $original] [list $clone_net $clone]] {
+    #|  lassign $pair net cell
+    #|  if {[get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}] ne "$cell/Q"} {error {one exact register driver required}}
+    #| }
+    #| puts $log {REGISTER_CLONE_EQUIVALENCE_PASS equal_initial_state_equal_clock_equal_next_state_inputs_no_added_pipeline_edge}; flush $log
+    #|}
+    #|check_register_clone
+    #|route_design -preserve
+    #|check_register_clone
+    #|write_checkpoint refined.dcp
+  let script = once(
+    @fs.read_file(template).text(),
+    "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp",
+    repair,
+  )
+  let script = once(
+    script, "Post-route physical optimization from the failed candidate; no source, clock or timing-exception changes. Directive=AggressiveExplore; preserve completed route.",
+    "One parallel FDRE replica for the measured common DDR critical branch. Verify identical initial state, clock, enable, reset, data and inversion parameters, and 19/1 output partition before and after routing. No added pipeline edge; all original arithmetic, clocks and acceptance gates remain.",
+  )
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate), msg="unchanged acceptance gate")
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

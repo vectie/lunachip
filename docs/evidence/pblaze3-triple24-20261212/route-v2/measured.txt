@@ -1,0 +1,6 @@
+OUT_OF_CONTEXT xc7k325tffg900-2, 64 MAC lanes and triple issuer, no MIG, PCIe, scratch or CDC
+PERIOD_NS 3.542
+max all 0.286 expander/lc_n10_reg[1]/C expander/lc_n134_reg[0]/CE
+max internal 0.286 expander/lc_n10_reg[1]/C expander/lc_n134_reg[0]/CE
+min all -0.289 packet[266] expander/lc_n107_reg[10]/D
+min internal 0.054 array_i/rows[39].mac/lc_n705_reg[7]/C array_i/rows[39].mac/lc_n710_reg[7]_srl5/D

@@ -13,6 +13,7 @@ fn machine_execute(
   batch~ : Bool = false,
   load_line~ : @wire.Signal? = None,
   store_bursts~ : Bool = false,
+  store_observer~ : Bool = false,
   scratch_word~ : @wire.Signal,
 ) -> Unit raise {
   let b = m.b
@@ -26,7 +27,9 @@ fn machine_execute(
         u(
           b,
           3,
-          if m.registered_multiply_inputs {
+          if m.staged_multiply_round {
+            7UL
+          } else if m.registered_multiply_inputs {
             6UL
           } else if m.staged_multiply_product {
             5UL
@@ -95,6 +98,8 @@ fn machine_execute(
       multiply_b,
       fast=true,
       compact_pack=m.compact_multiply_pack,
+      lookahead_pack=m.lookahead_multiply_pack,
+      staged_round=m.staged_multiply_round,
       staged_product=m.staged_multiply_product,
       registered_inputs=m.registered_multiply_inputs,
     )
@@ -309,6 +314,7 @@ fn machine_execute(
       response,
       bad,
       inputs["memory_healthy"],
+      observer=store_observer,
     )
     b.bit_or(line_read, b.bit_and(store, m.v("store_group")))
   } else {
@@ -344,76 +350,133 @@ fn machine_execute(
             } else if name == "ddr_request_write" {
               b.constant(@wire.bits(1), 0UL)
             } else if batch && name == "ddr_request_data" {
-              // Bit 31 marks a row batch. In the long-prefetch target bit 30
-              // selects 512-byte rows. The remaining bits hold the byte stride.
-              let header = b.bit_or(
-                if m.prefetch256 {
+              if m.contiguous_weights {
+                let header = b.mux(
+                  p["prefetch_row_blocks"],
+                  u(b, 32, 0xfe000400UL),
+                  u(b, 32, 0xfa000400UL),
+                )
+                if m.adaptive_weights {
                   b.mux(
-                    p["long_stripe"],
-                    u(b, 32, 0xc0000000UL),
-                    u(b, 32, 0x80000000UL),
-                  )
-                } else {
-                  u(b, 32, 0x80000000UL)
-                },
-                if m.full_rows {
-                  b.mux(
-                    p["full_row"],
-                    if m.strided_rows {
-                      b.mux(
-                        b.equal(m.v("k"), u(b, 32, 1024UL)),
-                        u(b, 32, 0x20000200UL),
-                        b.bit_or(
-                          u(b, 32, 0x20000000UL),
-                          b.shift_left(m.v("k"), u(b, 1, 1UL)),
-                        ),
+                    if m.dual_vector {
+                      b.bit_or(
+                        b.equal(m.v("flags"), u(b, 32, 8UL)),
+                        dual_vector_selected(m),
                       )
                     } else {
-                      u(b, 32, if m.deep_batch { 0x20000200UL } else { 512UL })
+                      b.equal(descriptor_fill_field(m, "flags"), u(b, 32, 8UL))
                     },
+                    if m.adaptive_stream512 {
+                      b.mux(
+                        p["prefetch_row_blocks"],
+                        u(b, 32, 0xf5000400UL),
+                        u(b, 32, 0xf9000400UL),
+                      )
+                    } else {
+                      b.bit_xor(header, u(b, 32, 0x03000000UL))
+                    },
+                    b.bit_or(
+                      header,
+                      b.mux(
+                        b.equal(m.v("flags"), u(b, 32, 7UL)),
+                        u(b, 32, 0x01000000UL),
+                        u(b, 32, 0UL),
+                      ),
+                    ),
+                  )
+                } else if m.paired_e13 {
+                  b.bit_or(
+                    header,
+                    b.mux(
+                      b.equal(m.v("flags"), u(b, 32, 7UL)),
+                      u(b, 32, 0x01000000UL),
+                      u(b, 32, 0UL),
+                    ),
+                  )
+                } else {
+                  header
+                }
+              } else {
+                // Bit 31 marks a row batch. In the long-prefetch target bit 30
+                // selects 512-byte rows. The remaining bits hold the byte stride.
+                let header = b.bit_or(
+                  if m.prefetch256 {
+                    b.mux(
+                      p["long_stripe"],
+                      u(b, 32, 0xc0000000UL),
+                      u(b, 32, 0x80000000UL),
+                    )
+                  } else {
+                    u(b, 32, 0x80000000UL)
+                  },
+                  if m.full_rows {
+                    b.mux(
+                      p["full_row"],
+                      if m.strided_rows {
+                        b.mux(
+                          b.equal(m.v("k"), u(b, 32, 1024UL)),
+                          u(b, 32, 0x20000200UL),
+                          b.bit_or(
+                            u(b, 32, 0x20000000UL),
+                            b.shift_left(m.v("k"), u(b, 1, 1UL)),
+                          ),
+                        )
+                      } else {
+                        u(
+                          b,
+                          32,
+                          if m.deep_batch {
+                            0x20000200UL
+                          } else {
+                            512UL
+                          },
+                        )
+                      },
+                      b.mux(
+                        b.equal(m.v("flags"), u(b, 32, 1UL)),
+                        u(b, 32, 128UL),
+                        b.shift_left(m.v("k"), u(b, 1, 1UL)),
+                      ),
+                    )
+                  } else if m.packed_weights {
                     b.mux(
                       b.equal(m.v("flags"), u(b, 32, 1UL)),
                       u(b, 32, 128UL),
                       b.shift_left(m.v("k"), u(b, 1, 1UL)),
-                    ),
-                  )
-                } else if m.packed_weights {
+                    )
+                  } else {
+                    b.shift_left(m.v("k"), u(b, 1, 1UL))
+                  },
+                )
+                let encoded = if m.group64_rows {
                   b.mux(
-                    b.equal(m.v("flags"), u(b, 32, 1UL)),
-                    u(b, 32, 128UL),
-                    b.shift_left(m.v("k"), u(b, 1, 1UL)),
+                    p["group64_rows"],
+                    b.bit_or(
+                      if m.stripe512 {
+                        b.mux(
+                          p["stripe512"],
+                          if m.prefetch_row_blocks {
+                            b.mux(
+                              p["prefetch_row_blocks"],
+                              u(b, 32, 0xfc000000UL),
+                              u(b, 32, 0xf8000000UL),
+                            )
+                          } else {
+                            u(b, 32, 0xf8000000UL)
+                          },
+                          u(b, 32, 0xf0000000UL),
+                        )
+                      } else {
+                        u(b, 32, 0xf0000000UL)
+                      },
+                      b.shift_left(m.v("k"), u(b, 1, 1UL)),
+                    ),
+                    header,
                   )
                 } else {
-                  b.shift_left(m.v("k"), u(b, 1, 1UL))
-                },
-              )
-              if m.group64_rows {
-                b.mux(
-                  p["group64_rows"],
-                  b.bit_or(
-                    if m.stripe512 {
-                      b.mux(
-                        p["stripe512"],
-                        if m.prefetch_row_blocks {
-                          b.mux(
-                            p["prefetch_row_blocks"],
-                            u(b, 32, 0xfc000000UL),
-                            u(b, 32, 0xf8000000UL),
-                          )
-                        } else {
-                          u(b, 32, 0xf8000000UL)
-                        },
-                        u(b, 32, 0xf0000000UL),
-                      )
-                    } else {
-                      u(b, 32, 0xf0000000UL)
-                    },
-                    b.shift_left(m.v("k"), u(b, 1, 1UL)),
-                  ),
-                  header,
-                )
-              } else {
-                header
+                  header
+                }
+                weight_encoding_tag(m, encoded)
               }
             } else {
               u(b, 32, 0UL)

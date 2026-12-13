@@ -1,0 +1,80 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json", "moonbitlang/core/encoding/utf8", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn line(text : String,prefix : String) -> String raise {
+  let found=text.split("\n").filter(s=>s.trim().has_prefix(prefix)).to_array()
+  assert_eq(found.length(),1,msg=prefix);found[0].trim().to_owned()
+}
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let old="/work/builds/pblaze3-comm-pipeline-20261206-a1/board-v1"
+  let next=root+"/board-v1"
+  let parents : Map[String,String]=Map([])
+  async fn source(path : String) -> String {let b=@fs.read_file(path).binary();parents[path]=hash(b);@utf8.decode(b)}
+  let a=source(old+"/core.sv");let b=source(next+"/core.sv")
+  let ai=source(old+"/core.lcir");let bi=source(next+"/core.lcir")
+  let common=[
+    ("10759","assign lc_n10759 = lc_n1;"),
+    ("10760","assign lc_n10760 = ~lc_n10759;"),
+    ("10761","assign lc_n10761 = lc_n10163 & lc_n10758;"),
+    ("10762","assign lc_n10762 = lc_n10761 & lc_n14;"),
+    ("10763","assign lc_n10763 = lc_n10762 & lc_n10760;"),
+    ("11254","assign lc_n11254 = lc_n10763 ? lc_n11253 : lc_n10764;"),
+    ("11255","assign lc_n11255 = 32'h0;"),
+    ("11256","assign lc_n11256 = lc_n10163 ? lc_n11254 : lc_n11255;"),
+    ("11269","assign lc_n11269 = lc_n10763 & lc_n11268;"),
+  ]
+  let declarations=StringBuilder();let assignments=StringBuilder()
+  for (id,expected) in common {
+    assert_eq(line(a,"assign lc_n"+id+" ="),expected);assert_eq(line(b,"assign lc_n"+id+" ="),expected)
+    assert_eq(line(ai,"NODE "+id+" "),line(bi,"NODE "+id+" "))
+    declarations.write_string("wire "+(if ["11254","11255","11256"].contains(id) {"[31:0] "} else {""})+"lc_n"+id+";\n")
+    assignments.write_string(expected+"\n")
+  }
+  let acc=line(b,"lc_n10764 <=");assert_eq(acc,"lc_n10764 <= lc_n1 ? 32'h0 : (lc_n11256);")
+  assert_eq(acc,line(a,"lc_n10764 <="))
+  let ready=line(b,"lc_n11270 <=");assert_eq(ready,"lc_n11270 <= lc_n1 ? 1'h0 : (lc_n11269);")
+  assert_eq(line(bi,"NODE 11270 "),"NODE 11270 bits:1 reg 0 11269 1 0 synchronous active_high - -")
+  let old_out=line(a,"lc_n65 <=");assert_eq(old_out,"lc_n65 <= lc_n1 ? 32'h0 : (lc_n11270);")
+  let old_select=line(a,"assign lc_n11270 =");assert_eq(old_select,"assign lc_n11270 = lc_n11269 ? lc_n11253 : lc_n9943;")
+  let new_select=line(b,"assign lc_n11274 =");assert_eq(new_select,"assign lc_n11274 = lc_n11270 ? lc_n10764 : lc_n10111;")
+  assert_eq(line(b,"lc_n65 <="),"lc_n65 <= lc_n1 ? 32'h0 : (lc_n11271);")
+  assert_eq(line(b,"assign lc_n11271 ="),"assign lc_n11271 = lc_n11270 ? lc_n10764 : lc_n9943;")
+  let header=
+    #|module writeback_cut(input clock, input reset, input live, input issued, input healthy,
+    #| input last, input [31:0] sum, input [31:0] other, input [31:0] other_write);
+    #|wire lc_n0=clock, lc_n1=reset, lc_n10163=live, lc_n10758=issued, lc_n14=healthy, lc_n11268=last;
+    #|wire [31:0] lc_n11253=sum, lc_n9943=other, lc_n10111=other_write;
+    #|reg [31:0] lc_n10764, old_out;
+    #|reg lc_n11270;
+    #|wire [31:0] old_select, lc_n11274;
+    #|reg checked_edge=0;
+  let body=header+"\n"+declarations.to_string()+assignments.to_string()+old_select.replace_all(old="lc_n11270",new="old_select")+"\n"+new_select+"\n"+
+    "always @(posedge lc_n0) begin\n"+acc+"\n"+ready+"\n"+old_out.replace(old="lc_n65",new="old_out").replace(old="lc_n11270",new="old_select")+"\nchecked_edge<=1;\nif(checked_edge && lc_n11270) assert(old_out==lc_n11274);\nend\nendmodule\n"
+  assert_false(body.contains("assume") || body.contains("restrict"))
+  for mode in ["formal","negative"] {
+    let input=root+"/writeback-cut-"+mode+"-input-v1";let output=root+"/writeback-cut-"+mode+"-v1"
+    assert_false(@fs.exists(input) || @fs.exists(output));@fs.mkdir(input)
+    let text=if mode=="formal" {body} else {body.replace(old="assert(old_out==lc_n11274)",new="assert(old_out!=lc_n11274)")}
+    @fs.write_file(input+"/formal.sv",text,create_mode=CreateNew)
+    @fs.write_file(input+"/job.sby","[options]\nmode prove\ndepth 4\ntimeout 300\nexpect "+(if mode=="formal" {"pass"} else {"fail"})+"\n[engines]\nsmtbmc bitwuzla\n[script]\nread_verilog -formal -sv formal.sv\nprep -top writeback_cut -flatten\nopt -full\n[files]\nformal.sv\n",create_mode=CreateNew)
+    @fs.write_file(input+"/binding.json",({"schema":"lunachip.reduction-writeback-cut-lemma/v1","mode":mode,"parent_sha256":Json(parents),"scope":"Exact production retirement/accumulator/register/mux statements with arbitrary live, issued, healthy, last, sum32 and other write inputs. No input or initial-register assumptions. Proves only that when delayed done selects accumulator for writeback its 32 bits equal the old final-sum register after at least one edge, including reset. This local cone lemma does not prove whole-core control/memory equivalence or IEEE arithmetic; those require separate tests/replay. Positive temporal induction and same-engine single-assertion negative required."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+    @shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx",mode,input,"/work/cache/pblaze3-writeback-cut-"+mode,output],stdout=ToFile(root+"/writeback-cut-"+mode+"-driver-v1.log"),stderr=ToFile(root+"/writeback-cut-"+mode+"-driver-v1.stderr")).run()
+    let log=@fs.read_file(output+"/formal.stdout").text()
+    if mode=="formal" {assert_true(log.contains("Status returned by engine for basecase: pass"));assert_true(log.contains("Status returned by engine for induction: pass"))}
+    else {assert_true(log.contains("Assert failed in writeback_cut: formal.sv:"))}
+  }
+  let receipt=root+"/writeback-cut-v1";@fs.mkdir(receipt)
+  @fs.write_file(receipt+"/driver.mbtx",@fs.read_file("scripts/pblaze3-writeback-cut-proof.mbtx").binary(),create_mode=CreateNew)
+  let sums=StringBuilder()
+  for path,digest in parents {sums.write_string(digest+"  "+path+"\n")}
+  for mode in ["formal","negative"] {
+    for suffix in ["-input-v1/formal.sv","-input-v1/job.sby","-input-v1/binding.json","-v1/receipt.json","-v1/formal.stdout","-v1/result/status"] {
+      let path=root+"/writeback-cut-"+mode+suffix;sums.write_string(hash(@fs.read_file(path).binary())+"  "+path+"\n")
+    }
+  }
+  @fs.write_file(receipt+"/inputs.sha256",sums.to_string(),create_mode=CreateNew)
+  @fs.write_file(receipt+"/PASS","EXACT_PRODUCTION_WRITEBACK_CUT_ALL32_BITS_TEMPORAL_INDUCTION_AND_NEGATIVE_PASS\n",create_mode=CreateNew)
+  println("EXACT_PRODUCTION_WRITEBACK_CUT_ALL32_BITS_TEMPORAL_INDUCTION_AND_NEGATIVE_PASS")
+}

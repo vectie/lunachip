@@ -1,0 +1,100 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/core/json", "moonbitlang/core/string"}
+----
+fn obj(j : Json) -> Map[String, Json] raise { guard j is Object(o) else {fail("object")}; o }
+fn arr(j : Json) -> Array[Json] raise { guard j is Array(a) else {fail("array")}; a }
+fn str(j : Json) -> String raise { guard j is String(s) else {fail("string")}; s }
+fn num(j : Json) -> Double raise { match j {Number(n,..)=>n;String(s)=>@string.parse_int64(s).to_double();_=>fail("number")} }
+fn words(bytes : Bytes, at : Int) -> Array[UInt] {
+  Array::makei(16, j=>{let p=at+j*4;bytes[p].to_uint()|(bytes[p+1].to_uint()<<8)|(bytes[p+2].to_uint()<<16)|(bytes[p+3].to_uint()<<24)})
+}
+fn add(t : Map[String, Double], k : String, v : Double) -> Unit {t[k]=t.get(k).unwrap_or(0.0)+v}
+fn range_overlap(a : Array[UInt], b : Array[UInt]) -> Bool {
+  let x=a[8].to_uint64();let y=b[8].to_uint64()
+  x < y+b[4].to_uint64()*4UL && y < x+a[4].to_uint64()*4UL
+}
+fn loads(w : Array[UInt]) -> Bool {w[0]==14U && w[10]==0U && w[1]!=0U}
+fn analyze(left : Array[Array[UInt]], right : Array[Array[UInt]]) -> Map[String, Double] raise {
+  let t : Map[String,Double]=Map([])
+  for ops in [left,right] {for w in ops {
+    if w[0]==14U {add(t,"load_words",w[4].to_double());add(t,"load_descriptors",1.0);add(t,"load_aligned128_requests",(w[4]/32U).to_double());assert_eq(w[8]%128U,0U);assert_eq(w[4]%32U,0U)}
+    if w[0]==5U {
+      let rows=w[4].reinterpret_as_int();let k=w[5].reinterpret_as_int()
+      add(t,"gemv_rows",rows.to_double());add(t,"gemv_terms",(rows*k).to_double())
+      // II=2 -> alternating independent rows at II=1, odd tail stays serial.
+      add(t,"gemv_row_pair_issue_cycles_saved",((rows/2)*2*k).to_double())
+      add(t,"gemv_row_pairs",(rows/2).to_double())
+      assert_eq(w[6],1U);assert_eq(w[7],128U);assert_eq(k,128)
+    }
+  }}
+  if right.is_empty() {return t}
+  let mut a=0;let mut b=0
+  while a<left.length() || b<right.length() {
+    let a0=a;let b0=b
+    while a<left.length() && left[a][0]!=4U {a+=1}
+    while b<right.length() && right[b][0]!=4U {b+=1}
+    let l=left[a0:a];let r=right[b0:b]
+    let mut lc=0;let mut rc=0
+    for i,w in l {if w[0]==15U {lc=i+1}}
+    for i,w in r {if w[0]==15U {rc=i+1}}
+    // Moving right prelude ahead of left's read-only suffix is legal only
+    // when none of its stores can change any remaining left load.
+    let safe=l[lc:].iter().all(x=>x[0]!=14U || (x[10]==0U && r[:rc].iter().all(w=>w[0]!=15U || !range_overlap(w,x))))
+    if safe {
+      let mut j=rc
+      for w in l[lc:] {if loads(w) {
+        let mut matched = -1
+        for q in j..<r.length() {if loads(r[q]) && w==r[q] {matched=q;break}}
+        if matched>=0 {j=matched+1;add(t,"shared_load_words",w[4].to_double());add(t,"shared_load_descriptors",1.0);add(t,"shared_load_requests",(w[4]/32U).to_double())}
+      }}
+    } else {add(t,"hazard_blocked_prefixes",1.0)}
+    if a<left.length() || b<right.length() {assert_true(a<left.length() && b<right.length());a+=1;b+=1}
+  }
+  t
+}
+async fn main {
+  let root="/work/builds/pblaze3-scratch-20261211-a1"
+  let old="/work/builds/pblaze3-stream512-20261211-a1"
+  if !@fs.exists(root) {@fs.mkdir(root)}
+  let output=root+"/evaluation-v2.json";assert_false(@fs.exists(output))
+  let results : Array[Json]=[]
+  for kind in ["q4","q8"] {
+    let total : Map[String,Double]=Map([])
+    for c in 0..<6 {
+      let path=old+"/physical-run-\{kind}-c\{c}-v1/benchmark"
+      let manifest=obj(@json.parse(@fs.read_file(path+"/manifest.json").text()))
+      let programs : Array[Array[Array[UInt]]]=[]
+      for step in arr(manifest["steps"]) {
+        let ops : Array[Array[UInt]]=[]
+        for file in arr(obj(step)["programs"]) {
+          let bytes=@fs.read_file(path+"/"+str(obj(file)["file"])).binary()
+          for at in 0..<(bytes.length()/64) {let w=words(bytes,at*64);if w[0]!=0U {ops.push(w)}}
+        };programs.push(ops)
+      }
+      let measure=obj(@json.parse(@fs.read_file(path+"/speculative-measurements.json").text()))
+      for trial in arr(measure["dual_vector_trials"]) {for sample in arr(obj(trial)["samples"]) {
+        let s=obj(sample);let p=num(s["position"]).to_int();let pair=s.contains("proposal")
+        let t=analyze(programs[p],if pair {programs[p+1]} else {[]})
+        for k,v in t {add(total,k,v)}
+        add(total,"outputs",num(s["emitted"]));add(total,"windows",1.0)
+      }}
+      let profile=obj(obj(obj(@json.parse(@fs.read_file(old+"/physical-run-\{kind}-c\{c}-v1/profile-report.json").text()))["results"])["speculative"])
+      let core=obj(profile["core_counts"])
+      add(total,"measured_LOAD_cycles",num(core["op14"]));add(total,"measured_GEMV_cycles",num(core["op5"]))
+    }
+    assert_eq(total["outputs"],216.0)
+    let load_nonwrite=total["measured_LOAD_cycles"]-total["load_words"]
+    let estimate=load_nonwrite*total["shared_load_requests"]/total["load_aligned128_requests"]
+    results.push({"draft":kind,"totals":Json(total),"per_output":{
+      "LOAD_ms":total["measured_LOAD_cycles"]/216.0/133333.333,
+      "scratch_GEMV_ms":total["measured_GEMV_cycles"]/216.0/133333.333,
+      "two_row_II1_issue_only_ms_saved":total["gemv_row_pair_issue_cycles_saved"]/216.0/133333.333,
+      "LOAD_shared_DDR_estimated_ms_saved_sequential_dual_write":estimate/216.0/133333.333,
+      "LOAD_shared_estimated_ms_saved_parallel_dual_write":(estimate+total["shared_load_words"])/216.0/133333.333,
+      "shared_fraction_of_all_LOAD_requests":total["shared_load_requests"]/total["load_aligned128_requests"]},
+      "scope":"Static exact baseline instruction/trajectory counts; proposed schedule shares only same address/count/destination after STORE hazards checked, excludes embedding. Shared DDR time is an estimate allocating observed non-write LOAD cycles per 128B request; actual latency varies. Two-row GEMV estimate counts issue spacing only, excludes additional drain savings and any new overhead. No physical speed claim."})
+  }
+  @fs.write_file(output,Json(results).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(root+"/evaluate-v2.mbtx",@fs.read_file("scripts/pblaze3-scratch-evaluate.mbtx").binary(),create_mode=CreateNew)
+  println(Json(results).stringify(indent=2))
+}

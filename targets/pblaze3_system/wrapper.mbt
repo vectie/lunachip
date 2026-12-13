@@ -63,6 +63,7 @@ pub fn wrapper(
   }
   let data_bits = lanes * 32
   let ordered = core.outputs().iter().any(p => p.name() == "mac_issue")
+  let dual_vector = core.outputs().iter().any(p => p.name() == "mac_pair")
   if ordered {
     declarations.push(
       "  (* X_INTERFACE_INFO = \"xilinx.com:signal:clock:1.0 mac_clock CLK\" *) input wire mac_clock",
@@ -225,6 +226,8 @@ pub fn wrapper(
     if node.kind() is Input(name) {
       let net = if name == "calibrated" {
         "memory_healthy"
+      } else if name == "metadata_prefetch_enable" {
+        "ddr_metadata_prefetch_enable"
       } else if name.has_prefix("request_") || name == "response_ready" {
         "ddr_" + name
       } else if name.has_prefix("m_axi_rword") {
@@ -271,7 +274,15 @@ pub fn wrapper(
       ",",
     )
     text.write_string(
-      "  ordered_clock_bridge matrix_i(.clock(clock),.mac_clock(mac_clock),.reset(core_reset),.flush(d_mac_flush),.credit(d_mac_credit),.fault(d_mac_fault),.issue(d_mac_issue),.slot(d_mac_slot),.phase(d_mac_phase),.first(d_mac_first),.last_col(d_mac_last),.activation(d_mac_activation),.weights({" +
+      "  ordered_clock_bridge matrix_i(.clock(clock),.mac_clock(mac_clock),.reset(core_reset),.flush(d_mac_flush),.credit(d_mac_credit),.fault(d_mac_fault),.issue(d_mac_issue),.slot(d_mac_slot),.phase(d_mac_phase),.first(d_mac_first),.last_col(d_mac_last),.activation(d_mac_activation)," +
+      (if core.outputs().iter().any(p => p.name() == "mac_count") {
+        ".count(d_mac_count),.activation1(d_mac_activation1),.activation2(d_mac_activation2),"
+      } else if dual_vector {
+        ".pair(d_mac_pair),.activation1(d_mac_activation1),"
+      } else {
+        ""
+      }) +
+      ".weights({" +
       weights +
       "}),.retire(d_mac_retire),.retired_slot(d_mac_retired_slot),.sums({" +
       sums +

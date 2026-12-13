@@ -1,0 +1,276 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard args.length() >= 1 && args.length() <= 2 else {
+    fail(
+      "NEW_ROUTE_DRIVER [post-route|post-route-preserve|post-route-retime|pcie-critical-route|core-address-replication|endpoint-route|endpoint-pin-route|timing-route|placement-report]",
+    )
+  }
+  let output = args[0]
+  let repair = args.length() == 2
+  guard !@fs.exists(output) &&
+    (
+      !repair ||
+      [
+        "post-route", "post-route-preserve", "post-route-retime", "pcie-critical-route",
+        "core-address-replication", "endpoint-route", "endpoint-pin-route", "timing-route",
+        "placement-report",
+      ].contains(args[1])
+    ) else {
+    fail("NEW_ORDINARY_ROUTE_DRIVER")
+  }
+  if repair && args[1] == "placement-report" {
+    @fs.write_file(
+      output,
+      (
+        #|if {[version -short] ne "2026.1" || $argc!=3} {error {SOURCE_BUNDLE CHECKPOINT FRESH_REPORT}}
+        #|lassign $argv bundle checkpoint output
+        #|foreach v {bundle checkpoint output} {set $v [file normalize [set $v]]}
+        #|if {[file exists $output]} {error {fresh output required}}
+        #|cd $bundle; exec sha256sum --quiet -c SHA256SUMS
+        #|file mkdir $output; cd $output
+        #|set f [open inputs.sha256 {WRONLY CREAT EXCL}]
+        #|puts $f [exec sha256sum $bundle/SHA256SUMS $checkpoint [file normalize [info script]]]; close $f
+        #|set_param general.maxThreads 2
+        #|open_checkpoint $checkpoint
+        #|if {[get_property PART [current_design]] ne "xc7k325tffg900-2"} {error {wrong device}}
+        #|report_timing -max_paths 12 -file worst-setup.rpt
+        #|report_utilization -hierarchical -file utilization.rpt
+        #|report_timing_summary -file timing-summary.rpt
+        #|set f [open REPORT_COMPLETE {WRONLY CREAT EXCL}]
+        #|puts $f {READ_ONLY_CHECKPOINT_REPORT No timing acceptance or programming qualification implied.}; close $f
+      ),
+      create_mode=CreateNew,
+    )
+    return
+  }
+  let script =
+    #|if {[version -short] ne "2026.1" || $argc!=3} {error {SOURCE_BUNDLE OPTIMIZED_CHECKPOINT FRESH_OUTPUT}}
+    #|lassign $argv bundle checkpoint output
+    #|foreach v {bundle checkpoint output} {set $v [file normalize [set $v]]}
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|proc contents {p} {set f [open $p]; try {return [read $f]} finally {close $f}}
+    #|cd $bundle; exec sha256sum --quiet -c SHA256SUMS
+    #|set recipe [contents $bundle/build.tcl]
+    #|source $bundle/pcie-gates.tcl
+    #|foreach name {exact_property same_physical_net physical_clock_guard} {
+    #| set at [string first "proc $name " $recipe]; set body ""
+    #| if {$at<0} {error "missing guard $name"}
+    #| foreach line [split [string range $recipe $at end] "\n"] {append body $line "\n"; if {[info complete $body]} {break}}
+    #| eval $body
+    #|}
+    #|file mkdir $output; cd $output
+    #|set log [open frequency.txt {WRONLY CREAT EXCL}]
+    #|puts $log [exec sha256sum $bundle/SHA256SUMS $checkpoint [file normalize [info script]]]
+    #|puts $log {Ordinary placement from completed synthesis/optimization; no incremental-license feature.}
+    #|set_param general.maxThreads 8
+    #|open_checkpoint $checkpoint
+    #|if {[get_property PART [current_design]] ne "xc7k325tffg900-2"} {error {wrong device}}
+    #|physical_clock_guard $log
+    #|# opt_design already removes the three unused synthesis-only reset loads.
+    #|pblaze_assert_transport_reset_boundary routed $log
+    #|place_design -directive Explore
+    #|write_checkpoint placed.dcp
+    #|phys_opt_design -directive AggressiveExplore
+    #|write_checkpoint refined.dcp
+    #|route_design -directive Explore
+    #|write_checkpoint routed-candidate.dcp
+    #|report_timing -max_paths 32 -file worst-setup.rpt
+    #|report_timing -delay_type min -max_paths 16 -file worst-hold.rpt
+    #|report_utilization -hierarchical -file utilization.rpt
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {incomplete final route}}
+    #|foreach {pin period} {pblaze3_i/clocks/clk_core 8.333333333333333 pblaze3_i/clocks/clk_mac 3.333333333333333 pblaze3_i/mig/ui_clk 5.000 pblaze3_i/xdma/axi_aclk 4.000} {
+    #| set c [get_clocks -of_objects [get_pins $pin]]
+    #| if {[llength $c]!=1 || abs([get_property PERIOD $c]-$period)>0.00051} {error {fixed clock changed}}
+    #|}
+    #|foreach delay {max min} {
+    #| set p [get_timing_paths -delay_type $delay -max_paths 1]
+    #| puts $log "$delay SLACK=[get_property SLACK $p] FROM=[get_property STARTPOINT_PIN $p] TO=[get_property ENDPOINT_PIN $p]"
+    #| flush $log
+    #| if {[llength $p]!=1 || [get_property SLACK $p]<0} {error "$delay timing failed"}
+    #|}
+    #|physical_clock_guard $log
+    #|pblaze_assert_transport_reset_boundary routed $log
+    #|puts $log {ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000}
+    #|close $log
+    #|write_checkpoint accepted.dcp
+    #|set final [string first {report_utilization -hierarchical -file utilization.rpt} $recipe]
+    #|if {$final<0} {error {finalization missing}}
+    #|eval [string range $recipe $final end]
+  let script = if repair {
+    // UG949: post-route physical optimization reroutes its own changed nets.
+    // Keep its result instead of perturbing it with another global route.
+    // The common final gates still demand complete routing and nonnegative
+    // setup/hold, with the original clocks/reset/CDC constraints intact.
+    let preserve = args[1] != "post-route" &&
+      args[1] != "core-address-replication" &&
+      args[1] != "timing-route"
+    let directive = if args[1] == "timing-route" {
+      "AggressiveExplore+tns_cleanup"
+    } else if args[1] == "endpoint-pin-route" {
+      "delay-selected-pin-branches"
+    } else if args[1] == "endpoint-route" {
+      "delay-selected-nets"
+    } else if args[1] == "core-address-replication" {
+      "force_replication_on_nets"
+    } else if args[1] == "post-route-retime" {
+      "AlternateFlowWithRetiming"
+    } else {
+      "AggressiveExplore"
+    }
+    let flow = if args[1] == "timing-route" {
+      (
+        #|# Use global timing budgets after local sink routing has reached a limit.
+        #|# TNS cleanup covers the other failing paths as well as the worst endpoint.
+        #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+        #|route_design -directive AggressiveExplore -tns_cleanup
+        #|write_checkpoint refined.dcp
+      )
+    } else if args[1] == "core-address-replication" {
+      (
+        #|# Select only direct FF -> BRAM address nets from measured failing paths.
+        #|# Vivado 2026.1 phys_opt_design documents placement-based forced replication.
+        #|# No clock/reset net, combinational driver or additional pipeline edge is selected.
+        #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+        #|set paths [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 1024 -nworst 1]
+        #|set names {}
+        #|foreach p $paths {
+        #| set endpoint [get_property ENDPOINT_PIN $p]
+        #| if {![string match {pblaze3_i/accelerator/inst/core_i/layer_memory_*/ADDR*} $endpoint]} {continue}
+        #| set ep [get_pins -quiet $endpoint]
+        #| set sp [get_pins -quiet [get_property STARTPOINT_PIN $p]]
+        #| if {[llength $ep]!=1 || [llength $sp]!=1} {error {ambiguous timing endpoint}}
+        #| set dest [get_cells -of_objects $ep]; set source [get_cells -of_objects $sp]
+        #| if {[get_property REF_NAME $dest] ni {RAMB18E1 RAMB36E1} || [get_property REF_NAME $source] ne {FDRE}} {continue}
+        #| if {![string match {pblaze3_i/accelerator/inst/core_i/*} [get_property NAME $source]]} {continue}
+        #| set q [get_pins -of_objects $source -filter {REF_PIN_NAME == Q && DIRECTION == OUT}]
+        #| if {[llength $q]!=1} {error {one registered data driver required}}
+        #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $q]
+        #| set enet [get_nets -top_net_of_hierarchical_group -segments -of_objects $ep]
+        #| if {[llength $net]!=1 || [llength $enet]!=1 || $net ne $enet} {continue}
+        #| if {[llength [get_clocks -quiet -of_objects $net]]!=0} {error {clock net selected}}
+        #| set loads [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]
+        #| if {[llength $loads]<64} {continue}
+        #| set clock [get_clocks -of_objects [get_pins -of_objects $source -filter {REF_PIN_NAME == C}]]
+        #| if {[llength $clock]!=1 || abs([get_property PERIOD $clock]-8.333333333333333)>0.00051} {error {wrong source clock}}
+        #| puts $log "ADDRESS_REPLICATION_TARGET slack=[get_property SLACK $p] source=$source endpoint=$endpoint loads=[llength $loads] net=$net"
+        #| lappend names [get_property NAME $net]
+        #|}
+        #|set names [lsort -unique $names]
+        #|if {[llength $names]<1 || [llength $names]>64} {error {expected one to 64 high-fanout registered address nets}}
+        #|set nets [get_nets $names]
+        #|if {[llength $nets]!=[llength $names]} {error {replication net identity differs}}
+        #|puts $log "ADDRESS_REPLICATION_NETS [llength $nets]"; flush $log
+        #|# Vivado 2026.1 rejects forced replication in post-route mode.
+        #|# Keep this analyzed placement/netlist, unroute, then replicate and route anew.
+        #|route_design -unroute
+        #|phys_opt_design -force_replication_on_nets $nets
+        #|report_phys_opt -file address-replication.rpt
+        #|write_checkpoint refined.dcp
+        #|route_design -directive Explore
+      )
+    } else if ["endpoint-route", "endpoint-pin-route"].contains(args[1]) {
+      let flow =
+        #|# Reroute only terminal data/control nets of small measured setup violations.
+        #|# This changes routing, not connectivity, logic, pipeline depth or constraints.
+        #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+        #|set paths [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 1024 -nworst 1]
+        #|if {[llength $paths]<1 || [llength $paths]>=1024} {error {bounded nonempty failing endpoint set required}}
+        #|set names {}
+        #|set pin_names {}
+        #|foreach p $paths {
+        #| if {[get_property SLACK $p]<-0.1} {error {targeted repair requires slack above -0.1 ns}}
+        #| set endpoint [get_property ENDPOINT_PIN $p]
+        #| set pin [get_pins -quiet $endpoint]
+        #| if {[llength $pin]!=1 || [get_property NAME $pin] ne $endpoint || [get_property DIRECTION $pin] ne {IN}} {error {ambiguous input endpoint}}
+        #| if {![string match {pblaze3_i/*} $endpoint]} {error {endpoint outside design}}
+        #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+        #| if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]]!=0 || [llength [get_clocks -quiet -of_objects $pin]]!=0} {error {nonclock terminal net required}}
+        #| puts $log "ENDPOINT_ROUTE_TARGET slack=[get_property SLACK $p] endpoint=$endpoint net=$net"
+        #| lappend names [get_property NAME $net]
+        #| lappend pin_names $endpoint
+        #|}
+        #|set names [lsort -unique $names]
+        #|if {[llength $names]<1 || [llength $names]>128} {error {expected one to 128 terminal nets}}
+        #|set nets [get_nets $names]
+        #|if {[llength $nets]!=[llength $names]} {error {terminal net identity differs}}
+        #|puts $log "ENDPOINT_ROUTE_NETS [llength $nets]"; flush $log
+        #|route_design -unroute -nets $nets
+        #|route_design -delay -nets $nets
+        #|write_checkpoint refined.dcp
+      if args[1] == "endpoint-pin-route" {
+        flow.replace(
+          old="route_design -unroute -nets $nets\nroute_design -delay -nets $nets",
+          new=(
+            #|# Vivado route_design -pins changes only the route to each selected sink.
+            #|set pin_names [lsort -unique $pin_names]
+            #|set pins [get_pins $pin_names]
+            #|if {[llength $pins]!=[llength $pin_names]} {error {sink pin identity differs}}
+            #|puts $log "ENDPOINT_ROUTE_PINS [llength $pins]"; flush $log
+            #|route_design -unroute -pins $pins
+            #|route_design -delay -pins $pins
+          ),
+        )
+      } else {
+        flow
+      }
+    } else if args[1] == "pcie-critical-route" {
+      (
+        #|# Limit this experiment to the remaining PCIe hard-block -> RX BRAM data paths.
+        #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+        #|set paths [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 64 -nworst 64]
+        #|if {[llength $paths]<1 || [llength $paths]>8} {error {expected one to eight PCIe setup paths}}
+        #|set nets {}
+        #|foreach p $paths {
+        #| set endpoint [get_property ENDPOINT_PIN $p]
+        #| set pin [get_pins -quiet $endpoint]
+        #| if {[llength $pin]!=1 || [get_property NAME $pin] ne $endpoint} {error {ambiguous endpoint}}
+        #| if {![string match {*pcie_brams_rx/*/DIBDI*} $endpoint] || [get_property SLACK $p]<-0.1} {error {unexpected critical path}}
+        #| set cell [get_cells -of_objects $pin]
+        #| if {[get_property REF_NAME $cell] ne {RAMB36E1}} {error {wrong endpoint primitive}}
+        #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+        #| if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]]!=0} {error {data net required}}
+        #| puts $log "TARGETED_DATA_ROUTE slack=[get_property SLACK $p] endpoint=$endpoint net=$net"
+        #| lappend nets $net
+        #|}
+        #|set nets [lsort -unique $nets]
+        #|flush $log
+        #|route_design -unroute -nets $nets
+        #|route_design -delay -nets $nets
+        #|write_checkpoint refined.dcp
+      )
+    } else {
+      "phys_opt_design -directive " +
+      directive +
+      "\nwrite_checkpoint refined.dcp" +
+      (if preserve { "" } else { "\nroute_design -directive Explore" })
+    }
+    script
+    .replace(
+      old="place_design -directive Explore\nwrite_checkpoint placed.dcp\nphys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp\nroute_design -directive Explore",
+      new=flow,
+    )
+    .replace(
+      old="Ordinary placement from completed synthesis/optimization; no incremental-license feature.",
+      new="Post-route repair from the failed candidate; no source, clock or timing-exception changes. Mode=" +
+        args[1] +
+        " Directive=" +
+        directive +
+        (if preserve {
+          "; preserve completed route."
+        } else {
+          "; global reroute."
+        }),
+    )
+  } else {
+    script
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

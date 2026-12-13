@@ -1,0 +1,26 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let previous="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  async fn run(label : String,args : Array[String]) -> Unit {
+    assert_false(@fs.exists(root+"/"+label+".log"))
+    let code=@shell.Cmd("moon",args,stdout=ToFile(root+"/"+label+".log"),stderr=ToFile(root+"/"+label+".stderr")).status()
+    @fs.write_file(root+"/"+label+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label);println("PASS "+label)
+  }
+  run("bridge-export-v1",["run","--target","native","--release","cmd/pblaze3_axi","--","adaptive-bridge-replay",root+"/bridge-replay-canonical-v1"])
+  run("bridge-bind-v1",["run","scripts/pblaze3-compact-proof-inputs.mbtx",root+"/export-v1",root+"/bridge-replay-canonical-v1",root+"/bridge-replay-input-v1"])
+  assert_eq(@fs.read_file(root+"/bridge-replay-input-v1/bridge.sv").binary(),@fs.read_file(root+"/board-v1/bridge.sv").binary())
+  run("bridge-replay-v1",["run","scripts/pblaze3-e14-gate.mbtx","replay",root+"/bridge-replay-input-v1","/work/cache/pblaze3-adaptive-bridge-replay",root+"/bridge-replay-v1"])
+  let input=root+"/fault-probe-input-v1"
+  assert_false(@fs.exists(input));@fs.mkdir(input)
+  @fs.write_file(input+"/dut.sv",@fs.read_file(root+"/board-v1/bridge.sv").binary(),create_mode=CreateNew)
+  let original=previous+"/bridge-formal-trace-input-v3/formal.sv"
+  @fs.write_file(input+"/formal.sv",@fs.read_file(original).binary(),create_mode=CreateNew)
+  @fs.write_file(input+"/parent.sha256",@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(original).binary()))+"  "+original+"\n",create_mode=CreateNew)
+  run("fault-probe-v1",["run","scripts/pblaze3-adaptive-fault-probe.mbtx",input,root+"/fault-probe-v1"])
+  assert_eq(@fs.read_file(root+"/fault-probe-v1/probe.exit").text().trim(),"0")
+  assert_true(@fs.read_file(root+"/fault-probe-v1/probe.log").text().contains("PASS final physical response ownership"))
+}

@@ -1,0 +1,101 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+///|
+async fn main {
+  let args = @env.args()[1:]
+  guard args is [input, output, mode, ..] &&
+    (args.length() == 3 || args.length() == 4) &&
+    ["positive", "negative"].contains(mode) &&
+    !@fs.exists(output) else {
+    fail(
+      "RETAINED_LOOKAHEAD_BRIDGE_FORMAL FRESH_INPUTS positive|negative [EXACT_LOOKAHEAD_BOARD_BRIDGE]",
+    )
+  }
+  for
+    (name, expected) in [
+      (
+        "dut.sv", "5c4622dc77744cea3983a2cff72c7b3363de1290345feb694a521d08eb956928",
+      ),
+      (
+        "formal.sv", "35d0a12713ca49ccc407105fc63f1b13cb92d6c769b29c26f9f5f419be2e9790",
+      ),
+      (
+        "design.lcir", "e7ab9bd8595014db638c1b899a4de7fb75a7d236aff6c4c615e7ed3b20e18f68",
+      ),
+    ] {
+    assert_eq(
+      @crypto.bytes_to_hex_string(
+        @crypto.sha256(@fs.read_file(input + "/" + name).binary()),
+      ),
+      expected,
+    )
+  }
+  let original = @fs.read_file(input + "/formal.sv").text()
+  let dut = if args.length() == 4 {
+    let actual = @fs.read_file(args[3]).binary()
+    assert_eq(
+      @crypto.bytes_to_hex_string(@crypto.sha256(actual)),
+      "c56dad464f40a5372d4c2d5bb76e96cf192bddb73273f245b5d997d5d6b1ae50",
+    )
+    actual
+  } else {
+    @fs.read_file(input + "/dut.sv").binary()
+  }
+  let marker = "reg [2:0] f_input_beat=0;"
+  assert_eq(original.split(marker).count(), 2)
+  let header = original.split(marker).to_array()[0].to_owned()
+  for forbidden in ["assume(", "assert(", "always ", "endmodule"] {
+    assert_false(header.contains(forbidden))
+  }
+  let high = if mode == "negative" { 7 } else { 6 }
+  let properties =
+    $|reg [1:0] f_boot=0;
+    $|always @(posedge clock) if(f_boot<2) f_boot<=f_boot+1;
+    $|wire reset=f_boot<2;
+    $|always @(posedge clock) if(!reset && m_axi_arvalid) assert(m_axi_araddr[\{high}:0]==0);
+    $|endmodule
+  let expected = if mode == "negative" { "fail" } else { "pass" }
+  let job =
+    $|[options]
+    $|mode prove
+    $|depth 24
+    $|timeout 900
+    $|expect \{expected}
+    $|[engines]
+    $|abc pdr
+    $|[script]
+    $|read_verilog -formal -sv dut.sv formal.sv
+    $|prep -top pblaze3_axi_formal
+    $|[files]
+    $|dut.sv
+    $|formal.sv
+  @fs.mkdir(output)
+  for name in ["dut.sv", "design.lcir"] {
+    @fs.write_file(
+      output + "/" + name,
+      if name == "dut.sv" {
+        dut
+      } else {
+        @fs.read_file(input + "/" + name).binary()
+      },
+      create_mode=CreateNew,
+    )
+  }
+  @fs.write_file(
+    output + "/formal.sv",
+    header + properties + "\n",
+    create_mode=CreateNew,
+  )
+  @fs.write_file(output + "/job.sby", job + "\n", create_mode=CreateNew)
+  @fs.write_file(
+    output + "/claim.txt",
+    "Unrestricted source flags/header/address, arbitrary AXI responses, health and stalls on the unchanged production lookahead E141 bridge. Only a two-edge initial reset is supplied. Prove every ARVALID address is 128-byte aligned; no request-family assumptions. Negative falsely requires 256-byte alignment, providing a real ARVALID counterexample. ABC PDR success is an unbounded safety result; no liveness or data correctness claim.\n",
+    create_mode=CreateNew,
+  )
+}

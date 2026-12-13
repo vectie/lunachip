@@ -1,0 +1,35 @@
+{
+  "status": "ISOLATED_TRIPLE24_PROTOTYPE",
+  "physical_execution": false,
+  "full_model_logits": false,
+  "measured_triple_tokens_per_second": null,
+  "baseline": "pblaze3-matrix-window-20261212-a1/result-v1.json",
+  "rtl_sha256": "b313323774148b6547a557d2eba922a63d632942a91fb1fd662496c9c89489df",
+  "simulation": "array-v5/replay.log",
+  "timing": "route-v3/measured.txt",
+  "fixed_route": "clock-v1/clocks.tsv",
+  "programs": "scratch-v1/receipt.json",
+  "leaf_synthesis": "bram-v1/receipt.json",
+  "draft": "draft-v1/summary.json",
+  "formal": "finish-v1/formal.json",
+  "sources": "finish-v1/sources.json",
+  "evidence": "finish-v1/evidence.json",
+  "native_chip": [
+    "TRIPLE24 width=3 stalls=false packets=512 issues=1536 span=1536 retired=1536",
+    "TRIPLE24 width=3 stalls=true packets=512 issues=1536 span=3696 retired=1536",
+    "TRIPLE24 width=2 stalls=false packets=512 issues=1024 span=1535 retired=1024",
+    "TRIPLE24 width=1 stalls=false packets=512 issues=512 span=1534 retired=512",
+    "Total tests: 1529, passed: 1529, failed: 0."
+  ],
+  "native_flux": "flux-phase-v2/test.log",
+  "failed_or_incomplete": [
+    "array-v1 missing export",
+    "array-v2 testbench warning",
+    "route-v1 Tcl failure",
+    "route-v2 input hold",
+    "clock-v1/320 setup",
+    "proof-v1 implicit memory expansion",
+    "proof-v2/control timeout",
+    "trajectory-v1 test package warning"
+  ]
+}

@@ -1,0 +1,41 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn word(b : Bytes, offset : Int) -> UInt {
+  b[offset].to_uint() | (b[offset+1].to_uint()<<8) | (b[offset+2].to_uint()<<16) | (b[offset+3].to_uint()<<24)
+}
+async fn main {
+  guard @env.args()[1:] is [baseline,current,output] && !@fs.exists(output) else { fail("BASELINE_PROGRAMS CURRENT_PROGRAMS FRESH_PROOF") }
+  guard @json.parse(@fs.read_file(baseline+"/manifest.json").text()) is {"steps":Array(old),..} &&
+    @json.parse(@fs.read_file(current+"/manifest.json").text()) is {"steps":Array(next),..} && next.length()>=old.length() else { fail("program steps") }
+  let positions : Array[Json]=[]
+  let inputs : Map[String,String]=Map([])
+  let mut files=0
+  for index,a in old {
+    guard a is {"programs":Array(programs),"constants_file":String(constants),..} &&
+      next[index] is {"programs":Array(newprograms),"constants_file":String(newconstants),"descriptor_fetch_plans":Array(plans),..} else { fail("step") }
+    assert_eq(programs,newprograms);assert_eq(constants,newconstants)
+    let mut count=0L;let mut halts=0L
+    for program in programs {
+      guard program is {"file":String(file),..} && !file.contains("/") else { fail("file") }
+      let b=@fs.read_file(current+"/"+file).binary()
+      assert_eq(b,@fs.read_file(baseline+"/"+file).binary(),msg=file)
+      assert_eq(b.length()%64,0)
+      for i in 0..<(b.length()/64) { if word(b,i*64)==0U {halts+=1L} else {count+=1L} }
+      inputs[file]=@crypto.bytes_to_hex_string(@crypto.sha256(b));files+=1
+    }
+    assert_eq(@fs.read_file(current+"/"+constants).binary(),@fs.read_file(baseline+"/"+constants).binary())
+    let mut planned=0.0;let mut planned_halts=0.0;let mut scalar=0.0;let mut four=0.0
+    for plan in plans {
+      guard plan is {"fetch_plan":{"non_halt_descriptors":String(n),"halt_descriptors":String(h),"scalar_fetch_edges":String(s),"four_word_fetch_edges":String(f),..},..} else { fail("plan") }
+      planned+=@string.parse_int64(n).to_double();planned_halts+=@string.parse_int64(h).to_double()
+      scalar+=@string.parse_int64(s).to_double();four+=@string.parse_int64(f).to_double()
+    }
+    assert_eq(planned,count.to_double());assert_eq(planned_halts,halts.to_double())
+    assert_eq(scalar,(count+halts).to_double()*48.0);assert_eq(four,(count+halts).to_double()*13.0)
+    positions.push({"position":index,"non_halt":count,"halt":halts,"saved_fetch_cycles":scalar-four})
+  }
+  @fs.write_file(output,({"status":"PASS","program_files":files,"positions":positions,"program_sha256":inputs,
+    "scope":"All baseline positions retain exact instruction and constant bytes; preparation cost plans independently reconcile actual encoded instructions and chunk HALTs. No timed scan or numerical change."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("E144_FETCH4_EXACT_PROGRAM_CONSTANT_BYTES_AND_STARTUP_COST_PLAN_PASS")
+}

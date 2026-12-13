@@ -1,0 +1,26 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [source, target, transfer, output] && !@fs.exists(output) else { fail("SOURCE_REPOSITORY TARGET_REPOSITORY RSYNC_ITEMIZED_LOG FRESH_RECEIPT") }
+  let rows : Array[Json] = []
+  for line in @fs.read_file(transfer).text().trim().split("\n") {
+    if !line.has_prefix(">f+++++++++ ") { continue }
+    let name = line.strip_prefix(">f+++++++++ ").unwrap().to_owned()
+    assert_false(name.contains("..") || name.has_prefix("/") || name.has_suffix(".mbt"))
+    let a = @fs.read_file(source + "/" + name).binary()
+    let b = @fs.read_file(target + "/" + name).binary()
+    assert_eq(a, b)
+    rows.push({"path":name,"bytes":a.length(),"sha256":@crypto.bytes_to_hex_string(@crypto.sha256(a))})
+  }
+  assert_true(!rows.is_empty())
+  @fs.write_file(output, ({"status":"PASS","source":source,"target":target,"files":Json(rows),
+    "scope":"Only missing test fixtures copied, byte equality verified. No source implementation or tests edited to bypass failed gates."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("MISSING_TEST_FIXTURES_VERIFIED count="+rows.length().to_string())
+}

@@ -1,0 +1,28 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [baseline,digital,output] && !@fs.exists(output) else {fail("ACTUAL_LEGACY_E14_FORMAL DIGITAL_EXPORT FRESH_E144_PROOF")}
+  assert_eq(@fs.read_file(baseline+"/dut.sv").binary(),@fs.read_file(digital+"/bridge.sv").binary())
+  let text=@fs.read_file(baseline+"/formal.sv").text()
+  let original="assume(request_data==32'hfa000800 || request_data==32'hfa001000 || request_data==32'hfa001800 ||\n        request_data==32'hfe000800 || request_data==32'hfe001000 || request_data==32'hfe001800);"
+  assert_eq(text.split(original).count(),2)
+  let paired="assume(request_data==32'hfa000400 || request_data==32'hfe000400);"
+  let wrapper=text.replace(old=original,new=paired)
+  for marker in ["row_step<=request_data[12:0]","limit_ar<=request_data[26] ? 512 : 32","m_axi_arlen==6","expected_ar+row_step"] {assert_true(wrapper.contains(marker))}
+  @fs.mkdir(output);@fs.mkdir(output+"/input")
+  for name in @fs.readdir(baseline,sort=true) {
+    if name=="formal.sv" || name=="claim.txt" {continue}
+    @fs.write_file(output+"/input/"+name,@fs.read_file(baseline+"/"+name).binary(),create_mode=CreateNew)
+  }
+  @fs.write_file(output+"/input/formal.sv",wrapper,create_mode=CreateNew)
+  @fs.write_file(output+"/input/claim.txt","Fresh 40-edge check of E144 fallback on the exact paired-E13 production bridge. Same assertions, symbolic addresses/health/responses/stalls and credit accounting; restrict request tags to fa000400/fe000400, 32/512 seven-beat bursts with 1024-byte logical pitch. Earlier three-pitch E14 and paired E13 proofs remain independently required.\n",create_mode=CreateNew)
+  let sums=StringBuilder()
+  for path in [baseline+"/formal.sv",digital+"/bridge.sv","scripts/pblaze3-weight-supply-e144-proof.mbtx"] {
+    sums.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))+"  "+path+"\n")
+  }
+  @fs.write_file(output+"/inputs.sha256",sums.to_string(),create_mode=CreateNew)
+  @shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx","--","formal",output+"/input","/work/cache/pblaze3-verilator/e13-e144-formal",output+"/gate"],stdout=ToFile(output+"/gate.log"),stderr=ToFile(output+"/gate.stderr")).run()
+  @fs.write_file(output+"/PASS","EXACT_PAIRED_BRIDGE_E144_FALLBACK_BMC40_PASS\n",create_mode=CreateNew)
+  println("EXACT_PAIRED_BRIDGE_E144_FALLBACK_BMC40_PASS")
+}

@@ -1,0 +1,33 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/x@0.5.9/crypto" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let template=root+"/route-v3.tcl"
+  let output=root+"/route-v6.tcl"
+  assert_false(@fs.exists(output) || @fs.exists(root+"/route-v6.console.log"))
+  guard @fs.read_file(root+"/optimized-v3.sha256").text().trim().split_once("  ") is Some((digest,checkpoint)) && digest=="c5b20ec2a3cf5699b13a19ce7c1a27c2640e022f857972cf7d5b47a9b78a27ae" && checkpoint.has_prefix(root+"-opt-v3/") && checkpoint.has_suffix("/pblaze3_wrapper_opt.dcp") else {fail("recorded optimized checkpoint identity required")}
+  let original=@fs.read_file(template).text()
+  let old="place_design -directive Explore\nwrite_checkpoint placed.dcp"
+  assert_eq(original.split(old).count(),2)
+  let replacement=
+    #|place_design -help
+    #|puts $log {Placement-only trial: AltSpreadLogic_high addresses measured level5 bridge congestion. Same optimized DCP, RTL, clocks, interface pblocks and full physical acceptance.}
+    #|flush $log
+    #|place_design -directive AltSpreadLogic_high
+    #|write_checkpoint placed.dcp
+  let next=original.replace(old~,new=replacement)
+  for gate in ["c5b20ec2a3cf5699b13a19ce7c1a27c2640e022f857972cf7d5b47a9b78a27ae","ROUTED_FULLY","get_property SLACK $p]<0","physical_clock_guard $log","pblaze_assert_transport_reset_boundary routed $log","SCHEDULER_HZ=150000000","write_checkpoint accepted.dcp"] {assert_true(next.contains(gate))}
+  @fs.write_file(output,next,create_mode=CreateNew)
+  @fs.write_file(root+"/route-v6.driver.mbtx",@fs.read_file("scripts/pblaze3-twenty-spread-route.mbtx").binary(),create_mode=CreateNew)
+  @fs.write_file(output+".inputs.sha256",@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(template).binary()))+"  "+template+"\n"+@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file("scripts/pblaze3-twenty-spread-route.mbtx").binary()))+"  scripts/pblaze3-twenty-spread-route.mbtx\n",create_mode=CreateNew)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),output,peer+":"+root+"-route-v6.tcl"]).run()
+  let command=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",root+"-route-v6.tcl","-tclargs",root+"-board-v3",checkpoint.to_owned(),root+"-route-v6"]
+  let code=@shell.Cmd("ssh",ssh+[peer,command.map(quote).join(" ")],stdout=ToFile(root+"/route-v6.console.log"),stderr=ToFile(root+"/route-v6.console.stderr")).status()
+  @fs.write_file(root+"/route-v6.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  println("ADAPTIVE_SAME_OPTIMIZED_DCP_SPREAD_PLACEMENT_PHYSICAL_PASS")
+}

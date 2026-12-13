@@ -1,0 +1,127 @@
+{
+  "status": "BLOCKED_TIMING",
+  "tag": "v3-final",
+  "checkpoint_sha256": "8dbadf33b8498eda7af6bb4e5282b7ae017dd7cc9216c7ebced4677a1a6b2101  /work/builds/pblaze3-triple-system-20261212-a1-route-v3-final/routed-candidate.dcp",
+  "report_sha256": {
+    "worst-setup.rpt": "f79deb02c7bc454cbfce0fb441906afe44fef936162a287679cc38fe9792239d",
+    "worst-hold.rpt": "242d612b6ecdf70a8c7d32383d9a9b817a7eb9bd020b0520b738af938eed2dbb",
+    "utilization.rpt": "31c14b701757499745713d26c84a12b89b7768aaaec72753082d397a57228000",
+    "before-summary.rpt": "ff9f90f3b6c86f694ef989f5e121616c2dca371f3b8092b22ba2384aad7b9eaa",
+    "after-summary.rpt": "21c6d6187aa491e95c60142ee885ecb09d81e0c3765a8bf08f655886881563dd"
+  },
+  "setup": {
+    "slack_ns": -0.207,
+    "Source": "pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/gen_sdpram.xpm_memory_base_inst/gen_wr_a.gen_word_narrow.mem_reg_15/CLKARDCLK",
+    "Destination": "pblaze3_i/accelerator/inst/matrix_i/commands/storage/gnuram_async_fifo.xpm_fifo_base_inst/gen_sdpram.xpm_memory_base_inst/gen_wr_a.gen_word_narrow.mem_reg_13/REGCEAREGCE",
+    "Path Group": "clk_mac_pblaze3_clocks_0",
+    "Data Path Delay": "3.293ns  (logic 0.708ns (21.501%)  route 2.585ns (78.499%))",
+    "Logic Levels": "2  (LUT4=1 LUT5=1)",
+    "reported_path_count": 32,
+    "reported_sources_only": {
+      "matrix_i/commands": 2,
+      "matrix_i/array_i": 1,
+      "matrix_i/fast_reset": 16,
+      "core_i": 9,
+      "control_i": 4
+    }
+  },
+  "hold": {
+    "slack_ns": 0.021,
+    "Source": "pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/pcie_top_i/pcie_7x_i/pcie_block_i/USERCLK",
+    "Destination": "pblaze3_i/xdma/inst/pblaze3_xdma_0_pcie2_to_pcie3_wrapper_i/pcie2_ip_i/inst/inst/pcie_top_i/pcie_7x_i/pcie_bram_top/pcie_brams_tx/brams[0].ram/use_sdp.ramb36sdp/genblk3_0.bram36_dp_bl.bram36_tdp_bl/DIBDI[27]",
+    "Path Group": "userclk1",
+    "Data Path Delay": "0.378ns  (logic 0.023ns (6.088%)  route 0.355ns (93.912%))",
+    "Logic Levels": "0",
+    "reported_path_count": 16,
+    "reported_sources_only": {
+      "xdma": 14,
+      "core_i": 1,
+      "matrix_i/array_i": 1
+    }
+  },
+  "intra_clock_only": {
+    "before-summary.rpt": {
+      "clk_pll_i": {
+        "WNS_ns": -0.052,
+        "TNS_ns": -2.17,
+        "setup_failing_endpoints": 100,
+        "setup_endpoints": 94100,
+        "WHS_ns": 0.054,
+        "hold_failing_endpoints": 0
+      },
+      "clk_core_pblaze3_clocks_0": {
+        "WNS_ns": -0.191,
+        "TNS_ns": -12.573,
+        "setup_failing_endpoints": 193,
+        "setup_endpoints": 158900,
+        "WHS_ns": 0.043,
+        "hold_failing_endpoints": 0
+      },
+      "clk_mac_pblaze3_clocks_0": {
+        "WNS_ns": -0.207,
+        "TNS_ns": -20.604,
+        "setup_failing_endpoints": 338,
+        "setup_endpoints": 128156,
+        "WHS_ns": 0.05,
+        "hold_failing_endpoints": 0
+      },
+      "userclk2": {
+        "WNS_ns": -0.125,
+        "TNS_ns": -1.315,
+        "setup_failing_endpoints": 21,
+        "setup_endpoints": 57051,
+        "WHS_ns": 0.052,
+        "hold_failing_endpoints": 0
+      }
+    },
+    "after-summary.rpt": {
+      "clk_pll_i": {
+        "WNS_ns": -0.035,
+        "TNS_ns": -0.476,
+        "setup_failing_endpoints": 22,
+        "setup_endpoints": 94100,
+        "WHS_ns": 0.054,
+        "hold_failing_endpoints": 0
+      },
+      "clk_core_pblaze3_clocks_0": {
+        "WNS_ns": -0.191,
+        "TNS_ns": -12.573,
+        "setup_failing_endpoints": 193,
+        "setup_endpoints": 158900,
+        "WHS_ns": 0.043,
+        "hold_failing_endpoints": 0
+      },
+      "clk_mac_pblaze3_clocks_0": {
+        "WNS_ns": -0.207,
+        "TNS_ns": -20.604,
+        "setup_failing_endpoints": 338,
+        "setup_endpoints": 128156,
+        "WHS_ns": 0.05,
+        "hold_failing_endpoints": 0
+      },
+      "userclk2": {
+        "WNS_ns": -0.125,
+        "TNS_ns": -1.315,
+        "setup_failing_endpoints": 21,
+        "setup_endpoints": 57051,
+        "WHS_ns": 0.052,
+        "hold_failing_endpoints": 0
+      }
+    }
+  },
+  "resources": {
+    "lut": 146282,
+    "ff": 194782,
+    "ramb36": 421,
+    "ramb18": 2,
+    "dsp": 138
+  },
+  "bram_tiles": 422,
+  "percent": {
+    "lut": 71.77723258096172,
+    "ff": 47.787536800785084,
+    "bram": 94.8314606741573,
+    "dsp": 16.428571428571427
+  },
+  "scope": "Global setup and hold use the final path reports for each attempt. Intra-clock tables apply at the indicated snapshot only. Source counts are a sample of reported paths. This timing record makes no physical inference claim."
+}

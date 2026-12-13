@@ -1,0 +1,18 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/json" }
+----
+async fn main {
+  let old="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let next="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  assert_true(@json.parse(@fs.read_file(old+"/failure-closeout-v1.json").text()) is {"campaign_status":"FAILED_PHYSICAL","programmed":false,..})
+  let paths=[old+"/failed-route-v6/.Xil",old+"/failed-route-v7/.Xil"]
+  let note=old+"/empty-cache-removals-v1.json"
+  assert_false(@fs.exists(note))
+  for path in paths {assert_eq(@fs.readdir(path,sort=true).length(),0)}
+  @fs.write_file(note,({"paths":Json(paths),"verified_entries_each":0,"unique_files_removed":0,"scope":"Only two empty unsealed Vivado cache directories. No source, logs, traces, proof inputs or checkpoints existed inside. Nonempty directories are rejected by rmdir. Every retained campaign file will be verified in the HDD recovery copy; no sealed archive touched."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @shell.Cmd("rmdir",paths).run()
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-store-observer-archive.mbtx",old,"/mnt/lunachip-archive/pblaze3-twenty-tps-20261206-a1","failed-physical"],stdout=ToFile(next+"/old-recovery-v2.log"),stderr=ToFile(next+"/old-recovery-v2.stderr")).status()
+  @fs.write_file(next+"/old-recovery-v2.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  println("FAILED_OLD_CAMPAIGN_HDD_RECOVERY_VERIFIED")
+}

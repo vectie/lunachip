@@ -1,0 +1,46 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env",
+  "moonbitlang/core/json", "moonbitlang/core/string" }
+----
+
+fn number(j : Json) -> Int64 raise {
+  match j { String(s) => @string.parse_int64(s); Number(n, ..) => n.to_int64(); _ => fail("count") }
+}
+
+async fn main {
+  guard @env.args()[1:] is [base, candidate, output] && !@fs.exists(output) else { fail("BASELINE_PROGRAMS PREPARED_PROGRAMS FRESH_RESULT") }
+  guard @json.parse(@fs.read_file(base + "/manifest.json").text()) is { "steps": Array(old), .. } &&
+    @json.parse(@fs.read_file(candidate + "/manifest.json").text()) is { "steps": Array(next), .. } else { fail("manifest") }
+  assert_eq(old.length(), 5)
+  assert_eq(next.length(), 5)
+  let mut chunks = 0
+  let mut bursts = 0L
+  let mut words = 0L
+  for i, step in next {
+    guard step is { "programs": Array(ps), "constants_file": String(constants), "store_pass_plans": Array(costs), .. } &&
+      old[i] is { "programs": before, "constants_file": old_constants, .. } else { fail("steps") }
+    assert_eq(Json(ps), before)
+    assert_eq(Json(constants), old_constants)
+    for program in ps {
+      guard program is { "file": String(file), .. } && !file.contains("/") else { fail("program file") }
+      assert_eq(@fs.read_file(base + "/" + file).binary(), @fs.read_file(candidate + "/" + file).binary(), msg=file)
+      chunks += 1
+    }
+    assert_eq(@fs.read_file(base + "/" + constants).binary(), @fs.read_file(candidate + "/" + constants).binary())
+    for cost in costs {
+      guard cost is { "store_plan": Object(c), .. } else { fail("cost") }
+      assert_eq(number(c["burst_count"]), 3270L)
+      assert_eq(number(c["replay_words"]), 209280L)
+      assert_eq(number(c["scalar_words"]), 0L)
+      if i < 4 { bursts += number(c["burst_count"]); words += number(c["replay_words"]) }
+    }
+  }
+  @fs.write_file(output, ({ "status": "PASS", "program_chunks_byte_identical": chunks,
+    "constant_payloads_byte_identical": 5, "bursts_per_output": bursts / 4L,
+    "replay_words_per_output": words / 4L,
+    "removed_priming_edges_per_output": bursts / 4L,
+    "predicted_cycles_saved_per_output": (words + bursts) / 4L,
+    "predicted_ms_at_150mhz": (words + bursts).to_double() / 600000.0,
+    "scope": "Same complete programs/constants and weight layout. Preparation-time removable core edges, before any changed DDR arbitration or host scheduling. Not measured throughput." } : Json).stringify(indent=2) + "\n")
+  println("STORE_OBSERVER_LUNAFLUX_PROGRAMS_EXACT_PLAN_PASS")
+}

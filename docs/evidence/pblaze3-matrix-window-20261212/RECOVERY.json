@@ -1,0 +1,13 @@
+{
+  "status": "VERIFIED_SELECTED_RECOVERY_ARCHIVE",
+  "files": 6670,
+  "sha256_inventory": "ba3b5ce3f2022e09b09e97f818bf4a69ed12a2fcb276036ab26a98facbc931db",
+  "original": "/work/builds/pblaze3-matrix-window-20261212-a1",
+  "omitted_paths": [
+    "finish-v1/_build",
+    "campaign-v1/_build",
+    "campaign-v1/lunachip_qwen.exe"
+  ],
+  "removed_paths": [],
+  "scope": "Selected evidence has matching SHA256 and byte-for-byte cmp. Includes the matrix budget, CPU draft traces, fixed-route clock probes, source and physical full-logit captures. Prior hardware is referenced by the pinned parent archive. Installed tools/compiler outputs and regenerable DCPs stay on NVMe/VM. Frozen CPU drafts, original model and older proofs are referenced by pinned paths/hashes in the verified prior recovery archives without copying old regression archives. No existing file was removed. Physical outcome is closeout.json; this archive does not upgrade failed timing or unmeasured performance."
+}

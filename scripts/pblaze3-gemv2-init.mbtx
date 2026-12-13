@@ -1,0 +1,20 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell"}
+----
+async fn main {
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  let prior="/work/builds/pblaze3-scratch-20261211-a1"
+  assert_false(@fs.exists(root))
+  assert_true(@fs.exists(prior+"/closeout.json"))
+  assert_true(@fs.exists("/mnt/lunachip-archive/pblaze3-scratch-20261211-a1-v1/RECOVERY.json"))
+  @fs.mkdir(root)
+  @fs.write_file(root+"/init.mbtx",@fs.read_file("scripts/pblaze3-gemv2-init.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("moon",["run","scripts/pblaze3-prefetch-source.mbtx","/work/src/moonbit1-migration-20261128/lunachip","/work/src/moonbit1-migration-20261128/lunaflux",prior+"/source-v1",prior+"/source-v1",root+"/initial-source"]).run()
+  for repo in ["lunachip","lunaflux"] {
+    let status=@shell.Cmd("git",["status","--short"],cwd="/work/src/moonbit1-migration-20261128/"+repo).output();status.check()
+    @fs.write_file(root+"/initial-"+repo+"-status.txt",status.stdout(),create_mode=CreateNew)
+  }
+  let active=@shell.Cmd("pgrep",["-af","vivado|lunachip_qwen|llama-server|verilator_bin"]).output()
+  @fs.write_file(root+"/initial-processes.txt",active.stdout(),create_mode=CreateNew)
+  println("G2R1_INITIAL_STATE_RETAINED")
+}

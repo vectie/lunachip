@@ -6,15 +6,38 @@
 /// `deep_fp32_add` splits all scalar/vector nonlinear adders and lengthens
 /// dependent issue spacing. It requires ordered_array, pipelined_vectors,
 /// staged_add_inputs, staged_unary_inputs and staged_scalar_alignment.
+/// `staged_weight_geometry` derives matrix transfer geometry during the
+/// reserved descriptor tail, requiring staged_decode and prefetch_row_blocks.
+/// It adds no matrix issue bubbles or reordered arithmetic.
+/// `pipeline_decode` registers admission/rejection before execution starts.
+/// It requires staged_decode and adds one edge per non-HALT descriptor;
+/// dependent arithmetic issue intervals are unchanged.
+/// `pipeline_pointer_check` registers the indirect BF16 span verdict before
+/// dispatch. It requires indirect_bf16 and adds one edge per pointer response.
+/// `pipeline_program_read` requires staged_decode and adds one edge per
+/// internally fetched descriptor word; public host reads keep their latency.
+/// `program_fetch4` requires staged_decode and pipeline_program_read. Four
+/// program banks fetch each descriptor in 13 edges, including one final
+/// admission-settle edge; the scalar host port and instruction bits stay exact.
+/// `pipeline_weight_fill` requires the ordered 1 KiB bank layout. It adds two
+/// write-data stages and one bank-ready edge while accepting one packet/edge.
+/// `pipeline_matrix_ports` requires ordered banked weights. It adds a weight
+/// bank-output and read/command stage, plus a result-selection stage, at II=1.
 /// `compact_multiply_pack` requires deep_fp32_add; `staged_multiply_product`
 /// additionally requires compact packing and adds one multiplier edge with
 /// explicit scalar/reduction/nonlinear scheduling adjustments.
+/// `lookahead_multiply_pack` requires compact packing and preserves latency.
+/// `staged_multiply_round` additionally requires registered multiply inputs;
+/// it separates underflow adjustment from rounding with one extra edge.
 /// `incremental_row_address` requires ordered_array and staged_decode; it
 /// advances row-group addresses by a descriptor-derived byte stride.
 /// `eager_weight_reads` requires the ordered banked array. Read-only weight
 /// ports run throughout matrix state20; credit still gates valid MAC issues.
 /// `state_scratch_mux` requires eager_weight_reads and selects scratch write
 /// addresses/data by exclusive execution ownership; write permits stay exact.
+/// `short_reduction_feedback` keeps vector/unary pipelines deep but reduces
+/// scalar ordered reductions to a two-edge feedback recurrence. It requires
+/// deep_fp32_add, registered_multiply_inputs, staged_reduction_term and dual_read.
 /// Example: `let hardware = @qwen_layer.interleaved_layer_machine()`.
 pub fn interleaved_layer_machine(
   memory~ : MemoryAperture = MiB256,
@@ -27,6 +50,13 @@ pub fn interleaved_layer_machine(
   store_bursts~ : Bool = false,
   stream_unary~ : Bool = false,
   staged_decode~ : Bool = false,
+  staged_weight_geometry~ : Bool = false,
+  pipeline_decode~ : Bool = false,
+  pipeline_program_read~ : Bool = false,
+  program_fetch4~ : Bool = false,
+  pipeline_pointer_check~ : Bool = false,
+  pipeline_weight_fill~ : Bool = false,
+  pipeline_matrix_ports~ : Bool = false,
   stream_reductions~ : Bool = false,
   paired_rows~ : Bool = false,
   full_rows~ : Bool = false,
@@ -46,12 +76,33 @@ pub fn interleaved_layer_machine(
   staged_scalar_alignment~ : Bool = false,
   deep_fp32_add~ : Bool = false,
   compact_multiply_pack~ : Bool = false,
+  lookahead_multiply_pack~ : Bool = false,
+  staged_multiply_round~ : Bool = false,
   staged_multiply_product~ : Bool = false,
   incremental_row_address~ : Bool = false,
   registered_multiply_inputs~ : Bool = false,
   eager_weight_reads~ : Bool = false,
   state_scratch_mux~ : Bool = false,
   direct_reduction_writeback~ : Bool = false,
+  fused_swiglu~ : Bool = false,
+  short_reduction_feedback~ : Bool = false,
+  lossless_e14~ : Bool = false,
+  context16~ : Bool = false,
+  contiguous_weights~ : Bool = false,
+  subtile_weights~ : Bool = false,
+  paired_e13~ : Bool = false,
+  adaptive_weights~ : Bool = false,
+  dual_vector~ : Bool = false,
+  triple_vector~ : Bool = false,
+  logits_overlap~ : Bool = false,
+  adaptive_stream512~ : Bool = false,
+  shared_load~ : Bool = false,
+  gemv_rows2~ : Bool = false,
+  descriptor_prefetch~ : Bool = false,
+  eager_stripe_prefetch~ : Bool = false,
+  vector4~ : Bool = false,
+  row_write4~ : Bool = false,
+  store_observer~ : Bool = false,
 ) -> @ir.Module raise {
   make_layer_machine(
     true,
@@ -68,6 +119,13 @@ pub fn interleaved_layer_machine(
     store_bursts~,
     stream_unary~,
     staged_decode~,
+    staged_weight_geometry~,
+    pipeline_decode~,
+    pipeline_program_read~,
+    program_fetch4~,
+    pipeline_pointer_check~,
+    pipeline_weight_fill~,
+    pipeline_matrix_ports~,
     stream_reductions~,
     paired_rows~,
     full_rows~,
@@ -87,12 +145,33 @@ pub fn interleaved_layer_machine(
     staged_scalar_alignment~,
     deep_fp32_add~,
     compact_multiply_pack~,
+    lookahead_multiply_pack~,
+    staged_multiply_round~,
     staged_multiply_product~,
     incremental_row_address~,
     registered_multiply_inputs~,
     eager_weight_reads~,
     state_scratch_mux~,
     direct_reduction_writeback~,
+    fused_swiglu~,
+    short_reduction_feedback~,
+    lossless_e14~,
+    context16~,
+    contiguous_weights~,
+    subtile_weights~,
+    paired_e13~,
+    adaptive_weights~,
+    dual_vector~,
+    triple_vector~,
+    logits_overlap~,
+    adaptive_stream512~,
+    shared_load~,
+    gemv_rows2~,
+    descriptor_prefetch~,
+    eager_stripe_prefetch~,
+    vector4~,
+    row_write4~,
+    store_observer~,
     eight_row=true,
     short_unary=true,
     sixteen_row=true,
@@ -141,6 +220,8 @@ fn interleaved_unary_path(
     staged_add_inputs=m.staged_unary_inputs,
     deep_add=m.deep_fp32_add,
     compact_pack=m.compact_multiply_pack,
+    lookahead_pack=m.lookahead_multiply_pack,
+    staged_round=m.staged_multiply_round,
     staged_product=m.staged_multiply_product,
     registered_inputs=m.registered_multiply_inputs,
   )

@@ -1,0 +1,78 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("FULL_GATE_POSTROUTE_TEMPLATE FRESH_TCL_DRIVER")
+  }
+  let original = @fs.read_file(template).text()
+  let marker = "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp"
+  assert_eq(original.split(marker).count(), 2)
+  let repair =
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {4a0bbc6d1e0e7bedcee0acb23bc2135eb43ddb8f7fdc3f099a4667105a373734}} {error {measured retimed input required}}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|set base {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst}
+    #|set cell [get_cells -quiet $base/current_word_1_reg\[0\]]
+    #|set target [get_bels -quiet SLICE_X96Y148/CFF]
+    #|if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {FDRE} || [get_bels -of_objects $cell] ne {SLICE_X96Y148/C5FF}} {error {measured source register differs}}
+    #|if {[llength $target]!=1 || [get_property IS_USED $target] || [get_property PROHIBIT $target] || [llength [get_cells -quiet -of_objects $target]]} {error {observed destination BEL unavailable}}
+    #|set moved [get_pins $base/next_word0_carry_i_4__0/I0]
+    #|set path [get_timing_paths -through $moved -max_paths 1]
+    #|if {[llength $path]!=1 || [get_property SLACK $path]>=0 || [get_property SLACK $path]<-0.1 || abs([get_property REQUIREMENT $path]-5.0)>0.00051} {error {bounded 200MHz path required}}
+    #|set count [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set sequential [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]
+    #|set nets {}; set params {}
+    #|foreach pin {C CE D R Q} {
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $cell/$pin]]
+    #| if {[llength $net]!=1} {error {one canonical source net required}}
+    #| dict set nets $pin [get_property NAME $net]
+    #|}
+    #|foreach p {INIT IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {dict set params $p [get_property $p $cell]}
+    #|set output_net [get_nets [dict get $nets Q]]
+    #|set sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $output_net] -filter {DIRECTION == IN}]]]
+    #|if {[llength $sinks]!=3 || [lsearch -exact $sinks [get_property NAME $moved]]<0} {error {measured three-load source required}}
+    #|puts $log "DDR_REGISTER_RELOCATION_BEFORE cell=$cell bel=[get_bels -of_objects $cell] slack=[get_property SLACK $path] nets=$nets params=$params sinks=$sinks"; flush $log
+    #|unplace_cell $cell
+    #|place_cell [list $cell $target]
+    #|proc check_relocated_register {} {
+    #| global cell target nets params count sequential output_net sinks log
+    #| if {[get_property REF_NAME $cell] ne {FDRE} || [get_bels -of_objects $cell] ne $target || [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$count || [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]!=$sequential} {error {register placement or inventory differs}}
+    #| dict for {pin expected} $nets {
+    #|  set net [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $cell/$pin]]
+    #|  if {[llength $net]!=1 || [get_property NAME $net] ne $expected} {error {logical register net changed}}
+    #| }
+    #| dict for {p expected} $params {if {[get_property $p $cell] ne $expected} {error {register parameter changed}}}
+    #| set current [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $output_net] -filter {DIRECTION == IN}]]]
+    #| if {$current ne $sinks || [get_pins -leaf -of_objects [get_nets -segments $output_net] -filter {DIRECTION == OUT}] ne "$cell/Q"} {error {output connectivity changed}}
+    #| puts $log {DDR_REGISTER_RELOCATION_LOGICAL_INVARIANTS_PASS}; flush $log
+    #|}
+    #|check_relocated_register
+    #|route_design -preserve
+    #|check_relocated_register
+    #|report_timing -through $moved -max_paths 4 -file relocated-source.rpt
+    #|route_design -finalize
+    #|write_checkpoint refined.dcp
+    #|close_design
+    #|open_checkpoint refined.dcp
+    #|puts $log {REOPENED_FINALIZED_CHECKPOINT_FOR_ALL_ACCEPTANCE_GATES}; flush $log
+  let script = original.replace(old=marker, new=repair)
+  let description = "Post-route repair from the failed candidate; no source, clock or timing-exception changes. Mode=post-route-preserve Directive=AggressiveExplore; preserve completed route."
+  assert_eq(script.split(description).count(), 2)
+  let script = script.replace(
+    old=description,
+    new="Move one measured FDRE from C5FF to free CFF in its existing Slice. Identical logical nets, parameters, primitive/sequential counts and all original STA gates. Finalize and reopen before acceptance.",
+  )
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate))
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

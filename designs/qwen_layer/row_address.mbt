@@ -9,7 +9,7 @@ fn staged_group_byte_stride(
 ) -> @wire.Signal raise {
   let b = m.b
   let mut shift = u(b, 4, 5UL)
-  for exponent in 5..<=9 {
+  for exponent in 5..<=(if m.context16 { 10 } else { 9 }) {
     shift = b.mux(
       b.equal(rows, u(b, 32, 1UL << exponent)),
       u(b, 4, (exponent + 1).to_uint64()),
@@ -23,6 +23,18 @@ fn staged_group_byte_stride(
 ///|
 fn next_stripe_address(m : Machine, chunk : @wire.Signal) -> @wire.Signal raise {
   let b = m.b
+  if m.context16 {
+    let half = b.zero_extend(field(b, m.v("k"), 31, 1), 32)
+    let upper = b.greater_equal(chunk, half)
+    let column = b.mux(upper, b.sub(chunk, half), chunk)
+    return b.add(
+      m.v("p_group_base"),
+      b.add(
+        b.mux(upper, m.v("context_half_bytes"), u(b, 32, 0UL)),
+        b.shift_left(column, u(b, 2, 2UL)),
+      ),
+    )
+  }
   fn offset() -> @wire.Signal raise {
     if m.packed_weights {
       b.mux(

@@ -1,0 +1,192 @@
+----
+import {"moonbitlang/async@0.22.11","moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let (mode,tag,attempt)=match @env.args()[1:] {
+    [mode,tag]=>(mode,tag,None)
+    ["program",tag,attempt]=>("program",tag,Some(attempt))
+    _=>fail("gates|digital|physical|audit|program BOARD_ROUTE_TAG [FRESH_PROGRAM_ATTEMPT]")
+  }
+  assert_false(tag.contains("/"));if attempt is Some(a) {assert_false(a.is_empty() || a.contains("/"))}
+  let invocation=tag+attempt.map(a=>"-"+a).unwrap_or("")
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let base_tag=if tag=="v4" {"v2"} else {tag}
+  let board=root+"/board-"+base_tag
+  let (chip_phase,core_gate,export_tag,replay_tag,yosys_tag)=match tag {
+    "v2"=>("v1","v3","v3","v1","v1")
+    "v3"=>("v2","v5","v4","v2","v2")
+    "v4"=>("v1","v3","v3","v3","v1")
+    _=>fail("explicit board/digital version mapping required")
+  }
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  async fn copy(from : String,to : String) -> Unit {
+    @shell.Cmd("rsync",["-a","--checksum","--mkpath","--exclude=.Xil","-e","ssh "+ssh.map(quote).join(" "),from,to]).run()
+  }
+  async fn run(label : String,program : String,args : Array[String]) -> Unit {
+    let log=root+"/qualify-"+label+"-"+invocation;assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd(program,args,stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=label);println("PASS "+label)
+  }
+  async fn vivado(label : String,script : String,args : Array[String]) -> Unit {
+    run(label,"ssh",ssh+[peer,(["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",script,"-tclargs"]+args).map(quote).join(" ")])
+  }
+  match mode {
+    "gates"=>{
+      let dest=root+"/gates-"+tag;assert_false(@fs.exists(dest));@fs.mkdir(dest)
+      // Retain the complete established reopen/timing/reset/PCIe/monitor audit.
+      let audit=@fs.read_file("/work/builds/pblaze3-program-fetch4-20261202-a1/gates-v1/audit.tcl").text()
+      let audit=if tag=="v4" {
+        for marker in ["6.666666666666667","3.333333333333333","ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=150000000 MIG_UI_HZ=200000000"] {assert_true(audit.contains(marker))}
+        audit.replace_all(old="6.666666666666667",new="7.500")
+          .replace_all(old="3.333333333333333",new="3.4375")
+          .replace(old="ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=150000000 MIG_UI_HZ=200000000",new="ACCEPT MAC_HZ=290909091 SCHEDULER_HZ=133333333 MIG_UI_HZ=200000000")
+      } else {audit}
+      @fs.write_file(dest+"/audit.tcl",audit,create_mode=CreateNew)
+      let program=
+        #|if {[version -short] ne "2026.1" || $argc!=4} {error {IMAGE AUDIT VENDOR_SIM DUV1_RECEIPT}}
+        #|proc read_text {path} {set f [open $path];try {return [read $f]} finally {close $f}}
+        #|lassign $argv img audit simulation digital
+        #|foreach name {img audit simulation digital} {set $name [file normalize [set $name]]}
+        #|set physical [read_text $audit/monitor-physical.txt]
+        #|foreach marker {MONITOR_PHYSICAL_PASS REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS E142_REOPENED_FRESH_MEMORY_NO_ENABLE_ECO_PASS REGISTERED_SCOPE_CDC3_PASS} {
+        #| if {$marker ni [split $physical "\n"]} {error "missing physical gate $marker"}
+        #|}
+        #|foreach file {accepted.dcp pblaze3.bit frequency.txt} {if {[exec sha256sum $img/$file] ni [split $physical "\n"]} {error "physical identity $file"}}
+        #|set vendor [read_text $simulation/SIMULATION_COMPLETE]
+        #|foreach name {inputs.sha256 simulate.console} {if {[exec sha256sum $simulation/$name] ni [split $vendor "\n"]} {error "vendor identity $name"}}
+        #|set simlog [read_text $simulation/simulate.console]
+        #|if {[regexp {(FATAL|Fatal|ERROR:)} $simlog] || [string first {DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS} $simlog]<0} {error {DUV1 vendor replay failed}}
+        #|set inventory [lindex [split [read_text $simulation/inputs.sha256] "\n"] 0]
+        #|set clocks [read_text $img/frequency.txt]
+        #|if {$inventory ni [split $clocks "\n"]} {error {simulated and routed source differ}}
+        #|set receipt [read_text $digital/PASS]
+        #|if {{DUV1_CURRENT_NATIVE_CANONICAL_PINNED_RTL_FORMAL_MODEL_PASS} ni [split $receipt "\n"]} {error {new DUV1 qualification required}}
+        #|if {[exec sha256sum $digital/receipt.json] ni [split $receipt "\n"]} {error {digital receipt identity}}
+        #|if {$inventory ni [split [read_text $digital/board.sha256] "\n"]} {error {digital/routed identity mismatch}}
+        #|foreach name {BUILD_COMPLETE pblaze3.bit pblaze3.ltx frequency.txt diagnostic-routed.txt} {if {![file isfile $img/$name] || ![file size $img/$name]} {error "missing $name"}}
+        #|if {{ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=150000000 MIG_UI_HZ=200000000} ni [split $clocks "\n"]} {error {clock identity}}
+        #|foreach {flag gate} {E141_PCIE_TAG_REGISTER_CLONE PCIE_TAG_CLONE_REOPENED_EQUIVALENCE_PASS E141_CORE_REQUEST_LUT_CLONE CORE_REQUEST_CLONE_REOPENED_EQUIVALENCE_PASS} {
+        #| if {[string first $flag $clocks]>=0 && $gate ni [split $physical "\n"]} {error "missing ECO proof $gate"}
+        #|}
+        #|if {[string first {E142_COMBINATIONAL_ENABLE_CLONES_PASS} $clocks]>=0} {error {fresh DUV1 memory synthesis required}}
+        #|open_hw_manager
+        #|connect_hw_server -url localhost:3121
+        #|set target [get_hw_targets -quiet localhost:3121/xilinx_tcf/Digilent/261020153153]
+        #|if {[llength $target]!=1} {error {wrong cable}}
+        #|current_hw_target $target
+        #|set_property PARAM.FREQUENCY 30000000 $target
+        #|open_hw_target
+        #|set dev [get_hw_devices]
+        #|if {$dev ne {xc7k325t_0} || [get_property PART $dev] ne {xc7k325t}} {error {wrong FPGA}}
+        #|set_property PROBES.FILE $img/pblaze3.ltx $dev
+        #|set_property PROGRAM.FILE $img/pblaze3.bit $dev
+        #|program_hw_devices $dev
+        #|refresh_hw_device $dev
+        #|foreach p {REGISTER.CONFIG_STATUS.BIT13_DONE_INTERNAL_SIGNAL_STATUS REGISTER.CONFIG_STATUS.BIT14_DONE_PIN} {if {[get_property $p $dev] ne {1}} {error "configuration DONE $p"}}
+        #|if {[get_property REGISTER.CONFIG_STATUS.BIT00_CRC_ERROR $dev] ne {0}} {error {configuration CRC error}}
+        #|puts "DUV1_PCIE_PROGRAMMED sha256=[lindex [exec sha256sum $img/pblaze3.bit] 0] target=$target clock=[get_property PARAM.FREQUENCY $target] done=1 crc_error=0"
+        #|close_hw_target
+        #|disconnect_hw_server
+        #|close_hw_manager
+      let program=if tag=="v4" {
+        program.replace(old="ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=150000000 MIG_UI_HZ=200000000",new="ACCEPT MAC_HZ=290909091 SCHEDULER_HZ=133333333 MIG_UI_HZ=200000000")
+      } else {program}
+      @fs.write_file(dest+"/program.tcl",program,create_mode=CreateNew)
+      copy(dest+"/",peer+":"+root+"-gates-"+tag+"/")
+    }
+    "digital"=>{
+      let dest=root+"/digital-"+tag;assert_false(@fs.exists(dest));@fs.mkdir(dest)
+      let markers=["lunachip-phase-"+chip_phase+"/PASS","lunaflux-phase-v3/PASS","core-gates-"+core_gate+"/PASS","pair-simulation-v1/PASS","targets-v1/PASS","replay-"+replay_tag+"/PASS","yosys-"+yosys_tag+"/PASS","formal-v3/PASS","formal-v3/retained-positive-evidence.txt","xsim-"+replay_tag+"/SIMULATION_COMPLETE"]
+      if tag=="v4" {
+        markers.push("digital-v2/PASS");markers.push("digital-v2/receipt.json")
+        markers.push("replay-v3/clock.json");markers.push("xsim-v3.tcl")
+        markers.push("postroute-clock133mac291-v1/reports/outcome.txt")
+        guard @json.parse(@fs.read_file(root+"/replay-v3/clock.json").text()) is {"scheduler_requested_hz":133333333,"array_requested_hz":290909091,"scheduler_half_period_ps":3750,"array_half_period_ps":1719,..} else {fail("exact adapted clock replay")}
+        assert_true(@fs.read_file(root+"/xsim-v3.tcl").text().contains("core_half_ps=3750 -testplusarg mac_half_ps=1719"))
+        assert_eq(hash(@fs.read_file(board+"/SHA256SUMS").binary()),"58ef0212268fc20fa625426e253469b5131704f218f61dfaf9c12d84fd8ff1a1")
+      }
+      if tag=="v3" {
+        markers.push("source-v2/SOURCE_PHASE_PASS")
+        for repo in ["lunachip","lunaflux"] {
+          markers.push(repo+"-source-receipt-v2/receipt.json")
+          markers.push(repo+"-source-receipt-v2/functional-source.sha256")
+        }
+      }
+      let inputs : Map[String,String]=Map([])
+      for name in markers {let path=root+"/"+name;assert_true(@fs.exists(path),msg=name);inputs[path]=hash(@fs.read_file(path).binary())}
+      for (name,marker) in [("replay-"+replay_tag+"/replay.log","DUV1_COMPLETE_TWO_CONTEXT_ORDERED_MAC_CDC_WEIGHT_STORE_ARGMAX_RESET_PASS"),("core-gates-"+core_gate+"/test.log","DUV1_CANONICAL_CORE_PASS rows=512"),("export-work-"+export_tag+"/dual-argmax.log","failed: 0") ] {
+        let path=root+"/"+name;let text=@fs.read_file(path).text();assert_true(text.contains(marker),msg=name);inputs[path]=hash(@fs.read_file(path).binary())
+      }
+      let old="/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+      for path in [old+"/board-v1/SHA256SUMS",old+"/digital-receipt-v1/SIMULATION_COMPLETE",old+"/export-v1/ordered-array.sv"] {
+        inputs[path]=hash(@fs.read_file(path).binary())
+      }
+      assert_true(@fs.read_file(old+"/digital-receipt-v1/SIMULATION_COMPLETE").text().contains("E141_BRIDGE_DIGITAL_GATES_PASS bounded40_negative9"))
+      for name in ["bridge.sv","bridge.lcir"] {assert_eq(@fs.read_file(board+"/"+name).binary(),@fs.read_file(old+"/board-v1/"+name).binary())}
+      assert_eq(@fs.read_file(root+"/export-"+export_tag+"/ordered-array.sv").binary(),@fs.read_file(old+"/export-v1/ordered-array.sv").binary())
+      for name in ["core.sv","controller.sv","paired-issue.lcir"] {
+        assert_eq(@fs.read_file(board+"/"+name).binary(),@fs.read_file(root+"/export-"+export_tag+"/"+name).binary(),msg="current export "+name)
+      }
+      let formal_rtl=@fs.read_file(root+"/formal-v2/design.sv").text().trim().to_owned()
+      assert_true(@fs.read_file(board+"/core.sv").text().contains(formal_rtl),msg="retained formal RTL must occur verbatim in current board")
+      inputs[root+"/formal-v2/design.sv"]=hash(@fs.read_file(root+"/formal-v2/design.sv").binary())
+      if tag=="v3" {
+        for path in [root+"/replay-v2/replay.log",root+"/xsim-v2/simulate.console"] {
+          assert_true(@fs.read_file(path).text().contains("DUV1_CREDIT_BACKPRESSURE_PASS"),msg=path)
+          inputs[path]=hash(@fs.read_file(path).binary())
+        }
+      }
+      let model="/work/builds/pblaze3-dual-vector-20261210-a1/layout-v2/checkpoint-proof.json"
+      guard @json.parse(@fs.read_file(model).text()) is {"status":"PASS",..} else {fail("complete checkpoint row512 roundtrip")}
+      inputs[model]=hash(@fs.read_file(model).binary())
+      let text=({"status":"PASS","new_profile":"DUV1","board":board,"inputs":Json(inputs),"native_phase":if tag=="v4" {"Exact retained board-v2 RTL and chip phase-v1; current Flux phase-v3. New 133/291 MHz ratio replay; not a claim of board-v3 timing fixes."} else {"both recorded repository phases"},"formal":"new exact mixed single/dual issue RTL, bound42 with four negative controls","model":"row512 whole checkpoint and six complete dual-target emulations including rejection continuation","cdc":"new XPM whole-system vendor replay plus canonical/external replay; physical reopened report required separately","inherited":"identical AXI bridge, ordered MAC and broadcast from qualified DPF1; no claim new bridge/controller unchanged","not_claimed":"physical full-model logits, performance, unbounded liveness or analog CDC proof"}:Json).stringify(indent=2)+"\n"
+      @fs.write_file(dest+"/receipt.json",text,create_mode=CreateNew)
+      let vmboard=root+"-board-"+base_tag+"/SHA256SUMS"
+      @fs.write_file(dest+"/board.sha256",hash(@fs.read_file(board+"/SHA256SUMS").binary())+"  "+vmboard+"\n",create_mode=CreateNew)
+      @fs.write_file(dest+"/PASS","DUV1_CURRENT_NATIVE_CANONICAL_PINNED_RTL_FORMAL_MODEL_PASS\n"+hash(@fs.read_file(dest+"/receipt.json").binary())+"  "+dest+"/receipt.json\n",create_mode=CreateNew)
+      copy(dest+"/",peer+":"+dest+"/")
+    }
+    "physical"=>{
+      assert_eq(@fs.read_file(root+"/route-"+tag+".exit").text().trim(),"0")
+      assert_false(@fs.exists(root+"/physical-"+tag))
+      copy(peer+":"+root+"-route-"+tag+"/",root+"/physical-"+tag+"/")
+      assert_true(@fs.exists(root+"/physical-"+tag+"/BUILD_COMPLETE"))
+    }
+    "audit"=>{
+      vivado("audit",root+"-gates-"+tag+"/audit.tcl",[root+"-route-"+tag,root+"-board-"+base_tag,root+"-audit-"+tag])
+      copy(peer+":"+root+"-audit-"+tag+"/",root+"/audit-"+tag+"/")
+    }
+    "probe"=>{
+      let program=@fs.read_file(root+"/gates-"+tag+"/program.tcl").text()
+      let marker="set_property PROBES.FILE"
+      assert_eq(program.split(marker).count(),2)
+      let prefix=program.split_once(marker).unwrap().0.to_owned()
+      assert_false(prefix.contains("program_hw_devices"))
+      let script=root+"/probe-"+tag+".tcl"
+      let finish="puts \"DUV1_READ_ONLY_CABLE_PASS TARGET=$target DEVICE=$dev PART=[get_property PART $dev] IDCODE=[get_property IDCODE_HEX $dev]\"\nclose_hw_target\ndisconnect_hw_server\nclose_hw_manager\n"
+      @fs.write_file(script,prefix+finish,create_mode=CreateNew)
+      copy(script,peer+":"+root+"-probe-"+tag+".tcl")
+      vivado("probe",root+"-probe-"+tag+".tcl",[root+"-route-"+tag,root+"-audit-"+tag,root+"-xsim-"+replay_tag,root+"/digital-"+tag])
+    }
+    "program"=>{
+      assert_true(@fs.exists(root+"/digital-"+tag+"/PASS"));assert_true(@fs.exists(root+"/audit-"+tag+"/monitor-physical.txt"))
+      guard @json.parse(@fs.read_file(root+"/audit-"+tag+"/duv1-cdc-check.json").text()) is {"status":"PASS","report_sha256":String(cdc_hash),..} else {fail("reopened DUV1 CDC review required")}
+      assert_eq(cdc_hash,hash(@fs.read_file(root+"/audit-"+tag+"/cdc.rpt").binary()))
+      guard @json.parse(@fs.read_file(root+"/audit-"+tag+"/duv1-bus-skew-check.json").text()) is {"status":"PASS","checkpoint_sha256":String(skew_checkpoint),..} else {fail("final checkpoint bus skew review required")}
+      assert_eq(skew_checkpoint,hash(@fs.read_file(root+"/physical-"+tag+"/accepted.dcp").binary()))
+      assert_false(@fs.exists(root+"/PROGRAMMED-"+tag))
+      run("quiesce","moon",["run","scripts/pblaze3-program-fetch4-pcie.mbtx","quiesce",root+"/pcie-"+invocation])
+      {
+        errdefer @async.protect_from_cancel(()=>run("restore","moon",["run","scripts/pblaze3-program-fetch4-pcie.mbtx","restore",root+"/pcie-"+invocation]))
+        vivado("program",root+"-gates-"+tag+"/program.tcl",[root+"-route-"+tag,root+"-audit-"+tag,root+"-xsim-"+replay_tag,root+"/digital-"+tag])
+      }
+      run("restore","moon",["run","scripts/pblaze3-program-fetch4-pcie.mbtx","restore",root+"/pcie-"+invocation])
+      @fs.write_file(root+"/PROGRAMMED-"+tag+".transport",invocation+"\n",create_mode=CreateNew)
+      @fs.write_file(root+"/PROGRAMMED-"+tag,hash(@fs.read_file(root+"/physical-"+tag+"/pblaze3.bit").binary())+"\n",create_mode=CreateNew)
+    }
+    _=>fail("mode")
+  }
+}

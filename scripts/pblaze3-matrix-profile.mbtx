@@ -1,0 +1,135 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+
+///|
+fn num(j : Json) -> Double raise {
+  match j {
+    Number(n, ..) => n
+    String(s) => @string.parse_int64(s).to_double()
+    _ => fail("number")
+  }
+}
+
+///|
+async fn obj(path : String) -> Map[String, Json] {
+  guard @json.parse(@fs.read_file(path).text()) is Object(m) else {
+    fail("object: " + path)
+  }
+  m
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [campaign, packing, output] && !@fs.exists(output) else {
+    fail("ACCEPTED_CAMPAIGN PACKING_PROFILE FRESH_REPORT")
+  }
+  let perf = obj(campaign + "/candidate-performance-v1.json")
+  assert_eq(perf["status"], "PASS")
+  assert_eq(perf["generated_tokens_s"], 7.202448419762424)
+  let hz = num(perf["scheduler_hz"])
+  let totals : Map[String, Double] = Map([])
+  let mut matrix_cycles = 0.0
+  let mut tokens = 0.0
+  for name in ["candidate-warm1", "candidate-warm2"] {
+    let cycle = obj(campaign + "/" + name + "/cycles.json")
+    assert_eq(cycle["status"], "PASS")
+    assert_eq(cycle["clock_hz"], perf["scheduler_hz"])
+    guard cycle["exclusive_core_and_loader_cycles"] is Object(parts) else {
+      fail("exclusive partition")
+    }
+    for key, value in parts {
+      totals[key] = totals.get(key).unwrap_or(0.0) + num(value)
+    }
+    matrix_cycles += num(cycle["matrix_phase_cycles"])
+    tokens += num(cycle["tokens"])
+  }
+  assert_eq(tokens, 24.0)
+  let matrix_names = [
+    "matrix_issue", "matrix_command_fifo_wait", "matrix_drain", "matrix_advance",
+    "matrix_row_write", "weight_bank_wait", "weight_bank_handoff",
+  ]
+  let matrix : Map[String, Json] = Map([])
+  let mut reconciled = 0.0
+  for name in matrix_names {
+    let cycles = totals[name] / tokens
+    reconciled += totals[name]
+    matrix[name] = {
+      "cycles_per_token": cycles,
+      "ms_per_token": cycles * 1000.0 / hz,
+      "percent_of_matrix": totals[name] * 100.0 / matrix_cycles,
+    }
+  }
+  assert_eq(reconciled, matrix_cycles)
+  let profile = obj(packing)
+  assert_eq(profile["status"], "PASS")
+  guard profile["BF16_exponent_histogram"] is Array(hist) &&
+    hist.length() == 256 else {
+    fail("exponent histogram")
+  }
+  let exponents : Array[Json] = []
+  let mut weights = 0.0
+  let mut outside_e14 = 0.0
+  for exponent, count in hist {
+    let n = num(count)
+    weights += n
+    if n > 0.0 {
+      exponents.push({ "exponent": exponent, "count": n })
+    }
+    if exponent < 80 || exponent > 143 {
+      outside_e14 += n
+    }
+  }
+  let raw = num(perf["weight_bytes_per_output"])
+  assert_eq(2.0 * weights, raw)
+  let ideal_raw_ms = raw / 12800000.0
+  let e14_bytes = raw * 14.0 / 16.0
+  let matrix_ms = matrix_cycles * 1000.0 / hz / tokens
+  let issue_ms = totals["matrix_issue"] * 1000.0 / hz / tokens
+  let proposals : Json = {
+    "compute_only_zero_issue_time_optimistic_bound_ms": matrix_ms - ideal_raw_ms,
+    "raw_weight_peak_transfer_ms": ideal_raw_ms,
+    "e14": {
+      "words_outside_exact_exponent_window_80_143": outside_e14,
+      "payload_bytes_per_token": e14_bytes,
+      "peak_transfer_ms": e14_bytes / 12800000.0,
+      "peak_transfer_ms_saved": (raw - e14_bytes) / 12800000.0,
+      "ideal_matrix_data_path_floor_ms": issue_ms.max(e14_bytes / 12800000.0),
+      "layout": "512 original BF16 words -> 896 payload bytes in the original 1024-byte slot. Seven 128-byte input beats -> eight output beats. No per-block index or header, original address pitch retained; exact admitted exponent range required.",
+    },
+    "variable_group_codec": {
+      "payload_including_index_bytes": profile["total_estimated_bytes_per_token"],
+      "peak_transfer_ms": num(profile["total_estimated_bytes_per_token"]) /
+      12800000.0,
+      "limitation": "Index latency, variable parsing, decoder throughput and extra buffering are not included; no implemented decoder or physical benefit established.",
+    },
+  }
+  let report : Json = {
+    "schema": "lunachip.matrix-profile/v1",
+    "status": "PASS",
+    "baseline_tokens_s": perf["generated_tokens_s"],
+    "baseline_cycles_per_token": perf["mean_start_to_done_cycles"],
+    "matrix_ms_per_token": matrix_ms,
+    "exclusive_matrix_partition": Json(matrix),
+    "non_matrix_fpga_ms_per_token": num(perf["mean_start_to_done_ms"]) -
+    matrix_ms,
+    "matrix_weight_bytes": raw,
+    "matrix_bandwidth_GB_s": perf["matrix_weights_GB_s"],
+    "populated_exponents": ToJson::to_json(exponents),
+    "evaluated_options": proposals,
+    "scope": "Matrix partition comes from physical counters on the accepted image. Compression and peak-time budgets are offline feasibility only, not physical candidate results. Memory activity overlaps issue; its scoped timing must not be added to the exclusive partition.",
+  }
+  @fs.write_file(
+    output,
+    report.stringify(indent=2) + "\n",
+    create_mode=CreateNew,
+  )
+  println(
+    "MATRIX_PROFILE_PASS matrix_ms=\{matrix_ms} e14_outside=\{outside_e14}",
+  )
+}

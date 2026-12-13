@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "report_sha256": "46abe891f51583459cbc22984843c667fa41d942177b757759e6d891b8b9dce9",
+  "inputs_sha256": "ba21260f319fcfbfc46a5585c5d5d0b6225da415555a2d05f52a0449ba80eece",
+  "checkpoint_sha256": "fd79fedd2298839a3d12ddb34af5ae436ab7531b340084b7a538c00f5e7ef1f5",
+  "checkpoint": "/work/builds/pblaze3-triple-local-20261212-a1-route-c120/accepted.dcp",
+  "constraint_count": 36,
+  "minimum_slack_ns": 0.949,
+  "scope": "Bus skew only; setup/hold/CDC/reset qualification required separately."
+}

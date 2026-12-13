@@ -1,0 +1,19 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  let old="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let output="/work/builds/pblaze3-comm-writeback-20261206-a1/inherited-proof-preflight-v1.json"
+  assert_false(@fs.exists(output))
+  let changed : Array[String]=[]
+  let missing : Array[String]=[]
+  let mut checked=0
+  for row in @fs.read_file(old+"/identity-v1/inputs.sha256").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest,path)) else {fail("inventory")}
+    if !@fs.exists(path.to_owned()) {missing.push(path.to_owned());continue}
+    checked+=1
+    if @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path.to_owned()).binary()))!=digest.to_owned() {changed.push(path.to_owned())}
+  }
+  @fs.write_file(output,({"checked":checked,"changed":Json(changed),"missing":Json(missing),"scope":"Read-only preflight of retained transport-proof dependencies. Does not qualify the new core or reuse any old mutable whole-system simulator executable."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println(@fs.read_file(output).text())
+}

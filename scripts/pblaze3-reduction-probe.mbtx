@@ -1,0 +1,167 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/x/crypto",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [mode, exported, output] &&
+    ["feedback", "bounded", "inspect"].contains(mode) &&
+    !@fs.exists(output) else {
+    fail(
+      "feedback|bounded EXPORTED_CANONICAL_UNIT FRESH_BUNDLE | inspect ROUTED_PROBE FRESH_AUDIT_SCRIPT",
+    )
+  }
+  if mode == "inspect" {
+    assert_true(@fs.exists(exported + "/routed.dcp"))
+    let audit =
+      #|if {[version -short] ne "2026.1" || $argc!=2} {error {ROUTED_PROBE FRESH_AUDIT}}
+      #|lassign $argv source output
+      #|set source [file normalize $source]; set output [file normalize $output]
+      #|if {[file exists $output]} {error {fresh audit required}}
+      #|file mkdir $output; cd $output
+      #|set f [open result.txt {WRONLY CREAT EXCL}]
+      #|puts $f [exec sha256sum $source/routed.dcp [file normalize [info script]]]
+      #|open_checkpoint $source/routed.dcp
+      #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {incomplete route}}
+      #|set clock [get_clocks probe_clock]
+      #|if {[llength $clock]!=1 || abs([get_property PERIOD $clock]-8.333333333333333)>0.00051} {error {clock changed}}
+      #|set registers [all_registers -clock $clock]
+      #|if {[llength $registers]<32} {error {missing registers}}
+      #|puts $f "REGISTER_COUNT=[llength $registers]"
+      #|set pass 1
+      #|foreach delay {max min} {
+      #| set paths [get_timing_paths -from $registers -to $registers -delay_type $delay -max_paths 1]
+      #| if {[llength $paths]!=1} {error {missing internal path}}
+      #| puts $f "$delay SLACK=[get_property SLACK $paths] SOURCE=[get_property STARTPOINT_PIN $paths] DESTINATION=[get_property ENDPOINT_PIN $paths]"
+      #| report_timing -from $registers -to $registers -delay_type $delay -max_paths 16 -file internal-$delay.rpt
+      #| if {[get_property SLACK $paths]<0} {set pass 0}
+      #|}
+      #|puts $f "INTERNAL_TIMING_PASS=$pass"
+      #|puts $f {Isolated register-to-register arithmetic feasibility only; unplaced OOC IO is excluded. Full board timing remains required.}
+      #|close $f
+      #|exit
+    @fs.write_file(output, audit, create_mode=CreateNew)
+    return
+  }
+  let (source, instance) = {
+    guard @json.parse(@fs.read_file(exported + "/ports.json").text())
+      is { "top": String(top), "ports": Object(ports), .. } else {
+      fail("feedback port manifest")
+    }
+    let connections = []
+    for
+      (name, wire) in (if mode == "feedback" {
+        [
+          ("clock", "clock"),
+          ("reset", "reset"),
+          ("valid", "1'b1"),
+          ("value", "value_registered"),
+          ("sum", "sum"),
+        ]
+      } else {
+        [
+          ("clock", "clock"),
+          ("reset", "reset"),
+          ("a", "sum"),
+          ("b", "value_registered"),
+          ("result", "sum"),
+        ]
+      }) {
+      guard ports[name] is String(port) else { fail("port") }
+      connections.push("." + port + "(" + wire + ")")
+    }
+    (
+      @fs.read_file(exported + "/unit.sv").text(),
+      top + " candidate(" + connections.join(",") + ");",
+    )
+  }
+  let wrapper = "module reduction_probe(input wire clock,reset,input wire [31:0] value,output wire [31:0] sum);\n" +
+    "reg [31:0] value_registered;\nalways @(posedge clock) if(reset) value_registered <= 32'b0; else value_registered <= value;\n" +
+    instance +
+    "\nendmodule\n"
+  // Vivado requires explicit input net types under default_nettype none.
+  // Match the existing target-only normalization, leaving arithmetic intact.
+  let core = source
+    .split("\n")
+    .map(line => {
+      if line.has_prefix("  input logic ") {
+        "  input wire logic " + line[14:].to_owned()
+      } else {
+        line.to_owned()
+      }
+    })
+    .to_array()
+    .join("\n")
+  let recipe =
+    #|if {[version -short] ne "2026.1" || $argc!=2} {error {BUNDLE FRESH_OUTPUT}}
+    #|lassign $argv bundle output
+    #|set bundle [file normalize $bundle]; set output [file normalize $output]
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|cd $bundle; exec sha256sum --quiet -c SHA256SUMS
+    #|file mkdir $output; cd $output
+    #|set f [open result.txt {WRONLY CREAT EXCL}]
+    #|puts $f {Isolated arithmetic feasibility probe; not whole-board qualification.}
+    #|puts $f [exec sha256sum $bundle/SHA256SUMS]
+    #|set_param general.maxThreads 4
+    #|read_verilog -sv [list $bundle/core.sv $bundle/probe.sv]
+    #|read_xdc $bundle/probe.xdc
+    #|synth_design -top reduction_probe -part xc7k325tffg900-2 -mode out_of_context
+    #|opt_design
+    #|place_design -directive Explore
+    #|phys_opt_design -directive AggressiveExplore
+    #|route_design -directive Explore
+    #|phys_opt_design -directive AggressiveExplore
+    #|write_checkpoint routed.dcp
+    #|report_timing_summary -delay_type min_max -report_unconstrained -file timing.rpt
+    #|report_timing -max_paths 16 -file setup.rpt
+    #|report_timing -delay_type min -max_paths 8 -file hold.rpt
+    #|report_utilization -file utilization.rpt
+    #|report_drc -file drc.rpt
+    #|check_timing -verbose -file check-timing.rpt
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {incomplete route}}
+    #|set clock [get_clocks probe_clock]
+    #|if {[llength $clock]!=1 || abs([get_property PERIOD $clock]-8.333333333333333)>0.00051} {error {clock changed}}
+    #|set registers [all_registers -clock $clock]
+    #|set setup [get_timing_paths -from $registers -to $registers -delay_type max -max_paths 1]
+    #|set hold [get_timing_paths -from $registers -to $registers -delay_type min -max_paths 1]
+    #|if {[llength $setup]!=1 || [llength $hold]!=1} {error {missing internal paths}}
+    #|puts $f "INTERNAL_SETUP_NS=[get_property SLACK $setup] INTERNAL_HOLD_NS=[get_property SLACK $hold]"
+    #|puts $f "SOURCE=[get_property STARTPOINT_PIN $setup] DESTINATION=[get_property ENDPOINT_PIN $setup]"
+    #|puts $f "TIMING_PASS=[expr {[get_property SLACK $setup]>=0 && [get_property SLACK $hold]>=0}]"
+    #|puts $f {PROBE_COMPLETE}; close $f
+    #|exit
+  let constraints =
+    #|create_clock -name probe_clock -period 8.333333333333333 [get_ports clock]
+    #|set_input_delay 0 -clock probe_clock [get_ports {reset value[*]}]
+    #|set_output_delay 0 -clock probe_clock [get_ports {sum[*]}]
+  @fs.mkdir(output)
+  let files = [
+    ("exported.sv", source),
+    ("core.sv", core),
+    ("probe.sv", wrapper),
+    ("build.tcl", recipe),
+    ("probe.xdc", constraints),
+  ]
+  let inventory = []
+  for (name, contents) in files {
+    let contents = contents + "\n"
+    @fs.write_file(output + "/" + name, contents, create_mode=CreateNew)
+    inventory.push(
+      @crypto.bytes_to_hex_string(@crypto.sha256(@utf8.encode(contents))) +
+      "  " +
+      name,
+    )
+  }
+  @fs.write_file(
+    output + "/SHA256SUMS",
+    inventory.join("\n") + "\n",
+    create_mode=CreateNew,
+  )
+  println("PROBE_BUNDLE " + mode + " " + output)
+}

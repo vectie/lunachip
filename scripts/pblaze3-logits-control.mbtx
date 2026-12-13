@@ -1,0 +1,25 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell"}
+----
+async fn main {
+  let root="/work/builds/pblaze3-logits-overlap-20261213-a1"
+  let base=root+"/drivers/"
+  let metric=@fs.read_file(base+"results120.mbtx").text()
+  guard metric.split_once("      guard trial is {\"wb_before\":") is Some((before,part)) &&
+    part.split_once("      let v=b+") is Some((_,after)) else {fail("WB11 metrics")}
+  let control=before.to_owned()+"      assert_eq(options[\"PBLAZE3_LOGITS_OVERLAP\"],Json(\"0\"))\n      let v=b+"+after.to_owned()
+  guard control.split_once("\"wb_matrix_b_percent\":") is Some((prefix,metrics)) &&
+    metrics.split_once("\"synchronous_draft_ms\":") is Some((_,suffix)) else {fail("ratio")}
+  let result=prefix.to_owned()+"\"synchronous_draft_ms\":"+suffix.to_owned()
+  let bench=@fs.read_file(base+"selected-benchmark120.mbtx").text()
+    .replace(old="\"PBLAZE3_LOGITS_OVERLAP\":\"1\"",new="\"PBLAZE3_LOGITS_OVERLAP\":\"0\"")
+    .replace_all(old="/selected-benchmark120.mbtx",new="/onebank-benchmark.mbtx")
+  let trial=@fs.read_file(base+"selected-trial120.mbtx").text()
+    .replace_all(old="/selected-benchmark120.mbtx",new="/onebank-benchmark.mbtx")
+    .replace_all(old="/results120.mbtx",new="/onebank-results.mbtx")
+  for (name,text) in [("results",result.replace(old="else {\"WB11\"}",new="else {\"WB11-single-buffer\"}")),("benchmark",bench),("trial",trial)] {
+    let path=base+"onebank-"+name+".mbtx"
+    @fs.write_file(path,text,create_mode=CreateNew)
+    @shell.Cmd("moon",["check","--deny-warn",path]).run()
+  }
+}

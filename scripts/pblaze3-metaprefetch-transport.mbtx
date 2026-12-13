@@ -1,0 +1,32 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+fn once(s : String, old : String, next : String) -> String raise {
+  assert_eq(s.split(old).count(),2,msg=old);s.replace(old~,new=next)
+}
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {fail("FRESH_TRANSPORT_DIRECTORY")}
+  let source="/work/builds/pblaze3-row-write4-20261201-a1/transport-policy-v1/bridge.tcl"
+  let original=@fs.read_file(source).text()
+  let columns=["meta_ar","payload_ar","meta_beats","payload_beats","meta_last","payload_last",
+    "pending_meta_gap","pending_payload_gap","empty_offered_meta","empty_offered_payload",
+    "empty_after_meta","empty_after_payload","empty_unclassified","meta_ar_stall","payload_ar_stall","error"]
+  let next=once(original,"set mig_profile {}","set mig_profile {}\nset mig_class_profile {}")
+  let next=once(next," global profile sequence mig_profile"," global profile sequence mig_profile mig_class_profile")
+  let next=once(next,"{1296647985 200000000 0 1}","{1296647985 200000000 0 2}")
+  let anchor=" set mig_profile [open [file join $root mig-profile.tsv] {WRONLY CREAT EXCL}]"
+  let next=once(next,anchor,anchor+"\n set mig_class_profile [open [file join $root mig-class-profile.tsv] {WRONLY CREAT EXCL}]\n puts $mig_class_profile \"request\\tboundary\\t"+columns.join("\\t")+"\"")
+  let next=once(next,"  flush $mig_profile",(
+    #|  flush $mig_profile
+    #|  binary scan [transfer R 0x8019015c {} 64 0] i* classified
+    #|  if {[llength $classified]!=16 || [lindex $classified 15]!=0} {error "invalid metadata tag queue snapshot: $classified"}
+    #|  set classified_row [list $sequence $boundary]
+    #|  foreach word $classified {lappend classified_row [expr {$word & 0xffffffff}]}
+    #|  puts $mig_class_profile [join $classified_row "\t"]
+    #|  flush $mig_class_profile
+  ))
+  @fs.mkdir(output)
+  @fs.write_file(output+"/bridge.tcl",next,create_mode=CreateNew)
+  @fs.write_file(output+"/inputs.sha256",@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(source).binary()))+"  "+source+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/scope.txt","MIG v2 required only when diagnostic profiling is enabled. Existing 23-column monitor counters preserved; 16 new words captured outside per-token execution. No data transfer, launch or polling policy changed.\n",create_mode=CreateNew)
+}

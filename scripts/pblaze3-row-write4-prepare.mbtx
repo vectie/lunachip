@@ -1,0 +1,107 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn hash(bytes : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+}
+
+async fn inventory(root : String) -> Map[String, Bytes] {
+  let files : Map[String, Bytes] = Map([])
+  for row in @fs.read_file(root + "/SHA256SUMS").text().trim().split("\n") {
+    guard row.split_once("  ") is Some((digest, name)) && !name.contains("/") &&
+      name != "." && name != ".." && !files.contains(name.to_owned()) else {
+      fail("unique flat inventory")
+    }
+    let bytes = @fs.read_file(root + "/" + name.to_owned()).binary()
+    assert_eq(hash(bytes), digest.to_owned())
+    files[name.to_owned()] = bytes
+  }
+  files
+}
+
+fn once(text : String, old : String, next : String) -> String raise {
+  assert_eq(text.split(old).count(), 2, msg=old)
+  text.replace(old~, new=next)
+}
+
+async fn main {
+  guard @env.args()[1:] is [base, digital, output] && !@fs.exists(output) else {
+    fail("ACCEPTED_CREDIT20_BOARD VECTOR4_EXPORT FRESH_BOARD")
+  }
+  assert_eq(hash(@fs.read_file(base + "/SHA256SUMS").binary()),
+    "7d8371d575432a4ef4bfe225e9e4a2bc9c0e7bf221c11556704734e8126ff828")
+  let files = inventory(base)
+  let generated = inventory(digital)
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) &&
+    @json.parse(@utf8.decode(files["board.json"])) is Object(board) &&
+    @json.parse(@utf8.decode(generated["job.json"])) is Object(candidate) else {
+    fail("metadata")
+  }
+  assert_eq(candidate["elementwise_lanes"], Json(4))
+  assert_eq(candidate["row_write4"], Json(true))
+  assert_eq(candidate["matrix_write_lanes"], Json(4))
+  assert_eq(candidate["ordered_command_near_full_threshold"], Json(20))
+  assert_eq(candidate["ordered_reduction_issue_interval"], Json(2))
+  assert_eq(job["jtag_inference_core_hz"], Json(150000000))
+  for name in ["controller.sv", "controller.lcir", "bridge.sv", "bridge.lcir"] {
+    assert_eq(generated[name], files[name], msg=name)
+  }
+  // The command/result FIFOs and ordered matrix array follow this module.
+  let marker = "module ordered_packet_fifo "
+  let old = @utf8.decode(files["core.sv"]).split(marker).to_array()
+  let next = @utf8.decode(generated["core.sv"]).split(marker).to_array()
+  assert_eq(old.length(), 2)
+  assert_eq(next.length(), 2)
+  assert_eq(old[1], next[1], msg="unchanged complete ordered array and CDC")
+  for name in ["core.sv", "core.lcir"] { files[name] = generated[name] }
+  let wrapper = once(@utf8.decode(generated["pblaze3_layer_system.sv"]),
+    "FREQ_HZ 33333333", "FREQ_HZ 150000000")
+  let wrapper = once(wrapper, "(s_axi_awaddr - 32'h40000000)", "(s_axi_awaddr - 32'h80100000)")
+  let wrapper = once(wrapper, "(s_axi_araddr - 32'h40000000)", "(s_axi_araddr - 32'h80100000)")
+  files["pblaze3_layer_system.sv"] = @utf8.encode(wrapper)
+  for fields in [job, board] {
+    fields["row_write4"] = true
+    fields["matrix_write_lanes"] = 4
+    fields["matrix_unaligned_scalar_fallback"] = true
+    fields["row_write4_requires_exact_qualification"] = true
+    fields["vector4"] = true
+    fields["command_credit_only_change"] = false
+    fields["arithmetic_and_issue_intervals_unchanged"] = false
+    fields["scheduler_clock_only_experiment"] = false
+    fields["arithmetic_and_issue_edges_unchanged"] = false
+    fields["vector4_requires_exact_qualification"] = true
+    for key in ["elementwise_lanes", "scratch_banks_per_operand", "scratch_bank_words",
+      "aligned_vector_words", "ordered_reduction_unchanged"] {
+      fields[key] = candidate[key]
+    }
+  }
+  job["sources"] = Json(["core.sv", "controller.sv", "bridge.sv", "pblaze3_layer_system.sv"].map(name => {
+    ({ "path": name, "sha256": hash(files[name]) } : Json)
+  }))
+  files["job.json"] = @utf8.encode(Json(job).stringify(indent=2) + "\n")
+  files["board.json"] = @utf8.encode(Json(board).stringify(indent=2) + "\n")
+  ignore(files.remove("credit-source-identity.json"))
+  files["row-write4-source-identity.json"] = @utf8.encode(({
+    "status": "PREPARED_NOT_QUALIFIED", "base": base, "digital": digital,
+    "base_inventory_sha256": hash(@fs.read_file(base + "/SHA256SUMS").binary()),
+    "digital_inventory_sha256": hash(@fs.read_file(digital + "/SHA256SUMS").binary()),
+    "scope": "Four-row matrix writeback through existing scratch banks. Complete ordered array/CDC tail, controller and DDR bridge byte-identical. Physical shell and clocks retained. Fresh digital and physical qualification required.",
+  } : Json).stringify(indent=2) + "\n")
+  @fs.mkdir(output)
+  let names = files.keys().to_array()
+  names.sort()
+  let sums = StringBuilder()
+  for name in names {
+    @fs.write_file(output + "/" + name, files[name], create_mode=CreateNew)
+    sums.write_string(hash(files[name]) + "  " + name + "\n")
+  }
+  @fs.write_file(output + "/SHA256SUMS", sums.to_string(), create_mode=CreateNew)
+  println("ROW_WRITE4_PREPARED_NOT_DIGITALLY_OR_PHYSICALLY_QUALIFIED")
+}

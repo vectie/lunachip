@@ -1,0 +1,26 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json"}
+----
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") && tag!="baseline" else {fail("FRESH_TAG")}
+  let root="/work/builds/pblaze3-triple-system-20261212-a1"
+  for path in ["PROGRAMMED-v3","digital-v3/PASS","physical-v3/BUILD_COMPLETE","result-baseline.json"] {
+    assert_true(@fs.exists(root+"/"+path),msg=path)
+  }
+  let output=root+"/campaign-"+tag
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  async fn execute(label : String,args : Array[String]) -> Unit {
+    println("TV31_BEGIN "+label)
+    let code=@shell.Cmd("moon",["run"]+args,stdout=ToFile(output+"/"+label+".log"),stderr=ToFile(output+"/"+label+".stderr")).status()
+    @fs.write_file(output+"/"+label+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label);println("TV31_PASS "+label)
+  }
+  for (id,n) in [("hello","4"),("1","12"),("0","12"),("2","12"),("3","12"),("4","12"),("5","12")] {
+    let label="q8-"+(if id=="hello" {id} else {"c"+id})+"-"+tag
+    execute(label,["scripts/pblaze3-triple-system-benchmark.mbtx","v3","Q8_0","10",id,n,label])
+    execute(label+"-profile",["scripts/pblaze3-triple-system-report.mbtx",label])
+    guard @json.parse(@fs.read_file(root+"/physical-run-"+label+"/benchmark/speculative-result.json").text()) is {"status":"PASS","physical_execution":true,"schema":"lunaflux.tv31-speculative-result/v1",..} else {fail("TV31 result")}
+  }
+  execute("summary",["scripts/pblaze3-triple-system-results.mbtx",tag])
+  @fs.write_file(output+"/PASS","TV31 measured, counters reconciled, committed logits compared against G2R1. Separate Hello smoke run.\n",create_mode=CreateNew)
+}

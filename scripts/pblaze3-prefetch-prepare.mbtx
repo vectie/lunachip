@@ -1,0 +1,119 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+fn hash(bytes : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(bytes)) }
+
+fn modules(source : String) -> Map[String,String] raise {
+  let found : Map[String,String] = Map([])
+  let mut name=""
+  let mut lines : Array[String]=[]
+  for line in source.split("\n") {
+    if line.has_prefix("module ") {
+      assert_eq(name,"")
+      name=line[7:].split("(").to_array()[0].trim().to_owned().split(" ").to_array()[0].to_owned()
+      lines=[]
+    }
+    if name!="" {lines.push(line.to_owned())}
+    if line=="endmodule" {assert_false(found.contains(name));found[name]=lines.join("\n");name=""}
+  }
+  assert_eq(name,"")
+  found
+}
+
+async fn inventory(root : String) -> Map[String,Bytes] {
+  let files : Map[String,Bytes] = Map([])
+  for line in @fs.read_file(root+"/SHA256SUMS").text().trim().split("\n") {
+    guard line.split_once("  ") is Some((digest,name)) && !name.contains("/") else {fail("flat inventory")}
+    let data = @fs.read_file(root+"/"+name.to_owned()).binary()
+    assert_eq(hash(data),digest.to_owned())
+    files[name.to_owned()]=data
+  }
+  files
+}
+
+async fn main {
+  guard @env.args()[1:] is [baseline,digital,bench,output] && !@fs.exists(output) else {
+    fail("QUALIFIED_E142_BOARD EAGER_PREFETCH_EXPORT E142_REPLAY_BENCH FRESH_OUTPUT")
+  }
+  let files=inventory(baseline)
+  let candidate=inventory(digital)
+  guard @json.parse(@utf8.decode(files["job.json"])) is Object(job) &&
+    @json.parse(@utf8.decode(candidate["job.json"])) is
+    {"eager_stripe_prefetch":true,"context16":true,"matrix_contexts":16,
+     "matrix_stripe_max_columns":256,"ordered_reduction_issue_interval":2,
+     "weight_memory_encoding":"e14-context16-k256-pair-half/v1",..} else {fail("profile")}
+  for (key,value) in [("jtag_inference_core_hz",120000000),
+    ("requested_mac_hz",300000000),("mig_ui_hz",200000000)] { assert_eq(job[key],Json(value)) }
+  for name in ["controller.sv","controller.lcir","bridge.sv","bridge.lcir"] {
+    assert_eq(files[name],candidate[name],msg="unchanged "+name)
+  }
+  let before=modules(@utf8.decode(files["core.sv"]))
+  let after=modules(@utf8.decode(candidate["core.sv"]))
+  assert_eq(before.length(),after.length())
+  let changed : Array[String]=[]
+  for name,text in after {
+    if before.get(name)!=Some(text) {changed.push(name)}
+  }
+  assert_eq(changed,["lc_m0_b71_b77_b65_b6e_b5f_b6c_b61_b79_b65_b72_b5f_b6d_b61_b63_b68_b69_b6e_b65"])
+  for name in ["core.sv","core.lcir"] { files[name]=candidate[name] }
+  let mut wrapper=@utf8.decode(candidate["pblaze3_layer_system.sv"])
+  assert_eq(wrapper.split("FREQ_HZ 33333333").count(),2)
+  wrapper=wrapper.replace(old="FREQ_HZ 33333333",new="FREQ_HZ 120000000")
+  for channel in ["aw","ar"] {
+    let old="(s_axi_"+channel+"addr - 32'h40000000)"
+    assert_eq(wrapper.split(old).count(),2)
+    wrapper=wrapper.replace(old~,new="(s_axi_"+channel+"addr - 32'h80100000)")
+  }
+  files["pblaze3_layer_system.sv"]=@utf8.encode(wrapper)
+  job["eager_stripe_prefetch"]=true
+  job["weight_bank_release"]="last-synchronous-read"
+  job["sources"]=Json(["core.sv","controller.sv","bridge.sv","pblaze3_layer_system.sv"].map(name=>({
+    "path":name,"sha256":hash(files[name])
+  }:Json)))
+  files["job.json"]=@utf8.encode(Json::object(job).stringify(indent=2)+"\n")
+  files["eager-prefetch-digital-inventory.txt"]=@fs.read_file(digital+"/SHA256SUMS").binary()
+  files["eager-prefetch-base-inventory.txt"]=@fs.read_file(baseline+"/SHA256SUMS").binary()
+  @fs.mkdir(output)
+  @fs.mkdir(output+"/board")
+  let names=files.keys().to_array()
+  names.sort()
+  let sums=StringBuilder()
+  for name in names {
+    @fs.write_file(output+"/board/"+name,files[name],create_mode=CreateNew)
+    sums.write_string(hash(files[name])+"  "+name+"\n")
+  }
+  @fs.write_file(output+"/board/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+  let mut tb=@fs.read_file(bench).text()
+  fn once(old : String,new : String) -> Unit raise {
+    assert_eq(tb.split(old).count(),2,msg=old)
+    tb=tb.replace(old~,new~)
+  }
+  once(" int burst1k_reads=0;", " int wait_edges=0,request_drain=0,request_write=0,request_issue=0;\n int burst1k_reads=0;")
+  once("   cycles<=cycles+1;", (
+    #|   cycles<=cycles+1;
+    #|   if(!reset && dut.d_state==18) wait_edges<=wait_edges+1;
+    #|   if(!reset && dut.ddr_request_valid && dut.ddr_request_ready && dut.ddr_request_data[31:28]==4'hf) begin
+    #|     if(dut.d_state==21 || dut.d_state==22) request_drain<=request_drain+1;
+    #|     if(dut.d_state==23) request_write<=request_write+1;
+    #|     if(dut.d_state==20) request_issue<=request_issue+1;
+    #|   end
+  ))
+  once("   int start_edges, start_beats, start_groups, start1k, group_bytes;",
+    "   int start_edges, start_beats, start_groups, start1k, group_bytes;\n   int start_wait,start_drain,start_write,start_issue;")
+  once("   start_edges=cycles; start_beats=beats; start_groups=group_requests;",
+    "   start_edges=cycles; start_beats=beats; start_groups=group_requests;\n   start_wait=wait_edges;start_drain=request_drain;start_write=request_write;start_issue=request_issue;")
+  once("   $display(\"PASS N=%0d K=%0d packed=%0d words=%0d AXI_bytes=%0d testbench_edges=%0d\",n,k,packed_order,n,(beats-start_beats)*128,cycles-start_edges);",
+    (
+    #|   $display("PREFETCH_PROFILE N=%0d K=%0d wait_edges=%0d requests_drain=%0d requests_write=%0d requests_issue=%0d",n,k,wait_edges-start_wait,request_drain-start_drain,request_write-start_write,request_issue-start_issue);
+    #|   $display("PASS N=%0d K=%0d packed=%0d words=%0d AXI_bytes=%0d testbench_edges=%0d",n,k,packed_order,n,(beats-start_beats)*128,cycles-start_edges);
+  ))
+  @fs.write_file(output+"/prefetch-tb.sv",tb,create_mode=CreateNew)
+  println("E142_PREFETCH_PREPARED_ARITHMETIC_CONTROL_BRIDGE_UNCHANGED")
+}

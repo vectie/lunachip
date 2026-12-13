@@ -1,0 +1,38 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [digest, output] && !@fs.exists(output) else {
+    fail("CHECKPOINT_SHA256 FRESH_READ_ONLY_TCL")
+  }
+  assert_eq(digest.length(), 64)
+  assert_true(digest.iter().all(c => c is ('0'..<='9' | 'a'..<='f')))
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {CHECKPOINT FRESH_REPORT_DIRECTORY}}
+    #|lassign $argv checkpoint output
+    #|set checkpoint [file normalize $checkpoint]
+    #|set output [file normalize $output]
+    #|if {[file exists $output]} {error {fresh evidence required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {@DIGEST@}} {error {checkpoint identity differs}}
+    #|file mkdir $output
+    #|set f [open $output/identity.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|puts $f {READ_ONLY_TIMING_DIAGNOSIS Not a qualification or programming receipt.}
+    #|close $f
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $checkpoint
+    #|report_timing -delay_type max -max_paths 32 -file $output/worst-setup.rpt
+    #|report_timing_summary -file $output/timing-summary.rpt
+    #|report_clock_utilization -file $output/clocks.rpt
+    #|close_design
+  @fs.write_file(
+    output,
+    script.replace(old="@DIGEST@", new=digest),
+    create_mode=CreateNew,
+  )
+}

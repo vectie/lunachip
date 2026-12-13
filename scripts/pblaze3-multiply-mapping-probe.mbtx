@@ -1,0 +1,218 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+///|
+// Standalone mapping experiment. It does not change canonical emission or the
+// frozen board candidate. Compare the emitter's zero-dominant product with
+// the same zero predicate registered alongside an unreset raw product.
+async fn main {
+  let args = @env.args()[1:]
+  guard args is [core, output, ..] &&
+    (args.length() == 2 || args is [_, _, "simulation-guard"]) &&
+    !@fs.exists(output) else {
+    fail("REFERENCE_CORE_SV FRESH_MAPPING_EXPERIMENT [simulation-guard]")
+  }
+  let source = @fs.read_file(core).text()
+  assert_true(source.contains(" == 24'h0) || ("))
+  assert_true(source.contains("? 48'h0 : ({24'h0, "))
+  let common =
+    #|`default_nettype none
+    #|module product_probe(input wire clock,reset,input wire [23:0] a,b,output wire [47:0] result);
+    #|  reg [23:0] ma,mb;
+    #|  always @(posedge clock) begin
+    #|    ma <= reset ? 24'b0 : a;
+    #|    mb <= reset ? 24'b0 : b;
+    #|  end
+    #|  wire zl=(ma==24'b0)||(mb[11:0]==12'b0);
+    #|  wire zh=(ma==24'b0)||(mb[23:12]==12'b0);
+    #|  wire [47:0] rl={24'b0,ma}*{36'b0,mb[11:0]};
+    #|  wire [47:0] rh={24'b0,ma}*{36'b0,mb[23:12]};
+  let guarded =
+    #|  reg [35:0] lo,hi;
+    #|  always @(posedge clock) begin
+    #|    lo <= reset ? 36'b0 : (zl ? 36'b0 : rl[35:0]);
+    #|    hi <= reset ? 36'b0 : (zh ? 36'b0 : rh[35:0]);
+    #|  end
+  let delayed =
+    #|  reg [35:0] raw_lo,raw_hi;
+    #|  (* keep="true" *) reg zero_lo,zero_hi;
+    #|  always @(posedge clock) begin
+    #|    raw_lo <= rl[35:0];
+    #|    raw_hi <= rh[35:0];
+    #|    zero_lo <= reset ? 1'b1 : zl;
+    #|    zero_hi <= reset ? 1'b1 : zh;
+    #|  end
+    #|  wire [35:0] lo=zero_lo ? 36'b0 : raw_lo;
+    #|  wire [35:0] hi=zero_hi ? 36'b0 : raw_hi;
+  let tail =
+    #|  reg [47:0] sum;
+    #|  always @(posedge clock) sum <= reset ? 48'b0 : ({12'b0,lo}+{hi,12'b0});
+    #|  assign result=sum;
+    #|endmodule
+    #|`default_nettype wire
+  let simulation_guard =
+    #|  reg [35:0] lo,hi;
+    #|  always @(posedge clock) begin
+    #|    lo <= reset ? 36'b0 : (
+    #|`ifndef SYNTHESIS
+    #|      zl ? 36'b0 :
+    #|`endif
+    #|      rl[35:0]);
+    #|    hi <= reset ? 36'b0 : (
+    #|`ifndef SYNTHESIS
+    #|      zh ? 36'b0 :
+    #|`endif
+    #|      rh[35:0]);
+    #|  end
+  @fs.mkdir(output)
+  for
+    (kind, body) in [
+      ("guarded", guarded),
+      ("delayed", delayed),
+      ("simulation_guard", simulation_guard),
+    ] {
+    @fs.write_file(
+      output + "/" + kind + ".sv",
+      common + "\n" + body + "\n" + tail + "\n",
+      create_mode=CreateNew,
+    )
+  }
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=1} {error {FRESH_OUTPUT}}
+    #|set output [file normalize [lindex $argv 0]]
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|file mkdir $output
+    #|set here [file dirname [file normalize [info script]]]
+    #|set_param general.maxThreads 2
+    #|foreach kind {@KINDS@} {
+    #| create_project -in_memory -part xc7k325tffg900-2
+    #| read_verilog -sv $here/$kind.sv
+    #| read_xdc $here/clock.xdc
+    #| synth_design -top product_probe -mode out_of_context -part xc7k325tffg900-2
+    #| opt_design
+    #| report_utilization -file $output/$kind-utilization.rpt
+    #| set f [open $output/$kind-dsp.txt {WRONLY CREAT EXCL}]
+    #| foreach cell [get_cells -hier -filter {REF_NAME == DSP48E1}] {
+    #|  puts $f "$cell AREG=[get_property AREG $cell] BREG=[get_property BREG $cell] MREG=[get_property MREG $cell] PREG=[get_property PREG $cell]"
+    #|  foreach name {RSTA RSTB RSTM RSTP} {
+    #|   set pin [get_pins $cell/$name]
+    #|   puts $f "$name [get_nets -of_objects $pin] FANIN=[all_fanin -flat -startpoints_only -to $pin]"
+    #|  }
+    #| }
+    #| close $f
+    #| write_checkpoint $output/$kind-opt.dcp
+    #| place_design
+    #| route_design
+    #| report_timing_summary -file $output/$kind-timing-summary.rpt
+    #| report_timing -from [all_registers] -to [all_registers] -max_paths 8 -file $output/$kind-register-paths.rpt
+    #| write_checkpoint $output/$kind-routed.dcp
+    #| close_project
+    #|}
+    #|set f [open $output/MAPPING_EXPERIMENT_COMPLETE {WRONLY CREAT EXCL}]
+    #|puts $f {STANDALONE_MAPPING_ONLY_NOT_FUNCTIONAL_OR_WHOLE_BOARD_QUALIFICATION}
+    #|puts $f [exec sha256sum $here/guarded.sv $here/delayed.sv $here/simulation_guard.sv $here/clock.xdc [info script]]
+    #|close $f
+  @fs.write_file(
+    output + "/probe.tcl",
+    script.replace(
+      old="@KINDS@",
+      new=if args.length() == 3 {
+        "simulation_guard"
+      } else {
+        "guarded delayed"
+      },
+    ) +
+    "\n",
+    create_mode=CreateNew,
+  )
+  let golden = (common + "\n" + guarded + "\n" + tail + "\n").replace(
+    old="module product_probe(",
+    new="module product_golden(",
+  )
+  @fs.write_file(output + "/golden.sv", golden, create_mode=CreateNew)
+  let bench =
+    #|module mapping_tb;
+    #|reg clock=0,reset;
+    #|reg [23:0] a,b;
+    #|wire [47:0] expected,actual;
+    #|integer count=0;
+    #|product_golden gold(clock,reset,a,b,expected);
+    #|product_probe dut(clock,reset,a,b,actual);
+    #|function automatic [23:0] pattern(input integer n);
+    #|case(n)
+    #|0:pattern=24'h0; 1:pattern=24'h1; 2:pattern=24'hffffff;
+    #|3:pattern=24'h800000; 4:pattern=24'h000fff; 5:pattern=24'hfff000;
+    #|6:pattern=24'hxxxxxx; 7:pattern=24'hzzzzzz;
+    #|8:pattern=24'hxxx000; 9:pattern=24'h000xxx;
+    #|10:pattern=24'h00000x; 11:pattern=24'hx00000;
+    #|12:pattern=24'hfffffx; 13:pattern=24'h0x0x0x;
+    #|14:pattern=24'h00zz00; default:pattern=24'habcd12;
+    #|endcase
+    #|endfunction
+    #|task automatic step(input reg r,input reg [23:0] x,y);
+    #|begin
+    #| reset=r;a=x;b=y;#4;clock=1;#1;
+    #| if(actual!==expected) $fatal(1,"four-state mismatch step=%0d reset=%b a=%h b=%h expected=%h actual=%h",count,reset,a,b,expected,actual);
+    #| count=count+1;#4;clock=0;#1;
+    #|end
+    #|endtask
+    #|integer r,i,j;
+    #|reg reset_value;
+    #|initial begin
+    #| step(1,0,0);
+    #| for(r=0;r<4;r=r+1) begin
+    #|  case(r) 0:reset_value=0;1:reset_value=1;2:reset_value=1'bx;3:reset_value=1'bz;endcase
+    #|  for(i=0;i<16;i=i+1) for(j=0;j<16;j=j+1) step(reset_value,pattern(i),pattern(j));
+    #| end
+    #| step(0,0,0);step(0,0,0);step(0,0,0);
+    #| $display("SIMULATION_GUARD_FOUR_STATE_PASS steps=%0d",count);$finish;
+    #|end
+    #|endmodule
+  @fs.write_file(output + "/mapping_tb.sv", bench + "\n", create_mode=CreateNew)
+  let simulate =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {ACTIVE_CACHE FRESH_OUTPUT}}
+    #|lassign $argv cache output
+    #|set cache [file normalize $cache];set output [file normalize $output]
+    #|if {[file exists $output] || [string first {/work/cache/} $cache]!=0} {error {fresh output and active cache required}}
+    #|set here [file dirname [file normalize [info script]]]
+    #|file mkdir $cache;file mkdir $output;cd $cache
+    #|set bin /tools/amd-2026.1/2026.1/Vivado/bin
+    #|exec $bin/xvlog -sv $here/golden.sv $here/simulation_guard.sv $here/mapping_tb.sv >$output/compile.log 2>@1
+    #|exec $bin/xelab mapping_tb -s multiply_mapping >$output/elaborate.log 2>@1
+    #|exec $bin/xsim multiply_mapping -runall >$output/replay.log 2>@1
+    #|set f [open $output/replay.log];set text [read $f];close $f
+    #|if {[string first {SIMULATION_GUARD_FOUR_STATE_PASS steps=1028} $text]<0 || [regexp {(FATAL|Fatal|ERROR:)} $text]} {error {four-state replay failed}}
+    #|set f [open $output/PASS {WRONLY CREAT EXCL}]
+    #|puts $f {STANDALONE_FOUR_STATE_REPLAY_PASS_NOT_FULL_MODEL_OR_CANONICAL_EMITTER_QUALIFICATION}
+    #|puts $f [exec sha256sum $here/golden.sv $here/simulation_guard.sv $here/mapping_tb.sv [info script]]
+    #|close $f
+  @fs.write_file(
+    output + "/simulate.tcl",
+    simulate + "\n",
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/clock.xdc",
+    "create_clock -name core -period 4.166666666666667 [get_ports clock]\nset_input_delay 0 -clock core [get_ports {a[*] b[*] reset}]\nset_output_delay 0 -clock core [get_ports result[*]]\n",
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/source.sha256",
+    @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(core).binary())) +
+    "  " +
+    core +
+    "\n",
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    output + "/driver.mbtx",
+    @fs.read_file("scripts/pblaze3-multiply-mapping-probe.mbtx").binary(),
+    create_mode=CreateNew,
+  )
+  println("MULTIPLY_MAPPING_EXPERIMENT_PREPARED no production change")
+}

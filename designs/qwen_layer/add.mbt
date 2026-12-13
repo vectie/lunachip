@@ -7,6 +7,7 @@ fn add(
   bounded~ : Bool = false,
   stage_aligned~ : Bool = false,
   stage_normalized~ : Bool = false,
+  parallel_normalize~ : Bool = false,
   pipeline~ : (@wire.ClockDomain, @wire.SynchronousReset)? = None,
 ) -> @wire.Signal raise {
   let swap = b.less_than(field(b, a, 30, 0), field(b, c, 30, 0))
@@ -15,24 +16,35 @@ fn add(
   let xe = field(b, x, 30, 23)
   let ye = field(b, y, 30, 23)
   let xn = b.not_equal(xe, u(b, 8, 0UL))
-  let yn = b.not_equal(ye, u(b, 8, 0UL))
   let ex = b.mux(xn, xe, u(b, 8, 1UL))
-  let ey = b.mux(yn, ye, u(b, 8, 1UL))
   let xm = cat(
     b,
     cat(b, b.reinterpret(xn, @wire.uint(1)), field(b, x, 22, 0)),
     u(b, 3, 0UL),
   )
-  let ym = jam(
-    b,
-    cat(
+  // Keep the reference adder unchanged. The bounded pipeline uses the
+  // equivalent sticky barrel shifter without a second serial variable shift.
+  // Prepare both alignments in parallel with magnitude comparison, including
+  // the two-edge feedback path. No register or rounding point is added.
+  let ym = if bounded {
+    speculative_add_small(b, a, c, swap)
+  } else {
+    let yn = b.not_equal(ye, u(b, 8, 0UL))
+    let ey = b.mux(yn, ye, u(b, 8, 1UL))
+    let small = cat(
       b,
       cat(b, b.reinterpret(yn, @wire.uint(1)), field(b, y, 22, 0)),
       u(b, 3, 0UL),
-    ),
-    b.sub(ex, ey),
-  )
-  let different = b.bit_xor(bit(b, x, 31), bit(b, y, 31))
+    )
+    let distance = b.sub(ex, ey)
+    if bounded {
+      compact_jam27(b, small, distance)
+    } else {
+      jam(b, small, distance)
+    }
+  }
+  // Exchanging the operands does not change whether their signs differ.
+  let different = b.bit_xor(bit(b, a, 31), bit(b, c, 31))
   // Optional alignment edge. Every caller opting in must also delay its
   // metadata and, for dependent accumulation, lengthen its issue interval.
   let (x, y, xe, ye, ex, xm, ym, different) = if stage_aligned {
@@ -64,10 +76,18 @@ fn add(
     field(b, jam(b, raw, u(b, 1, 1UL)), 26, 0),
     field(b, raw, 26, 0),
   )
-  let initial_exp = b.add(
-    b.reinterpret(b.zero_extend(ex, 11), @wire.sint(11)),
-    b.reinterpret(b.zero_extend(carry, 11), @wire.sint(11)),
-  )
+  let exponent = b.reinterpret(b.zero_extend(ex, 11), @wire.sint(11))
+  let initial_exp = if bounded {
+    // The late significand carry selects an already computed exponent. Do not
+    // put another carry chain after the alignment and significand addition.
+    let incremented = b.add(
+      exponent,
+      b.reinterpret(u(b, 11, 1UL), @wire.sint(11)),
+    )
+    b.mux(carry, incremented, exponent)
+  } else {
+    b.add(exponent, b.reinterpret(b.zero_extend(carry, 11), @wire.sint(11)))
+  }
   if pipeline is Some((d, reset)) {
     return registered_add_tail(
       b,
@@ -83,6 +103,7 @@ fn add(
       initial_exp,
       bounded~,
       stage_normalized~,
+      parallel_normalize~,
     )
   }
   let (sig, exponent) = if fast {

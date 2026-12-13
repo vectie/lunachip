@@ -1,0 +1,13 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell"}
+----
+async fn main {
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  for (kind,threads) in [("Q4_K_M","4"),("Q4_K_M","10"),("Q8_0","4"),("Q8_0","10")] {
+    let name="sweep-"+kind+"-t"+threads
+    assert_false(@fs.exists(root+"/"+name+".log"))
+    let code=@shell.Cmd("moon",["run","scripts/pblaze3-speculative-draft-eval.mbtx",kind,threads,"v1"],stdout=ToFile(root+"/"+name+".log"),stderr=ToFile(root+"/"+name+".stderr")).status()
+    @fs.write_file(root+"/"+name+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=name);println("PASS "+name)
+  }
+}

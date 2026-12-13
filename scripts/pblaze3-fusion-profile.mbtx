@@ -1,0 +1,151 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+}
+
+///|
+fn num(j : Json) -> Double raise {
+  match j {
+    Number(n, ..) => n
+    String(s) => @string.parse_int64(s).to_double()
+    _ => fail("numeric counter required")
+  }
+}
+
+///|
+fn word(b : Bytes, i : Int32) -> Int32 {
+  (b[i].to_uint() |
+  (b[i + 1].to_uint() << 8) |
+  (b[i + 2].to_uint() << 16) |
+  (b[i + 3].to_uint() << 24)).reinterpret_as_int()
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [dir, cycles, out] && !@fs.exists(out) else {
+    fail("BENCHMARK_DIR CYCLE_REPORT NEW_REPORT")
+  }
+  guard @json.parse(@fs.read_file(cycles).text())
+    is { "tokens": 12, "clock_hz": Number(hz, ..), "totals": Object(t), .. } else {
+    fail("12-token cycle profile")
+  }
+  guard @json.parse(@fs.read_file(dir + "/manifest.json").text())
+    is { "steps": Array(steps), .. } else {
+    fail("manifest")
+  }
+  let counts = Array::make(16, 0L)
+  let elements = Array::make(16, 0L)
+  let mut fused_count = 0L
+  let grouped : Map[String, Int64] = Map([])
+  for step in steps[:4] {
+    guard step is { "programs": Array(ps), .. } else { fail("programs") }
+    for p in ps {
+      guard p is { "file": String(file), .. } && !file.contains("/") else {
+        fail("program file")
+      }
+      let bytes = @fs.read_file(dir + "/" + file).binary()
+      assert_eq(bytes.length() % 64, 0)
+      for base in 0..<(bytes.length() / 64) {
+        let offset = base * 64
+        let op = word(bytes, offset)
+        let n = word(bytes, offset + 16)
+        let k = word(bytes, offset + 20)
+        if op == 13 && word(bytes, offset + 40) == 1 {
+          fused_count += 1L
+        }
+        counts[op] += 1L
+        elements[op] += n.to_int64() * (if op == 5 { k.to_int64() } else { 1L })
+        let key = "op\{op}/n\{n}/k\{k}/flags\{word(bytes, offset + 40)}"
+        grouped[key] = grouped.get(key).unwrap_or(0L) + 1L
+      }
+    }
+  }
+  let names = [
+    "halt", "copy", "add", "multiply", "DDR_matrix", "scratch_dot", "sum", "sum_squares",
+    "maximum", "reciprocal", "rsqrt", "exp", "negative_abs", "silu_numerator", "load",
+    "store",
+  ]
+  let ops : Array[Json] = Array::makei(16, i => {
+    let cycles = num(t["op\{i}"]) / 12.0
+    {
+      "opcode": i,
+      "name": if i == 13 && fused_count > 0L {
+        if fused_count == counts[13] {
+          "fused_swiglu"
+        } else {
+          "silu_numerator_and_fused_swiglu"
+        }
+      } else {
+        names[i]
+      },
+      "cycles_per_token": cycles,
+      "ms_per_token": cycles * 1000.0 / hz,
+      "descriptors_per_token": counts[i].to_double() / 4.0,
+      "elements_or_dot_terms_per_token": elements[i].to_double() / 4.0,
+    }
+  })
+  let detail : Map[String, Json] = Map([])
+  let path = dir + "/core-detail-counters.json"
+  if @fs.exists(path) {
+    guard @json.parse(@fs.read_file(path).text()) is Array(snapshots) &&
+      snapshots.length() == 3 else {
+      fail("three detail snapshots")
+    }
+    let sums = Array::make(13, 0.0)
+    for snapshot in snapshots {
+      guard snapshot
+        is { "before": Array(a), "after": Array(b), "delta": Array(ds), .. } &&
+        ds.length() == 13 else {
+        fail("counter window")
+      }
+      for i, v in ds {
+        assert_eq(num(v), (num(b[i]) - num(a[i]) + 4294967296.0) % 4294967296.0)
+        sums[i] += num(v)
+      }
+    }
+    assert_eq(sums[:11].iter().fold(init=0.0, (a, b) => a + b), num(t["other"]))
+    let states = [
+      "operand_a", "operand_b", "scalar_execute", "accumulate", "advance", "writeback",
+      "store_staging", "stream_issue", "stream_gap", "stream_drain", "legacy_matrix_response",
+      "load_request", "load_response",
+    ]
+    for i, name in states {
+      detail[name] = Json(sums[i] / 12.0 * 1000.0 / hz)
+    }
+    detail["load_non_ddr"] = Json(
+      (num(t["op14"]) - sums[11] - sums[12]) / 12.0 * 1000.0 / hz,
+    )
+    detail["store_non_ddr"] = Json(
+      (
+        num(t["op15"]) -
+        num(t["data_request"]) -
+        num(t["data_response"]) +
+        sums[11] +
+        sums[12]
+      ) /
+      12.0 *
+      1000.0 /
+      hz,
+    )
+  }
+  let groups : Map[String, Json] = Map([])
+  for (name, value) in grouped {
+    groups[name] = Json(value.to_double() / 4.0)
+  }
+  let report : Json = {
+    "schema": "lunachip.fusion-profile/v1",
+    "clock_hz": hz,
+    "other_core_ms_per_token": num(t["other"]) / 12.0 * 1000.0 / hz,
+    "unary_or_fused_ms_per_token": num(t["unary"]) / 12.0 * 1000.0 / hz,
+    "opcodes": ops,
+    "fused_swiglu_descriptors_per_token": fused_count.to_double() / 4.0,
+    "detail_ms_per_token": Json::object(detail),
+    "descriptor_shapes_per_token": Json::object(groups),
+    "scope": "Opcode execution and state counters overlap; do not add them. DDR matrix states and descriptor fetch are excluded from opcode counters. SWG1 state 24 counts as unary, not other_core: compare total execution and all categories when attributing a speedup.",
+  }
+  @fs.write_file(out, report.stringify(indent=2) + "\n", create_mode=CreateNew)
+}

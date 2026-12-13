@@ -1,0 +1,41 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/x@0.5.9/crypto" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let output=root+"/reset-inspection-v1"
+  let checkpoint="7d29e00aaf3e5cc22bc8cf0b4d5788847b60e88752af66754b3b786926d247c5"
+  let board="ae5d53c66f5e8a596ddf6f26543f983afed96b47b787500a6e1de37a68e74743"
+  assert_false(@fs.exists(output))
+  assert_eq(@fs.read_file(root+"/route-v1.exit").text().trim(),"1")
+  assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(root+"/board-v1/SHA256SUMS").binary())),board)
+  let template="scripts/pblaze3-contiguous-reset-inspect.mbtx"
+  let previous=@fs.read_file(template).text()
+  let old_checkpoint="beefac24e40acc4c6ed2017a14076de4069e773d21fafab13051082c594fe99c"
+  let old_board="06ef8568abbf2cac6f0bf3074ad263fd3ab4b9c6757d7a91851a301a8854ec8b"
+  assert_eq(previous.split(old_checkpoint).count(),2);assert_eq(previous.split(old_board).count(),2)
+  let text=previous.replace(old=old_checkpoint,new=checkpoint).replace(old=old_board,new=board)
+    .replace(old="E143_COMPLETE_RESET_REPLICA_INVENTORY_AND_INPUT_NETS_PASS",new="WRITEBACK_COMPLETE_RESET_REPLICA_INVENTORY_AND_INPUT_NETS_PASS")
+  let lines=text.split("\n").filter_map(line=>line.split_once("#|").map(pair=>pair.1.to_owned())).to_array()
+  assert_true(lines.length()>25)
+  @fs.mkdir(output)
+  @fs.write_file(output+"/inspect.tcl",lines.join("\n")+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-writeback-reset-inspect.mbtx").binary(),create_mode=CreateNew)
+  let inputs=StringBuilder()
+  for path in [template,"scripts/pblaze3-writeback-reset-inspect.mbtx",root+"/board-v1/SHA256SUMS",root+"/route-v1.tcl"] {
+    inputs.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(path).binary()))+"  "+path+"\n")
+  }
+  @fs.write_file(output+"/inputs.sha256",inputs.to_string(),create_mode=CreateNew)
+  let ssh=["-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let vm_script=root+"-reset-inspect-v1.tcl"
+  let vm_report=root+"-reset-inspection-v1.txt"
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),output+"/inspect.tcl",peer+":"+vm_script]).run()
+  let command=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",vm_script,"-tclargs",root+"-board-v1",root+"-route-v1/routed-candidate.dcp",vm_report]
+  let code=@shell.Cmd("ssh",ssh+[peer,command.map(quote).join(" ")],stdout=ToFile(output+"/inspect.console"),stderr=ToFile(output+"/inspect.stderr")).status()
+  @fs.write_file(output+"/inspect.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),peer+":"+vm_report,output+"/complete-reset-inventory.txt"]).run()
+  println("COMPLETE_READ_ONLY_RESET_INVENTORY_RETAINED_NOT_A_PROGRAMMING_GATE")
+}

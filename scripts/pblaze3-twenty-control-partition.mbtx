@@ -1,0 +1,51 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/string", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+async fn main {
+  guard @env.args()[1:] is [index] else {fail("E14_CONTROL_GROUP_0_THROUGH_7")}
+  let group=@string.parse_int(index)
+  assert_true(group>=0 && group<8)
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let source=root+"/e14-partition-input-v1-0"
+  let input=root+"/e14-control-input-v1-"+index
+  let output=root+"/e14-control-v1-"+index
+  assert_false(@fs.exists(input) || @fs.exists(output))
+  let original=@fs.read_file(source+"/formal.sv").text()
+  let fragments=original.split("assert(").to_array()
+  assert_eq(original.split("assert").count(),fragments.length())
+  let parts : Array[(String,String,Int)]=[]
+  let counts=Array::make(8,0)
+  let mut ordinal=0
+  for fragment in fragments[1:] {
+    let text=fragment.to_owned()
+    let mut depth=1
+    let mut end=0
+    while depth>0 {
+      let c=text.get_char(end).unwrap()
+      if c=='(' {depth+=1} else if c==')' {depth-=1}
+      end+=1
+    }
+    let expression=text[:end-1].to_owned()
+    let suffix=text[end:].to_owned()
+    assert_true(suffix.has_prefix(";"))
+    let bucket=if expression=="1'b1" {-1} else {let bucket=ordinal%8;ordinal+=1;counts[bucket]+=1;bucket}
+    parts.push((expression,suffix,bucket))
+  }
+  assert_true(ordinal>50)
+  assert_eq(original,fragments[0].to_owned()+parts.map(p=>"assert("+p.0+")"+p.1).join(""))
+  let selected=fragments[0].to_owned()+parts.map(p=>"assert("+(if p.2==group {p.0} else {"1'b1"})+")"+p.1).join("")
+  @fs.mkdir(input)
+  let hashes : Map[String,String]=Map([])
+  for name in @fs.readdir(source,sort=true) {
+    let bytes=@fs.read_file(source+"/"+name).binary()
+    hashes[name]=@crypto.bytes_to_hex_string(@crypto.sha256(bytes))
+    if name=="formal.sv" {@fs.write_file(input+"/"+name,selected,create_mode=CreateNew)}
+    else {@fs.write_file(input+"/"+name,bytes,create_mode=CreateNew)}
+  }
+  @fs.write_file(input+"/control-partition.json",({"group":group,"groups":8,"assertions_each":Json(counts),"parent":source,"parent_sha256":Json(hashes),"assignment":Json(parts.map(p=>p.2)),"scope":"Exact further conjunctive partition of all nonconstant assertions in E14 control group0. No assumptions changed. All eight children needed to replace parent control group. Original response hold groups1..8 remain mandatory. Same production DUT and depth40."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  let label=root+"/e14-control-"+index+"-gate-v1"
+  let code=@shell.Cmd("moon",["run","scripts/pblaze3-e14-gate.mbtx","--","formal",input,"/work/cache/pblaze3-e14-control-"+index,output],stdout=ToFile(label+".log"),stderr=ToFile(label+".stderr")).status()
+  @fs.write_file(label+".exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  println("PASS E14 control child "+index+"; all eight and original data groups required")
+}

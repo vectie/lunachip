@@ -1,0 +1,22 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env"}
+----
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("TAG")}
+  let root="/work/builds/pblaze3-speculative-20261210-a1"
+  let dest=root+"/export-work-"+tag;assert_false(@fs.exists(dest));@fs.mkdir(dest)
+  let cwd="/work/src/moonbit1-migration-20261128/lunachip"
+  for (label,args) in [
+    ("fmt",["fmt"]),
+    ("info",["info","--target","native"]),
+    ("check",["check","--target","native","--deny-warn"]),
+    ("fallback",["test","--target","native","--release","--deny-warn","designs/qwen_layer/paired_fallback_test.mbt"]),
+    ("dual-argmax",["test","--target","native","--release","--deny-warn","targets/pblaze3_layer/dual_argmax_wbtest.mbt","targets/pblaze3_layer/argmax_pipeline_wbtest.mbt","targets/pblaze3_layer/store_observer_wbtest.mbt"]),
+    ("export",["run","--target","native","--release","--deny-warn","cmd/pblaze3","--","export-inference-ordered-array-fast-scheduler",root+"/export-"+tag,"dual-vector"]),
+  ] {
+    let code=@shell.Cmd("moon",args,cwd~,stdout=ToFile(dest+"/"+label+".log"),stderr=ToFile(dest+"/"+label+".stderr")).status()
+    @fs.write_file(dest+"/"+label+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=label);println("PASS "+label)
+  }
+  @fs.write_file(dest+"/PASS","Experimental DUV1 export; not physical qualification.\n",create_mode=CreateNew)
+}

@@ -1,0 +1,113 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto" }
+----
+fn number(j : Json) -> Double raise {match j {Number(n,..)=>n;String(s)=>@string.parse_int64(s).to_double();_=>fail("number")}}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [mode,..tags] && tags.length()<=1 else {fail("prepare|tooling|measured [TAG]")}
+  let tag=tags.get(0).unwrap_or("v1");assert_false(tag.contains("/"))
+  let root="/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+  let prior="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  if mode=="prepare" {
+    let original=@fs.read_file("scripts/pblaze3-metaprefetch-diagnostic.mbtx").text()
+    let next=original.replace_all(old=prior,new=root)
+      .replace_all(old="scripts/pblaze3-metaprefetch-diagnostic.mbtx",new="scripts/pblaze3-descriptor-prefetch-diagnostic.mbtx")
+      .replace(old="\"metadata_prefetch_enabled\":enabled",new="\"metadata_prefetch_enabled\":true,\"descriptor_prefetch_enabled\":enabled")
+      .replace(old="let bridge=campaign+\"/transport-v1/bridge.tcl\"",new="let bridge=\""+prior+"/transport-v1/bridge.tcl\"")
+      .replace(old="\"PBLAZE3_METADATA_PREFETCH\":if mode==\"on\" {\"1\"} else {\"0\"}",new="\"PBLAZE3_METADATA_PREFETCH\":\"1\",\"PBLAZE3_DESCRIPTOR_PREFETCH\":if mode==\"on\" {\"1\"} else {\"0\"}")
+      .replace_all(old="METADATA_PREFETCH_CLASSIFIED_MIG_AND_12_FULL_LOGITS_PASS",new="DESCRIPTOR_PREFETCH_CLASSIFIED_MIG_AND_12_FULL_LOGITS_PASS")
+    assert_true(next.contains("\"PBLAZE3_DESCRIPTOR_PREFETCH\""))
+    @fs.write_file("scripts/pblaze3-descriptor-prefetch-diagnostic.mbtx",next,create_mode=CreateNew)
+    @fs.write_file(root+"/diagnostic-template-v1.sha256",hash(@fs.read_file("scripts/pblaze3-metaprefetch-diagnostic.mbtx").binary())+"  scripts/pblaze3-metaprefetch-diagnostic.mbtx\n",create_mode=CreateNew)
+    return
+  }
+  if mode=="tooling" {
+    let names=["descriptor-prefetch-identity","descriptor-prefetch-freeze","descriptor-prefetch-qualify","descriptor-prefetch-diagnostic","descriptor-prefetch-analysis",
+      "context16-receipt","context16-performance","credit-benchmark","context16-board","store-observer-gates","program-fetch4-pcie"]
+    for name in names {
+      let log=root+"/tooling-"+name+"-"+tag;assert_false(@fs.exists(log+".log"))
+      let code=@shell.Cmd("moon",["check","--deny-warn","--no-mbti","scripts/pblaze3-"+name+".mbtx"],stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+      @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=name)
+    }
+    println("DPF1_QUALIFICATION_AND_MEASUREMENT_TOOLING_CHECKED");return
+  }
+  assert_eq(mode,"measured")
+  let output=root+"/measured-v1.json";assert_false(@fs.exists(output))
+  let sources : Map[String,String]=Map([])
+  async fn read(path : String) -> Json {let b=@fs.read_file(path).binary();sources[path]=hash(b);@json.parse(@fs.read_file(path).text())}
+  async fn performance(path : String) -> Map[String,Json] {
+    guard read(path) is Object(o) && o["status"]==Json("PASS") && o["tokens"]==Json(24) && o["full_logits_checked"]==Json(24) &&
+      o["full_logits_entries"]==Json(151936) && o["scheduler_hz"]==Json(150000000) && o["weight_bytes_per_output"]==Json(900198400) && o["metadata_prefetch_enabled"]==Json(true) else {fail("complete exact MFP1-on 24-output performance")}
+    o
+  }
+  let historical=performance(prior+"/on-run-v1/performance.json")
+  let fresh=performance(root+"/baseline-run-v1/performance.json")
+  let off=performance(root+"/off-run-v1/performance.json");let on=performance(root+"/on-run-v1/performance.json")
+  assert_eq(off["descriptor_prefetch_enabled"],Json(false));assert_eq(on["descriptor_prefetch_enabled"],Json(true))
+  // Bind the actual timed plans, not only a standalone startup preparation.
+  // Model/constant values may change per generated token; program bytes must
+  // match the qualified same-position lowering, including every DPF1 tail.
+  let program_inputs : Map[String,String]=Map([])
+  for mode in ["off","on"] {
+    let prepared=if mode=="on" {root+"/flux-prepare-v1"} else {"/work/builds/pblaze3-twenty-tps-20261206-a1/flux-prepare-v1"}
+    for run in ["warm1","warm2"] {
+      let dir=root+"/"+mode+"-run-v1/"+run+"/benchmark"
+      guard read(dir+"/manifest.json") is {"steps":Array(steps),..} else {fail("timed program manifest")}
+      assert_true(steps.length()>=4)
+      for step in steps {
+        guard step is {"programs":Array(programs),..} else {fail("program list")}
+        for program in programs {
+          guard program is {"file":String(file),..} && !file.contains("/") else {fail("program file")}
+          let actual=@fs.read_file(dir+"/"+file).binary();let expected=@fs.read_file(prepared+"/"+file).binary()
+          assert_eq(actual,expected,msg="actual timed lowering "+mode+" "+file)
+          program_inputs[dir+"/"+file]=hash(actual);program_inputs[prepared+"/"+file]=hash(expected)
+        }
+      }
+    }
+  }
+  let comparisons : Map[String,Json]=Map([])
+  for (label,before) in [("historical_10_658",historical),("fresh_prior_image",fresh),("same_image_no_hints",off)] {
+    let deltas : Map[String,Json]=Map([])
+    for key in ["generated_tokens_s","host_ms_per_output","mean_start_to_done_cycles","mean_start_to_done_ms","weight_wait_ms_per_output",
+      "weight_no_response_ms_per_output","matrix_weights_GB_s","matrix_weights_percent_of_MIG_peak","wall_weights_GB_s","wall_weights_percent_of_MIG_peak"] {
+      deltas[key]={"before":before[key],"after":on[key],"change":number(on[key])-number(before[key])}
+    }
+    comparisons[label]={"metrics":Json(deltas),"speed_change_percent":(number(on["generated_tokens_s"])/number(before["generated_tokens_s"])-1.0)*100.0}
+  }
+  let diagnostics : Map[String,Json]=Map([]);let times : Map[String,Map[String,Json]]=Map([])
+  for mode in ["off","on"] {
+    let dir=root+"/"+mode+"-diagnostic-v1";assert_true(@fs.exists(dir+"/PASS"))
+    guard read(dir+"/classes.json") is {"status":"PASS","enabled":true,"all_categories_reconcile":true,"physical_bytes_unchanged":true,"ms_per_output":Object(t),..} else {fail("reconciled classes")}
+    guard read(dir+"/logits.json") is {"status":"PASS","full_logits_checked":12,"entries_each":151936,..} else {fail("diagnostic logits")}
+    let mig=read(dir+"/mig.json")
+    guard mig is {"status":"PASS","scope_byte_difference_from_scheduler":"0","physical_weight_bytes":"10802380800",..} else {fail("unchanged byte count")}
+    times[mode]=t;diagnostics[mode]={"classes_ms":Json(t),"mig":mig}
+  }
+  let differences : Map[String,Double]=Map([])
+  for name,value in times["off"] {differences[name]=number(times["on"][name])-number(value)}
+  let partitions : Map[String,Json]=Map([])
+  for (mode,report) in [("off",off),("on",on)] {
+    guard report["cycle_totals"] is Object(counts) else {fail("complete core counters")}
+    let keys=["bank","issue","drain","advance","row_write","descriptor","data_request","data_response","unary","other"]
+    assert_eq(keys.fold(init=0.0,(sum,key)=>sum+number(counts[key])),number(counts["core"]))
+    let parts : Map[String,Double]=Map([])
+    for key in keys {parts[key]=number(counts[key])/24.0/150000.0}
+    let loader=(number(counts["loader_request"])+number(counts["loader_response"])+number(counts["loader_launch"]))/24.0/150000.0
+    let core=number(counts["core"])/24.0/150000.0
+    let total=number(report["mean_start_to_done_ms"])
+    assert_true(total>=core+loader)
+    partitions[mode]={"exclusive_core_ms":Json(parts),"core_ms":core,"loader_ms":loader,
+      "chain_control_ms":total-core-loader,"total_fpga_ms":total,
+      "scope":"Core categories sum exactly in cycles. Bank includes handoff; exclusive weight wait is bank minus handoff. Loader and chain control extend the partition to START-to-DONE. first_wait/gap_wait and MIG diagnostics overlap these categories and are not added."}
+  }
+  @fs.write_file(output,({"schema":"lunachip.descriptor-prefetch-measured/v1","status":"PASS","comparisons":Json(comparisons),"diagnostics":Json(diagnostics),
+    "class_ms_change_on_minus_off":Json(differences),"target_20_reached":number(on["generated_tokens_s"])>=20.0,
+    "cycle_partitions":Json(partitions),
+    "physical_bytes_per_output":900198400,"continuous_MIG_payload_floor_ms":70.328,"planned_adjacent_hints_per_output":149,
+    "fixed_traffic_20_tps_payload_GB_s_required":18.003968,
+    "fixed_12_8_GB_s_50_ms_max_weight_bytes":640000000,
+    "full_logits_headline_each_mode":24,"full_logits_diagnostic_each_mode":12,"entries_each":151936,"inputs_sha256":Json(sources),
+    "actual_timed_programs_match_qualified_plans":true,"program_inputs_sha256":Json(program_inputs),
+    "scope":"Same new image hints OFF/ON; MFP1 remains ON; original BF16 and ordered FP32 reference; Hello four-output protocol including first-token prefill. Separate 12-output diagnostics and 24-output full-logits headline per mode. Weights/programs resident, reference outside timing, bytes unchanged. Software opportunity counts are not hardware hit counters. Matrix bandwidth divides bytes by matrix-state time; scoped MIG data duty uses its own owned-transfer window. Scheduler no-response includes overlapped loader activity and is not a subset of exclusive compute weight wait. Exclusive AXI return-gap categories do not establish causal DDR-bank stalls; AR stall overlaps data service. 20-tps budgets hold traffic/bandwidth fixed and leave no allowance for other work; they are not an absolute chip limit."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("DPF1_REAL_QWEN_COMPARISON_AND_FULL_LOGITS_RECORDED")
+}

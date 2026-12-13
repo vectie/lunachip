@@ -16,8 +16,8 @@ fn sha(text : String) -> String {
 }
 
 ///|
-fn helpers(source : String) -> Array[(String, Int, String)] raise {
-  let result : Array[(String, Int, String)] = []
+fn helpers(source : String) -> Array[(String, Int32, String)] raise {
+  let result : Array[(String, Int32, String)] = []
   for part in source.split("  function automatic logic [").drop(1) {
     guard part.split(":0] ").to_array() is [bits, tail, ..] else {
       fail("sized helper header")
@@ -76,11 +76,11 @@ async fn command(
   root : String,
   label : String,
   args : Array[String],
-  timeout_ms? : Int = 60000,
+  timeout_ms~ : Int32 = 60000,
 ) -> @shell.Output {
   @fs.write_file(
     root + "/" + label + ".command.json",
-    args.to_json().stringify(),
+    Json(args).stringify(),
     create_mode=CreateNew,
   )
   errdefer @fs.write_file(
@@ -115,9 +115,9 @@ async fn run_yosys(
   root : String,
   inputs : Array[(String, String)],
   script : String,
-  seconds : Int,
-  files? : Array[String] = [],
-) -> Int {
+  seconds : Int32,
+  files~ : Array[String] = [],
+) -> Int32 {
   assert_false(@fs.exists(root))
   @fs.mkdir(root)
   let lock = @json.parse(@fs.read_file("toolchain/yosys/lock.json").text())
@@ -169,18 +169,20 @@ async fn run_yosys(
     "ALL",
     "--security-opt",
     "no-new-privileges",
+    "--pids-limit",
+    "512",
     "--mount",
     "type=volume,source=\{owned[1]},target=/out",
     "--entrypoint",
-    "/usr/bin/python3",
+    "/bin/sh",
     image,
-    "-c",
-    "import os; os.chmod(\"/out\", 0o777); print(\"LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-python-os-chmod-v1\")",
+    "-ec",
+    "tar -C /out --no-recursion --mode=0777 -cf - . | tar -C /out --no-same-owner -xpf - && echo LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-tar-directory-mode-v2",
   ])
   permissions.check()
   assert_eq(
     permissions.stdout().trim(),
-    "LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-python-os-chmod-v1",
+    "LUNACHIP-YOSYS-TRANSPORT permission-init=pinned-image-tar-directory-mode-v2",
   )
   let uid = @shell.Cmd("id", ["-u"]).output()
   let gid = @shell.Cmd("id", ["-g"]).output()
@@ -264,7 +266,6 @@ async fn run_yosys(
     "inspect", "--format", "{{.State.ExitCode}}", container,
   ])
   status.check()
-  command(root, "retain-output", ["cp", container + ":/out/.", root]).check()
   let listing = command(root, "output-files", [
     "run",
     "--rm",
@@ -275,13 +276,17 @@ async fn run_yosys(
     "--read-only",
     "--cap-drop",
     "ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--pids-limit",
+    "512",
     "--mount",
     "type=volume,source=\{owned[1]},target=/out,readonly",
     "--entrypoint",
-    "/usr/bin/python3",
+    "/bin/sh",
     image,
-    "-c",
-    "import os; print(\"\\n\".join(os.listdir(\"/out\")))",
+    "-ec",
+    "for path in /out/* /out/.[!.]* /out/..?*; do if test -e \"$path\" || test -L \"$path\"; then test -f \"$path\" && test ! -L \"$path\" || exit 1; name=${path##*/}; case \"$name\" in *[!a-zA-Z0-9_.-]*) exit 1;; esac; printf \"%s\\n\" \"$name\"; fi; done",
   ])
   listing.check()
   let actual = listing
@@ -294,6 +299,7 @@ async fn run_yosys(
   let expected = files.copy()
   expected.sort()
   assert_eq(actual, expected)
+  command(root, "retain-output", ["cp", container + ":/out/.", root]).check()
   let copied = []
   for name in files {
     copied.push((name, @fs.read_file(root + "/" + name).text()))
@@ -326,13 +332,18 @@ async fn verify_files(
     "--read-only",
     "--cap-drop",
     "ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--pids-limit",
+    "512",
     "--mount",
     "type=volume,source=\{volume},target=\{mount},readonly",
     "--entrypoint",
-    "/usr/bin/python3",
+    "/bin/sh",
     image,
-    "-c",
-    "import hashlib,sys; print(hashlib.file_digest(open(sys.argv[1],\"rb\"),\"sha256\").hexdigest()+\"  \"+sys.argv[1])",
+    "-ec",
+    "test -f \"$1\" && test ! -L \"$1\" || exit 1; digest=$(openssl dgst -sha256 -r < \"$1\"); printf \"%s  %s\\n\" \"${digest%% *}\" \"$1\"",
+    "sh",
   ]
   for index, (name, content) in files {
     let result = command(

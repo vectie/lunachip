@@ -1,0 +1,28 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  let root="/work/builds/pblaze3-comm-writeback-20261206-a1"
+  let old="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  let output=root+"/replay-comparison-v1"
+  assert_false(@fs.exists(output))
+  for campaign in [old,root] {assert_true(@fs.exists(campaign+"/replay-v1/PASS"))}
+  assert_eq(@fs.read_file(old+"/e13-tb-v1.sv").binary(),@fs.read_file(root+"/e13-tb-v1.sv").binary())
+  assert_eq(@fs.read_file(old+"/replay-v1/clock.json").binary(),@fs.read_file(root+"/replay-v1/clock.json").binary())
+  fn milestones(log : String) -> Array[String] {
+    log.split("\n").filter(line=>["PASS ","PREFETCH_PROFILE ","ADAPTIVE_","E13_","E144_"].any(p=>line.has_prefix(p))).map(line=>line.to_owned()).to_array()
+  }
+  let before=milestones(@fs.read_file(old+"/replay-v1/replay.log").text())
+  let after=milestones(@fs.read_file(root+"/replay-v1/replay.log").text())
+  assert_true(before.length()>50);assert_eq(after,before,msg="same data checks and deterministic testbench edge counts")
+  assert_true(after.contains("PASS complete ordered system replay"))
+  let inputs : Map[String,String]=Map([])
+  for campaign in [old,root] {
+    for name in ["e13-tb-v1.sv","board-v1/core.sv","board-v1/SHA256SUMS","replay-v1/PASS","replay-v1/clock.json","replay-v1/replay.log"] {let path=campaign+"/"+name;inputs[path]=hash(@fs.read_file(path).binary())}
+  }
+  @fs.mkdir(output)
+  @fs.write_file(output+"/receipt.json",({"status":"PASS","matched_milestones":before.length(),"inputs_sha256":Json(inputs),"scope":"The same independent whole-system testbench and clock ratio passed with identical data/check milestones, matrix testbench edges and prefetch profiles. This is deterministic simulator evidence, not physical MIG throughput or a whole-core unbounded equivalence proof."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/PASS","WRITEBACK_FULL_SYSTEM_REPLAY_SAME_VALUES_AND_TESTBENCH_CYCLES_PASS\n",create_mode=CreateNew)
+  println("WRITEBACK_FULL_SYSTEM_REPLAY_SAME_VALUES_AND_TESTBENCH_CYCLES_PASS milestones="+before.length().to_string())
+}

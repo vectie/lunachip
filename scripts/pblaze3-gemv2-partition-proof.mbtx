@@ -1,0 +1,62 @@
+----
+import {"moonbitlang/async@0.22.11","moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn once(s : String,a : String,b : String) -> String raise {assert_eq(s.split(a).count(),2);s.replace(old=a,new=b)}
+async fn main {
+  guard @env.args()[1:] is [mode] && ["prepare","pilot","all"].contains(mode) else {fail("prepare|pilot|all")}
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  let original=root+"/control-positive-input-v3"
+  let dest=root+"/control-partitions-v1"
+  let cases : Array[(Int,Int,Int)]=[]
+  for rows in 2..<6 {for cols in 4..<9 {for extra in 0..<2 {cases.push((rows,cols,extra))}}}
+  fn key(r : Int,c : Int,e : Int) -> String {"r\{r}-c\{c}-e\{e}"}
+  if mode=="prepare" {
+    assert_false(@fs.exists(dest));@fs.mkdir(dest)
+    @fs.write_file(dest+"/driver.mbtx",@fs.read_file("scripts/pblaze3-gemv2-partition-proof.mbtx").binary(),create_mode=CreateNew)
+    for (r,c,e) in cases {
+      let input=dest+"/input-"+key(r,c,e);@fs.mkdir(input)
+      for name in ["source.sv","job.sby"] {@fs.write_file(input+"/"+name,@fs.read_file(original+"/"+name).binary(),create_mode=CreateNew)}
+      let f=once(@fs.read_file(original+"/formal.sv").text(),"(* anyconst *) reg extra_stage;","wire extra_stage = 1'b\{e};")
+      let f=once(f,"(* anyconst *) reg [3:0] rows,columns;","wire [3:0] rows=4'd\{r},columns=4'd\{c};")
+      @fs.write_file(input+"/formal.sv",f,create_mode=CreateNew)
+      guard @json.parse(@fs.read_file(original+"/scope.json").text()) is Object(scope) else {fail("scope")}
+      scope["partition"]={"rows":r,"columns":c,"extra_stage":e}
+      scope["partition_scope"]="Exact finite enumeration of every original constant choice: rows2..5, columns4..8, extra_stage0/1. Only these anyconst ports are fixed; clock/reset/health assumptions, assertions and depth150 are unchanged."
+      @fs.write_file(input+"/scope.json",Json(scope).stringify(indent=2)+"\n",create_mode=CreateNew)
+    }
+  } else {
+    async fn solve(r : Int,c : Int,e : Int) -> Unit {
+      let k=key(r,c,e);let output=dest+"/result-"+k
+      if @fs.exists(output+"/receipt.json") {
+        assert_eq(@fs.read_file(output+"/result/status").text().trim().split(" ").to_array()[0],"PASS")
+        return
+      }
+      assert_false(@fs.exists(output))
+      let code=@shell.Cmd("moon",["run","--deny-warn","scripts/pblaze3-e14-gate.mbtx","--","formal",dest+"/input-"+k,"/work/cache/pblaze3-gemv2-partition-\{r}",output],stdout=ToFile(dest+"/"+k+".log"),stderr=ToFile(dest+"/"+k+".stderr")).status()
+      @fs.write_file(dest+"/"+k+".exit",code.to_string()+"\n",create_mode=CreateNew);assert_eq(code,0,msg=k)
+      println("G2R1_PARTITION_PASS "+k)
+    }
+    if mode=="pilot" {solve(5,8,1)} else {
+      @async.with_task_group(group=>{
+        for r in 2..<6 {
+          group.spawn_bg(()=>{for c in 4..<9 {for e in 0..<2 {solve(r,c,e)}}})
+        }
+      })
+      let receipts : Array[Json]=[]
+      for (r,c,e) in cases {
+        let k=key(r,c,e);let input=dest+"/input-"+k;let output=dest+"/result-"+k
+        guard @json.parse(@fs.read_file(output+"/receipt.json").text()) is {"status":"PASS","input":String(actual),"inputs_sha256":Object(hashes),..} else {fail("case receipt")}
+        assert_eq(actual,input);assert_eq(hashes.length(),4)
+        for name,digest in hashes {assert_eq(digest,Json(hash(@fs.read_file(input+"/"+name).binary())))}
+        assert_eq(@fs.read_file(output+"/result/status").text().trim().split(" ").to_array()[0],"PASS")
+        assert_eq(@fs.read_file(output+"/formal.exit").text().trim(),"0")
+        assert_eq(@fs.read_file(input+"/source.sv").binary(),@fs.read_file(original+"/source.sv").binary())
+        assert_eq(@fs.read_file(input+"/job.sby").binary(),@fs.read_file(original+"/job.sby").binary())
+        receipts.push({"rows":r,"columns":c,"extra_stage":e,"receipt":output+"/receipt.json","receipt_sha256":hash(@fs.read_file(output+"/receipt.json").binary()),"status_sha256":hash(@fs.read_file(output+"/result/status").binary())})
+      }
+      @fs.write_file(dest+"/receipt.json",({"status":"PASS","cases":receipts,"original_input":original,"source_sha256":hash(@fs.read_file(original+"/source.sv").binary()),"scope":"All 40 combinations exhaust the original anyconst domain, each checks the same 150 edges and arbitrary health after admission. Clock/reset assumptions and every assertion unchanged. Original monolithic attempt retained separately; no monolithic pass inferred."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+      println("G2R1_ALL_40_PARTITIONS_PASS")
+    }
+  }
+}

@@ -1,0 +1,59 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+fn word(b : Bytes,at : Int) -> UInt64 {b[at].to_uint64()|(b[at+1].to_uint64()<<8)|(b[at+2].to_uint64()<<16)|(b[at+3].to_uint64()<<24)}
+async fn main {
+  let old="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let input=old+"/flux-prepare-v1"
+  let output="/work/builds/pblaze3-comm-writeback-20261206-a1/metadata-budget-v1.json"
+  assert_false(@fs.exists(output))
+  guard @json.parse(@fs.read_file(old+"/plan-v1.json").text()) is {"status":"PASS","program_sha256":Object(program_hashes),..} else {fail("qualified actual plan")}
+  guard @json.parse(@fs.read_file(input+"/manifest.json").text()) is {"adaptive_weights":true,"steps":Array(steps),..} && steps.length()>=4 else {fail("four actual positions")}
+  let hashes : Map[String,String]=Map([])
+  let positions : Array[Json]=[]
+  let reference : Array[UInt64]=[]
+  for position,step in steps[:4] {
+    guard step is {"programs":Array(programs),..} else {fail("programs")}
+    let lines : Array[UInt64]=[];let unique : Map[UInt64,Bool]=Map([])
+    let request_sizes=Array::make(3,0);let mut logical_slots=0UL;let mut matrix_descriptors=0
+    for program in programs {
+      guard program is {"file":String(file),..} && !file.contains("/") else {fail("file")}
+      let bytes=@fs.read_file(input+"/"+file).binary();assert_eq(Json(hash(bytes)),program_hashes[file]);hashes[input+"/"+file]=hash(bytes)
+      assert_eq(bytes.length()%64,0)
+      for i in 0..<(bytes.length()/64) {
+        let at=i*64;if word(bytes,at)!=4UL {continue}
+        let rows=word(bytes,at+16);let columns=word(bytes,at+20);let address=word(bytes,at+32)
+        assert_eq(word(bytes,at+40),8UL);assert_eq(address%2048UL,0UL)
+        let slots=rows*columns/1024UL;let first=address/2048UL;let batch=if rows%1024UL==0UL {256UL} else {16UL}
+        let mut offset=0UL
+        while offset<slots {
+          let count=((first+offset)%128UL+batch+127UL)/128UL
+          assert_true(count>=1UL && count<=3UL);request_sizes[count.to_int()-1]+=1
+          for j in 0..<count.to_int() {
+            let line=(first+offset)/128UL+j.to_uint64();lines.push(line);unique[line]=true
+          }
+          offset+=batch
+        }
+        logical_slots+=slots;matrix_descriptors+=1
+      }
+    }
+    assert_eq(logical_slots,582016UL);assert_eq(matrix_descriptors,301);assert_eq(lines.length()*128,799744)
+    if position==0 {reference.append(lines)} else {assert_eq(lines,reference,msg="same per-token metadata request order")}
+    let lru_results : Array[Json]=[]
+    for capacity in [1,2,3,4,8,16,32] {
+      let cache : Array[UInt64]=[];let mut misses=0
+      for line in lines {
+        if cache.contains(line) {cache.remove(cache.search(line).unwrap()) |> ignore} else {misses+=1;if cache.length()==capacity {cache.remove(0) |> ignore}}
+        cache.push(line)
+      }
+      lru_results.push({"capacity_lines":capacity,"data_bytes":capacity*128,"cold_token_misses":misses,"avoided_map_transactions":lines.length()-misses,"saved_payload_bytes":(lines.length()-misses)*128})
+    }
+    let sensitivities : Array[Json]=[]
+    for latency_ns in [50,100,200,500] {sensitivities.push({"assumed_serial_nonoverlapped_map_latency_ns":latency_ns,"all_current_map_latency_ms":lines.length().to_double()*latency_ns.to_double()/1000000.0,"scope":"Sensitivity only; not measured latency or additive to overlapping matrix wait counters."})}
+    positions.push({"position":position,"matrix_descriptors":matrix_descriptors,"stream_requests_by_map_beats":Json(request_sizes),"map_transactions":lines.length(),"map_bytes":lines.length()*128,"unique_map_lines":unique.length(),"unique_map_bytes":unique.length()*128,"lru_cold_token":Json(lru_results),"latency_sensitivity":Json(sensitivities)})
+  }
+  for path in [old+"/plan-v1.json",input+"/manifest.json","targets/pblaze3_axi/adaptive_metadata.mbt","scripts/pblaze3-writeback-metadata-budget.mbtx"] {hashes[path]=hash(@fs.read_file(path).binary())}
+  @fs.write_file(output,({"status":"PASS","physical_execution":false,"positions":Json(positions),"inputs_sha256":Json(hashes),"scope":"Read-only evaluation of the exact qualified LunaFlux programs and current bridge map transaction geometry. LRU is a hypothetical cold-token cache keyed by immutable 128-byte metadata lines, with no prefetch/coalescing/overlap model. Existing hardware still fetches each request window before payload. No source, weight layout or bitstream changed; no cache speedup or timing claim. Actual metadata latency and overlap must come from board measurements."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("ACTUAL_PROGRAM_METADATA_REQUESTS_AND_CACHE_SENSITIVITY_RECORDED")
+}

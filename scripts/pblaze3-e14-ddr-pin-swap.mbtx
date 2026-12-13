@@ -1,0 +1,81 @@
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/x/crypto",
+}
+
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("RETAINED_POSTROUTE_PRESERVE FRESH_PIN_SWAP_DRIVER")
+  }
+  assert_eq(
+    @crypto.bytes_to_hex_string(@crypto.sha256(@fs.read_file(template).binary())),
+    "9bdddd60a41c04d83b33aceed1afdd52729ebcf8439302950edcfe67a26bb1c6",
+  )
+  let source = @fs.read_file(template).text()
+  let marker = "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp"
+  assert_eq(source.split(marker).count(), 2)
+  let repair =
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {4a0bbc6d1e0e7bedcee0acb23bc2135eb43ddb8f7fdc3f099a4667105a373734}} {error {measured retimed input required}}
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|set cell_name {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst/next_word0_carry_i_4__0}
+    #|set cell [get_cells -quiet $cell_name]
+    #|set bel {SLICE_X97Y148/B6LUT}
+    #|if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {LUT4} || [get_property INIT $cell] ne {16'hFE02} || [get_bels -of_objects $cell] ne $bel} {error {measured LUT4 identity differs}}
+    #|set critical [get_timing_paths -delay_type max -through [get_pins $cell_name/I0] -max_paths 1]
+    #|set spare [get_timing_paths -delay_type max -through [get_pins $cell_name/I3] -max_paths 1]
+    #|if {[llength $critical]!=1 || [llength $spare]!=1 || [get_property SLACK $critical]>=0 || [get_property SLACK $critical]<-0.03 || [get_property SLACK $spare]<0.1} {error {measured input timing differs}}
+    #|if {abs([get_property REQUIREMENT $critical]-5.0)>0.0001} {error {200 MHz DDR path required}}
+    #|puts $log "E141_DDR_LUT_PIN_SWAP critical_before=[get_property SLACK $critical] spare_before=[get_property SLACK $spare]"
+    #|set before_count [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set before_seq [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]
+    #|proc lut_signature {} {
+    #| global cell_name
+    #| set c [get_cells $cell_name]
+    #| set result [list [get_property REF_NAME $c] [get_property INIT $c]]
+    #| foreach pin [lsort [get_pins -of_objects $c]] {
+    #|  set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|  if {[llength $net]!=1} {error {one logical LUT net required}}
+    #|  lappend result [list $pin [get_property NAME $net] [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net]]]]]
+    #| }
+    #| return $result
+    #|}
+    #|set original_signature [lut_signature]
+    #|set observed {I0:A3 I1:A4 I2:A5 I3:A6}
+    #|set mapping {I0:A6 I1:A4 I2:A5 I3:A3}
+    #|foreach pair $observed {
+    #| lassign [split $pair :] logical physical
+    #| if {[get_bel_pins -of_objects [get_pins $cell_name/$logical]] ne "$bel/$physical"} {error {observed input mapping differs}}
+    #|}
+    #|proc check_lut_mapping {} {
+    #| global cell_name bel mapping original_signature before_count before_seq log
+    #| if {[get_bels -of_objects [get_cells $cell_name]] ne $bel || [lut_signature] ne $original_signature || [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$before_count || [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]!=$before_seq} {error {LUT logical function, complete connectivity, placement or inventory changed}}
+    #| foreach pair $mapping {
+    #|  lassign [split $pair :] logical physical
+    #|  if {[get_bel_pins -of_objects [get_pins $cell_name/$logical]] ne "$bel/$physical"} {error {requested physical input mapping differs}}
+    #| }
+    #| puts $log {DDR_LUT_PIN_FUNCTION_CONNECTIVITY_INVENTORY_PASS}; flush $log
+    #|}
+    #|unplace_cell $cell
+    #|set_property LOCK_PINS $mapping [get_cells $cell_name]
+    #|place_cell [list [get_cells $cell_name] [get_bels $bel]]
+    #|check_lut_mapping
+    #|route_design -preserve
+    #|check_lut_mapping
+    #|route_design -finalize
+    #|write_checkpoint refined.dcp
+    #|close_design
+    #|open_checkpoint refined.dcp
+    #|check_lut_mapping
+    #|puts $log {REOPENED_DDR_LUT_PIN_INVARIANTS_PASS}; flush $log
+  let script = source.replace(old=marker, new=repair)
+  for gate in [
+    "error \"$delay timing failed\"", "error {incomplete final route}",
+    "pblaze_assert_transport_reset_boundary routed $log",
+    "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+  ] {
+    assert_true(script.contains(gate))
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

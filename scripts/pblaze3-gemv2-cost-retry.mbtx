@@ -1,0 +1,15 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell"}
+----
+async fn main {
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  assert_true(@fs.exists(root+"/baseline-comparison-v1.json"))
+  assert_false(@fs.exists(root+"/cost-breakdown-v1.json"))
+  @fs.write_file(root+"/cost-attempts-v1.txt",
+    "The first cost analysis was launched concurrently with baseline comparison. It exited 1 before creating any result because baseline-comparison-v1.json did not yet exist. Observed output: Failure: pblaze3-gemv2-costs.mbtx:10:3-10:65@moon/test/single FAILED: `false` is not true\nThe comparison has now completed. Retry runs strictly after its result, with unchanged physical measurements, analysis source and formulae. No physical run is repeated or discarded.\n",create_mode=CreateNew)
+  @fs.write_file(root+"/cost-retry-driver-v1.mbtx",@fs.read_file("scripts/pblaze3-gemv2-cost-retry.mbtx").binary(),create_mode=CreateNew)
+  let code=@shell.Cmd("moon",["run","--deny-warn","scripts/pblaze3-gemv2-costs.mbtx"],stdout=ToFile(root+"/cost-retry-v1.log"),stderr=ToFile(root+"/cost-retry-v1.stderr")).status()
+  @fs.write_file(root+"/cost-retry-v1.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  println("G2R1_COST_ANALYSIS_DEPENDENCY_ORDER_PASS")
+}

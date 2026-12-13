@@ -1,0 +1,17 @@
+{
+  "schema": "lunachip.verified-archive-relocation/v1",
+  "date": "2026-11-22",
+  "reason": "Repeated Mac ENOSPC blocked documentation writes; user previously authorized old build cleanup and requires all builds on .191.",
+  "removed_redundant_copy": "/Users/kq/Workspace/lunachip/artifacts/pblaze3-bf16-clock-target-20261115-a1",
+  "retained_host": "192.168.2.191",
+  "retained_recovery_directory": "/mnt/lunachip-archive/mac-relocation-20261122/pblaze3-bf16-clock-target-20261115-a1",
+  "inventory_sha256": "44f401d27303edf607c7527df60779ef2ea7d52f6ef3082f4cec67200022a362",
+  "seal_file_sha256": "019c8348623e6e463beb4e5f986a52720799b0875161f177439e26b2167449e4",
+  "original_inventory_and_seal_check": "PASS on retained HDD copy, sha256sum --quiet -c SHA256SUMS and sha256sum -c SEAL.sha256, exit 0; both control-file hashes also matched the source.",
+  "full_byte_comparison": "PASS, a fresh complete source tar stream was compared using GNU tar -d against the retained directory; all pipeline stages exited 0 and the comparison log is empty. UID/GID names were normalized for the different hosts; regular-file contents were not transformed. COPYFILE_DISABLE=1 omitted Mac extended-attribute transport metadata.",
+  "comparison_log": "/work/builds/pblaze3-e14-closure-20261122-a1/mac-clock-archive-byte-compare-v2.log",
+  "first_comparison": "Exit 0 and empty remote comparison log, but Mac copyfile extended-attribute warnings due to ENOSPC; superseded by clean v2 before removal.",
+  "active_use_check": "lsof +D on the exact source directory returned no open files before removal.",
+  "restore": "Copy the retained directory to the exact removed path, then verify SHA256SUMS and SEAL.sha256 there before running any historical driver that expects it. Do not weaken historical path checks or build inside the archive.",
+  "preservation": "The existing sealed archive was relocated without changing its files or seal. It is not bundled into the new E141 evidence archive. Active .191 caches and unrelated files are unchanged."
+}

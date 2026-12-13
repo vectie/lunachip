@@ -1,0 +1,58 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/env","moonbitlang/core/json"}
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  guard @env.args()[1:] is [tag] && !tag.contains("/") else {fail("fresh output tag")}
+  let root="/work/builds/pblaze3-triple-system-20261212-a1"
+  let path=root+"/paths-"+tag
+  let dest=root+"-paths-"+tag
+  assert_false(@fs.exists(path))
+  guard @json.parse(@fs.read_file(root+"/route-report-v3-final/timing-result.json").text()) is {"status":"BLOCKED_TIMING","checkpoint_sha256":String(snapshot),..} &&
+    snapshot.split_once("  ") is Some((digest,dcp)) && dcp==root+"-route-v3-final/routed-candidate.dcp" else {fail("checkpoint identity")}
+  @fs.mkdir(path)
+  let tcl=
+    #|if {[version -short] ne "2026.1" || $argc!=3} {error {CHECKPOINT SHA256 FRESH_OUTPUT}}
+    #|lassign $argv dcp digest output
+    #|if {[file exists $output] || [lindex [exec sha256sum $dcp] 0] ne $digest} {error {inputs}}
+    #|file mkdir $output
+    #|cd $output
+    #|set_param general.maxThreads 4
+    #|open_checkpoint $dcp
+    #|if {[get_property PART [current_design]] ne {xc7k325tffg900-2} || ![report_route_status -boolean_check ROUTED_FULLY]} {error {route identity}}
+    #|set paths [get_timing_paths -delay_type max -max_paths 5000 -nworst 1 -slack_lesser_than 0]
+    #|if {![llength $paths] || [llength $paths]>=5000} {error {unexpected path count}}
+    #|report_property -file properties.rpt [lindex $paths 0]
+    #|set properties [list_property [lindex $paths 0]]
+    #|set f [open violations.tsv {WRONLY CREAT EXCL}]
+    #|set fields {GROUP SLACK STARTPOINT_PIN ENDPOINT_PIN}
+    #|foreach property {LOGIC_LEVELS DATAPATH_DELAY LOGIC_DELAY NET_DELAY DATAPATH_LOGIC_DELAY DATAPATH_NET_DELAY STARTPOINT_CLOCK ENDPOINT_CLOCK} {
+    #| if {$property in $properties} {lappend fields $property}
+    #|}
+    #|puts $f [join $fields "\t"]
+    #|set unique [dict create]
+    #|foreach p $paths {
+    #| set vals {}
+    #| foreach prop $fields {lappend vals [get_property $prop $p]}
+    #| dict set unique [get_property ENDPOINT_PIN $p] 1
+    #| puts $f [join $vals "\t"]
+    #|}
+    #|close $f
+    #|report_timing_summary -max_paths 1 -file reopened.rpt
+    #|set f [open complete.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $dcp [file normalize [info script]] violations.tsv reopened.rpt]
+    #|puts $f "negative_setup_paths=[llength $paths] unique_endpoint_pins=[dict size $unique]"
+    #|close $f
+    #|exit
+  @fs.write_file(path+"/inspect.tcl",tcl,create_mode=CreateNew)
+  @fs.write_file(path+"/driver.mbtx",@fs.read_file("scripts/pblaze3-triple-system-paths.mbtx").binary(),create_mode=CreateNew)
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let transport="ssh "+ssh.map(quote).join(" ")
+  @shell.Cmd("rsync",["-a","-e",transport,path+"/inspect.tcl",peer+":"+dest+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",dest+".tcl","-tclargs",dcp.to_owned(),digest.to_owned(),dest]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(path+"/inspect.log"),stderr=ToFile(path+"/inspect.stderr")).status()
+  @fs.write_file(path+"/inspect.exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--exclude=.Xil","-e",transport,peer+":"+dest+"/",path+"/"]).run()
+  assert_eq(code,0);println(@fs.read_file(path+"/complete.txt").text())
+}

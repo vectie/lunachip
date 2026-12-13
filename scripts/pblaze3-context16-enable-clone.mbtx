@@ -1,0 +1,188 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+fn once(text : String, before : String, after : String) -> String raise {
+  assert_eq(text.split(before).count(), 2, msg=before)
+  text.replace(old=before, new=after)
+}
+
+async fn main {
+  guard @env.args()[1:] is [route, audit, program, prefix] else {
+    fail("RETIME_TEMPLATE AUDIT_TEMPLATE E142_PROGRAM_TEMPLATE FRESH_PREFIX")
+  }
+  for suffix in [".tcl", "-check.tcl", "-audit.tcl", "-program.tcl"] {
+    assert_false(@fs.exists(prefix + suffix))
+  }
+  let helper =
+    #|proc ctx16_topnet {pin} {
+    #| set n [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $n]!=1} {error {one canonical net required}}
+    #| return [get_property NAME $n]
+    #|}
+    #|proc ctx16_enable_specs {} {
+    #| set w {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_data_inst}
+    #| set h {pblaze3_i/memory/s00_couplers/auto_us/inst/gen_upsizer.gen_full_upsizer.axi_upsizer_inst/USE_READ.read_addr_inst/GEN_CMD_QUEUE.cmd_queue}
+    #| return [list [list weight0 $w/WORD_LANE\[0\].S_AXI_RDATA_II_reg\[485\]/CE 512] [list weight1 $w/WORD_LANE\[1\].S_AXI_RDATA_II_reg\[852\]/CE 512] [list host $h/s_axi_rdata\[127\]_INST_0_i_8/O 194]]
+    #|}
+    #|proc ctx16_enable_check {record_file channel} {
+    #| set f [open $record_file]; set data [read $f]; close $f
+    #| if {[dict get $data parent_sha] ne {c7c1c975cdca189d27aca9d5afe23ea96c55833d9177d89b875300a85ec33970}} {error {measured parent identity required}}
+    #| if {[llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=[dict get $data primitives]+9 || [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]!=[dict get $data sequential]} {error {only nine combinational LUT replicas allowed}}
+    #| foreach spec [ctx16_enable_specs] {
+    #|  lassign $spec key pin count
+    #|  set item [dict get $data $key]
+    #|  set original [dict get $item original]
+    #|  set union {}; set seen [dict create]
+    #|  foreach group [dict get $item groups] {
+    #|   lassign $group cell bel sinks
+    #|   set c [get_cells -quiet $cell]
+    #|   if {[llength $c]!=1 || [get_property REF_NAME $c] ne {LUT6} || [get_property INIT $c] ne [dict get $item init] || [get_bels -of_objects $c] ne $bel} {error {LUT truth table or placement differs}}
+    #|   dict for {input net} [dict get $item inputs] {
+    #|    if {[ctx16_topnet [get_pins $cell/$input]] ne $net} {error {identical LUT input nets required}}
+    #|   }
+    #|   set net [get_nets [ctx16_topnet [get_pins $cell/O]]]
+    #|   if {[get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}] ne "$cell/O"} {error {one exact LUT output driver required}}
+    #|   set actual [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]]
+    #|   if {$actual ne [lsort $sinks] || [llength $actual]<1 || [llength $actual]>($count+3)/4} {error {balanced exact sink partition required}}
+    #|   foreach sink $actual {
+    #|    if {[dict exists $seen $sink]} {error {duplicate sink}}
+    #|    dict set seen $sink 1
+    #|    lappend union $sink
+    #|   }
+    #|  }
+    #|  if {[llength [dict get $item groups]]!=4 || [lsort $union] ne [dict get $item sinks] || [llength $union]!=$count} {error {complete original fanout required}}
+    #|  puts $channel "E142_ENABLE_PARTITION key=$key original=$original fanout=$count groups=4 identical_six_inputs_and_INIT=1"
+    #| }
+    #| puts $channel {E142_COMBINATIONAL_ENABLE_CLONES_PASS nine_LUT6_only_no_state_or_pipeline_change_exact_original_sink_partition}; flush $channel
+    #|}
+  let filename = prefix.split("/").to_array().last().unwrap().to_owned() + "-check.tcl"
+  let operation = "set helper [file join [file dirname [info script]] {" + filename + "}]\n" + (
+    #|source $helper
+    #|file copy $helper enable-check.tcl
+    #|set record [dict create parent_sha {c7c1c975cdca189d27aca9d5afe23ea96c55833d9177d89b875300a85ec33970} primitives [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]] sequential [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]]
+    #|foreach spec [ctx16_enable_specs] {
+    #| lassign $spec key pin_name expected
+    #| set pin [get_pins -quiet $pin_name]
+    #| if {[llength $pin]!=1} {error {measured endpoint missing}}
+    #| set net [get_nets [ctx16_topnet $pin]]
+    #| set driver [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #| set original [get_cells -of_objects $driver]
+    #| if {[llength $driver]!=1 || [llength $original]!=1 || [get_property REF_NAME $original] ne {LUT6} || $driver ne "$original/O"} {error {observed LUT6 driver required}}
+    #| set sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}]]]
+    #| if {[llength $sinks]!=$expected} {error {observed fanout changed}}
+    #| set inputs [dict create]
+    #| foreach input {I0 I1 I2 I3 I4 I5} {dict set inputs $input [ctx16_topnet [get_pins $original/$input]]}
+    #| set original_bel [get_bels -of_objects $original]
+    #| if {![regexp {SLICE_X([0-9]+)Y([0-9]+)/} $original_bel -> ox oy]} {error {placed slice LUT required}}
+    #| set init [get_property INIT $original]
+    #| set points {}
+    #| foreach sink $sinks {
+    #|  set loc [get_property LOC [get_cells -of_objects [get_pins $sink]]]
+    #|  if {![regexp {^SLICE_X([0-9]+)Y([0-9]+)$} $loc -> x y]} {error {slice sink required}}
+    #|  lappend points [list $x $y $sink]
+    #| }
+    #| set points [lsort -integer -index 1 $points]
+    #| set half [expr {[llength $points]/2}]
+    #| set regions {}
+    #| foreach side [list [lrange $points 0 [expr {$half-1}]] [lrange $points $half end]] {
+    #|  set side [lsort -integer -index 0 $side]
+    #|  set cut [expr {[llength $side]/2}]
+    #|  foreach quarter [list [lrange $side 0 [expr {$cut-1}]] [lrange $side $cut end]] {
+    #|   set xsum 0; set ysum 0; set selected {}
+    #|   foreach point $quarter {lassign $point x y sink; incr xsum $x; incr ysum $y; lappend selected $sink}
+    #|   set cx [expr {$xsum/[llength $quarter]}]; set cy [expr {$ysum/[llength $quarter]}]
+    #|   set distance [expr {abs($cx-$ox)+abs($cy-$oy)}]
+    #|   lappend regions [list $distance $cx $cy [lsort $selected]]
+    #|  }
+    #| }
+    #| set regions [lsort -integer -index 0 $regions]
+    #| set groups {}; set index 0
+    #| foreach region $regions {
+    #|  lassign $region distance cx cy selected
+    #|  if {$index==0} {
+    #|   lappend groups [list $original $original_bel $selected]
+    #|  } else {
+    #|   set clone_name [file dirname $original]/ctx16_${key}_enable_eco_$index
+    #|   if {[llength [get_cells -quiet $clone_name]] || [llength [get_nets -quiet ${clone_name}_net]]} {error {fresh clone name required}}
+    #|   route_design -unroute -pins [get_pins $selected]
+    #|   set clone [create_cell -reference LUT6 $clone_name]
+    #|   set_property INIT $init $clone
+    #|   dict for {input input_net} $inputs {connect_net -hierarchical -net [get_nets $input_net] -objects [get_pins $clone_name/$input]}
+    #|   set clone_net [create_net ${clone_name}_net]
+    #|   connect_net -hierarchical -net $clone_net -objects [get_pins $clone_name/O]
+    #|   foreach name $selected {
+    #|    set moved [get_pins $name]
+    #|    disconnect_net -net [get_nets -of_objects $moved] -pinlist $moved
+    #|    connect_net -hierarchical -net $clone_net -objects $moved
+    #|   }
+    #|   set candidates {}
+    #|   for {set x [expr {max(0,$cx-12)}]} {$x<=$cx+12} {incr x} {
+    #|    for {set y [expr {max(0,$cy-12)}]} {$y<=$cy+12} {incr y} {
+    #|     set site [get_sites -quiet SLICE_X${x}Y${y}]
+    #|     if {[llength $site]!=1} {continue}
+    #|     foreach letter {A B C D} {
+    #|      set b [get_bels -quiet $site/${letter}6LUT]; set small [get_bels -quiet $site/${letter}5LUT]
+    #|      if {[llength $b]!=1 || [llength $small]!=1 || [get_property IS_USED $b] || [get_property IS_USED $small]} {continue}
+    #|      lappend candidates [list [expr {abs($x-$cx)+abs($y-$cy)}] $b]
+    #|     }
+    #|    }
+    #|   }
+    #|   set chosen {}
+    #|   foreach candidate [lsort -integer -index 0 $candidates] {
+    #|    set bel [lindex $candidate 1]
+    #|    if {[catch {place_cell [list $clone $bel]} reason]} {
+    #|     puts $log "E142_ENABLE_INCOMPATIBLE_BEL key=$key bel=$bel reason=$reason"
+    #|     if {[llength [get_bels -quiet -of_objects $clone]]} {unplace_cell $clone}
+    #|     reset_property LOC $clone; reset_property BEL $clone
+    #|     continue
+    #|    }
+    #|    set chosen $bel; break
+    #|   }
+    #|   if {$chosen eq {}} {error {no free LUT6 near observed sink cluster}}
+    #|   lappend groups [list $clone_name $chosen $selected]
+    #|  }
+    #|  puts $log "E142_ENABLE_CLUSTER key=$key group=$index sinks=[llength $selected] center=$cx,$cy cell=[lindex [lindex $groups end] 0] bel=[lindex [lindex $groups end] 1]"; flush $log
+    #|  incr index
+    #| }
+    #| dict set record $key [dict create original $original init $init inputs $inputs sinks $sinks groups $groups]
+    #|}
+    #|set f [open enable-sinks.txt {WRONLY CREAT EXCL}]; puts $f $record; close $f
+    #|ctx16_enable_check enable-sinks.txt $log
+    #|puts $log [exec sha256sum enable-check.tcl enable-sinks.txt]; flush $log
+    #|route_design -preserve
+    #|ctx16_enable_check enable-sinks.txt $log
+    #|write_checkpoint refined.dcp
+  )
+  let source = @fs.read_file(route).text()
+  let driver = once(source, "phys_opt_design -directive AlternateFlowWithRetiming\nwrite_checkpoint refined.dcp", operation)
+  let driver = once(driver, "open_checkpoint $checkpoint", (
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {c7c1c975cdca189d27aca9d5afe23ea96c55833d9177d89b875300a85ec33970}} {error {observed fanout-v2 checkpoint required}}
+    #|open_checkpoint $checkpoint
+  ))
+  let driver = driver.replace(old="Mode=post-route-retime Directive=AlternateFlowWithRetiming; preserve completed route.", new="Mode=geographic-four-way-LUT-enable-replication; exact truth tables and original sink partition, no state changes; preserve remaining route.")
+  let audit_text = once(@fs.read_file(audit).text(), "puts $f \"MONITOR_PHYSICAL_PASS\"", (
+    #|foreach name {enable-check.tcl enable-sinks.txt} {
+    #| cd $image
+    #| if {[exec sha256sum $name] ni [split [read_text $image/frequency.txt] "\n"]} {error {enable proof input identity differs}}
+    #|}
+    #|source $image/enable-check.tcl
+    #|ctx16_enable_check $image/enable-sinks.txt $f
+    #|puts $f {E142_REOPENED_ENABLE_CLONES_PASS}
+    #|puts $f "MONITOR_PHYSICAL_PASS"
+  ))
+  let program_text = once(@fs.read_file(program).text(), "open_hw_manager", (
+    #|if {[string first {E142_COMBINATIONAL_ENABLE_CLONES_PASS} [read_text $img/frequency.txt]]<0 || {E142_REOPENED_ENABLE_CLONES_PASS} ni [split $physical "\n"]} {error {independent combinational clone equivalence required}}
+    #|open_hw_manager
+  ))
+  for gate in ["error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log", "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000"] {
+    assert_eq(driver.split(gate).count(), source.split(gate).count())
+  }
+  @fs.write_file(prefix + ".tcl", driver, create_mode=CreateNew)
+  @fs.write_file(prefix + "-check.tcl", helper, create_mode=CreateNew)
+  @fs.write_file(prefix + "-audit.tcl", audit_text, create_mode=CreateNew)
+  @fs.write_file(prefix + "-program.tcl", program_text, create_mode=CreateNew)
+}

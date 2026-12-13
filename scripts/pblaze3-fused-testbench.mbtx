@@ -1,0 +1,123 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [baseline, out] && !@fs.exists(out) else {
+    fail("QUALIFIED_SYSTEM_TESTBENCH NEW_FUSED_TESTBENCH")
+  }
+  let tasks =
+    #|task automatic instruction(input int slot,op,dst,a,b,n,flags=0,input logic [31:0] imm=0);
+    #| logic [31:0] v;
+    #| for(int i=0;i<16;i++) begin
+    #|  case(i) 0:v=op; 1:v=dst; 2:v=a; 3:v=b; 4:v=n; 6:v=1; 9:v=imm; 10:v=flags; default:v=0; endcase
+    #|  wr('h20000+4*(16*slot+i),v);
+    #| end
+    #|endtask
+    #|task automatic finish_program(input int count,input int error_code=0);
+    #| logic [31:0] v;
+    #| wr('h14,count); wr('h10,1);
+    #| do read_word(8,v); while(v[1]);
+    #| if(error_code==0 && (!v[2] || v[3])) $fatal(1,"SWG1 expected DONE, got %h",v);
+    #| if(error_code!=0 && !v[3]) $fatal(1,"SWG1 expected fault, got %h",v);
+    #| read_word('h0c,v); if(v!==error_code) $fatal(1,"SWG1 error %d expected %d",v,error_code);
+    #|endtask
+    #|task automatic fused_test(input int n,input bit overwrite_up,input bit mixed=0);
+    #| logic [31:0] gold[4096],v,x,y,legacy_cycles,fused_cycles;
+    #| int dst,slot;
+    #| dst=overwrite_up ? 4096 : 0;
+    #| read_word(0,v); if(v!==32'h50423330) $fatal(1,"physical PCIe control base or magic mismatch");
+    #| read_word(4,v); if(v!==32'h00010001) $fatal(1,"physical PCIe control ABI mismatch");
+    #| read_word('h2a4,v); if(v!==32'h53574731) $fatal(1,"SWG1 missing capability");
+    #| for(int pass=0;pass<2;pass++) begin
+    #|  for(int i=0;i<n;i++) begin
+    #|   case(i%16)
+    #|    0:x=0; 1:x=32'h80000000; 2:x=32'h3e800000; 3:x=32'hbe800000;
+    #|    4:x=32'h3f800000; 5:x=32'hbf800000; 6:x=32'h41800000; 7:x=32'hc1800000;
+    #|    8:x=32'h42000000; 9:x=32'hc2000000; 10:x=32'h42200000; 11:x=32'hc2200000;
+    #|    12:x=1; 13:x=32'h80000001; 14:x=32'h00800000; 15:x=32'h80800000;
+    #|   endcase
+    #|   y=(i%7==0) ? 0 : ((i%2==0) ? 32'h3f000000 : 32'hbf800000);
+    #|   wr('h40000+4*i,x); wr('h40000+4*(4096+i),y);
+    #|  end
+    #|  slot=0;
+    #|  for(int round=0;round<(mixed?2:1);round++) begin
+    #|   if(round==1) begin
+    #|    instruction(slot++,11,4096,4096,0,n); instruction(slot++,9,4096,4096,0,n);
+    #|   end
+    #|   if(pass==0) begin
+    #|    instruction(slot++,12,8192,0,0,n); instruction(slot++,11,8192,8192,0,n);
+    #|    instruction(slot++,2,12288,8192,0,n,2,32'h3f800000);
+    #|    instruction(slot++,9,12288,12288,0,n); instruction(slot++,13,8192,0,8192,n);
+    #|    instruction(slot++,3,8192,8192,12288,n); instruction(slot++,3,dst,8192,4096,n);
+    #|   end else instruction(slot++,13,dst,0,4096,n,1);
+    #|  end
+    #|  instruction(slot++,0,0,0,0,0); finish_program(slot);
+    #|  if(pass==0) read_word('h24,legacy_cycles); else read_word('h24,fused_cycles);
+    #|  for(int i=0;i<n;i++) begin
+    #|   read_word('h40000+4*(dst+i),v);
+    #|   if(pass==0) gold[i]=v;
+    #|   else if(v!==gold[i]) $fatal(1,"SWG1 n=%d lane=%d got=%h expected=%h",n,i,v,gold[i]);
+    #|  end
+    #| end
+    #| if(legacy_cycles==0 || fused_cycles==0) $fatal(1,"SWG1 missing cycle count");
+    #| if(n>=64 && fused_cycles>=legacy_cycles) $fatal(1,"SWG1 did not save cycles");
+    #| $display("PASS SWG1 n=%0d overwrite_up=%0d legacy_cycles=%0d fused_cycles=%0d",n,overwrite_up,legacy_cycles,fused_cycles);
+    #| if(mixed) $display("PASS SWG1 shared unary transitions without reset");
+    #|endtask
+  let checks =
+    #|if($test$plusargs("fused")) begin
+    #| logic [31:0] v,canary;
+    #| fused_test(1,0); fused_test(3,1); fused_test(64,0);
+    #| fused_test(65,1); fused_test(3072,0); fused_test(4096,1);
+    #| fused_test(64,0,1);
+    #| instruction(0,13,1,0,4096,64,1); instruction(1,0,0,0,0,0); finish_program(2,1);
+    #| reset=1; repeat(24) @(negedge clock); reset=0; repeat(24) @(negedge clock);
+    #| wr('h40000+4*16384,32'h43abcdef);
+    #| wr('h40000,32'h7fc00001); instruction(0,13,16384,0,4096,64,1); finish_program(2,3);
+    #| canary=32'h43abcdef; repeat(256) @(negedge clock);
+    #| // Fault deliberately blocks the host scratch portal until reset.
+    #| reset=1; repeat(24) @(negedge clock); reset=0; repeat(24) @(negedge clock);
+    #| read_word('h40000+4*16384,v); if(v!==canary) $fatal(1,"late SWG1 fault write");
+    #| wr('h40000,32'h3f800000); instruction(0,13,16384,0,4096,3072,1);
+    #| wr('h14,2); wr('h10,1); wait(dut.d_state==24); repeat(12) @(negedge clock);
+    #| reset=1; repeat(24) @(negedge clock); reset=0; repeat(256) @(negedge clock);
+    #| read_word(8,v); if(v!==1) $fatal(1,"SWG1 reset state");
+    #| read_word('h40000+4*16384,v); if(v!==canary) $fatal(1,"late SWG1 reset write");
+    #| $display("PASS SWG1 alias rejection, NaN fault, no late writes and in-flight reset");
+    #|end
+  let text = @fs.read_file(baseline).text()
+  let anchor = " initial begin\n   int fd,c;"
+  let finish = "   $display(\"PASS complete ordered system replay\"); $finish;"
+  assert_eq(text.split(anchor).count(), 2)
+  assert_eq(text.split(finish).count(), 2)
+  assert_eq(text.split("cycles>900000").count(), 2)
+  assert_eq(text.split("BASE=32'h80100000").count(), 2)
+  let focused = checks.replace(
+    old="fused_test(65,1); fused_test(3072,0); fused_test(4096,1);",
+    new="fused_test(65,1);",
+  )
+  let setup = "   int fd,c;"
+  assert_eq(text.split(setup).count(), 2)
+  @fs.write_file(
+    out,
+    text
+    .replace(old=anchor, new=tasks + "\n" + anchor)
+    .replace(
+      old=setup,
+      new=setup +
+        "\n" +
+        "if($test$plusargs(\"vendor_focused\")) begin\n" +
+        "repeat(24) @(negedge clock); reset=0; repeat(24) @(negedge clock);\n" +
+        focused +
+        "\n$display(\"PASS SWG1 focused vendor replay\"); $finish;\nend\n",
+    )
+    .replace(old=finish, new=checks + "\n" + finish)
+    .replace(old="cycles>900000", new="cycles>2000000"),
+    create_mode=CreateNew,
+  )
+}

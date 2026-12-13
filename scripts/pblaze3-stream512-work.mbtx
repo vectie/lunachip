@@ -1,0 +1,80 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env"}
+----
+async fn main {
+  guard @env.args()[1:] is [mode, tag] && !tag.contains("/") else { fail("init|baseline|targeted|phase|export TAG") }
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  let old = "/work/builds/pblaze3-speculative-20261210-a1"
+  let source = "/work/src/moonbit1-migration-20261128"
+  let chip = source + "/lunachip"
+  async fn run(label : String, program : String, args : Array[String], cwd : String) -> Unit {
+    let stem = root + "/" + label + "-" + tag
+    assert_false(@fs.exists(stem + ".log"))
+    let code = @shell.Cmd(program, args, cwd~, stdout=ToFile(stem + ".log"), stderr=ToFile(stem + ".stderr")).status()
+    @fs.write_file(stem + ".exit", code.to_string() + "\n", create_mode=CreateNew)
+    assert_eq(code, 0, msg=label)
+    println("PASS " + label)
+  }
+  match mode {
+    "freeze" => run("source-freeze", "moon", ["run", "scripts/pblaze3-prefetch-source.mbtx", chip, source + "/lunaflux", old + "/source-v3", old + "/source-v3", root + "/source-" + tag], chip)
+    "verify-source" => {
+      assert_true(@fs.exists(root + "/NATIVE_PHASE_PASS-" + tag))
+      for repo in ["lunachip", "lunaflux"] {
+        run(repo + "-source-receipt", "moon", ["run", "scripts/pblaze3-source-freeze-receipt.mbtx", source + "/" + repo, root + "/source-" + tag + "/" + repo + "/CURRENT_SOURCE_SHA256SUMS", root + "/" + repo + "-phase-test-" + tag + ".log", root + "/" + repo + "-source-receipt-" + tag], chip)
+      }
+      @fs.write_file(root + "/source-" + tag + "/SOURCE_PHASE_PASS", "Current functional sources match frozen inputs and complete native phases.\n", create_mode=CreateNew)
+    }
+    "tooling" => {
+      for name in ["work", "board", "bench", "validate", "bridge"] {
+        run("script-" + name, "moon", ["check", "--deny-warn", "--no-mbti", "scripts/pblaze3-stream512-" + name + ".mbtx"], chip)
+      }
+    }
+    "init" => {
+      assert_false(@fs.exists(root))
+      assert_true(@fs.exists(old + "/closeout.json"))
+      @fs.mkdir(root)
+      @fs.mkdir(root + "/before")
+      for name in ["overlap.mbt", "ordered_rows.mbt"] {
+        let path = "designs/qwen_layer/" + name
+        let bytes = @fs.read_file(chip + "/" + path).binary()
+        assert_eq(bytes, @fs.read_file(old + "/source-v3/lunachip/" + path).binary(), msg="exact previous working source")
+        @fs.write_file(root + "/before/" + name, bytes, create_mode=CreateNew)
+        let base = @fs.read_file(old + "/source-v1/lunachip/" + path).binary()
+        @fs.write_file(chip + "/" + path, base)
+      }
+      @fs.write_file(root + "/driver-initial.mbtx", @fs.read_file("scripts/pblaze3-stream512-work.mbtx").binary(), create_mode=CreateNew)
+      @fs.write_file(root + "/BASELINE_POLICY.txt", "Qualified image-v4 RTL source-v1 control restored; previous source-v3 timing experiments retained in before/ and sealed prior evidence. No arithmetic change.\n", create_mode=CreateNew)
+    }
+    "baseline" => {
+      run("baseline-export", "moon", ["run", "--target", "native", "--release", "--deny-warn", "cmd/pblaze3", "--", "export-inference-ordered-array-fast-scheduler", root + "/baseline-export-" + tag, "dual-vector"], chip)
+      for name in ["core.sv", "controller.sv", "bridge.sv", "ordered-array.sv", "pblaze3_layer_system.sv"] {
+        assert_eq(@fs.read_file(root + "/baseline-export-" + tag + "/" + name).binary(), @fs.read_file(old + "/export-v3/" + name).binary(), msg="qualified v4 exact RTL: " + name)
+      }
+      @fs.write_file(root + "/BASELINE_RTL_PASS", "All five emitted RTL files byte-identical to qualified v4 source export-v3. Clocks remain a separate board-level contract.\n", create_mode=CreateNew)
+    }
+    "targeted" => {
+      for repo in ["lunachip", "lunaflux"] {
+        run(repo + "-fmt", "moon", ["fmt"], source + "/" + repo)
+        run(repo + "-info", "moon", ["info", "--target", "native"], source + "/" + repo)
+        run(repo + "-check", "moon", ["check", "--target", "native", "--deny-warn"], source + "/" + repo)
+      }
+      run("chip-targeted", "moon", ["test", "--target", "native", "--release", "--deny-warn", "validation/pblaze3_axi", "targets/pblaze3_layer", "designs/qwen_layer/dual_vector_core_test.mbt", "designs/qwen_layer/stream512_test.mbt"], chip)
+      run("flux-targeted", "moon", ["test", "--target", "native", "--release", "--deny-warn", "integration/lunachip_qwen", "cmd/lunachip_qwen"], source + "/lunaflux")
+    }
+    "phase" => {
+      for repo in ["lunachip", "lunaflux"] {
+        for (label, args) in [("info", ["info"]), ("fmt", ["fmt"]), ("check", ["check", "--target", "native", "--deny-warn"]), ("test", ["test", "--target", "native", "--release", "--deny-warn"])] {
+          run(repo + "-phase-" + label, "moon", args, source + "/" + repo)
+        }
+      }
+      run("client", "moon", ["build", "--target", "native", "--release", "--deny-warn", "cmd/lunachip_qwen"], source + "/lunaflux")
+      @fs.write_file(root + "/NATIVE_PHASE_PASS-" + tag, "Both repository native phases and client release build passed.\n", create_mode=CreateNew)
+    }
+    "export" => {
+      assert_true(@fs.exists(root + "/BASELINE_RTL_PASS"))
+      run("export", "moon", ["run", "--target", "native", "--release", "--deny-warn", "cmd/pblaze3", "--", "export-inference-ordered-array-fast-scheduler", root + "/export-" + tag, "dual-vector-stream512"], chip)
+      assert_eq(@fs.read_file(root + "/export-" + tag + "/ordered-array.sv").binary(), @fs.read_file(old + "/export-v3/ordered-array.sv").binary(), msg="unchanged ordered arithmetic")
+    }
+    _ => fail("mode")
+  }
+}

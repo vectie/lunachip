@@ -1,0 +1,133 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+async fn main {
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let output=root+"/replica-probe-v2"
+  let remote=root+"-replica-probe-v2"
+  let checkpoint=root+"-route-v6/routed-candidate.dcp"
+  let digest="d2e2621c22895c3c0c8f9dd560164f587840a29bbef489def43362641a558d19"
+  assert_false(@fs.exists(output));@fs.mkdir(output)
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let tcl="set input {"+checkpoint+"}\nset output {"+remote+"}\nset expected {"+digest+"}\n"+(
+    #|if {[version -short] ne {2026.1}} {error {pinned Vivado required}}
+    #|if {[file exists $output]} {error {fresh report required}}
+    #|if {[lindex [exec sha256sum $input] 0] ne $expected} {error {checkpoint differs}}
+    #|file mkdir $output; cd $output
+    #|set_param general.maxThreads 2
+    #|open_checkpoint $input
+    #|set f [open inventory.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $input [info script]]
+    #|proc topnet {pin} {
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| if {[llength $net]!=1} {error {one canonical net required}}
+    #| return [get_property NAME $net]
+    #|}
+    #|proc coords {cell} {
+    #| set tile [get_tiles -of_objects [get_sites [get_property LOC $cell]]]
+    #| if {[llength $tile]!=1} {error {one physical tile required}}
+    #| return [list [get_property GRID_POINT_X $tile] [get_property GRID_POINT_Y $tile]]
+    #|}
+    #|set paths [get_timing_paths -delay_type max -slack_lesser_than 0 -max_paths 2048 -nworst 1]
+    #|if {![llength $paths] || [llength $paths]>=2048} {error {bounded negative paths required}}
+    #|set groups [dict create]
+    #|foreach path $paths {
+    #| if {[get_property LOGIC_LEVELS $path]>3} {continue}
+    #| set source [get_cells -of_objects [get_pins [get_property STARTPOINT_PIN $path]]]
+    #| if {[get_property REF_NAME $source] ne {FDRE}} {continue}
+    #| set clock [get_clocks -of_objects [get_pins $source/C]]
+    #| puts $f [list SOURCE_CLOCK $source $clock [get_property PERIOD $clock]]
+    #| if {[llength $clock]!=1 || abs([get_property PERIOD $clock]-6.666666666666667)>0.00051} {continue}
+    #| set q [topnet [get_pins $source/Q]]
+    #| if {[llength [get_pins -leaf -of_objects [get_nets -segments [get_nets $q]] -filter {DIRECTION == IN}]]<32} {continue}
+    #| foreach raw [get_pins -of_objects $path] {
+    #|  if {[get_property DIRECTION $raw] ne {IN}} {continue}
+    #|  set p [get_pins [get_property NAME $raw]]
+    #|  if {[get_property REF_PIN_NAME $p] in {C CLK WCLK CLKA CLKB CLKBWRCLK CLKARDCLK USERCLK}} {continue}
+    #|  if {[topnet $p] ne $q || ![llength [get_site_pins -of_objects $p -filter {IS_INPUT == 1}]]} {continue}
+    #|  dict lappend groups [get_property NAME $source] [get_property NAME $p]
+    #| }
+    #|}
+    #|if {![dict size $groups]} {error {observed high-fanout groups must not be empty}}
+    #|set result [dict create]; set index 0
+    #|dict for {source moved} $groups {
+    #| set moved [lsort -unique $moved]
+    #| set cell [get_cells $source]
+    #| report_property -all $cell -file source-$index.txt
+    #| foreach property {INIT IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {
+    #|  set v [get_property $property $cell]
+    #|  if {$v eq {} && $property ne {INIT}} {continue}
+    #|  if {$v ni {0 1'b0 false FALSE}} {error {zero initial state and normal FDRE required}}
+    #| }
+    #| if {[get_property ASYNC_REG $cell] ni {{} 0 false FALSE}} {error {synchronizer excluded}}
+    #| set inputs [dict create]
+    #| foreach pin {C CE D R} {dict set inputs $pin [topnet [get_pins $source/$pin]]}
+    #| set q [get_nets [topnet [get_pins $source/Q]]]
+    #| set sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $q] -filter {DIRECTION == IN}]]]
+    #| lassign [coords $cell] sx sy
+    #| set total_x 0; set total_y 0
+    #| foreach name $moved {
+    #|  if {$name ni $sinks} {error {measured endpoint is not an original Q load}}
+    #|  set p [get_pins $name]
+    #|  if {[topnet $p] ne [get_property NAME $q]} {error {direct sequential broadcast required}}
+    #|  lassign [coords [get_cells -of_objects $p]] x y
+    #|  incr total_x $x; incr total_y $y
+    #| }
+    #| # A parallel copy lies between its next-state logic and remote loads.
+    #| set x [expr {round(($sx+2.0*$total_x/[llength $moved])/3.0)}]
+    #| set y [expr {round(($sy+2.0*$total_y/[llength $moved])/3.0)}]
+    #| set candidates {}; set seen [dict create]
+    #| foreach radius {24 48} {
+    #|  set tiles [get_tiles -filter "GRID_POINT_X >= [expr {$x-$radius}] && GRID_POINT_X <= [expr {$x+$radius}] && GRID_POINT_Y >= [expr {$y-$radius}] && GRID_POINT_Y <= [expr {$y+$radius}]"]
+    #|  set sites [get_sites -of_objects $tiles -filter {SITE_TYPE =~ SLIC*}]
+    #|  set ranked {}
+    #|  foreach site $sites {
+    #|   set tile [get_tiles -of_objects $site]
+    #|   set distance [expr {abs([get_property GRID_POINT_X $tile]-$x)+abs([get_property GRID_POINT_Y $tile]-$y)}]
+    #|   lappend ranked [list $distance [get_property NAME $site]]
+    #|  }
+    #|  foreach item [lsort -integer -index 0 $ranked] {
+    #|   lassign $item distance site_name
+    #|   if {[dict exists $seen $site_name]} {continue}; dict set seen $site_name 1
+    #|   set site [get_sites $site_name]; set compatible 1
+    #|   set occupants [get_cells -quiet -of_objects $site]
+    #|   foreach pin [get_pins -quiet -of_objects $occupants -filter {REF_PIN_NAME == C || REF_PIN_NAME == CLK || REF_PIN_NAME == WCLK}] {
+    #|    if {[topnet $pin] ne [dict get $inputs C]} {set compatible 0; break}
+    #|   }
+    #|   if {!$compatible} {continue}
+    #|   foreach other [get_cells -quiet -of_objects $site -filter {REF_NAME =~ FD* || REF_NAME =~ LD*}] {
+    #|    if {[get_property REF_NAME $other] ne {FDRE}} {set compatible 0; break}
+    #|    foreach pin {C CE R} {if {[topnet [get_pins $other/$pin]] ne [dict get $inputs $pin]} {set compatible 0}}
+    #|   }
+    #|   if {!$compatible} {continue}
+    #|   foreach suffix {AFF BFF CFF DFF A5FF B5FF C5FF D5FF} {
+    #|    set bel [get_bels -quiet $site_name/$suffix]
+    #|    if {[llength $bel]==1 && ![llength [get_cells -quiet -of_objects $bel]]} {
+    #|     lappend candidates [get_property NAME $bel]
+    #|    }
+    #|   }
+    #|   if {[llength $candidates]>=32} {break}
+    #|  }
+    #|  if {[llength $candidates]>=32} {break}
+    #| }
+    #| puts $f [list GROUP $source source_xy $sx $sy target_xy $x $y moved [llength $moved] fanout [llength $sinks] candidates [llength $candidates]]; flush $f
+    #| dict set result $source [dict create moved $moved sinks $sinks inputs $inputs loc [get_property LOC $cell] bel [get_property NAME [get_bels -of_objects $cell]] candidates $candidates]
+    #| incr index
+    #|}
+    #|set d [open groups.dat {WRONLY CREAT EXCL}]; puts $d $result; close $d
+    #|puts $f [exec sha256sum groups.dat]
+    #|puts $f {READ_ONLY_PARALLEL_REGISTER_CANDIDATES_NOT_PLACEMENT_OR_TIMING_ACCEPTANCE}; close $f
+    #|if {[lindex [exec sha256sum $input] 0] ne $expected} {error {input modified}}
+  )+"\n"
+  @fs.write_file(output+"/inspect.tcl",tcl,create_mode=CreateNew)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-replica-probe.mbtx").binary(),create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),output+"/inspect.tcl",peer+":"+remote+".tcl"]).run()
+  let args=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",remote+".tcl"]
+  let code=@shell.Cmd("ssh",ssh+[peer,args.map(quote).join(" ")],stdout=ToFile(output+"/console.log"),stderr=ToFile(output+"/console.stderr")).status()
+  @fs.write_file(output+"/exit",code.to_string()+"\n",create_mode=CreateNew)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),peer+":"+remote+"/",output+"/"]).run()
+  assert_eq(code,0)
+  assert_true(@fs.read_file(output+"/inventory.txt").text().contains("READ_ONLY_PARALLEL_REGISTER_CANDIDATES_NOT_PLACEMENT_OR_TIMING_ACCEPTANCE"))
+}

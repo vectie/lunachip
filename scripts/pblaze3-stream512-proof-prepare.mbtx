@@ -1,0 +1,42 @@
+----
+import {"moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/core/string", "moonbitlang/x@0.5.9/crypto"}
+----
+async fn main {
+  let root = "/work/builds/pblaze3-stream512-20261211-a1"
+  guard @env.args()[1:] is [mode] && ["prepare", "stop-monolithic"].contains(mode) else { fail("prepare|stop-monolithic") }
+  if mode == "stop-monolithic" {
+    let result = @shell.Cmd("ps", ["-eo", "pid,args"]).output(); result.check()
+    for row in result.stdout().split("\n") {
+      let words = row.split(" ").filter(x=> !x.is_empty()).to_array()
+      if words.length() > 3 && words[1] == "podman" && row.contains(root + "/bridge-") && row.contains("-abc-v1:/input:ro") {
+        let pid = @string.parse_int(words[0]); assert_true(pid > 1)
+        let log = root + "/stopped-monolithic-\{pid}"
+        assert_false(@fs.exists(log + ".txt"))
+        @fs.write_file(log + ".txt", row.to_owned() + "\nStopped monolithic experiment to use the established complete conjunctive BMC40 partitions and proven queue binding. No property or assumption removed from the final conjunction. This stopped run is not PASS.\n", create_mode=CreateNew)
+        @shell.Cmd("kill", ["-TERM", pid.to_string()]).run()
+      }
+    }
+    return
+  }
+  let prior = "/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let output = root + "/partition-drivers-v1"
+  assert_false(@fs.exists(output)); @fs.mkdir(output)
+  let inventory = StringBuilder()
+  for name in ["partition", "credit-proof", "queue-credit", "partition-receipt", "proof-worker"] {
+    let path = "scripts/pblaze3-metaprefetch-" + name + ".mbtx"
+    let bytes = @fs.read_file(path).binary()
+    inventory.write_string(@crypto.bytes_to_hex_string(@crypto.sha256(bytes)) + "  " + path + "\n")
+    let next = @fs.read_file(path).text().replace_all(old=prior, new=root)
+      .replace_all(old="pblaze3-metaprefetch-", new="pblaze3-stream512-")
+      .replace_all(old="e13-bridge-formal-scoped-v1", new="bridge-e13-scoped-v1")
+      .replace_all(old="e14-bridge-formal-scoped-v1", new="bridge-e14-scoped-v1")
+      .replace_all(old="bridge-formal-scoped-v1", new="bridge-adaptive-scoped-v1")
+    let target = "scripts/pblaze3-stream512-" + name + ".mbtx"
+    assert_false(@fs.exists(target))
+    @fs.write_file(target, next, create_mode=CreateNew)
+    @fs.write_file(output + "/" + name + ".mbtx", next, create_mode=CreateNew)
+    @shell.Cmd("moon", ["check", "--deny-warn", "--no-mbti", target], stdout=ToFile(output + "/" + name + ".check.log"), stderr=ToFile(output + "/" + name + ".check.stderr")).run()
+  }
+  @fs.write_file(output + "/templates.sha256", inventory.to_string(), create_mode=CreateNew)
+  @fs.write_file(output + "/scope.txt", "Established complete nine-way conjunctive assertion partition, exact new production RTL and S512-inclusive observer. Same assumptions/reset/depth40. E13/E14 control rest plus independently proved constant-queue monitor theorem and fresh exact credit proof/negative. All assertion groups and independent negatives must pass; no monolithic partial result counts.\n", create_mode=CreateNew)
+}

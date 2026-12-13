@@ -1,0 +1,52 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String { @crypto.bytes_to_hex_string(@crypto.sha256(b)) }
+fn word(b : Bytes, at : Int) -> UInt64 { b[at].to_uint64() | (b[at+1].to_uint64()<<8) | (b[at+2].to_uint64()<<16) | (b[at+3].to_uint64()<<24) }
+async fn main {
+  let input = "/work/builds/pblaze3-twenty-tps-20261206-a1/flux-prepare-v1"
+  let root = "/work/builds/pblaze3-descriptor-prefetch-20261209-a1"
+  let output = root+"/program-budget-v1.json"
+  assert_false(@fs.exists(output))
+  if !@fs.exists(root) { @fs.mkdir(root) }
+  guard @json.parse(@fs.read_file(input+"/manifest.json").text()) is { "steps": Array(steps), .. } else { fail("manifest steps") }
+  let positions : Array[Json] = []
+  let hashes : Map[String,String] = Map([])
+  for position, step in steps[:4] {
+    guard step is { "programs": Array(programs), .. } else { fail("program list") }
+    let pairs : Array[Json] = []; let shapes : Map[String,Int] = Map([])
+    let mut matrices = 0; let mut adjacent = 0; let mut large_adjacent = 0; let mut same_k = 0; let mut same_nk = 0
+    let mut compatible_across_scratch = 0
+    for program in programs {
+      guard program is {"file": String(file), ..} && !file.contains("/") else { fail("filename") }
+      let bytes = @fs.read_file(input+"/"+file).binary(); hashes[file] = hash(bytes)
+      assert_eq(bytes.length()%64,0)
+      for pc in 0..<(bytes.length()/64) {
+        let at = pc*64
+        if word(bytes,at)!=4UL { continue }
+        matrices += 1
+        let n = word(bytes,at+16); let k = word(bytes,at+20); let address = word(bytes,at+32)
+        assert_eq(word(bytes,at+40),8UL)
+        let shape = "\{n}x\{k}"; shapes[shape] = shapes.get(shape).unwrap_or(0)+1
+        let mut next = pc+1
+        while next<bytes.length()/64 && word(bytes,next*64)!=4UL && word(bytes,next*64)!=0UL && word(bytes,next*64)<14UL { next += 1 }
+        if next>=bytes.length()/64 || word(bytes,next*64)!=4UL { continue }
+        let nn = word(bytes,next*64+16); let nk = word(bytes,next*64+20); let na = word(bytes,next*64+32)
+        let large = n%1024UL==0UL && nn%1024UL==0UL
+        if large { compatible_across_scratch += 1 }
+        if next==pc+1 {
+          adjacent += 1
+          if large { large_adjacent += 1 }
+          if large && k==nk { same_k += 1 }
+          if large && n==nn && k==nk { same_nk += 1 }
+        }
+        pairs.push({"program":file,"pc":pc,"next_pc":next,"rows":n,"columns":k,"address":address,"next_rows":nn,"next_columns":nk,"next_address":na,"both_large":large,"adjacent":next==pc+1,"contiguous":na==address+n*k*2UL})
+      }
+    }
+    assert_eq(matrices,301)
+    positions.push({"position":position,"matrices":matrices,"adjacent":adjacent,"large_adjacent":large_adjacent,"same_k_large_adjacent":same_k,"same_nk_large_adjacent":same_nk,"large_across_scratch_only":compatible_across_scratch,"shapes":Json(shapes),"pairs":Json(pairs)})
+    println("position=\{position} matrices=\{matrices} adjacent=\{adjacent} large=\{large_adjacent} same_k=\{same_k} same_nk=\{same_nk} across_scratch=\{compatible_across_scratch}")
+  }
+  hashes["manifest.json"] = hash(@fs.read_file(input+"/manifest.json").binary())
+  @fs.write_file(output,({"status":"PASS","physical_execution":false,"positions":Json(positions),"inputs_sha256":Json(hashes),"scope":"Read-only descriptor adjacency and shape analysis of the existing qualified four-position program. Counts are opportunities, not measured speedups."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+}

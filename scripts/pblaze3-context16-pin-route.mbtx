@@ -1,0 +1,57 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("ACCEPTANCE_PRESERVING_RETIME_TEMPLATE FRESH_TCL")
+  }
+  let source = @fs.read_file(template).text()
+  let before = "phys_opt_design -directive AlternateFlowWithRetiming\nwrite_checkpoint refined.dcp"
+  assert_eq(source.split(before).count(), 2)
+  let replacement =
+    #|set w {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_addr_inst/cmd_queue/inst}
+    #|set h {pblaze3_i/memory/s00_couplers/auto_us/inst/gen_upsizer.gen_full_upsizer.axi_upsizer_inst/USE_READ.read_addr_inst/GEN_CMD_QUEUE.cmd_queue}
+    #|set names [list $w/next_word0_carry_i_7__0/I0 $w/WORD_LANE\[0\].S_AXI_RDATA_II\[511\]_i_2/I2 $h/s_axi_rdata\[127\]_INST_0_i_10/I3 $h/s_axi_rdata\[127\]_INST_0_i_8/I5]
+    #|set pins {}; set nets [dict create]; set drivers [dict create]
+    #|set count [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|foreach name $names {
+    #| set p [get_pins -quiet $name]
+    #| if {[llength $p]!=1 || [get_property DIRECTION $p] ne {IN}} {error {observed branch pin missing}}
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $p]
+    #| set d [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #| if {[llength $net]!=1 || [llength $d]!=1} {error {one original logical driver required}}
+    #| dict set nets $name [get_property NAME $net]; dict set drivers $name [get_property NAME $d]
+    #| lappend pins $p
+    #| puts $log "E142_BRANCH_REROUTE pin=$p net=$net driver=$d"
+    #|}
+    #|flush $log
+    #|route_design -unroute -pins $pins
+    #|route_design -preserve
+    #|if {[llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$count} {error {route-only cell inventory differs}}
+    #|foreach name $names {
+    #| set net [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $name]]
+    #| set d [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #| if {[get_property NAME $net] ne [dict get $nets $name] || [get_property NAME $d] ne [dict get $drivers $name]} {error {route-only logical connectivity differs}}
+    #|}
+    #|puts $log {E142_ROUTE_ONLY_LOGICAL_CONNECTIVITY_PASS}; flush $log
+    #|write_checkpoint refined.dcp
+  let result = source.replace(old=before, new=replacement)
+  let marker = "open_checkpoint $checkpoint"
+  assert_eq(result.split(marker).count(), 2)
+  let result = result.replace(old=marker, new=(
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {c7c1c975cdca189d27aca9d5afe23ea96c55833d9177d89b875300a85ec33970}} {error {observed fanout-v2 checkpoint required}}
+  ) + "\n" + marker)
+  let result = result.replace(old="Mode=post-route-retime Directive=AlternateFlowWithRetiming; preserve completed route.",
+    new="Mode=four-measured-input-branches-reroute; preserve remaining routes and verify unchanged logical drivers; no netlist or clock changes.")
+  for gate in ["error \"$delay timing failed\"", "error {incomplete final route}",
+    "pblaze_assert_transport_reset_boundary routed $log",
+    "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000"] {
+    assert_eq(result.split(gate).count(), source.split(gate).count())
+  }
+  @fs.write_file(output, result, create_mode=CreateNew)
+}

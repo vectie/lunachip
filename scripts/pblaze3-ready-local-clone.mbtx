@@ -1,0 +1,114 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+fn once(text : String, before : String, after : String) -> String raise {
+  assert_eq(text.split(before).count(), 2, msg="template identity")
+  text.replace(old=before, new=after)
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("ACCEPTANCE_PRESERVING_POSTROUTE_TEMPLATE FRESH_TCL_DRIVER")
+  }
+  let repair =
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {input route incomplete}}
+    #|set base {pblaze3_i/weight_return_pipe/inst/r.r_pipe}
+    #|set original [get_cells -quiet $base/s_ready_i_i_1__3]
+    #|if {[llength $original]!=1 || [get_property REF_NAME $original] ne {LUT4} || [get_property LOC $original] ne {SLICE_X105Y127}} {error {measured ready LUT differs}}
+    #|set original_net [get_nets -of_objects [get_pins $original/O]]
+    #|set original_sinks [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $original_net] -filter {DIRECTION == IN}]]]
+    #|if {[llength $original_sinks]!=10} {error {expected ten ready register loads}}
+    #|set moved_names [list $base/s_ready_i_reg_replica_1/D $base/s_ready_i_reg_replica_5/D]
+    #|set moved [get_pins $moved_names]
+    #|if {[llength $moved]!=2} {error {two remote ready loads required}}
+    #|foreach pin $moved {
+    #| set ff [get_cells -of_objects $pin]
+    #| if {[get_property REF_NAME $ff] ne {FDRE} || [get_property LOC $ff] ne {SLICE_X109Y64} || [lsearch -exact $original_sinks [get_property NAME $pin]]<0} {error {measured remote load differs}}
+    #|}
+    #|set p [get_timing_paths -delay_type max -to $moved -max_paths 1]
+    #|if {[llength $p]!=1 || [get_property SLACK $p]>=0 || [get_property SLACK $p]<-0.1 || abs([get_property REQUIREMENT $p]-5.0)>0.0001} {error {bounded 200 MHz ready violation required}}
+    #|set before_count [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]
+    #|set before_seq [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]
+    #|set init [get_property INIT $original]
+    #|set input_nets {}
+    #|for {set i 0} {$i<4} {incr i} {
+    #| set net [get_nets -of_objects [get_pins $original/I$i]]
+    #| if {[llength $net]!=1 || [llength [get_clocks -quiet -of_objects $net]]!=0} {error {one nonclock input net required}}
+    #| lappend input_nets $net
+    #| puts $log "LOCAL_CLONE_INPUT logical=I$i net=$net"
+    #|}
+    #|set clone_name $base/ready_remote_eco
+    #|if {[llength [get_cells -quiet $clone_name]] || [llength [get_nets -quiet $base/ready_remote_eco_net]]} {error {ECO already exists}}
+    #|set clone [create_cell -reference LUT4 $clone_name]
+    #|set_property INIT $init $clone
+    #|for {set i 0} {$i<4} {incr i} {connect_net -net [lindex $input_nets $i] -objects [get_pins $clone_name/I$i]}
+    #|set clone_net [create_net $base/ready_remote_eco_net]
+    #|connect_net -net $clone_net -objects [get_pins $clone_name/O]
+    #|disconnect_net -net $original_net -pinlist $moved
+    #|connect_net -net $clone_net -objects $moved
+    #|# Choose a free LUT near the remote receiver, never move an occupied cell.
+    #|set candidates {}
+    #|foreach site [get_sites -filter {SITE_TYPE =~ SLICE*}] {
+    #| if {![regexp {^SLICE_X([0-9]+)Y([0-9]+)$} [get_property NAME $site] all x y] || $x<107 || $x>111 || $y<70 || $y>90} {continue}
+    #| lappend candidates [list [expr {abs($x-109)*3+abs($y-77)}] [get_property NAME $site]]
+    #|}
+    #|set placed 0
+    #|foreach candidate [lsort -integer -index 0 $candidates] {
+    #| set site [lindex $candidate 1]
+    #| foreach letter {A B C D} {
+    #|  set bel [get_bels -quiet $site/${letter}6LUT]
+    #|  set half [get_bels -quiet $site/${letter}5LUT]
+    #|  if {[llength $bel]!=1 || [llength $half]!=1 || [llength [get_cells -quiet -of_objects $bel]] || [llength [get_cells -quiet -of_objects $half]]} {continue}
+    #|  if {[catch {place_cell [list $clone $bel]} why]} {puts $log "LOCAL_CLONE_PLACEMENT_REJECT bel=$bel reason=$why"; continue}
+    #|  set placed 1; break
+    #| }
+    #| if {$placed} {break}
+    #|}
+    #|if {!$placed} {error {no legal free nearby LUT}}
+    #|puts $log "LOCAL_CLONE_PLACED original=$original clone=$clone bel=[get_bels -of_objects $clone] init=$init moved=$moved_names"
+    #|proc check_ready_clone {} {
+    #| global original original_net original_sinks moved_names clone clone_name clone_net init input_nets before_count before_seq log
+    #| if {[get_property INIT $original] ne $init || [get_property INIT $clone] ne $init || [get_property REF_NAME $clone] ne {LUT4} || [get_property LOC $original] ne {SLICE_X105Y127} || [llength [get_cells -hier -filter {IS_PRIMITIVE == 1}]]!=$before_count+1 || [llength [get_cells -hier -filter {IS_SEQUENTIAL == 1}]]!=$before_seq} {error {logical function or cell inventory changed}}
+    #| for {set i 0} {$i<4} {incr i} {
+    #|  if {[get_nets -of_objects [get_pins $original/I$i]] ne [lindex $input_nets $i] || [get_nets -of_objects [get_pins $clone_name/I$i]] ne [lindex $input_nets $i]} {error {clone input identity failed}}
+    #| }
+    #| set a [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $original_net] -filter {DIRECTION == IN}]]]
+    #| set b [lsort [get_property NAME [get_pins -leaf -of_objects [get_nets -segments $clone_net] -filter {DIRECTION == IN}]]]
+    #| if {$b ne [lsort $moved_names] || [llength $a]!=8 || [lsort [concat $a $b]] ne $original_sinks} {error {ready sink partition changed}}
+    #| foreach pair [list [list $original_net $original] [list $clone_net $clone]] {
+    #|  lassign $pair net cell
+    #|  set driver [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #|  if {$driver ne "$cell/O"} {error {one exact LUT driver required}}
+    #| }
+    #| puts $log {LOCAL_CLONE_LOGICAL_INVARIANTS_PASS}; flush $log
+    #|}
+    #|check_ready_clone
+    #|# Only extend each existing input tree to its new load; route the critical I0 first.
+    #|for {set i 0} {$i<4} {incr i} {route_design -delay -pins [get_pins $clone_name/I$i]}
+    #|route_design -preserve
+    #|check_ready_clone
+    #|write_checkpoint refined.dcp
+  let script = once(
+    @fs.read_file(template).text(),
+    "phys_opt_design -directive AggressiveExplore\nwrite_checkpoint refined.dcp",
+    repair,
+  )
+  let script = once(
+    script, "Post-route physical optimization from the failed candidate; no source, clock or timing-exception changes. Directive=AggressiveExplore; preserve completed route.",
+    "One exact combinational ready LUT duplicate for two remote receivers. Verify logical function, input identity, sink partition and sequential inventory before and after routing. Original clocks, arithmetic and acceptance gates remain unchanged.",
+  )
+  for
+    gate in [
+      "error \"$delay timing failed\"", "error {incomplete final route}", "pblaze_assert_transport_reset_boundary routed $log",
+      "ACCEPT MAC_HZ=300000000 SCHEDULER_HZ=120000000 MIG_UI_HZ=200000000",
+    ] {
+    assert_true(script.contains(gate), msg="unchanged acceptance gate")
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

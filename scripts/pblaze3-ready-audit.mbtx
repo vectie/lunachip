@@ -1,0 +1,62 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [template, output] && !@fs.exists(output) else {
+    fail("EXISTING_PHYSICAL_AUDIT FRESH_TCL_DRIVER")
+  }
+  let original = @fs.read_file(template).text()
+  let marker = "pblaze_assert_transport_reset_boundary routed $f"
+  assert_eq(original.split(marker).count(), 2)
+  let checks =
+    #|puts $f [exec sha256sum [file normalize [info script]]]
+    #|if {![report_route_status -boolean_check ROUTED_FULLY]} {error {reopened route incomplete}}
+    #|foreach {pin period} {pblaze3_i/clocks/clk_core 8.333333333333333 pblaze3_i/clocks/clk_mac 3.333333333333333 pblaze3_i/mig/ui_clk 5.000 pblaze3_i/xdma/axi_aclk 4.000} {
+    #| set c [get_clocks -of_objects [get_pins $pin]]
+    #| if {[llength $c]!=1 || abs([get_property PERIOD $c]-$period)>0.00051} {error {reopened fixed clock differs}}
+    #| puts $f "REOPENED_CLOCK pin=$pin clock=$c period=[get_property PERIOD $c]"
+    #|}
+    #|foreach delay {max min} {
+    #| set p [get_timing_paths -delay_type $delay -max_paths 1]
+    #| if {[llength $p]!=1} {error {reopened timing path missing}}
+    #| puts $f "REOPENED_TIMING delay=$delay slack=[get_property SLACK $p] from=[get_property STARTPOINT_PIN $p] to=[get_property ENDPOINT_PIN $p]"
+    #| flush $f
+    #| report_timing -delay_type $delay -max_paths 32 -file reopened-$delay.rpt
+    #| if {[get_property SLACK $p]<0} {error {reopened timing failed}}
+    #|}
+    #|report_timing_summary -file reopened-timing.rpt
+    #|puts $f {REOPENED_COMPLETE_ROUTE_SETUP_HOLD_PASS}
+    #|set base {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst}
+    #|set original [get_cells $base/USE_READ.read_addr_inst/cmd_queue/inst/fifo_gen_inst/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg\[37\]]
+    #|set clone [get_cells $base/USE_READ.read_data_inst/rd_cmd_fix_source_eco]
+    #|foreach cell [list $original $clone] {
+    #| if {[llength $cell]!=1 || [get_property REF_NAME $cell] ne {FDRE}} {error {reopened parallel FDRE absent}}
+    #| foreach property {INIT IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {
+    #|  set raw [get_property $property $cell]
+    #|  if {$raw eq {} && $property ne {INIT}} {continue}
+    #|  if {$raw ni {0 1'b0 false FALSE}} {error {reopened FDRE parameter differs}}
+    #| }
+    #|}
+    #|foreach pin {C CE D R} {
+    #| set a [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $original/$pin]]
+    #| set b [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $clone/$pin]]
+    #| if {[llength $a]!=1 || $a ne $b} {error {reopened FDRE next-state inputs differ}}
+    #| puts $f "REOPENED_CLONE_INPUT pin=$pin net=$a"
+    #|}
+    #|puts $f {REGISTER_CLONE_REOPENED_EQUIVALENCE_PASS}
+    #|pblaze_assert_transport_reset_boundary routed $f
+  let script = original.replace(old=marker, new=checks)
+  for
+    gate in [
+      "source bundle identity", "REGISTERED_SCOPE_CDC3_PASS", "MONITOR_PHYSICAL_PASS",
+      "unsafe scope CDC", "synchronizer internal path is untimed or failing",
+    ] {
+    assert_true(script.contains(gate), msg="existing physical gates retained")
+  }
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

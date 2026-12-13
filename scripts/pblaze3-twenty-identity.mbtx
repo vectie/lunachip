@@ -1,0 +1,131 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/core/env", "moonbitlang/core/json", "moonbitlang/x@0.5.9/crypto" }
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [board,phase_tag,output] && !@fs.exists(output) else {fail("FINAL_BOARD PHASE_TAG FRESH_IDENTITY")}
+  let root="/work/builds/pblaze3-twenty-tps-20261206-a1"
+  let baseline="/work/builds/pblaze3-weight-supply-20261206-a1"
+  let source="/work/src/moonbit1-migration-20261128/lunachip"
+  let sums=StringBuilder()
+  async fn retain(path : String) -> Bytes {
+    let bytes=@fs.read_file(path).binary();sums.write_string(hash(bytes)+"  "+path+"\n");bytes
+  }
+  guard @json.parse(@fs.read_file(board+"/job.json").text()) is {"adaptive_weights":true,"supported_matrix_descriptor_flags":[6,7,8],"weight_memory_encoding":"adaptive-12-13-14-context16-k256-subtile64/v1",..} else {fail("adaptive board")}
+  for dir in [baseline+"/board-v2",board] {
+    ignore(retain(dir+"/SHA256SUMS"))
+    for row in @fs.read_file(dir+"/SHA256SUMS").text().trim().split("\n") {
+      guard row.split_once("  ") is Some((sum,name)) && !name.contains("/") else {fail("inventory")}
+      assert_eq(hash(retain(dir+"/"+name.to_owned())),sum.to_owned())
+    }
+  }
+  for name in ["core.sv","core.lcir","controller.sv","controller.lcir","bridge.sv","bridge.lcir"] {
+    assert_eq(retain(baseline+"/board-v2/"+name),retain(root+"/legacy-v2/"+name),msg="disabled profile byte identity")
+  }
+  let marker="module ordered_packet_fifo "
+  let old=@fs.read_file(baseline+"/board-v2/core.sv").text().split(marker).to_array()
+  let next=@fs.read_file(board+"/core.sv").text().split(marker).to_array()
+  assert_eq(old.length(),2);assert_eq(next.length(),2);assert_eq(old[1],next[1])
+  let baseline_identity=baseline+"/identity-v1/identity.json"
+  ignore(retain(baseline+"/digital-receipt-v1/inputs.sha256"))
+  let baseline_identity_hash=hash(retain(baseline_identity))
+  assert_true(@fs.read_file(baseline+"/digital-receipt-v1/inputs.sha256").text().split("\n").any(row=>row==baseline_identity_hash+"  "+baseline_identity))
+  guard @json.parse(@fs.read_file(baseline_identity).text()) is Object(identity) && identity["status"]==Json("PASS") else {fail("accepted baseline identity")}
+  let inventory=@fs.read_file(baseline+"/source-v2/lunachip/CURRENT_SOURCE_SHA256SUMS").text()
+  ignore(retain(baseline+"/source-v2/lunachip/CURRENT_SOURCE_SHA256SUMS"))
+  for path in ["targets/pblaze3_layer/store_observer.mbt","designs/qwen_layer/store_burst.mbt","designs/qwen_layer/row_write.mbt",
+    "designs/qwen_layer/ordered_reduction.mbt","designs/qwen_layer/add.mbt","designs/qwen_layer/addition_align.mbt",
+    "designs/qwen_layer/addition_distance.mbt","designs/qwen_layer/addition_round.mbt","designs/qwen_layer/program_memory.mbt",
+    "targets/pblaze3_axi/e13.mbt","targets/pblaze3_axi/e14.mbt","targets/pblaze3_axi/e13_request.mbt"] {
+    let digest=hash(retain(source+"/"+path));assert_true(inventory.split("\n").any(row=>row==digest+"  "+path),msg="unchanged qualified leaf "+path)
+  }
+  let actual=retain(board+"/bridge.sv")
+  let probe=root+"/final-beat-probe-v5"
+  assert_eq(actual,retain(probe+"/dut.sv"))
+  assert_eq(@fs.read_file(probe+"/probe.exit").text().trim(),"0")
+  assert_true(@fs.read_file(probe+"/probe.log").text().contains("PASS final physical response ownership"))
+  for name in ["probe.sv","probe.log","probe.exit","build.log","build.stderr"] {ignore(retain(probe+"/"+name))}
+  assert_eq(retain(source+"/targets/pblaze3_axi/adaptive_request.mbt"),retain(root+"/source-v1/lunachip/targets/pblaze3_axi/adaptive_request.mbt"),msg="same admitted all68 branch as request proofs")
+  let gates=[
+    ("request-formal-v1","formal",false,1),("request-negative-v1","negative",false,1),
+    ("bridge-negative-v3","negative",true,40),("bridge-replay-v5","replay",true,0)]
+  let collection=root+"/partition-receipt-v1"
+  if @fs.exists(collection+"/PASS") {
+    guard @json.parse(@fs.read_file(collection+"/receipt.json").text()) is {
+      "status":"PASS","schema":"lunachip.exact-bridge-bmc-partitions/v1",
+      "bridge_sha256":String(digest),"depth":40,"profiles":Array(profiles),
+      "input_sha256":Object(hashes),..
+    } else {fail("complete exact bridge conjunction collection")}
+    assert_eq(digest,hash(actual))
+    assert_eq(profiles.length(),4)
+    for index,expected in ["e14","e13","adaptive","negative"] {
+      guard profiles[index] is {"profile":String(profile),"completed_groups":Number(groups,..),..} else {fail("all three positive formats and negative control")}
+      assert_eq(profile,expected);assert_eq(groups,if profile=="negative" {1.0} else {9.0})
+    }
+    for path,digest in hashes {assert_eq(Json(hash(retain(path))),digest,msg="complete unchanged collection evidence")}
+    assert_eq(@fs.read_file(collection+"/PASS").text(),"ACTUAL_BRIDGE_ALL_THREE_FORMATS_ALL_ASSERTIONS_BMC40_AND_NEGATIVE_PASS\n")
+    ignore(retain(collection+"/PASS"));ignore(retain(collection+"/receipt.json"))
+    identity["bridge_bmc_method"]="Complete bounded proof collection: same DUT and original environment, all 27 logical positive groups plus negative passed. Methods explicitly record independent partitions, pinned alternate engines, stronger PDR, or acyclic reuse of already independently proved rest assertions. Optional monitor-only simplification requires an independent constant-queue theorem, exact update binding and negative controls. All derived proof dependencies are reconstructed and hashed; no credit assumption is allowed in the antecedent. Response groups remain depth40 and separate full Bitwuzla negative is required."
+  } else {
+    gates.push(("bridge-formal-v3","formal",true,40))
+    gates.push(("e13-bridge-formal-v2","formal",true,40))
+    gates.push(("e14-bridge-formal-v2","formal",true,40))
+    identity["bridge_bmc_method"]="Three original whole-harness depth40 checks."
+  }
+  for (name,mode,exact,depth) in gates {
+    let dir=root+"/"+name
+    guard @json.parse(@fs.read_file(dir+"/receipt.json").text()) is {"status":"PASS","mode":String(found),"input":String(input),"inputs_sha256":Object(hashes),..} else {fail("completed gate "+dir)}
+    assert_eq(found,mode)
+    for file,digest in hashes {assert_eq(Json(hash(retain(input+"/"+file))),digest)}
+    if exact {assert_eq(actual,retain(input+(if mode=="replay" {"/bridge.sv"} else {"/dut.sv"})),msg="exact production RTL")}
+    if mode=="replay" {
+      assert_eq(retain(input+"/expected.tsv"),retain(dir+"/actual.tsv"))
+      assert_true(@fs.read_file(dir+"/version.stdout").text().contains("Verilator 5.050"))
+    } else {
+      let status=@fs.read_file(dir+"/result/status").text().trim().split(" ").to_array()[0].to_owned()
+      assert_eq(status,if mode=="negative" {"FAIL"} else {"PASS"})
+      assert_true(@fs.read_file(input+"/job.sby").text().contains("mode bmc\ndepth "+depth.to_string()+"\n"))
+      if depth==1 {assert_false(@fs.read_file(input+"/formal.sv").text().contains("assume("))}
+      if mode=="negative" {
+        ignore(retain(dir+"/result/engine_0/trace.vcd"))
+        if depth==40 {
+          let formal=@fs.read_file(input+"/formal.sv").text()
+          let rows=formal.split("\n").to_array()
+          let lines=Array::makei(rows.length(),index=>(index+1,rows[index])).filter(pair=>pair.1=="assert(f_read<=4);")
+          assert_eq(lines.length(),1)
+          let failures=@fs.read_file(dir+"/formal.stdout").text().split("\n").filter(row=>row.contains("Assert failed in")).to_array()
+          assert_true(!failures.is_empty())
+          assert_true(failures.all(row=>row.contains("formal.sv:"+lines[0].0.to_string()+".")),msg="negative must fail the intended fifth-credit assertion")
+        }
+      }
+      ignore(retain(dir+"/result/status"));ignore(retain(dir+"/formal.stdout"))
+    }
+    ignore(retain(dir+"/receipt.json"));ignore(retain(dir+"/image.txt"));ignore(retain(dir+"/version.stdout"))
+  }
+  for label in ["chip","flux"] {
+    let phase=root+"/"+label+"-phase-"+phase_tag
+    ignore(retain(phase+"/PASS"));ignore(retain(phase+"/test.log"))
+    assert_true(@fs.read_file(phase+"/test.log").text().trim().has_suffix(", failed: 0."))
+    let freeze=root+"/"+label+"-source-freeze-"+(if label=="flux" {"residency-v1"} else {phase_tag})
+    assert_true(@json.parse(@fs.read_file(freeze+"/receipt.json").text()) is {"status":"PASS",..})
+    ignore(retain(freeze+"/receipt.json"));ignore(retain(freeze+"/functional-source.sha256"))
+  }
+  for name in ["adaptive_ownership_wbtest.mbt","adaptive_metadata_wbtest.mbt","adaptive_wbtest.mbt","adaptive_bridge_wbtest.mbt","context16_test.mbt","subtile_ready_test.mbt","controller_test.mbt"] {
+    let prefix=root+"/"+name+"-v4"
+    assert_eq(@fs.read_file(prefix+".exit").text().trim(),"0")
+    assert_true(@fs.read_file(prefix+".log").text().trim().has_suffix(", failed: 0."))
+    ignore(retain(prefix+".log"));ignore(retain(prefix+".exit"))
+  }
+  ignore(retain(root+"/model-proof-v2.json"));ignore(retain(root+"/plan-v1.json"))
+  assert_eq(@fs.read_file(root+"/residency-regression-v1.exit").text().trim(),"0")
+  assert_true(@fs.read_file(root+"/residency-regression-v1.log").text().trim().has_suffix(", failed: 0."))
+  ignore(retain(root+"/residency-regression-v1.log"));ignore(retain(root+"/resident-map-coverage-v1.txt"))
+  identity["bridge_sha256"]=Json(hash(actual));identity["adaptive_weights"]=true
+  for key in ["adaptive_all68_admission","adaptive_bmc40_and_negative","adaptive_exact_bridge_replay","adaptive_metadata_ownership_regression",
+    "adaptive_all_codes_and_metadata","e13_fallback_fresh_bmc40","e144_fallback_fresh_bmc40","fresh_bridge_formal_and_replay"] {identity[key]=true}
+  identity["scope"]="Fresh adaptive admission, exact production bridge BMC40 with negative control and E13/E14 fallbacks, independent complete bridge replay, metadata ownership and all code patterns. Ordered arithmetic/CDC and named proof leaves match accepted E13. Complete native and full-system vendor gates remain required; no unbounded whole-core equivalence claim."
+  @fs.mkdir(output)
+  @fs.write_file(output+"/identity.json",Json(identity).stringify(indent=2)+"\n",create_mode=CreateNew)
+  @fs.write_file(output+"/inputs.sha256",sums.to_string(),create_mode=CreateNew)
+  println("ADAPTIVE_FRESH_PROTOCOL_METADATA_CODEC_AND_EXACT_ARITHMETIC_IDENTITY_PASS")
+}

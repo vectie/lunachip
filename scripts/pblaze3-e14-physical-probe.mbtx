@@ -1,0 +1,75 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else {
+    fail("FRESH_READ_ONLY_PHYSICAL_PROBE_TCL")
+  }
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {CHECKPOINT FRESH_OUTPUT}}
+    #|lassign $argv checkpoint output
+    #|foreach v {checkpoint output} {set $v [file normalize [set $v]]}
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {7f937fd3701ec8bb39be4d8d67120f432aae70813385ae3d5a99092723c92223}} {error {observed checkpoint required}}
+    #|file mkdir $output; cd $output
+    #|set f [open physical.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|puts [help get_nets]
+    #|puts [help get_bels]
+    #|puts [help place_design]
+    #|set_param general.maxThreads 4
+    #|open_checkpoint $checkpoint
+    #|if {[get_property PART [current_design]] ne {xc7k325tffg900-2}} {error {wrong part}}
+    #|foreach name {SLICE_X114Y199/A6LUT SLICE_X113Y199/D6LUT SLICE_X129Y298/D6LUT SLICE_X128Y299/B6LUT SLICE_X127Y289/B6LUT SLICE_X123Y184/A6LUT SLICE_X117Y303/B6LUT} {
+    #| set bel [get_bels $name]
+    #| puts $f "OBSERVED bel=$bel properties=[list_property $bel]"
+    #| report_property -all $bel
+    #| set pin [get_bel_pins $bel/O6]
+    #| puts $f "OUTPUT bel=$bel pin=$pin nets=[get_nets -quiet -of_objects $pin] nodes=[get_nodes -quiet -of_objects $pin]"
+    #| foreach p [get_bel_pins -of_objects $bel] {
+    #|  set nets [get_nets -quiet -of_objects $p]
+    #|  if {[llength $nets]} {puts $f "OCCUPIED_PIN pin=$p nets=$nets"}
+    #| }
+    #|}
+    #|foreach {region x y} {throttle 114 199 throttle_first 123 184 tag_middle 127 289 core_middle 68 228 core_request 70 206} {
+    #| for {set dx -3} {$dx<=3} {incr dx} {
+    #|  for {set dy -4} {$dy<=4} {incr dy} {
+    #|   set site [get_sites -quiet SLICE_X[expr {$x+$dx}]Y[expr {$y+$dy}]]
+    #|   if {[llength $site]!=1} {continue}
+    #|   foreach letter {A B C D} {
+    #|    set bel [get_bels -quiet $site/${letter}6LUT]
+    #|    set sibling [get_bels -quiet $site/${letter}5LUT]
+    #|    if {[llength $bel]!=1 || [llength [get_cells -quiet -of_objects $bel]] || [llength [get_cells -quiet -of_objects $sibling]]} {continue}
+    #|    if {{IS_USED} ni [list_property $bel]} {error {installed tool physical occupancy property missing}}
+    #|    set used [get_property IS_USED $bel]
+    #|    set sibling_used [get_property IS_USED $sibling]
+    #|    set nets [get_nets -quiet -of_objects [get_bel_pins $bel/O6]]
+    #|    puts $f "CANDIDATE region=$region bel=$bel used=$used sibling_used=$sibling_used reserved=[get_property IS_RESERVED $bel] prohibit=[get_property PROHIBIT $bel] equation=[get_property CONFIG.EQN $bel] output_nets=$nets"
+    #|   }
+    #|  }
+    #| }
+    #|}
+    #|foreach name {{pblaze3_i/accelerator/inst/control_i/lc_n904[17]_i_14} {pblaze3_i/accelerator/inst/control_i/lc_n904[17]_i_10} {pblaze3_i/accelerator/inst/control_i/lc_n357[0]_i_8__0} {pblaze3_i/accelerator/inst/control_i/lc_n388[0]_i_14} {pblaze3_i/accelerator/inst/core_i/lc_n770[0]_i_15_rewire} {pblaze3_i/accelerator/inst/core_i/lc_n518_i_2_rewire}} {
+    #| set c [get_cells $name]
+    #| puts $f "CORE cell=$c bel=[get_bels -of_objects $c] ref=[get_property REF_NAME $c] init=[get_property INIT $c]"
+    #| foreach pin [get_pins -of_objects $c -filter {DIRECTION == IN}] {
+    #|  set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #|  set drivers [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #|  puts $f "CORE_INPUT pin=$pin net=$net drivers=$drivers locations=[get_property LOC [get_cells -of_objects $drivers]]"
+    #| }
+    #| if {[string match */lc_n518_i_2_rewire $name]} {
+    #|  set net [get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $c/O]]
+    #|  foreach pin [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == IN}] {
+    #|   set p [get_timing_paths -through $pin -max_paths 1]
+    #|   puts $f "REQUEST_SINK pin=$pin loc=[get_property LOC [get_cells -of_objects $pin]] slack=[get_property SLACK $p]"
+    #|  }
+    #| }
+    #|}
+    #|puts $f {READ_ONLY_PHYSICAL_PROBE_COMPLETE}; close $f
+  @fs.write_file(output, script, create_mode=CreateNew)
+}

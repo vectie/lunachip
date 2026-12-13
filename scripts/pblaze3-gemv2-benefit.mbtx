@@ -1,0 +1,64 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/core/env","moonbitlang/core/json","moonbitlang/core/string","moonbitlang/x@0.5.9/crypto"}
+----
+fn obj(j : Json) -> Map[String,Json] raise {guard j is Object(o) else {fail("object")};o}
+fn arr(j : Json) -> Array[Json] raise {guard j is Array(a) else {fail("array")};a}
+fn num(j : Json) -> Double raise {match j {Number(n,..)=>n;String(s)=>@string.parse_double(s);_=>fail("number")}}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  assert_eq(@env.args()[1:].to_owned(),["v1"])
+  let root="/work/builds/pblaze3-gemv2-20261212-a1"
+  let old="/work/builds/pblaze3-scratch-20261211-a1"
+  assert_true(@fs.exists(root+"/campaign-v1/PASS"))
+  let result : Array[Json]=[];let inputs : Map[String,String]=Map([])
+  for draft in ["q4","q8"] {
+    let total : Map[String,Double]=Map([])
+    fn add(key : String,n : Double) -> Unit {total[key]=total.get(key).unwrap_or(0.0)+n}
+    let mut same=true
+    for c in 0..<6 {
+      let before=old+"/physical-run-"+draft+"-c\{c}-v1"
+      let after=root+"/physical-run-"+draft+"-c\{c}-v1"
+      let manifest=after+"/benchmark/gemv-rows2.json"
+      guard @json.parse(@fs.read_file(manifest).text()) is {"enabled":true,"capability":"G2R1","plans":Array(plans),..} else {fail("actual compiled G2R1 plans")}
+      inputs[manifest]=hash(@fs.read_file(manifest).binary())
+      let traces : Array[Array[Json]]=[]
+      for base in [before,after] {
+        let file=base+"/benchmark/speculative-measurements.json"
+        inputs[file]=hash(@fs.read_file(file).binary())
+        traces.push(arr(obj(@json.parse(@fs.read_file(file).text()))["dual_vector_trials"]))
+      }
+      assert_eq(traces[0].length(),3);assert_eq(traces[1].length(),3)
+      for t,trial in traces[1] {
+        let samples=arr(obj(trial)["samples"]);let previous=arr(obj(traces[0][t])["samples"])
+        if samples.length()!=previous.length() {same=false}
+        for round,sample in samples {
+          let s=obj(sample)
+          if round<previous.length() {
+            let p=obj(previous[round])
+            for key in ["position","proposal","emitted"] {if s.get(key)!=p.get(key) {same=false}}
+          }
+          add("outputs",num(s["emitted"]))
+          if s.contains("proposal") {
+            let plan=obj(plans[num(s["position"]).to_int()]);assert_eq(plan["position"],s["position"])
+            for key in ["paired_descriptors","serial_descriptors","paired_terms","row_pairs","odd_rows","issue_cycles_saved_estimate"] {add(key,num(plan[key]))}
+          }
+        }
+      }
+      for (name,path) in [("before",before),("after",after)] {
+        let file=path+"/profile-report.json";inputs[file]=hash(@fs.read_file(file).binary())
+        let p=obj(obj(obj(@json.parse(@fs.read_file(file).text()))["results"])["speculative"])
+        add(name+"_gemv_cycles",num(obj(p["core_counts"])["op5"]))
+        add(name+"_weight_bytes",num(p["actual_MIG_weight_bytes"]))
+      }
+    }
+    assert_eq(total["outputs"],216.0);assert_true(total["paired_descriptors"]>0.0)
+    if same {assert_eq(total["before_weight_bytes"],total["after_weight_bytes"],msg="G2R1 must not reread weights")}
+    result.push({"draft":draft,"totals":Json(total),"proposal_trajectory_matches_baseline":same,
+      "saved_GEMV_ms_per_output":(total["before_gemv_cycles"]-total["after_gemv_cycles"])/216.0/133333.333,
+      "issue_only_saved_ms_per_output":total["issue_cycles_saved_estimate"]/216.0/133333.333,
+      "native_7edge_pipeline_saved_ms_per_output_estimate":(total["issue_cycles_saved_estimate"]+5.0*total["row_pairs"])/216.0/133333.333,
+      "weight_bytes_per_output_delta":(total["after_weight_bytes"]-total["before_weight_bytes"])/216.0})
+  }
+  @fs.write_file(root+"/gemv-benefit-v1.json",({"status":"PASS","rows":result,"inputs":Json(inputs),"scope":"Actual compiled flags4 counts weighted by timed proposal trajectories. Odd tails retain serial column ordering. Physical op5 counts are authoritative; issue-only and seven-edge pipeline predictions are explicitly estimates. Reference/plan reporting excluded from timer. Equal proposal trajectories require equal physical weight bytes; this does not claim all non-weight traffic is identical."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println(Json(result).stringify(indent=2))
+}

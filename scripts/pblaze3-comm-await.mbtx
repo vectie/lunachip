@@ -1,0 +1,41 @@
+----
+import { "moonbitlang/async@0.22.11", "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell" }
+----
+async fn main {
+  let root="/work/builds/pblaze3-comm-pipeline-20261206-a1"
+  assert_true(@fs.exists(root+"/induction-equivalence-v1/PASS"))
+  assert_true(@fs.exists(root+"/gates-v1/program.tcl"))
+  assert_false(@fs.exists(root+"/READ_ONLY_QUALIFICATION_COMPLETE"))
+  let seen : Map[String,String]=Map([])
+  async fn report(label : String,path : String,route : Bool) -> Unit {
+    if !@fs.exists(path) {return}
+    let lines=@fs.read_file(path).text().trim().split("\n").filter(s=>!route || s.has_prefix("Phase ") || s.contains("Intermediate Timing Summary") || s.contains("Number of Nodes with overlaps") || s.has_prefix("ERROR:")).map(s=>s.to_owned()).to_array()
+    let latest=lines[(lines.length()-3).max(0):].to_owned().join("\n")
+    if seen.get(label)!=Some(latest) {seen[label]=latest;println(label+"\n"+latest)}
+  }
+  @async.with_timeout(43200000,()=>{
+    while true {
+      for name in ["source-v1","chip-phase-v1","chip-freeze-v1","flux-phase-v2","flux-freeze-v1","route-v1","xsim-v1"] {
+        let path=root+"/"+name+".exit"
+        if @fs.exists(path) {assert_eq(@fs.read_file(path).text().trim(),"0",msg="completed stage failed: "+name)}
+      }
+      report("NATIVE",root+"/native-phase-driver-v2.log",false)
+      report("ROUTE",root+"/route-v1.console.log",true)
+      report("VENDOR",root+"/validation-driver-v1.log",false)
+      if @fs.exists(root+"/NATIVE_PHASE_COMPLETE") && @fs.exists(root+"/route-v1.exit") && @fs.exists(root+"/xsim-v1.exit") {break}
+      @async.sleep(30000)
+    }
+  })
+  // Every stage is fresh or already explicitly completed; no synthesis,
+  // placement, simulation or native command is launched a second time.
+  // This driver cannot program hardware or run board workloads.
+  for mode in ["digital","physical","audit"] {
+    let log=root+"/await-"+mode+"-v1"
+    assert_false(@fs.exists(log+".log"))
+    let code=@shell.Cmd("moon",["run","scripts/pblaze3-comm-qualify.mbtx",mode],stdout=ToFile(log+".log"),stderr=ToFile(log+".stderr")).status()
+    @fs.write_file(log+".exit",code.to_string()+"\n",create_mode=CreateNew)
+    assert_eq(code,0,msg=mode);println("PASS "+mode)
+  }
+  @fs.write_file(root+"/READ_ONLY_QUALIFICATION_COMPLETE","DIGITAL_PHYSICAL_REOPENED_AUDIT_PASS_NOT_PROGRAMMED\n",create_mode=CreateNew)
+  println("DIGITAL_PHYSICAL_REOPENED_AUDIT_PASS_NOT_PROGRAMMED")
+}

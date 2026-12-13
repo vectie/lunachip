@@ -1,0 +1,52 @@
+----
+import { "moonbitlang/async@0.22.11/fs", "moonbitlang/async@0.22.11/shell", "moonbitlang/core/env", "moonbitlang/x@0.5.9/crypto" }
+----
+fn quote(s : String) -> String {"'"+s.replace_all(old="'",new="'\\''")+"'"}
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn main {
+  guard @env.args()[1:] is [tag,checkpoint] && ["v8","v9","v11","v12","v13","v14","v15","v16","v17"].contains(tag) &&
+    checkpoint.length()==64 && checkpoint.to_array().all(c=>"0123456789abcdef".contains(c.to_string())) else {
+    fail("FAILED_ROUTE_TAG EXACT_ROUTED_DCP_SHA256")
+  }
+  let root="/work/builds/pblaze3-metadata-prefetch-20261208-a1"
+  let output=root+"/reset-inspection-"+tag
+  let board="a9ad1f6087755963a7c15d97b9ce22732b0f8511b3c4751176fce4eacdcd8e2e"
+  assert_false(@fs.exists(output))
+  assert_eq(@fs.read_file(root+"/route-"+tag+".exit").text().trim(),"1")
+  assert_eq(hash(@fs.read_file(root+"/local-route-"+tag+"/routed-candidate.dcp").binary()),checkpoint)
+  assert_eq(hash(@fs.read_file(root+"/board-v1/SHA256SUMS").binary()),board)
+  let template="scripts/pblaze3-contiguous-reset-inspect.mbtx"
+  let previous=@fs.read_file(template).text()
+  let old_checkpoint="beefac24e40acc4c6ed2017a14076de4069e773d21fafab13051082c594fe99c"
+  let old_board="06ef8568abbf2cac6f0bf3074ad263fd3ab4b9c6757d7a91851a301a8854ec8b"
+  assert_eq(previous.split(old_checkpoint).count(),2);assert_eq(previous.split(old_board).count(),2)
+  let text=previous.replace(old=old_checkpoint,new=checkpoint).replace(old=old_board,new=board)
+    .replace(old="E143_COMPLETE_RESET_REPLICA_INVENTORY_AND_INPUT_NETS_PASS",new="MFP1_COMPLETE_RESET_REPLICA_INVENTORY_AND_INPUT_NETS_PASS")
+  let lines=text.split("\n").filter_map(line=>line.split_once("#|").map(pair=>pair.1.to_owned())).to_array()
+  assert_true(lines.length()>25)
+  let tcl=lines.join("\n")+"\n"
+  for forbidden in ["set_property","connect_net","create_cell","route_design","phys_opt_design"] {assert_false(tcl.contains(forbidden))}
+  @fs.mkdir(output)
+  @fs.write_file(output+"/inspect.tcl",tcl,create_mode=CreateNew)
+  @fs.write_file(output+"/driver.mbtx",@fs.read_file("scripts/pblaze3-metaprefetch-reset-inspect.mbtx").binary(),create_mode=CreateNew)
+  let inputs=StringBuilder()
+  for path in [template,"scripts/pblaze3-metaprefetch-reset-inspect.mbtx",root+"/board-v1/SHA256SUMS",root+"/route-"+tag+".tcl"] {
+    inputs.write_string(hash(@fs.read_file(path).binary())+"  "+path+"\n")
+  }
+  @fs.write_file(output+"/inputs.sha256",inputs.to_string(),create_mode=CreateNew)
+  let ssh=["-o","ControlMaster=no","-o","ControlPath=none","-i","/data/lunachip-prx100/vm/id_ed25519","-o","UserKnownHostsFile=/data/lunachip-prx100/vm/known_hosts","-p","22240"]
+  let peer="builder@127.0.0.1"
+  let vm_script=root+"-reset-inspect-"+tag+".tcl"
+  let vm_report=root+"-reset-inspection-"+tag+".txt"
+  let dcp=root+"-route-"+tag+"/routed-candidate.dcp"
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),output+"/inspect.tcl",peer+":"+vm_script]).run()
+  let command=["/tools/amd-2026.1/2026.1/Vivado/bin/vivado","-mode","batch","-nojournal","-nolog","-source",vm_script,"-tclargs",root+"-board-v1",dcp,vm_report]
+  let code=@shell.Cmd("ssh",ssh+[peer,command.map(quote).join(" ")],stdout=ToFile(output+"/inspect.console"),stderr=ToFile(output+"/inspect.stderr")).status()
+  @fs.write_file(output+"/inspect.exit",code.to_string()+"\n",create_mode=CreateNew)
+  assert_eq(code,0)
+  @shell.Cmd("rsync",["-a","--checksum","-e","ssh "+ssh.map(quote).join(" "),peer+":"+vm_report,output+"/complete-reset-inventory.txt"]).run()
+  let result=@shell.Cmd("ssh",ssh+[peer,"sha256sum "+quote(dcp)]).output();result.check()
+  assert_eq(result.stdout().trim(),checkpoint+"  "+dcp)
+  @fs.write_file(output+"/READ_ONLY_COMPLETE",checkpoint+"\n",create_mode=CreateNew)
+  println("MFP1_COMPLETE_READ_ONLY_RESET_INVENTORY_RETAINED_NOT_A_PROGRAMMING_GATE")
+}

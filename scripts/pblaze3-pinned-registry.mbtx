@@ -1,0 +1,92 @@
+///|
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/crypto",
+}
+
+///|
+async fn main {
+  guard @env.args()[1:] is [out] && !@fs.exists(out) else {
+    fail("NEW_PINNED_REGISTRY_INSPECTION_DIRECTORY")
+  }
+  let common = [
+    "--silent", "--show-error", "--fail", "--connect-timeout", "10", "--max-time",
+    "60",
+  ]
+  let token_result = @shell.Cmd(
+    "curl",
+    common +
+    [
+      "https://ghcr.io/token?service=ghcr.io&scope=repository:zubax/zubax-fpga-toolchain-oss:pull",
+    ],
+  ).output()
+  guard token_result.exit_code() == 0 else {
+    fail("registry authorization request failed")
+  }
+  guard @json.parse(token_result.stdout()) is { "token": String(token), .. } else {
+    fail("anonymous registry authorization unavailable")
+  }
+  let digest = "10433156fa7d19e5e15d09dd0dc348faf981325a8685af92f3864c2a25aa1775"
+  let manifest = @shell.Cmd(
+    "curl",
+    common +
+    [
+      "--header",
+      "Authorization: Bearer " + token,
+      "--header",
+      "Cache-Control: no-cache",
+      "--header",
+      "Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.index.v1+json",
+      "https://ghcr.io/v2/zubax/zubax-fpga-toolchain-oss/manifests/sha256:" +
+      digest +
+      "?lunachip=20261120-fusion",
+    ],
+  ).output()
+  guard manifest.exit_code() == 0 else {
+    fail("pinned manifest transfer failed")
+  }
+  let bytes = @utf8.encode(manifest.stdout())
+  assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(bytes)), digest)
+  @fs.mkdir(out)
+  @fs.write_file(out + "/manifest.json", bytes, create_mode=CreateNew)
+  for
+    blob in [
+      "8c8c2299e36f80c4e8f3ac36d316b963ec1d483ca48cd1b5564ed5a5ef1e2417", "4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+    ] {
+    let file = out + "/" + blob + ".gz"
+    let fetched = @shell.Cmd(
+      "curl",
+      common +
+      [
+        "--location",
+        "--header",
+        "Authorization: Bearer " + token,
+        "--header",
+        "Cache-Control: no-cache",
+        "--output",
+        file,
+        "https://ghcr.io/v2/zubax/zubax-fpga-toolchain-oss/blobs/sha256:" +
+        blob +
+        "?lunachip=20261120-fusion",
+      ],
+    ).output()
+    guard fetched.exit_code() == 0 else {
+      fail("pinned blob transfer failed: " + blob)
+    }
+    let content = @fs.read_file(file).binary()
+    assert_eq(@crypto.bytes_to_hex_string(@crypto.sha256(content)), blob)
+    println(
+      "PINNED_TAIL_BLOB_VERIFIED " +
+      blob +
+      " bytes=" +
+      content.length().to_string(),
+    )
+  }
+  // The anonymous bearer is intentionally neither printed nor retained.
+  println("PINNED_MANIFEST_VERIFIED " + digest)
+}

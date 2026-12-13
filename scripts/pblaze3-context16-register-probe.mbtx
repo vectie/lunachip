@@ -1,0 +1,71 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  guard @env.args()[1:] is [output] && !@fs.exists(output) else { fail("FRESH_READ_ONLY_TCL") }
+  let script =
+    #|if {[version -short] ne {2026.1} || $argc!=2} {error {CHECKPOINT FRESH_OUTPUT}}
+    #|lassign $argv checkpoint output
+    #|foreach v {checkpoint output} {set $v [file normalize [set $v]]}
+    #|if {[file exists $output]} {error {fresh output required}}
+    #|if {[lindex [exec sha256sum $checkpoint] 0] ne {c7c1c975cdca189d27aca9d5afe23ea96c55833d9177d89b875300a85ec33970}} {error {observed checkpoint required}}
+    #|file mkdir $output; cd $output
+    #|set f [open physical.txt {WRONLY CREAT EXCL}]
+    #|puts $f [exec sha256sum $checkpoint [file normalize [info script]]]
+    #|set_param general.maxThreads 8
+    #|open_checkpoint $checkpoint
+    #|set w {pblaze3_i/weight_width/inst/gen_downsizer.gen_simple_downsizer.axi_downsizer_inst/USE_READ.read_addr_inst/cmd_queue/inst}
+    #|set p [get_pins $w/next_word0_carry_i_7__0/I0]
+    #|set net [get_nets -top_net_of_hierarchical_group -segments -of_objects $p]
+    #|set driver [get_pins -leaf -of_objects [get_nets -segments $net] -filter {DIRECTION == OUT}]
+    #|set reg [get_cells -of_objects $driver]
+    #|if {[llength $reg]!=1 || [get_property REF_NAME $reg] ne {FDRE}} {error {observed FDRE required}}
+    #|puts $f "SOURCE reg=$reg ref=[get_property REF_NAME $reg] loc=[get_property LOC $reg] bel=[get_bels -of_objects $reg]"
+    #|foreach property {INIT IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {puts $f "PARAM $property=[get_property $property $reg]"}
+    #|foreach pin [get_pins -of_objects $reg] {
+    #| set n [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| set d [get_pins -leaf -of_objects [get_nets -segments $n] -filter {DIRECTION == OUT}]
+    #| set s [get_pins -leaf -of_objects [get_nets -segments $n] -filter {DIRECTION == IN}]
+    #| puts $f "PIN $pin net=$n drivers=$d fanout=[llength $s]"
+    #| if {[get_property DIRECTION $pin] eq {OUT}} {foreach sink $s {puts $f "SINK $sink loc=[get_property LOC [get_cells -of_objects $sink]]"}}
+    #|}
+    #|foreach {region xmin xmax ymin ymax} {weight 99 109 73 83 host 88 98 80 90} {
+    #|for {set x $xmin} {$x<=$xmax} {incr x} {
+    #| for {set y $ymin} {$y<=$ymax} {incr y} {
+    #|  set site [get_sites -quiet SLICE_X${x}Y${y}]
+    #|  if {[llength $site]!=1} {continue}
+    #|  set occupied {}; set free {}
+    #|  foreach leaf {AFF BFF CFF DFF A5FF B5FF C5FF D5FF} {
+    #|   set bel [get_bels -quiet $site/$leaf]
+    #|   if {[llength $bel]!=1} {continue}
+    #|   set cells [get_cells -quiet -of_objects $bel]
+    #|   if {[llength $cells]} {lappend occupied $cells} elseif {[get_property IS_USED $bel] in {0 false FALSE} && [get_property PROHIBIT $bel] ni {1 true TRUE} && [get_property IS_RESERVED $bel] ni {1 true TRUE}} {lappend free $bel}
+    #|  }
+    #|  if {[llength $free]} {puts $f "CANDIDATE region=$region site=$site occupied=$occupied free=$free"}
+    #| }
+    #|}
+    #|}
+    #|set h {pblaze3_i/memory/s00_couplers/auto_us/inst/gen_upsizer.gen_full_upsizer.axi_upsizer_inst/USE_READ.read_addr_inst/GEN_CMD_QUEUE.cmd_queue}
+    #|set hp [get_pins $h/s_axi_rdata\[127\]_INST_0_i_10/I3]
+    #|set hn [get_nets -top_net_of_hierarchical_group -segments -of_objects $hp]
+    #|set hd [get_pins -leaf -of_objects [get_nets -segments $hn] -filter {DIRECTION == OUT}]
+    #|set hr [get_cells -of_objects $hd]
+    #|if {[llength $hr]!=1 || [get_property REF_NAME $hr] ne {FDRE}} {error {observed host FDRE required}}
+    #|puts $f "HOST_SOURCE reg=$hr loc=[get_property LOC $hr] bel=[get_bels -of_objects $hr]"
+    #|foreach property {INIT IS_C_INVERTED IS_D_INVERTED IS_R_INVERTED} {puts $f "HOST_PARAM $property=[get_property $property $hr]"}
+    #|foreach pin [get_pins -of_objects $hr] {
+    #| set n [get_nets -top_net_of_hierarchical_group -segments -of_objects $pin]
+    #| puts $f "HOST_REG_PIN $pin net=$n"
+    #|}
+    #|foreach suffix {{s_axi_rdata[127]_INST_0_i_8} {s_axi_rdata[127]_INST_0_i_8_replica_1}} {
+    #| set c [get_cells $h/$suffix]
+    #| puts $f "HOST cell=$c ref=[get_property REF_NAME $c] init=[get_property INIT $c] loc=[get_property LOC $c]"
+    #| for {set i 0} {$i<6} {incr i} {puts $f "HOST_INPUT index=$i net=[get_nets -top_net_of_hierarchical_group -segments -of_objects [get_pins $c/I$i]]"}
+    #|}
+    #|puts $f {READ_ONLY_REGISTER_PROBE_PASS}; close $f
+  @fs.write_file(output,script,create_mode=CreateNew)
+}

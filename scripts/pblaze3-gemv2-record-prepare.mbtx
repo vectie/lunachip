@@ -1,0 +1,36 @@
+----
+import {"moonbitlang/async@0.22.11/fs"}
+----
+async fn main {
+  let old="/work/builds/pblaze3-scratch-20261211-a1"
+  let retain=@fs.read_file(old+"/final-tools/pblaze3-scratch-retain.mbtx").text()
+    .replace_all(old="pblaze3-scratch-20261211-a1",new="pblaze3-gemv2-20261212-a1")
+    .replace_all(old="evaluation-v2.json",new="gemv-benefit-v1.json")
+    .replace_all(old="Includes SLD1 attempts",new="Includes G2R1 attempts")
+  @fs.write_file("scripts/pblaze3-gemv2-retain.mbtx",retain,create_mode=CreateNew)
+  let review=
+    #|----
+    #|import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/core/json"}
+    #|----
+    #|async fn main {
+    #| let root="/work/builds/pblaze3-gemv2-20261212-a1"
+    #| guard @json.parse(@fs.read_file(root+"/closeout.json").text()) is {"status":"VALIDATED_G2R1_PHYSICAL_EXPERIMENT","inputs":Object(inputs),..} else {fail("completed experiment")}
+    #| let files=inputs.keys().to_array().filter(x=> !x.has_suffix(".bit"))
+    #| for name in ["closeout.json","summary-v1/results.tsv","physical-v1/diagnostic-routed.txt","physical-v1/utilization.rpt","physical-v1/timing.rpt","physical-v1/drc.rpt","physical-v1/BUILD_COMPLETE","physical-v1/worst-setup.rpt","physical-v1/worst-hold.rpt","board-v1/job.json","board-v1/dual-vector-source-identity.json","control-positive-input-v4/scope.json","control-positive-v4/formal.stdout","control-negative-v3/formal.stdout","formal-attempts-v1.txt","moon-version-v1.log","moon-tools-v1.sha256","xsim-v2/simulate.console","replay-v2/replay.log"] {if !files.contains(name) {files.push(name)}}
+    #| for name in ["route-v1.log","opt-v1.log","cost-retry-v1.log","cost-retry-v1.stderr"] {if !files.contains(name) {files.push(name)}}
+    #| for name in @fs.readdir(root,sort=true) {
+    #|  if name.has_prefix("physical-run-") {
+    #|   for file in ["PASS","inputs.sha256","commands.json","profile-report.json","benchmark/speculative-result.json","benchmark/speculative-measurements.json","benchmark/stream-geometry.json","benchmark/shared-load.json","benchmark/gemv-rows2.json"] {files.push(name+"/"+file)}
+    #|  }
+    #| }
+    #| assert_eq(files.filter(x=>x.has_suffix("/profile-report.json")).length(),14)
+    #| for name in files {assert_true(@fs.exists(root+"/"+name),msg=name)}
+    #| files.sort()
+    #| @fs.write_file(root+"/review-files.txt",(files+["review-files.txt","review-sha256.txt"]).join("\n")+"\n",create_mode=CreateNew)
+    #| let result=@shell.Cmd("sha256sum",files+["review-files.txt"],cwd=root).output();result.check()
+    #| @fs.write_file(root+"/review-sha256.txt",result.stdout(),create_mode=CreateNew)
+    #| println("G2R1_CONCISE_REVIEW_INPUTS_READY")
+    #|}
+  @fs.write_file("scripts/pblaze3-gemv2-review-files.mbtx",review+"\n",create_mode=CreateNew)
+  println("G2R1_RETENTION_TOOLS_READY")
+}

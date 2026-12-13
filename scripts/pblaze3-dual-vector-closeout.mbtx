@@ -1,0 +1,60 @@
+----
+import {"moonbitlang/async@0.22.11/fs","moonbitlang/async@0.22.11/shell","moonbitlang/x@0.5.9/crypto"}
+----
+fn hash(b : Bytes) -> String {@crypto.bytes_to_hex_string(@crypto.sha256(b))}
+async fn scan(root : String,relative : String,inventory : Map[String,String]) -> Unit {
+  for name in @fs.readdir(root+"/"+relative,sort=true) {
+    let path=if relative=="" {name} else {relative+"/"+name}
+    if name.has_suffix(".dcp") {continue}
+    assert_false(["_build","obj_dir","ccache",".Xil","xsim.dir"].contains(name),msg=path)
+    match @fs.kind(root+"/"+path,follow_symlink=false) {
+      Directory=>scan(root,path,inventory)
+      Regular=>inventory[path]=hash(@fs.read_file(root+"/"+path).binary())
+      _=>fail("nonregular evidence: "+path)
+    }
+  }
+}
+async fn main {
+  let name="pblaze3-dual-vector-20261210-a1"
+  let root="/work/builds/"+name
+  let source="/work/src/moonbit1-migration-20261128"
+  let base="/work/builds/pblaze3-descriptor-prefetch-20261209-a1/source-final-v1"
+  let output="/mnt/lunachip-archive/"+name
+  assert_false(@fs.exists(output))
+  for marker in ["lunachip-phase-v1/PASS","lunaflux-phase-v1/PASS","replay-v1/PASS","formal-split-v1/PASS","layout-v2/checkpoint-proof.json","closeout-v1.json"] {
+    assert_true(@fs.exists(root+"/"+marker),msg=marker)
+  }
+  @shell.Cmd("moon",["run","scripts/pblaze3-prefetch-source.mbtx",source+"/lunachip",source+"/lunaflux",base,base,root+"/source-v1"],
+    stdout=ToFile(root+"/source-v1.log"),stderr=ToFile(root+"/source-v1.stderr")).run()
+  for repo in ["lunachip","lunaflux"] {
+    @shell.Cmd("moon",["run","scripts/pblaze3-source-freeze-receipt.mbtx",source+"/"+repo,root+"/source-v1/"+repo+"/CURRENT_SOURCE_SHA256SUMS",root+"/"+repo+"-phase-v1/test.log",root+"/"+repo+"-source-receipt-v1"],
+      stdout=ToFile(root+"/"+repo+"-source-receipt-v1.log"),stderr=ToFile(root+"/"+repo+"-source-receipt-v1.stderr")).run()
+  }
+  @shell.Cmd("mountpoint",["-q","/mnt/lunachip-archive"]).run()
+  @fs.mkdir(output)
+  let sums=StringBuilder()
+  let mut files=0
+  let mut bytes=0L
+  for task in [name,"pblaze3-lossless-next-20261210-a1"] {
+    let origin="/work/builds/"+task
+    let destination=output+"/"+task
+    let before : Map[String,String]=Map([]);scan(origin,"",before)
+    @shell.Cmd("rsync",["-a","--exclude=*.dcp",origin+"/",destination+"/"]).run()
+    let after : Map[String,String]=Map([]);scan(origin,"",after)
+    let retained : Map[String,String]=Map([]);scan(destination,"",retained)
+    assert_eq(before.length(),after.length());assert_eq(before.length(),retained.length())
+    let paths=before.keys().to_array();paths.sort()
+    for path in paths {
+      assert_eq(before.get(path),after.get(path));assert_eq(before.get(path),retained.get(path))
+      let a=@fs.read_file(origin+"/"+path).binary()
+      assert_eq(a,@fs.read_file(destination+"/"+path).binary(),msg=path)
+      files+=1;bytes+=a.length().to_int64()
+      sums.write_string(before[path]+"  "+task+"/"+path+"\n")
+    }
+  }
+  @fs.write_file(output+"/SHA256SUMS",sums.to_string(),create_mode=CreateNew)
+  @fs.write_file(output+"/RECOVERY.json",({"status":"VERIFIED_PROTOTYPE_ARCHIVE",
+    "files":files,"bytes":bytes,"sha256_inventory":hash(@fs.read_file(output+"/SHA256SUMS").binary()),
+    "scope":"Complete selected evidence byte comparison and checksums. Includes failed attempts. Regenerable DCPs omitted, remain on NVMe/VM; no compiler caches. Source overlay references retained DPF1 snapshot. This is not hardware deployment, full Qwen logits or a new tokens/s claim. No source/evidence paths removed."}:Json).stringify(indent=2)+"\n",create_mode=CreateNew)
+  println("PROTOTYPE_RECOVERY_VERIFIED files=\{files} bytes=\{bytes}")
+}
