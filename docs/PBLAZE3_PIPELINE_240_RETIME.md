@@ -14,7 +14,7 @@ the accepted 120/300/200 MHz E141 image are immutable.
 
 The measured baseline remains 7.764794490 tokens/s, 128.786409 ms/output,
 123.520807 ms FPGA time, 14822496.875 scheduler cycles/output, and physical
-matrix weight bandwidth 10.673413 GB/s (83.386041% of MIG peak; wall-time
+matrix weight bandwidth 10.673413 GB/s (83.386041% of MIG peak, wall-time
 utilization 63.269285%). No new result is implied by these starting numbers.
 
 ## Implemented register changes
@@ -22,13 +22,13 @@ utilization 63.269285%). No new result is implied by these starting numbers.
 1. In the staged-rounding profile, move the existing input register from raw
    FP32 operands to prepared 24-bit DSP significands. Capture exponent, sign
    and exceptional-value metadata on the same edge. Preserve the six-edge
-   multiplier and initiation interval one; do not add an accumulation edge.
+   multiplier and initiation interval one. Do not add an accumulation edge.
 2. Move normalization's coarse 32/16-bit shifts before the existing product
    merge register. Keep the 8/4/2/1-bit fine shifts after it. Carry the two
    coarse shift bits with the product and reconstruct the full six-bit
    distance for exponent correction. Zero retains distance 63. Express the
    exact partial-product merge as a 36-bit upper sum plus untouched low bits.
-   This may trade one critical path for another; only physical results can
+   This may trade one critical path for another. Only physical results can
    establish a gain.
 3. Capture the complete returning matrix result, slot and accepted-valid token
    before writing the distributed row-result memories. Keep one packet per
@@ -42,7 +42,7 @@ Prove the merge plus split-normalization identity for all 83 input bits
 (two arbitrary 36-bit partial products and an 11-bit exponent). Replay full
 FP32 multiplication against CPU rounding, including exceptional values,
 subnormals, continuous inputs and reset. Preserve original-order dependent
-accumulation II=4 and complete row outputs; 240 MHz/4 equals the accepted
+accumulation II=4 and complete row outputs. 240 MHz/4 equals the accepted
 120 MHz/2 term rate. No timing qualification follows from that arithmetic.
 
 Test consecutive result packets, slot boundaries, reset/faults with a captured
@@ -57,7 +57,7 @@ weights/programs, one start per output and reference/logits readback outside
 timing. Compare every one of 151936 FP32 logits at each measured position.
 Retain the established Hello/four-position/six-trial workload and actual clock
 conversion. Report host/FPGA time, cycles, physical bytes and both matrix-scoped
-and wall-time bandwidth; do not report a frequency-derived tokens/s estimate.
+and wall-time bandwidth. Do not report a frequency-derived tokens/s estimate.
 
 Current status: implementation and validation in progress. No new bitstream
 has been accepted or programmed, and no new full-model performance is measured.
@@ -66,7 +66,7 @@ has been accepted or programmed, and no new full-model performance is measured.
 
 Working evidence: `/work/builds/pblaze3-retime240-20261123-a1` on .191.
 The exact old routed checkpoint was reopened read-only. Its critical DSP
-`core_i/lc_n4857_reg` has AREG=0, BREG=0, MREG=0, PREG=1; the DSP-input
+`core_i/lc_n4857_reg` has AREG=0, BREG=0, MREG=0, PREG=1. The DSP-input
 change therefore targets an observed mapping, not an assumed one. The new
 mapping still requires a fresh synthesis and physical report.
 
@@ -78,8 +78,8 @@ mapping still requires a fresh synthesis and physical report.
   reset. The target retains six edges and initiation interval one.
 - `result-capture-native-v1.log`: 540 edges and 64 lanes pass uninterrupted
   packet capture, ReadOld collisions and reset/fault cancellation.
-- `ordered-reduction-native-v1.log`: both ordered-reduction tests pass;
-  target feedback remains II=4, including chained rows and fallback/reset.
+- `ordered-reduction-native-v1.log`: both ordered-reduction tests pass.
+  Target feedback remains II=4, including chained rows and fallback/reset.
 - `check-v2.log`: native deny-warn checking passes after these changes.
 
 Pinned Yosys lowering/memory/SCC checks and the exact new core's 1072-bit
@@ -89,7 +89,7 @@ SWG1, argmax drainage, reset/fault handling and reduction II=4. The cumulative
 `validation-v1/SIMULATION_COMPLETE` includes the new retiming receipt.
 
 The complete 512x3072 E141 matrix test changes from 52996 to 53008 testbench
-edges (+12, approximately 0.023%); the 64x1024 case remains 16030 edges.
+edges (+12, approximately 0.023%). The 64x1024 case remains 16030 edges.
 This is extra result-drain latency, not a changed accumulation issue interval.
 It is not a whole-model timing measurement. The compared old log is
 `pblaze3-pipeline240-20261122-a1/system-replay-v20/replay.log`.
@@ -104,15 +104,15 @@ The new accelerator synthesis checkpoint is
 SHA256 `c34a7cfb3efce2668b459e9aac20954353de85e062d74323209a40a9185d7222`.
 `dsp-synth-v1/dsp-registers.tsv` finds 69 core DSPs: all have AREG enabled,
 and 68 have BREG enabled. The remaining `inst/core_i/lc_n11095_reg` has
-AREG=1, BREG=0, MREG=0, PREG=1. This is an out-of-context synthesis mapping;
-it must not be presented as final routed timing or proof that all DSP input
+AREG=1, BREG=0, MREG=0, PREG=1. This is an out-of-context synthesis mapping.
+It must not be presented as final routed timing or proof that all DSP input
 paths have closed. Frozen native regression and physical timing are pending.
 
 The first full native regression was deliberately interrupted with exit 130
-before the next source change; it is not a passing regression. Its empty
+before the next source change. It is not a passing regression. Its empty
 buffered log and exact owned process inventory are retained. The preceding
 campaign's completed full regression took about 78 minutes. Run it again on
-the final frozen candidate; targeted proofs and exact whole-system replay
+the final frozen candidate. Targeted proofs and exact whole-system replay
 remain required on every intermediate board.
 
 The first candidate's unplaced optimized report identifies the unchanged
@@ -125,11 +125,11 @@ edge and is restricted to the full compact strided/prefetch profile.
 All 68 raw request bits must pass equivalence without assumptions, followed
 by the exact new bridge's bounded proof, negative control and replay.
 The first two native request test attempts used a filename as a test-name
-glob and ran zero tests; `request-bounds-native-v1.log` and `v2` are not
+glob and ran zero tests. `request-bounds-native-v1.log` and `v2` are not
 qualification evidence. The corrected file-path invocation in
 `request-bounds-native-v3.log` runs and passes the intended test.
 
-`digital-v2` changes only bridge RTL; its core and controller files compare
+`digital-v2` changes only bridge RTL. Its core and controller files compare
 byte-for-byte with `digital-v1`. `request-bounds-formal-v1/receipt.json`
 passes all 68 unconstrained input bits. The corresponding negative proof
 fails with a counterexample as intended. The actual optimized bridge's
@@ -137,7 +137,7 @@ replay and protocol negative control pass. Positive BMC40 also passes for the
 exact emitted bridge (907 seconds). The second candidate's functional source
 is preserved in `source-v2`. Its full native regression was also interrupted
 with exit 130 before the descriptor-routing fix below. Neither interrupted
-run qualifies a candidate; the final frozen source still requires a complete
+run qualifies a candidate. The final frozen source still requires a complete
 regression.
 
 The second bundle is `board-v2`, inventory SHA256
@@ -147,15 +147,15 @@ complete Verilator system replay pass. `validation-v2/SIMULATION_COMPLETE`
 records their cumulative receipt, including the new parallel bounds check.
 `xsim-v2/SIMULATION_COMPLETE` also passes both vendor XPM groups, including
 E141 reset, all matrix sizes and the uncompressed comparison. The simulated
-periods are rounded to 240.038/299.940 MHz; hardware remains constrained to
+periods are rounded to 240.038/299.940 MHz. Hardware remains constrained to
 exactly 240/300 MHz. Physical implementation remains a separate gate.
 
 ## First candidate placement, not timing qualification
 
 The completed placed checkpoint SHA256 is
 `fa2b3d00c454585c8ae8d9bf1ea2b7cd027d4fe8edb0c6a0053ef606654be394`.
-Its WNS is -2.862 ns, TNS -31527.324 ns, with 34033 failing setup endpoints;
-unfixed placed hold is -2.045 ns. The prior board-v19's corresponding placed
+Its WNS is -2.862 ns, TNS -31527.324 ns, with 34033 failing setup endpoints.
+Unfixed placed hold is -2.045 ns. The prior board-v19's corresponding placed
 WNS was -3.031 ns. Neither placed estimate is a routed acceptance or Fmax.
 All twelve constrained module-boundary classes still fail setup at placement.
 
@@ -165,7 +165,7 @@ The worst DSP operand path is now a BRAM read through three LUT levels to
 a registered DSP input (-1.608 ns). The worst unregistered DSP operand path
 is +0.430 ns at this stage. These observations do not establish routed closure.
 
-The three result-slot bits now have FDRE drivers rather than RAMB18E1 drivers,
+The three result-slot bits now have FDRE drivers instead of RAMB18E1 drivers,
 but each still has 2945 sinks at placement. The default physical optimizer
 moves these FFs without splitting their load. The next route driver
 `scripts/pblaze3-result-tag-route.mbtx` requests vendor physical replication
@@ -177,7 +177,7 @@ No replication gain is claimed before that driver actually runs.
 At the same accelerator synthesis boundary, LUTs change from 88060 to 87306
 (-754), FFs from 127242 to 129951 (+2709), while BRAM tiles remain 396 and
 DSPs remain 133. These counts exclude top-level transport/debug overhead and
-later physical replication; they are not whole-board utilization figures.
+later physical replication. They are not whole-board utilization figures.
 
 ## Descriptor route bypass found after routing
 
@@ -189,8 +189,8 @@ This is a routed intermediate checkpoint, before final physical optimization.
 The main descriptor admission decision was already registered, but matrix,
 unary, vector and reduction fast-path eligibility was still recomputed after
 that boundary. It includes full-width span sums and comparisons. The third
-candidate registers these descriptor-only decisions during serial fetch;
-words 0..10 are stable before the reserved tail finishes. Current admission,
+candidate registers these descriptor-only decisions during serial fetch.
+Words 0..10 are stable before the reserved tail finishes. Current admission,
 reset and the external `unary_legacy` input retain their existing ownership.
 There is no added admission edge or accumulation recurrence edge.
 
@@ -199,15 +199,15 @@ test and the new sixteen-route boundary test, including two complete programs
 with opposite consecutive vector/scalar routes and no intervening reset.
 `system-replay-v3/PASS`, `yosys-v3/PASS` and the new exact ingress proof pass.
 The cumulative `validation-v3/SIMULATION_COMPLETE` contains the descriptor
-route receipt. Both vendor XPM groups also pass in `xsim-v3`; the complete
+route receipt. Both vendor XPM groups also pass in `xsim-v3`. The complete
 512x3072 E141 matrix remains 53008 testbench edges, preserving the preceding
 candidate's latency. Frozen full native regression and physical qualification
 are still required.
 
 `digital-v3` was launched before the CLI rebuild finished and lacks the new
-route metadata; it is retained as a stale, nonqualifying export. The board
+route metadata. It is retained as a stale, nonqualifying export. The board
 builder requires that metadata. Re-export only after the build has completed,
-to the fresh `digital-v4` directory; never substitute the stale export.
+to the fresh `digital-v4` directory. Never substitute the stale export.
 
 The first helper rebuilds accidentally used a target directory already
 ending in the `.mbtx` filename. Moon appended that filename again, leaving
@@ -215,30 +215,30 @@ the invoked canonical executable stale. The changed route driver's argument
 guard rejected execution. Rebuild with parent directory
 `/work/cache/pblaze3-automation`, wait for completion, then regenerate the
 bundle/driver and compare exact files before reusing any existing replay.
-Preserve failed preparation logs; no programming used these attempts.
+Preserve failed preparation logs. No programming used these attempts.
 
 After correcting the cache path, the new builder's `board-base-v4` compares
 byte-for-byte with `board-base-v3` (completed `diff -rq`, exit zero). Thus the
 already generated `board-v3` RTL and its exact arithmetic/replay evidence
-remain usable; no metadata or RTL discrepancy is hidden by the retry.
+remain usable. No metadata or RTL discrepancy is hidden by the retry.
 The new route driver resolves the captured slot to `lc_n3931` from this IR,
 and checks that IR's hash before operating on the implemented FDRE drivers.
 
 The superseded first and second physical jobs were stopped with exit 143
 after the descriptor bypass was identified. The first retains a complete
 pre-physical-retiming routed checkpoint, SHA256
-`d3a7828be3640389ed47f7c9ff5a7a9d19487ade724e1c428d5a91756a9c13ff`;
-its top setup report SHA256 is
+`d3a7828be3640389ed47f7c9ff5a7a9d19487ade724e1c428d5a91756a9c13ff`.
+Its top setup report SHA256 is
 `5b40566c928e816d759ad8ec66cc1bc0fe8cab0bf78ec4b07c11770f61ac865d`.
 Do not describe either stopped job as a completed final timing qualification.
 The third candidate (`board-v3`, from `digital-v4`) is the active physical run.
 
 Read-only DSP diagnosis of the retained routed checkpoint identifies a
 different bottleneck: `lc_n177_reg[14]` directly drives a registered DSP
-operand over a 24-load net. Slack is -1.602 ns; data delay is 5.384 ns,
+operand over a 24-load net. Slack is -1.602 ns. Data delay is 5.384 ns,
 including 5.161 ns routing (95.858%) and zero combinational logic levels.
 The worst unregistered DSP operand path is +0.003 ns in this checkpoint.
-The original large unregistered-DSP setup problem has moved; enabled AREG
+The original large unregistered-DSP setup problem has moved. Enabled AREG
 and BREG alone do not establish closure.
 
 The active physical driver also selects actual failing direct FDRE-driven
@@ -250,14 +250,14 @@ No gain is claimed before the candidate's physical run measures it.
 
 The retained routed checkpoint has 275269/275269 routable nets connected and
 zero routing errors. Setup still fails: WNS -2.183 ns, TNS -29945.551 ns,
-37474 failing endpoints. Hold is +0.039 ns with zero failures; pulse-width
+37474 failing endpoints. Hold is +0.039 ns with zero failures. pulse-width
 checks have zero failures. All twelve constrained accelerator boundary
 classes fail setup. Whole-board utilization at this checkpoint is 127802
 LUTs (62.71%), 185055 registers (45.40%), 47776 slices (93.77%), 421 BRAM
-tiles (94.61%) and 133 DSPs (15.83%). Slice/BRAM occupancy, rather than the
+tiles (94.61%) and 133 DSPs (15.83%). Slice/BRAM occupancy, instead of the
 DSP count alone, is relevant when assessing placement and long nets.
-`report_qor_suggestions` is unavailable with the selected BASIC license;
-that optional advisory is explicitly caught and is separate from the actual
+`report_qor_suggestions` is unavailable with the selected BASIC license.
+That optional advisory is explicitly caught and is separate from the actual
 timing, utilization and route-status reports above.
 
 The same routed control-set report has 4229 control sets (2795 minimum,
@@ -297,7 +297,7 @@ The third physical flow actually replicates all three captured-tag nets and
 five drivers carrying 589, 788, 664, 580 and 324 loads. The worst DSP path
 before and after this scoped operation remains -1.623 ns: it is a scratch
 BRAM read through three LUT levels, outside the selected direct-FDRE scope.
-These are post-placement observations; final routing is still required.
+These are post-placement observations. Final routing is still required.
 
 The third initial routed checkpoint is SHA256
 `22f3dc470151ff67364eb31b913549355ad47de3817b7a2c4cc208fb4dbfac80`.
@@ -309,7 +309,7 @@ selection, end-address addition and individual validity predicates across
 existing reserved-word fetch time, retaining live reserved-word checks and
 the existing admission edge. The legacy profile is unchanged. Thirty paired
 legacy/candidate cases cover valid limits, overflow, alignment and reserved
-fields; their tests and the full new system replay are still pending.
+fields. Their tests and the full new system replay are still pending.
 
 The earlier **23-level** report was a different 120 MHz path: from
 `core_i/lc_n76_reg[4]` through request/health/commit logic to
@@ -317,11 +317,11 @@ The earlier **23-level** report was a different 120 MHz path: from
 it has 7.912 ns data delay (1.813 ns logic, 6.099 ns routing), +0.004 ns slack
 and an 8.333 ns period. The 240 MHz path above has a 4.167 ns period. Neither
 level count is a maximum-depth inventory of the entire chip. Different
-primitive mixes and routes prevent inferring delay from the level count;
-these two paths must not be presented as a like-for-like optimization result.
+primitive mixes and routes prevent inferring delay from the level count.
+These two paths must not be presented as a like-for-like optimization result.
 
 The third frozen source completes **1472/1472** native tests. Its log SHA256
-is `f56853b760761a79a82712144f205f554a4ffad16b59ed8315b6d3e5892b25ce`;
+is `f56853b760761a79a82712144f205f554a4ffad16b59ed8315b6d3e5892b25ce`.
 `source-freeze-v3/receipt.json` checks 1696 functional files against the
 pre-regression inventory. Only after that receipt was recorded were the
 fourth-candidate exponent and descriptor-bound edits copied to the host.
@@ -337,10 +337,10 @@ new system replay, frozen regression and physical timing are still required.
 
 Two initial test-fixture attempts are retained as failures, not qualification:
 `exponent-native-v1.log` omitted the explicit startup reset and observed unknown
-register state; `decode-bounds-native-v1.log` placed the DDR address in word 9
+register state. `decode-bounds-native-v1.log` placed the DDR address in word 9
 (immediate) instead of word 8, so its intended rejection-coverage assertion
 failed. The corrected tests explicitly reset and use the published descriptor
-layout; the coverage assertions remain enabled.
+layout. The coverage assertions remain enabled.
 
 Fourth-candidate export is `digital-v5`, with frozen source inventory
 `c7379355135a4b50b8c73ef816996b778adc79934daac79e62b5622270d9ef59`.
@@ -362,9 +362,9 @@ For the level-count comparison, keep the actual path budgets together:
 
 Here “logic levels” counts combinational primitive stages between registers,
 not pipeline clock edges. The first path contains six CARRY4 and seventeen
-LUT stages; the second contains twelve CARRY4 and fourteen LUT stages. Their
+LUT stages. The second contains twelve CARRY4 and fourteen LUT stages. Their
 counts and delays cannot establish how the same function improved. Closure
 requires every constrained path to fit its own clock budget, including net
-delay, clock uncertainty and setup time; adding pipeline registers elsewhere
+delay, clock uncertainty and setup time. Adding pipeline registers elsewhere
 does not establish that. The fourth candidate must measure the exponent and
 descriptor paths again, along with the remaining DSP and control boundaries.

@@ -6,7 +6,7 @@
 The b1 route-v4 image passes independent physical audit and is programmed on
 `.191`. Full Qwen3-0.6B improves to **8.818470132 tokens/s (+1.20394%)**.
 All 24 complete logits match the reference byte-for-byte. The 10 tokens/s
-target remains open; the measured weight wait is essentially unchanged.
+target remains open. The measured weight wait is essentially unchanged.
 
 ## Measured outcome
 
@@ -32,13 +32,13 @@ short-context measurements are not a long-context throughput claim.
 
 The STORE staging counter removes exactly 209280 cycles, matching LunaFlux's
 preparation-time replay count. Including the removed priming work, the plan
-predicts 212550 cycles; the observed total decreases by 212512.792 cycles
+predicts 212550 cycles. The observed total decreases by 212512.792 cycles
 (1.416751944 ms). Other aggregate changes account for the 37.208-cycle
-difference. Host time decreases by 1.365243750 ms; the host-to-FPGA gap grows
+difference. Host time decreases by 1.365243750 ms. The host-to-FPGA gap grows
 by 0.051508194 ms. The six candidate trials span 8.812433–8.823758 tokens/s.
 No numerical approximation, extra accumulation stage or reordered sum is
 used. The normalization timing repair retains the original II=2 and cycle
-latency; its role is physical timing closure, not the measured cycle saving.
+latency. Its role is physical timing closure, not the measured cycle saving.
 
 Weight waiting changes by only -0.000031 ms, and matrix bandwidth is flat.
 The 0.854796 percentage-point whole-output bandwidth improvement follows from
@@ -52,13 +52,13 @@ The matrix phase is 14.579579 ms above the ideal continuous-payload floor of
 12.617094 GB/s useful matrix weight throughput, 98.571043% of MIG peak, to
 reach 10 tokens/s. This is an arithmetic requirement, not an achieved or
 guaranteed memory efficiency. The next weight-layout experiment below must
-be measured, alongside remaining nonmatrix costs, rather than treating all
+be measured, alongside remaining nonmatrix costs, instead of treating all
 32.216599 ms of observed waiting as removable.
 
 Current `other_core` is 8.313380 ms: stream issue 3.422347 ms, ordered-reduction
 gap 1.908207 ms, remaining single STORE fill 1.395200 ms, scratch writeback
-1.047327 ms, and other states 0.540300 ms. These partition that counter;
-opcode durations and load-response counters overlap other views and must not
+1.047327 ms, and other states 0.540300 ms. These partition that counter.
+Opcode durations and load-response counters overlap other views and must not
 be added to it. This round accepts STORE1 and leaves the weight microtile
 layout as an explicitly unimplemented follow-up.
 
@@ -66,9 +66,9 @@ Evidence on `.191`: `/work/builds/pblaze3-store-observer-20261202-b1`:
 `candidate-run-v1/performance.json`, `detail-v1.json`, `measured-v1.json`,
 the six raw trial records, complete logits, cycle profiles, source identities
 and physical reports. Programming used the exact accepted bitstream through
-30 MHz JTAG; inference used PCIe Gen2 x8. `program-v1.log` confirms DONE=1 and
+30 MHz JTAG. Inference used PCIe Gen2 x8. `program-v1.log` confirms DONE=1 and
 CRC_ERROR=0. The programming refresh also reports that the debug hub/ILA was
-not found through that JTAG target; this run does not claim a new ILA capture.
+not found through that JTAG target. This run does not claim a new ILA capture.
 PCIe enumeration, DDR access and complete inference pass independently.
 
 ## Selection
@@ -79,7 +79,7 @@ weight banks fill by physical row pairs while compute iterates columns across
 all row contexts. Starting on one ready row pair cannot sustain that issue
 order. The existing eager loader already releases RAM on its last accepted
 read and prefetches across result retirement. A larger feed improvement needs
-a separately qualified layout/ownership change; no speedup is inferred from
+a separately qualified layout/ownership change. No speedup is inferred from
 the overlapping bank packet/gap counters.
 
 STORE has a deterministic removable pass: each aligned 64-word burst is
@@ -104,13 +104,13 @@ stores retain their acknowledged single-word behavior. DONE/next START and
 argmax publication wait for pending observation stages and open transactions.
 The DDR writer and all weight transactions retain their existing contracts.
 LunaFlux retains preparation-time store-pass counts without scanning in timed
-execution; alignment does not by itself admit the new hardware capability.
+execution. Alignment does not by itself admit the new hardware capability.
 
 All compilation and verification run on `.191` or its existing VM. Require
 native canonical tests for success, failure rollback, nonfinite/order errors,
-scalar fallback, boundaries, reset and health loss; independent emitted RTL
-and pinned synthesis/formal evidence; complete setup/hold/CDC/DRC checks before
-programming; then all 24 complete logits outside timing on the resident model.
+scalar fallback, boundaries, reset and health loss. Independent emitted RTL
+and pinned synthesis/formal evidence. Complete setup/hold/CDC/DRC checks before
+programming. Then all 24 complete logits outside timing on the resident model.
 Report cycles, actual host tokens/s and physical useful weight bandwidth,
 including any regressions. The 10 tokens/s target remains open.
 
@@ -129,23 +129,23 @@ ordered addresses, signed zeros and ties. `observer-proof-v2` contains the
 independent Verilator trace replay and 34-edge symbolic four-word BMC with a
 negative control. This is bounded workload evidence, not an unbounded proof
 of the complete controller. Version 1's formal checks passed but its replay
-build failed on the default ccache directory; version 2 uses the active NVMe
+build failed on the default ccache directory. Version 2 uses the active NVMe
 cache and reuses the formal logs only after exact proof-input byte comparison.
 
-`replay-v1` passes the full independent emitted-system replay; `yosys-v1`
+`replay-v1` passes the full independent emitted-system replay. `yosys-v1`
 passes pinned synthesis of core, controller and bridge. The focused vendor
 replay includes 2048-word exact writes, held B responses, write faults and
 health loss. `xsim-v1` passes both vendor suites, including the complete
 2048-row E142 matrix and all new STORE cases. `flux-phase-v1` passes all 5560 native tests, with the frozen
 functional source checked in `flux-source-freeze-v1`. `chip-phase-v1` passes
-all 1481 native tests; `chip-source-freeze-v1` verifies the frozen compiled
+all 1481 native tests. `chip-source-freeze-v1` verifies the frozen compiled
 source. `digital-receipt-v1` passes the combined exact-source, numerical,
 formal, independent RTL, pinned synthesis, vendor and native gates.
 The a1 physical attempts below failed timing and were not programmed.
 
 The new profile changes core/controller semantics. `identity-v1` therefore
 reuses prior transport/array proof evidence only for byte-identical bridge
-and ordered-array RTL; it separately binds the new STORE proof and canonical
+and ordered-array RTL. It separately binds the new STORE proof and canonical
 core test. Programming and benchmark gates require the additional exact
 transactional STORE receipt, alongside all inherited physical and numerical
 gates. No previous controller proof is treated as proof of this new behavior.
@@ -170,16 +170,16 @@ The initial-fill payload difference corresponds to 4.76112 ms at the ideal
 12.8 GB/s rate. It is not a predicted or measured token saving: bank handoffs
 quadruple, and arbitration, DRAM efficiency and overlap must be measured.
 Tile-major contiguous slot addresses could additionally improve locality
-relative to current strided row-pair requests; no benefit is assigned to
+relative to current strided row-pair requests. No benefit is assigned to
 that hypothesis here. Buffer sizes exclude primitive granularity and other
-scratch memories; there is no synthesized LUT/BRAM estimate yet.
+scratch memories. There is no synthesized LUT/BRAM estimate yet.
 
 This needs coordinated LunaFlux packing and independent inverse/model proof,
 a new layout identity and capability check, plus LunaChip write-bank mapping,
 subtile readiness, ownership and issue scheduling. Simply releasing the
 existing bank after its first row pair is unsafe: each issue needs 64 rows
 and the ordered schedule cycles through all active contexts. This round
-qualifies the smaller, deterministic STORE change first; the proposed new
+qualifies the smaller, deterministic STORE change first. The proposed new
 weight layout is not included in the candidate image or its speed claim.
 
 ## Physical implementation history
@@ -191,11 +191,11 @@ inside the `.191` VM, SHA256
 The exact board inventory hash is
 `240b21e7d1cc7761a6acd61f1685811f6680d4381f3c46d2a73fafd87ad69dd2`.
 The ordinary route recipe retains the previous clocks, interface placement
-constraints and all acceptance gates; it is bound to this new checkpoint.
+constraints and all acceptance gates. It is bound to this new checkpoint.
 
 Before placement, optimized total LUTs are 141040 versus 141170, and FFs
 190597 versus 190482 for row4. Both use 391 RAMB36, three RAMB18 and 138 DSP
-blocks. These are preplacement figures; final replication and routing can
+blocks. These are preplacement figures. Final replication and routing can
 change the resource counts. They do not establish timing acceptance.
 
 The first complete route remains rejected: setup -0.142 ns, hold +0.015 ns
@@ -217,15 +217,15 @@ AggressiveExplore refinement from the original v1 checkpoint improves setup
 to -0.102 ns, hold +0.015 ns, but still fails acceptance. These three physical
 attempts are retained and none was programmed. A read-only probe records the
 normalizer LUT identities, all input nets and timing, 45-load fanout, and nearby
-free LUT locations; it does not establish a benefit from cloning or pin swaps.
+free LUT locations. It does not establish a benefit from cloning or pin swaps.
 
 The follow-up campaign `pblaze3-store-observer-20261202-b1` instead computes
 the short ordered-reduction adder's 27-bit leading-zero distance through a
 balanced priority tree directly from the unshifted significand. The original
 mantissa shift, nine-bit exponent arithmetic, subnormal handling and rounding
-remain unchanged; zero retains distance 31. This removes the serial mantissa
+remain unchanged. Zero retains distance 31. This removes the serial mantissa
 shift dependency from exponent selection, adding no register or cycle. Only
-the STORE1 candidate opts in; legacy profiles and the external matrix array
+the STORE1 candidate opts in. Legacy profiles and the external matrix array
 remain unchanged. The ordered reduction keeps II=2. Qualification requires
 combinational equivalence for all 36 input bits with a negative control,
 fresh canonical/system/vendor replay, source identity and physical gates.
@@ -239,7 +239,7 @@ Verilator replay and pinned Yosys synthesis pass. Both fresh vendor XPM suites
 also pass, including the 2048-row matrix, complete 2048-word STORE, failed B
 response, health loss and subsequent recovery. The fresh LunaChip native phase
 passes all 1482 tests, including the unchanged-cycle normalization check.
-`chip-source-freeze-v1` matches the tested functional source to the b1 snapshot;
+`chip-source-freeze-v1` matches the tested functional source to the b1 snapshot.
 LunaFlux's unchanged functional source matches its completed 5560-test phase.
 The combined b1 `digital-receipt-v1` passes. The final physical result follows.
 
@@ -249,12 +249,12 @@ verifies the exact original bytes from retained `source-memory-v6` (adder) and
 `pblaze3-credit-flow-20261201-a1/source-v1` (ordered reduction), including each
 archive's inventory membership and its fixed SHA256. The original identity
 manifest is retained unchanged and bound by hash. The explicit old-to-retained
-mapping is `b1/identity-v1/historical-source-recovery.json`; this does not qualify
+mapping is `b1/identity-v1/historical-source-recovery.json`. This does not qualify
 new arithmetic through old source evidence. New arithmetic has its separate
 equivalence and integration checks. Neither live source nor old evidence was
 overwritten during recovery.
 
-The final documentation/tooling delta is `b1/source-final-v1`; its driver
+The final documentation/tooling delta is `b1/source-final-v1`. Its driver
 verifies all compiled files against the tested source snapshot before copying
 only changed documentation and automation. The HDD recovery bundle is
 `/mnt/lunachip-archive/pblaze3-store-observer-20261202-b1/campaign`, with its
@@ -275,8 +275,8 @@ not programmed. Its retained `route-v1/routed-candidate.dcp` SHA256 is
 
 The remaining endpoint is the PCIe receive BRAM
 `pcie_brams_rx/brams[1].ram/use_sdp.ramb36sdp/genblk3_0.bram36_dp_bl.bram36_tdp_bl/DIBDI[25]`.
-It has no LUT logic levels, 0.488 ns primitive delay and 0.892 ns route delay;
-it is no longer the ordered adder's normalization path. Route v2 reuses the
+It has no LUT logic levels, 0.488 ns primitive delay and 0.892 ns route delay.
+It is no longer the ordered adder's normalization path. Route v2 reuses the
 qualified single-data-sink reroute method, bound to this exact checkpoint and
 endpoint. It requires exactly one setup-failing endpoint within 0.010 ns,
 one nonclock net driven by the PCIe hard block and a RAMB36E1 data sink. It
@@ -292,7 +292,7 @@ single sink, retaining the identical exact-checkpoint, endpoint, connectivity
 and complete acceptance checks. No rejected candidate is programmed.
 
 Route v3 improves setup to +0.010 ns but introduces a hold violation at the
-same sink (router estimate -0.083 ns; final STA report rounds to -0.082 ns),
+same sink (router estimate -0.083 ns, final STA report rounds to -0.082 ns),
 so it is also rejected. The original target's fast-corner interconnect was
 0.451 ns with +0.120 ns hold slack, while its slow-corner interconnect was
 0.892 ns with -0.006 ns setup slack. The short v3 route is 0.249 ns at the
@@ -317,7 +317,7 @@ It has no LUT logic levels and 6.107 ns data delay: 0.204 ns logic and
 
 Qualified VM image:
 `/work/builds/pblaze3-store-observer-20261202-b1-route-v4`.
-The host copy is `b1/physical-v1`; these hashes match across VM and host:
+The host copy is `b1/physical-v1`. These hashes match across VM and host:
 
 | File | SHA256 |
 | --- | --- |
@@ -327,11 +327,11 @@ The host copy is `b1/physical-v1`; these hashes match across VM and host:
 
 Only the empty copied directory
 `/work/builds/pblaze3-store-observer-20261202-b1/physical-v1/.Xil`
-was removed with `rmdir`; no file was deleted. Its original VM directory
+was removed with `rmdir`. No file was deleted. Its original VM directory
 `/work/builds/pblaze3-store-observer-20261202-b1-route-v4/.Xil` remains untouched.
 The equally empty copied directory
 `/work/builds/pblaze3-store-observer-20261202-b1/audit-v1/.Xil`
-was also removed with `rmdir`; its original VM directory
+was also removed with `rmdir`. Its original VM directory
 `/work/builds/pblaze3-store-observer-20261202-b1-audit-v1/.Xil` remains untouched.
 Regenerable caches are excluded from the evidence archive.
 

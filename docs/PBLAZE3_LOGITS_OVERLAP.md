@@ -27,7 +27,7 @@ LunaChip 保留原 STORE 描述符。在单独导出配置中，满足完整块�
 
 ## 物理实现和失败分支
 
-.191 的 Vivado 2026.1 VM 使用原板包 IP 模板，布局前检查 1200 MHz VCO，把调度分频器改为 10。阵列起初按 4.25 分频。调度域和阵列域以物理 MMCM 和重开检查点的时钟报告为准，IP 生成时的标称值只用于追踪来源。
+.191 的 Vivado 2026.1 VM 使用原板包 IP 模板，布局前检查 1200 MHz VCO，将调度分频器改为 10。阵列起初按 4.25 分频。调度域和阵列域以物理 MMCM 和重开检查点的时钟报告为准，IP 生成时的标称值只用于追踪来源。
 
 | 阶段 | 最差建立裕量 | 结果 |
 |---|---:|---|
@@ -41,9 +41,9 @@ LunaChip 保留原 STORE 描述符。在单独导出配置中，满足完整块�
 
 整板 LUT 148,475 → 147,879，FF 202,122 → 202,758，RAMB36 376 和 RAMB18 2 保持不变，DSP 138。整板使用量受物理复制、重映射和优化影响，应与单独综合分开解读。
 
-[重开检查点](evidence/pblaze3-logits-overlap-20261213/audit-v2/monitor-physical.txt)后复查布线、时钟、复位和监测逻辑。[总线偏斜](evidence/pblaze3-logits-overlap-20261213/audit-v2/tv31-bus-skew-check.json)共 36 项，最小裕量 2.917 ns。[跨域审计](evidence/pblaze3-logits-overlap-20261213/audit-v2/tv31-cdc-check.json)逐条检查 1,127 位命令、2,053 位结果、40 个灰码同步寄存器和六条显式 CDC-3。控制源因物理复制、复位和节点编号不同重新核对，命令 25、结果 38，均为接收时钟域寄存器。异步数据最大延迟仍为 7.500 和 3.542 ns，同域使能按 8.333 和 3.646 ns 检查。相对原审核基准无新增 Critical，不能把继承项视为零。
+[重开检查点](evidence/pblaze3-logits-overlap-20261213/audit-v2/monitor-physical.txt)后复查布线、时钟、复位和监测逻辑。[总线偏斜](evidence/pblaze3-logits-overlap-20261213/audit-v2/tv31-bus-skew-check.json)共 36 项，最小裕量 2.917 ns。[跨域审计](evidence/pblaze3-logits-overlap-20261213/audit-v2/tv31-cdc-check.json)逐条检查 1,127 位命令、2,053 位结果、40 个灰码同步寄存器和六条显式 CDC-3。控制源因物理复制、复位和节点编号不同重新核对，命令 25、结果 38，均为接收时钟域寄存器。异步数据最大延迟仍为 7.500 和 3.542 ns，同域使能按 8.333 和 3.646 ns 检查。相对原审核基准无新增 Critical，但不能将继承项视为零。
 
-初次整机仿真后发现客户端把字节偏移传给接受字索引的 `decode_word`。改为按 0、1、2、3 取值，增加高位、连续字和截断输入的回归测试。修正前的主机程序只作开发证据。单缓冲对照显式设置 `PBLAZE3_LOGITS_OBSERVE=1` 和 `PBLAZE3_LOGITS_OVERLAP=0`，走相同写回硬件并保留冲突等待。
+初次整机仿真后发现客户端将字节偏移传给接受字索引的 `decode_word`。改为按 0、1、2、3 取值，增加高位、连续字和截断输入的回归测试。修正前的主机程序只作开发证据。单缓冲对照显式设置 `PBLAZE3_LOGITS_OBSERVE=1` 和 `PBLAZE3_LOGITS_OVERLAP=0`，走相同写回硬件并保留冲突等待。
 
 ## 数字验收与实板测量方法
 
@@ -103,7 +103,7 @@ LunaChip 保留原 STORE 描述符。在单独导出配置中，满足完整块�
 | 程序加载 | 2.949 | 2.950 | 2.950 |
 | 其余操作和链边界 | 9.194 | 9.194 | 9.194 |
 
-两版 WB11 都将整块工作移出了前台 STORE。若在单缓冲下只看操作码 15，会误以为已经省了约 1.95 ms，实际绝大多数等待转到了下条描述符。双缓冲把这部分等待也消除了。剩余 0.742 ms 前台 STORE 含其他写入与尾块。
+两版 WB11 都将整块工作移出了前台 STORE。若在单缓冲下只看操作码 15，会误以为已经省了约 1.95 ms，实际绝大多数等待转到了下条描述符。双缓冲将这部分等待也消除了。剩余 0.742 ms 前台 STORE 含其他写入与尾块。
 
 ### 提示和数值
 
@@ -122,7 +122,7 @@ LunaChip 保留原 STORE 描述符。在单独导出配置中，满足完整块�
 
 ## 20 tokens/s 的下一步
 
-每个输出仍需节省 **23.637 ms**。在当前窗口串行的前提下，每个窗口的矩阵时间至少为三者中的最大值，即 900,413,440 B / 12.8 GB/s、9,312,256 / 120 MHz 和活动位置数 × 9,312,256 / 274.286 MHz。按 72 个三位置与 3 个两位置窗口加权，理想矩阵下界为 35.029 ms/输出。即使链外时间全隐藏、矩阵全部达到理想值，也要把非矩阵阶段从 27.850 ms 减到 14.971 ms 以内。
+每个输出仍需节省 **23.637 ms**。在当前窗口串行的前提下，每个窗口的矩阵时间至少为三者中的最大值，即 900,413,440 B / 12.8 GB/s、9,312,256 / 120 MHz 和活动位置数 × 9,312,256 / 274.286 MHz。按 72 个三位置与 3 个两位置窗口加权，理想矩阵下界为 35.029 ms/输出。即使链外时间全隐藏、矩阵全部达到理想值，也需将非矩阵阶段从 27.850 ms 减到 14.971 ms 以内。
 
 下一步建议先按头分析 Q/K 完成时刻与 scratch GEMV 的读写依赖。当前 6.598 ms 的 scratch GEMV 在原计划中无法整条跨过矩阵，需在 LunaFlux 划分按头生产与消费的区间，再由 LunaChip 给出对应的完成事件。同步评估 5.600 ms 的 LOAD 和 2.950 ms 的程序加载能提前多少。剩余非矩阵工作还包括 FP32 加法 2.122 ms、乘法 2.822 ms、平方和 2.517 ms。优先验证端口冲突和同序累加，继续增加 logits 缓冲区的可回收阻塞只剩 0.103 ms。
 
@@ -130,4 +130,4 @@ LunaChip 保留原 STORE 描述符。在单独导出配置中，满足完整块�
 
 .191 上工作目录为 `/work/builds/pblaze3-logits-overlap-20261213-a1`。该目录的 `drivers/selected-trial120.mbtx v1` 和 `drivers/onebank-trial.mbtx one` 分别产生双缓冲与同频单缓冲记录，`drivers/costs.mbtx` 逐组分解，`drivers/compare.mbtx v1 one` 复查分支和所有文件。驱动均由 .191 的 MoonBit 执行，输出使用新建模式。重做实验应使用新目录和新标签，保留本轮证据。生成脚本见 [LunaChip](../scripts/pblaze3-logits-work.mbtx)、[LunaFlux 依赖验证](../../lunaflux/scripts/pblaze3-logits-deps.mbtx)和[三组核验](../scripts/pblaze3-logits-compare.mbtx)。
 
-[恢复收据](evidence/pblaze3-logits-overlap-20261213/RECOVERY.json)对应 .191 HDD 目录 `/mnt/lunachip-archive/pblaze3-logits-overlap-20261213-a1-v1`。对保留文件逐项做 SHA256 和字节比较。缓存和可再生的实现检查点留在 .191 NVMe 或构建 VM。未删除旧版本及失败分支。
+[恢复收据](evidence/pblaze3-logits-overlap-20261213/RECOVERY.json)对应 .191 HDD 目录 `/mnt/lunachip-archive/pblaze3-logits-overlap-20261213-a1-v1`。对保留文件逐项做 SHA256 和字节比较。缓存和可再生的布局检查点留在 .191 NVMe 或构建 VM。未删除旧版本及失败分支。

@@ -13,14 +13,14 @@ Reorder slots at cold preparation so the complete stripe is contiguous in
 DDR. Keep each slot's exact 896-byte E14 payload and 128-byte zero padding,
 two adjacent rows per slot, 16 contexts, 256-column bank ownership, arithmetic
 order, 1 KiB logical bursts, and 150/300/200 MHz clocks. A logical stripe has
-`group_rows / 2` slots. Its offset is `stripe * group_rows * 512` bytes; pair
+`group_rows / 2` slots. Its offset is `stripe * group_rows * 512` bytes. Pair
 `p` is at `offset + p * 1024`. Group bytes remain `group_rows * K * 2`.
 
 This isolates physical address locality from the proposed 64-column scheme,
 which would quadruple bank switches. No first-fill payload reduction is
 claimed here. The current matrix phase is 96.061819 ms versus an ideal
 81.482240 ms continuous-payload floor. This difference is not an achievable
-speedup promise. Test one coherent candidate; retain a non-win if measured.
+speedup promise. Test one coherent candidate. Retain a non-win if measured.
 
 ## Versioned interface
 
@@ -33,8 +33,8 @@ DDR contents cannot be reused under the new interpretation.
 Add exactly two opt-in transport headers: `0xfa000400` (32 logical 1 KiB
 slots) and `0xfe000400` (512 slots). Physical reads remain 896 bytes/slot.
 Only aligned read/line/burst/wide requests may use them. Check the complete
-logical reserved extent against the 2 GiB aperture, including padding;
-unknown headers retain fail-closed behavior. Response counts and ownership
+logical reserved extent against the 2 GiB aperture, including padding.
+Unknown headers retain fail-closed behavior. Response counts and ownership
 remain the original eight decoded packets per logical slot.
 
 The loader advances smaller requests by 32768 bytes. The eager next-stripe
@@ -46,15 +46,15 @@ release/retirement ordering changes.
 
 All builds, checks, simulation, synthesis and implementation run on `.191`
 or its existing VM. Mac is editing and transport only. Require independent
-packer inverse and complete model round trip; legacy byte identity; canonical
-core/controller/bridge tests with boundary, backpressure, failure and reset;
-pinned emitted RTL/vendor replay and synthesis; explicit new request-bound
-proof; complete source freeze; physical setup/hold/reset/CDC/DRC acceptance.
+packer inverse and complete model round trip. Legacy byte identity. Canonical
+core/controller/bridge tests with boundary, backpressure, failure and reset.
+Pinned emitted RTL/vendor replay and synthesis. Explicit new request-bound
+proof. Complete source freeze. Physical setup/hold/reset/CDC/DRC acceptance.
 Only then program the candidate. Run the same six resident four-output
 `Hello` trials, one START/output, zero timed weight uploads, all 24 complete
 151936-entry FP32 logits byte-for-byte outside timing. Compare actual tokens/s,
 total cycles, weight waits, matrix and whole-output useful weight bandwidth.
-Archive unique inputs, results and unsuccessful attempts; exclude compiler
+Archive unique inputs, results and unsuccessful attempts. Exclude compiler
 caches. The 10 tokens/s target remains open until measured.
 
 ## Qualification progress
@@ -65,14 +65,14 @@ correctly failed the canonical emitter's unreachable-node check: an unused
 legacy half-row register and unused legacy header expressions were still
 constructed. The opt-in generator now omits those nodes. Old-layout core,
 controller and bridge RTL **and** canonical IR remain byte-identical to the
-accepted STORE1 board; `board-v3/contiguous-source-identity.json` records this.
+accepted STORE1 board. `board-v3/contiguous-source-identity.json` records this.
 
 Completed before physical acceptance:
 
 - `model-proof-v1.json`: independent inverse of all 197 matrices, all
   1,191,968,768 original BF16 bytes exact, unchanged physical payload volume.
 - `plan-v1.json`: five complete positions, 28 program chunks, 890 matrix
-  descriptors; only descriptor flags change 4 to 5. Constants and STORE
+  descriptors. Only descriptor flags change 4 to 5. Constants and STORE
   plans remain exact.
 - `replay-v1/PASS`: pinned Verilator complete integration replay, including
   2048-row matrices at K=1024/2048/3072, no repeated slots, exact ordered
@@ -94,22 +94,22 @@ read-only qualification described below resolves this, and independent
 physical audit and complete model measurement now pass.
 
 The optimized checkpoint SHA-256 is
-`8a3b14f04e43b603e99cd3f572e558edf3f7968e57cdb31af7a336e90757bb20`;
-the immutable physical source inventory is
+`8a3b14f04e43b603e99cd3f572e558edf3f7968e57cdb31af7a336e90757bb20`.
+The immutable physical source inventory is
 `06ef8568abbf2cac6f0bf3074ad263fd3ab4b9c6757d7a91851a301a8854ec8b`.
 Routing reuses that completed optimization at 150/300/200 MHz.
 The routed candidate uses 135,243 LUTs, 191,006 FFs, 391 RAMB36 plus three
 RAMB18, and 138 DSPs. Relative to the accepted STORE1 image this is +57 LUTs,
--19 FFs and unchanged BRAM/DSP counts; the new address layout does not require
+-19 FFs and unchanged BRAM/DSP counts. The new address layout does not require
 another weight buffer.
 
 `accept-v2` generates the bitstream after complete reset, timing and DRC
 acceptance. Bitstream SHA-256:
-`8932c5ee6a2a462bfd31ee31cf5192bf4c653b12f40ba08335ff719142cdd96b`;
-accepted checkpoint SHA-256:
+`8932c5ee6a2a462bfd31ee31cf5192bf4c653b12f40ba08335ff719142cdd96b`.
+Accepted checkpoint SHA-256:
 `1fa893a6bf3e5056a4a194990410124560c9d05a325c5c18e4a8729799911495`.
-The host recovery copy is `physical-v1`; its copied `.Xil` directory was
-verified empty and removed with `rmdir` (no files removed; recreatable as an
+The host recovery copy is `physical-v1`. Its copied `.Xil` directory was
+verified empty and removed with `rmdir` (no files removed, recreatable as an
 empty directory at `/work/builds/pblaze3-contiguous-weights-20261202-a1/physical-v1/.Xil`).
 
 `audit-v1` independently reopens the accepted checkpoint and passes complete
@@ -118,22 +118,22 @@ Programming via cable `261020153153` at 30 MHz reports DONE=1, CRC error=0
 and the exact bitstream digest above (`program-v1.console.log`). The `.191`
 PCIe device `0000:b3:00.0` returns as `10ee:7024`, Gen2 5 GT/s x8, with
 the existing XDMA device permissions. Hardware Manager reported that the
-debug hub was not detected during JTAG refresh; this campaign uses PCIe
+debug hub was not detected during JTAG refresh. This campaign uses PCIe
 execution counters and does not claim a new ILA waveform qualification.
 
 ### Read-only reset replica qualification
 
 `route-v1/routed-candidate.dcp` SHA-256 is
 `beefac24e40acc4c6ed2017a14076de4069e773d21fafab13051082c594fe99c`.
-The inherited gate recognized `FANOUT_OPT` and `FANOUT_OPT PLACEMENT_OPT`;
-the observed `user_reset_out_reg_replica` carries
+The inherited gate recognized `FANOUT_OPT` and `FANOUT_OPT PLACEMENT_OPT`.
+The observed `user_reset_out_reg_replica` carries
 `FANOUT_OPT CRITICAL_CELL_OPT`. This is a qualification failure, not a reason
 to waive the reset boundary checks. Preserve the unsuccessful route record.
 
 `reset-proof-v1` resumes only that exact checkpoint. It validates the first
 replica's input nets and properties, then correctly rejects a later replica
 with `CRITICAL_CELL_OPT` provenance. The first error had hidden the remaining
-replica inventory; the initial one-replica assumption was premature. Preserve
+replica inventory. The initial one-replica assumption was premature. Preserve
 `accept-v1` as an unsuccessful qualification attempt. `reset-inspect-v1` now
 enumerates every related output/internal reset register and every complete
 reset-fanout endpoint before generating the final exact-set qualification.
@@ -153,7 +153,7 @@ bridge-identity/proof fields from its source bundle. Its actual RTL exposes
 E143, and the new encoding/flag fields were already correct. Old embedded
 bridge proof files are **not** evidence for this changed bridge. Fresh
 `bridge-gates-v1` and `identity-v1/metadata-notes.json` supersede those inherited
-labels; the integrated replay reads capability `0x45313433`.
+labels. The integrated replay reads capability `0x45313433`.
 
 The preparation script now writes E143 metadata, marks the bridge changed,
 and excludes stale embedded bridge certificates. `metadata-delta-v4` verifies
@@ -169,7 +169,7 @@ build ran (`baseline-run-v1/performance.json`): 8.806171031 tokens/s,
 wait, 84.822457670% matrix useful-payload bandwidth and 71.754654140%
 whole-output useful-payload bandwidth. All 24 full logits match. Compared
 with the original 8.818470132 run, hardware time differs by only 37.333
-cycles/output; the approximately 0.14% host-throughput difference is mostly
+cycles/output. The approximately 0.14% host-throughput difference is mostly
 outside FPGA execution. Preserve both baselines when reporting the candidate.
 
 ### Operator fixture integration fix
@@ -177,15 +177,15 @@ outside FPGA execution. Preserve both baselines when reporting the candidate.
 The first physical attempt, `candidate-run-v1`, stops before model-weight
 upload or timed inference: the runner still selects the old E142 operator
 fixture. Its flag-4 matrix is correctly rejected by the E143-only core.
-The observed status/error/sequence is `9/1/1`. Preserve this failed attempt;
-it is not a throughput result. `legacy-qualification-recovery-v1` records
+The observed status/error/sequence is `9/1/1`. Preserve this failed attempt.
+It is not a throughput result. `legacy-qualification-recovery-v1` records
 that attempting a single HALT did not clear this latched failure, so the same
 qualified bitstream is reloaded (`program-v2.console.log`).
 
 `qualification-e143-v1.json` permutes the existing 64x1024 matrix slots into
 the contiguous layout and changes only its matrix flag 4 to 5. An independent
-coordinate inverse checks all 65,536 BF16 coefficients and zero padding;
-every scalar descriptor/asset and every expected output remains unchanged
+coordinate inverse checks all 65,536 BF16 coefficients and zero padding.
+Every scalar descriptor/asset and every expected output remains unchanged
 (`qualification-e143-proof-v1.json`). The benchmark runner now requires an
 explicit E143 fixture for E143 images and includes its digest in the run
 inputs. No RTL or compiled LunaFlux implementation changed. The corrected
@@ -214,26 +214,26 @@ retained reference byte-for-byte outside timing.
 | Whole-output useful bandwidth / MIG peak | 71.854869975% | 74.555607912% |
 
 The change saves 607,260.042 FPGA cycles (4.048400 ms) per output. Weight wait
-falls 4.046013 ms and no-response weight wait falls 4.048781 ms; the measured
+falls 4.046013 ms and no-response weight wait falls 4.048781 ms. The measured
 gain is almost entirely reduced weight stalls. These counters do not identify
 individual DDR row misses or bank conflicts. Payload bandwidth percentages
-divide useful weight bytes by 12.8 GB/s; they are not total DDR bus occupancy.
+divide useful weight bytes by 12.8 GB/s. They are not total DDR bus occupancy.
 All six new trial rates lie between 9.133779 and 9.157404 tokens/s.
 
 `measured-current-baseline-v1.json` also compares against the contemporaneous
-8.806171031 run. Preserve both comparisons; this was not a randomized A/B test.
+8.806171031 run. Preserve both comparisons. This was not a randomized A/B test.
 The separate state and opcode breakdowns in `detail-v1.json` reconcile exactly
 but overlap each other and must not be summed. `other_core` remains 8.313380 ms,
 including stream issue 3.422347 ms, ordered-reduction gaps 1.908207 ms, STORE
 staging 1.395200 ms and scratch writeback 1.047327 ms. Those are measured costs,
 not promises of removable latency. Reaching 10 tokens/s still requires saving
-9.290558 ms/output; further weight-stream and fusion work remains justified.
+9.290558 ms/output. Further weight-stream and fusion work remains justified.
 
 Performance report SHA-256:
 `1d0bca733316962269c89485ada0bcf00d636a178576c5eece7a33afa4cf853f`.
 Future warm runs must use this E143 board bundle and the explicit
-`qualification-e143-v1.json` with the existing qualified PCIe bridge/helper;
-the runner supplies `PBLAZE3_CONTIGUOUS_WEIGHTS=1`. The legacy layout remains
+`qualification-e143-v1.json` with the existing qualified PCIe bridge/helper.
+The runner supplies `PBLAZE3_CONTIGUOUS_WEIGHTS=1`. The legacy layout remains
 the public default and must not be used to interpret these resident weights.
 
 ## Recovery and retained sources
@@ -251,14 +251,14 @@ unchanged source inventories, equal complete file inventories, byte-for-byte
 file comparisons and an independent SHA-256 check. External model/toolchain
 and earlier proof/source dependencies remain at their documented locations.
 The temporary full `board-metadata-v4` copy is excluded only after verifying
-its complete reconstruction from retained `board-v3` plus `metadata-delta-v4`;
-the recovery recipe and original failed attempts are retained. No source or
+its complete reconstruction from retained `board-v3` plus `metadata-delta-v4`.
+The recovery recipe and original failed attempts are retained. No source or
 build files are deleted by archival.
 
 Before archival, the copied empty directory
 `/work/builds/pblaze3-contiguous-weights-20261202-a1/audit-v1/.Xil`
 was inspected and removed with `rmdir`, like the empty `physical-v1/.Xil`
 directory recorded above. Neither contained files or unique inputs. Their
-recovery is simply recreating the empty directory; they are not evidence or
+recovery is simply recreating the empty directory. They are not evidence or
 compiler caches to retain. All validation and compilation remained on `.191`
-or its existing VM; the Mac holds edits and small report copies only.
+or its existing VM. The Mac holds edits and small report copies only.

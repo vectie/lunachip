@@ -2,7 +2,7 @@
 
 2026-12-02. Single-agent follow-up to qualified E144 9.451028764 tokens/s.
 All builds/checks/simulation/Vivado and board work belong on `.191` or its
-existing VM; the Mac is for editing, reading and transport only.
+existing VM. The Mac is for editing, reading and transport only.
 
 ## Measured choice
 
@@ -25,12 +25,12 @@ predicate, including indirect-load extent selection, has current fields before
 admission. This gives 13 fetch edges instead of 48, predicting 347,593.75 fewer
 cycles / 2.317292 ms per output, provided all other work and timing stay equal.
 The initial `plan-v1` estimate without this settle edge is retained as a
-superseded 36-edge-saving hypothesis; acceptance must use the 35-edge design.
+superseded 36-edge-saving hypothesis. Acceptance must use the 35-edge design.
 
 For comparison, streaming single-word reads can at most save about 30 fetch
 edges per descriptor under the two-edge data pipeline. Reducing E144's first
 ready weight segment from 64 to 16 columns saves at most 1.190280 ms of initial
-payload service; this does not bound all possible overlap improvements. Four
+payload service. This does not bound all possible overlap improvements. Four
 program banks are the larger, more directly predictable opportunity here.
 
 ## Contract
@@ -40,7 +40,7 @@ Keep descriptor words, reserved-field rejection, E144 capability/layout,
 program_count bounds, program bank capacity, scratch ownership and arithmetic
 unchanged. No prefetch across program segments or speculative instruction
 execution is introduced. Host writes remain inhibited while busy and during
-reset; host reads retain synchronous ReadOld/HoldLast behavior and exact word
+reset. Host reads retain synchronous ReadOld/HoldLast behavior and exact word
 selection. Reset or memory-health loss cancels every partially fetched group.
 Legacy profiles default to the original graph/behavior.
 
@@ -60,8 +60,8 @@ unchanged arithmetic/transport proofs only with exact input identity. Run both
 native phase gates and pinned synthesis/RTL replay. Require full routed timing,
 DRC/reset/CDC and independent reopen checks before programming. Then run the
 same six resident four-output Qwen3-0.6B trials with all 24 complete logits
-checked outside timing. Record cycles, host tokens/s and useful bandwidth;
-do not claim 10 tokens/s until measured.
+checked outside timing. Record cycles, host tokens/s and useful bandwidth.
+Do not claim 10 tokens/s until measured.
 
 Campaign: `.191:/work/builds/pblaze3-program-fetch4-20261202-a1`.
 
@@ -70,13 +70,13 @@ Campaign: `.191:/work/builds/pblaze3-program-fetch4-20261202-a1`.
 The four-bank implementation passes the targeted canonical admission/bounds
 and cancellation tests, the integrated scalar host-port/dependent-instruction
 tests, and the LunaFlux preparation-count test. Three descriptors save exactly
-105 edges; four-bank fetch is 13 edges. Both new and legacy profiles export;
-the legacy core/controller/bridge RTL and IR match the accepted E144 bundle
+105 edges. four-bank fetch is 13 edges. Both new and legacy profiles export.
+The legacy core/controller/bridge RTL and IR match the accepted E144 bundle
 byte-for-byte. The new controller/bridge and ordered arithmetic/CDC also match.
 The production memory partition has twelve 8,192-word banks, no 32,768-word
 bank, sixty-four matrix banks, sixty-four small slots and one weight line.
 The first two export attempts were rejected by the old memory-shape guard and
-an incorrect residual-large-bank count; both failed logs remain in the campaign.
+an incorrect residual-large-bank count. Both failed logs remain in the campaign.
 The guard now accepts that precise partition, without changing older profiles.
 
 `program-proof-v1.json` independently checks all baseline instruction/constant
@@ -88,7 +88,7 @@ branch also passes (33 min 27 s), including the largest 2,048-by-3,072 cases.
 Both native phase gates pass (`moon info`, `moon fmt`, native check/test with
 `--deny-warn`): LunaChip 1,489/1,489 and LunaFlux 5,564/5,564. Final source
 inventories match the frozen tested snapshots. Physical implementation and
-independent reopened-image checks also pass; board qualification follows below.
+independent reopened-image checks also pass. Board qualification follows below.
 
 The first combined digital receipt rejected a missing FETCH4 marker in the
 vendor matrix-only branch. That branch deliberately finishes before the
@@ -103,7 +103,7 @@ resident four-output trials on the existing E144 board. All 24 complete
 151,936-entry logits match the retained reference, with zero timed upload.
 `baseline-run-v1/performance.json` records 9.440793268 tokens/s,
 105.923302375 ms host time and 15,700,936.166667 FPGA cycles per output.
-Exclusive weight wait is 24.4832225 ms; useful matrix weight bandwidth is
+Exclusive weight wait is 24.4832225 ms. Useful matrix weight bandwidth is
 11.807809584 GB/s (92.248512374% of 12.8 GB/s). This confirms the software
 change has not produced the predicted hardware speedup on the old image.
 The older 9.451028764 result remains the historical comparison as well.
@@ -111,7 +111,7 @@ The older 9.451028764 result remains the historical comparison as well.
 The accelerator-only synthesis report uses 96,215 LUTs / 136,258 registers,
 versus 96,202 / 136,198 before: +13 LUTs and +60 registers. Both use 367.5
 BRAM tiles and 138 DSPs. These are synthesized accelerator figures, excluding
-the surrounding PCIe/MIG design; they are not final routed whole-device usage.
+the surrounding PCIe/MIG design. They are not final routed whole-device usage.
 
 The first routed candidate meets setup/hold at +0.010/+0.016 ns after the
 existing post-route optimization. Its earlier -0.020 ns scheduler path was
@@ -146,16 +146,16 @@ the accepted E144 route, with unchanged BRAM and DSP totals.
 
 The accepted image was programmed through Digilent `261020153153` at 30 MHz,
 with DONE=1 and CRC error=0. Only PCIe function `0000:b3:00.0` was quiesced
-before programming and rescanned afterward; the link returned at Gen2 x8.
-PCIe handles were checked closed first; no global PCIe rescan was used.
+before programming and rescanned afterward. The link returned at Gen2 x8.
+PCIe handles were checked closed first. No global PCIe rescan was used.
 `pcie-v1` and `program-v1.console.log` retain the exact actions and identities.
 
 Both measurements use the same new LunaFlux client, six resident four-output
 `Hello` trials, one START/output, 150/300/200 MHz, unchanged weight/program
 bytes, and the same reference. All 24 complete 151,936-entry FP32 logits match
-byte-for-byte. Timed weight uploads are zero; reference/logit checks and the
+byte-for-byte. Timed weight uploads are zero. reference/logit checks and the
 single new-image model upload are outside timing. The first output includes
-the short prompt's prefill; these are not arbitrary-context decode numbers.
+the short prompt's prefill. These are not arbitrary-context decode numbers.
 
 | Metric, mean per output | Fresh E144 baseline | Four-word fetch |
 | --- | ---: | ---: |
@@ -174,13 +174,13 @@ over 24 outputs: exactly 347,593.75 cycles / 2.317291667 ms saved per output,
 matching the actual encoded descriptor/HALT plan. Total FPGA savings are
 342,473.875 cycles / 2.283159167 ms. Weight wait grows by 0.035186 ms while
 other small memory/drain differences account for the remainder. The matrix
-issue count remains 9,312,256 accepted cycles/output; arithmetic throughput,
+issue count remains 9,312,256 accepted cycles/output. Arithmetic throughput,
 operand volume and order did not change.
 
 Host tokens/s improves 2.475487%, but the host-minus-FPGA gap also falls from
 1.250395 to 0.974779 ms. Do not attribute that extra 0.275616 ms to this RTL
-change. This is a sequential same-client comparison, not randomized A/B;
-the exact descriptor counter delta is the direct implementation evidence.
+change. This is a sequential same-client comparison, not randomized A/B.
+The exact descriptor counter delta is the direct implementation evidence.
 Bandwidth percentages count useful physical weight payload, not total DDR
 occupancy or logical BF16 equivalent bytes.
 
@@ -204,8 +204,8 @@ The NVMe campaign is `/work/builds/pblaze3-program-fetch4-20261202-a1` on
 The parent `verification.json` records complete path/digest equality,
 byte-for-byte comparison and independent checksum verification. Active native,
 Verilator and Xsim caches remain outside the archive. `source-v1` retains the
-frozen compiled source delta; `source-final-v1` records documentation/tooling
+frozen compiled source delta. `source-final-v1` records documentation/tooling
 changes and rechecks every compiled source against that frozen inventory.
 Earlier sealed campaign dependencies remain at their existing recovery
-locations rather than being recursively copied. No earlier builds, archives
+locations instead of being recursively copied. No earlier builds, archives
 or unrelated files were removed by this campaign.

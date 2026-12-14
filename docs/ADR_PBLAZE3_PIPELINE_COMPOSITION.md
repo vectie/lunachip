@@ -7,11 +7,11 @@ exception to the 800-line guide for these existing composition files.
 
 The CLI selects and describes historical export profiles. The machine builder
 binds explicitly ordered hardware generators and their latency options.
-Construction order determines canonical node identities and emitted RTL;
-mixing a mechanical extraction into this timing experiment would obscure the
+Construction order determines canonical node identities and emitted RTL.
+Mixing a mechanical extraction into this timing experiment would obscure the
 relationship between source, preserved physical checkpoints and new results.
 Keep the accepted 120 MHz profile recoverable from its retained source and
-complete bundle. The current default export has changed node ordinals; it is
+complete bundle. The current default export has changed node ordinals. It is
 not a byte-identical replacement for that retained artifact.
 
 Arithmetic remains in focused files, including `multiply_round.mbt` and
@@ -19,13 +19,13 @@ Arithmetic remains in focused files, including `multiply_round.mbt` and
 shared unary scheduling retain their owning helpers. New behavior must not be
 implemented in these composition files merely to use this exception.
 The bridge only threads the new opt-in arithmetic selector through its
-existing validator; the carry-save network lives in `request_extent.mbt`.
-It also supplies the optional private payload capture event to `stream_read.mbt`;
-the stream owns its pending/outstanding guard and checked request authorization.
-The pointer-check option is likewise only threaded here; its checked dispatch
+existing validator. The carry-save network lives in `request_extent.mbt`.
+It also supplies the optional private payload capture event to `stream_read.mbt`.
+The stream owns its pending/outstanding guard and checked request authorization.
+The pointer-check option is likewise only threaded here. Its checked dispatch
 belongs to `indirect_bf16.mbt`. Counter visibility is in `loader_counter.mbt`.
-The program-read wait and data boundary belong to `program_fetch.mbt`;
-the composition only threads the opt-in flag and consumes its returned word.
+The program-read wait and data boundary belong to `program_fetch.mbt`.
+The composition only threads the opt-in flag and consumes its returned word.
 
 After the physical comparison, an independent extraction may separate CLI
 metadata and machine binding helpers. Require byte-identical canonical IR,
@@ -38,7 +38,7 @@ The structured progress record
 800 lines. It contains evidence identities and explicitly scoped historical
 results, not executable logic. Keep one parseable record during this campaign
 so each rejected checkpoint remains associated with its source and validation
-receipts; do not drop unsuccessful attempts to shorten the file. A later
+receipts. Do not drop unsuccessful attempts to shorten the file. A later
 archival split must preserve those associations and add explicit references.
 
 The 2026-11-23 retiming experiment also takes
@@ -52,30 +52,30 @@ Any later extraction must preserve every historical layout and rejection gate.
 `cmd/pblaze3/main.mbt`: existing descriptor/memory/controller cuts combined
 with the existing two-edge scalar reduction. The exception also covers that
 flag plumbing and its explicit job metadata. Hardware algorithms remain in
-their owning packages; historical `pipe240` and unpipelined E142 selections
+their owning packages. Historical `pipe240` and unpipelined E142 selections
 keep their original combinations. This avoids treating memory interface
 latency as a requirement to lengthen arithmetic recurrence. See
 [the clock experiment](PBLAZE3_MATRIX_ISSUE_CLOCK.md) for exact qualification.
 
 The same exception covers the optional four-vector and four-row profile
 plumbing in the CLI and machine builder. Banked scratch storage remains in
-`scratch_banks.mbt`; the four-row result selector and disjoint matrix/vector
+`scratch_banks.mbt`. The four-row result selector and disjoint matrix/vector
 write ownership live in `row_write.mbt`. No arithmetic is added to composition
-files. The legacy-profile repair changes only disabled-row4 elaboration;
+files. The legacy-profile repair changes only disabled-row4 elaboration.
 `PBLAZE3_ROW_WRITE4.md` records the complete target byte-identity check that
 allows the already running physical implementation to remain applicable.
 
 2026-12-02: the same composition exception covers the opt-in `store_observer`
-flag and metadata. STORE control remains in `store_burst.mbt`; transactional
+flag and metadata. STORE control remains in `store_burst.mbt`. Transactional
 checkpoint/rollback helpers live in `targets/pblaze3_layer/store_observer.mbt`.
 The controller only binds the existing write-response/health events and pending
 status to those helpers. Preserve legacy export defaults and qualify the new
-controller separately; byte identity of the bridge does not qualify argmax.
+controller separately. Byte identity of the bridge does not qualify argmax.
 
 The E144 `subtile_weights` experiment extends the same narrow exception to
 option plumbing, eight readiness-register declarations and capability/layout
 metadata in the existing machine/CLI composition files. Readiness logic and
-its tests are separate focused files. The new option defaults off; exact E143
+its tests are separate focused files. The new option defaults off. Exact E143
 RTL/IR identity is checked before reusing transport and arithmetic evidence.
 No unrelated profile parser or generator restructuring is included.
 
@@ -84,7 +84,7 @@ and metadata in the same composition files. Program memory construction and
 fetch scheduling now live in `program_memory.mbt`, including the exact original
 scalar graph when disabled. The new four-bank graph retains a final admission
 settle edge and does not change arithmetic or instruction encoding. See
-[the qualification plan](PBLAZE3_PROGRAM_FETCH4.md); prior E144 numerical and
+[the qualification plan](PBLAZE3_PROGRAM_FETCH4.md). Prior E144 numerical and
 physical receipts do not qualify the changed instruction memory.
 
 The 2026-12-06 adaptive lossless-weight experiment allows `stream_read.mbt`
@@ -92,7 +92,7 @@ to exceed 800 formatted lines during qualification. It composes metadata and
 payload AXI ownership with the existing fault, drain, and decoder ownership
 states. The metadata reader, decoder and admission oracle remain in separate
 focused files. Preserving elaboration order keeps the disabled option exactly
-byte-identical to accepted E13 RTL/IR; unrelated decomposition would invalidate
+byte-identical to accepted E13 RTL/IR. Unrelated decomposition would invalidate
 that control. The exception does not qualify the new circuit: fresh exact RTL
 replay, bounded formal, full native phases and physical gates remain required.
 After this experiment, split composition helpers only with the same legacy
@@ -100,25 +100,25 @@ identity check and new active-path qualification.
 
 The accumulator writeback experiment adds only an explicit opt-in CLI suffix
 for the existing `direct_reduction_writeback` parameter. The ordered reduction
-helper owns its implementation. Preserve the disabled adaptive profile exactly;
-qualify final scratch commit edges and II=2 independently before board use.
+helper owns its implementation. Preserve the disabled adaptive profile exactly.
+Qualify final scratch commit edges and II=2 independently before board use.
 
 2026-12-11: the S512 experiment extends this existing composition exception
 to the `dual-vector-stream512` profile and explicit request/capability metadata
-in `cmd/pblaze3/main.mbt`. The pre-existing file is 1,309 lines after the change;
-this does not authorize new arithmetic or state-machine logic in the CLI.
+in `cmd/pblaze3/main.mbt`. The pre-existing file is 1,309 lines after the change.
+This does not authorize new arithmetic or state-machine logic in the CLI.
 Request extent, metadata prefetch and AXI packet ownership stay in the focused
 `targets/pblaze3_axi` helpers, with dedicated long-stream tests. Preserve the
 old DUV1 profile byte-for-byte before qualification. Do not combine a profile
-parser extraction with the measured long-stream change; such an extraction
+parser extraction with the measured long-stream change. Such an extraction
 requires its own exact export-identity check. See `PBLAZE3_STREAM512.md` for
 the native, formal, vendor simulation, physical and full-model evidence.
 # SLD1 补充（2026-12-11）
 
 沿用本 ADR 对 `cmd/pblaze3/main.mbt` 的既有组合入口长度例外。
-新增 profile 仅传递 `shared_load`、发布 SLD1 能力与导出元数据；scratch
+新增 profile 仅传递 `shared_load`、发布 SLD1 能力与导出元数据，scratch
 物理分组和共享提交放在独立的 `designs/qwen_layer/shared_load.mbt`，
-不在 CLI 内实现存储语义。`memory_style.mbt` 只扩展精确几何准入：
+不在 CLI 内定义存储语义。`memory_style.mbt` 只扩展精确几何准入：
 149 个数组，其中 20×8192、64×2048、64×16、1×32 个 32-bit word。
 这保持原 scratch 总容量，并继续用 canonical memory leaf 实现。
 
@@ -127,7 +127,7 @@ the native, formal, vendor simulation, physical and full-model evidence.
 同一例外覆盖 `gemv_rows2` 的组合参数、能力 CSR 与 profile 元数据。
 两行发射及写回控制位于 `gemv_two_rows.mbt`，现有 FP32 乘法/加法
 流水线和按行累加选择留在 `ordered_reduction.mbt`。CLI 和 controller
-不加入数值算法。禁用 G2R1 时须保持 SLD1 五份导出 RTL 逐字节一致；
+不加入数值算法。禁用 G2R1 时须保持 SLD1 五份导出 RTL 逐字节一致，
 启用后的新核心、时序和实板表现必须独立验证。
 
 ## TV31 补充（2026-12-12）

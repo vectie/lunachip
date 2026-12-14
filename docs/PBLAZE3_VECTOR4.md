@@ -10,7 +10,7 @@ store staging. These are overlapping with opcode counters, not extra costs.
 Parsing the four actually measured position programs yields 900,640 independent
 vector elements and 288,192 ordered reduction terms per output. Their sum
 exactly predicts the measured stream-issue counter. All eligible vector elements
-have four-word-aligned input/output spans and counts divisible by four; array
+have four-word-aligned input/output spans and counts divisible by four. Array
 second operands are aligned too. Broadcast scalars need not be aligned.
 
 Candidate issue-time ceilings, before new control/drain overhead:
@@ -29,7 +29,7 @@ Measurements, not this ceiling, decide acceptance.
 ## Hardware/software contract
 
 Partition each existing 32,768-word scratch copy into four 8,192-word banks.
-Word address bits 1:0 select the bank; bits 14:2 select the row. Keep the second
+Word address bits 1:0 select the bank. Bits 14:2 select the row. Keep the second
 operand mirror with complementary row addresses. Total scratch capacity remains
 128 KiB logical / 256 KiB physical. No extra full scratch copy is permitted.
 
@@ -37,8 +37,8 @@ An opt-in four-lane profile advances aligned vector descriptors by four words.
 Each lane uses the existing FP32 multiply/add and explicit rounding boundaries.
 No multiply-add contraction or reassociation is introduced. Ordered reductions,
 matrix row contexts, DDR weight layout and SWG1 semantics remain unchanged.
-Unaligned counts/addresses and scalar operations retain one-element execution;
-existing decoder bounds and alias checks remain authoritative. A broadcast scalar
+Unaligned counts/addresses and scalar operations retain one-element execution.
+Existing decoder bounds and alias checks remain authoritative. A broadcast scalar
 must remain outside the destination span. Reset/unhealthy memory must inhibit
 every bank write, including delayed vector retirement.
 
@@ -55,23 +55,23 @@ broadcast/immediate modes, aliases, tails, descriptor transitions, host access,
 reset/fault inhibition and ordered reductions. Re-run emitted RTL replay, pinned
 synthesis and applicable formal gates. Require resource and full setup/hold/CDC
 closure before programming. Compare full Qwen3-0.6B under resident weights and
-programs with reference checking outside timing; check all 151,936 FP32 logits
+programs with reference checking outside timing. Check all 151,936 FP32 logits
 for each measured output. Record actual cycles, host tokens/s and useful physical
 weight bandwidth. Failed routes are evidence, never accepted images.
 
 Initial program analysis: host
-`/work/builds/pblaze3-credit-flow-20261201-a1/vector-store-profile-v1.json`;
-driver `scripts/pblaze3-vector-store-profile.mbtx`. The implementation and digital
-results follow below; physical qualification is still required for a new image.
+`/work/builds/pblaze3-credit-flow-20261201-a1/vector-store-profile-v1.json`.
+Driver `scripts/pblaze3-vector-store-profile.mbtx`. The implementation and digital
+results follow below. Physical qualification is still required for a new image.
 
 ## Implemented digital candidate
 
 The opt-in export profile is
 `fused-swiglu-reduce2-e142-prefetch-ports-credit20-vector4`. Scratch banking lives
-in `designs/qwen_layer/scratch_banks.mbt`; each bank retains canonical synchronous
+in `designs/qwen_layer/scratch_banks.mbt`. Each bank retains canonical synchronous
 ReadOld/HoldLast semantics and one explicit write port. The selected scalar read's
 bank tag holds when its memory read is disabled. Four independent instances use
-the existing FP32 arithmetic generators; reductions and SWG1 keep their original
+the existing FP32 arithmetic generators. Reductions and SWG1 keep their original
 paths. Legacy profiles default to one lane.
 
 LunaFlux retains preparation-time `VectorIssuePlan` counts through program
@@ -121,7 +121,7 @@ fanout and release-chain checks remain active. It changes no netlist, route,
 clock or exception. The supplemental check is hash-bound to the image and must
 pass again in the independently reopened audit before programming. The first
 supplemental attempt (`reset-qualified-v1`) stopped because its inherited helper
-only admitted `FANOUT_OPT`; this failed evidence is retained too. The narrowed
+only admitted `FANOUT_OPT`. This failed evidence is retained too. The narrowed
 `CRITICAL_CELL_OPT` check in `reset-proof-input-v3` passes with one internal copy,
 and all original release-chain, complete-fanout and timing checks still pass.
 
@@ -139,12 +139,12 @@ The first programming invocation stopped before touching the FPGA because a
 copied replay receipt used a different absolute directory. Restoring its original
 recorded path resolved the strict identity check without changing the receipt.
 `program-v3` then programmed at 30 MHz JTAG with DONE=1, CRC=0. PCIe re-enumerated
-at 5 GT/s x8 with XDMA. The existing JTAG debug-hub discovery warning remains;
-this campaign does not claim a new ILA waveform qualification.
+at 5 GT/s x8 with XDMA. The existing JTAG debug-hub discovery warning remains.
+This campaign does not claim a new ILA waveform qualification.
 
 ## Complete Qwen3-0.6B board result
 
-Six measured trials produce four outputs each from `Hello` (token 9707); the
+Six measured trials produce four outputs each from `Hello` (token 9707). The
 first output includes one-token prefill. The same 150/300/200 MHz clocks,
 lossless E142 weights, 16 contexts × 256 columns and 1 KiB weight bursts apply.
 Model/programs remain resident, one FPGA START executes each output, and both
@@ -170,10 +170,10 @@ reference comparisons are outside generation timing. Every one of the 24 full
 
 The measured stream-issue saving is **exactly 4.5032 ms**, or 675480 scheduler
 cycles/output, matching the LunaFlux preparation plan. The unchanged ordered
-reduction terms contribute 1.921280 ms to that counter; independent vector
+reduction terms contribute 1.921280 ms to that counter. Independent vector
 issue falls from 6.004267 to 1.501067 ms. All other first-eleven detail-counter
 partitions are unchanged, including store commit staging and drain latency.
-Total FPGA time improves by 4.503678 ms; the extra 0.000478 ms is outside stream
+Total FPGA time improves by 4.503678 ms. The extra 0.000478 ms is outside stream
 issue and is not attributed to arithmetic. Host overhead increases 0.159417 ms
 in this sample, leaving a 4.344261 ms host saving and **3.636735% throughput gain**.
 
@@ -184,13 +184,13 @@ Store staging's committed-observer second pass remains a 1.3952 ms candidate,
 with DDR write-response fault semantics to preserve. Matrix/transfer overlap
 and host scheduling remain necessary targets alongside further fusion. Even
 an ideal uninterrupted MIG payload with every other measured cost fixed would
-give 9.618463 tokens/s; this is a conditional analysis, not a hardware ceiling.
+give 9.618463 tokens/s. This is a conditional analysis, not a hardware ceiling.
 
 Evidence root: `.191:/work/builds/pblaze3-vector-store-20261201-a1`.
 `candidate-run-v1/performance.json` retains all logits hashes, six trial rates and
-per-position cycles; `comparison.json` reconciles the core/loader partition.
+per-position cycles. `comparison.json` reconciles the core/loader partition.
 `candidate-detail-v1.json` and `measured-vector4-v1.json` reconcile measured issue
 counts with the preparation plan. `candidate-bound-v1.json` records the explicit
 fixed-rest assumptions. Compact local copies are under
-`artifacts/pblaze3-vector-store-20261201-a1/`; large images, model data and build
+`artifacts/pblaze3-vector-store-20261201-a1/`. Large images, model data and build
 caches stay on `.191`/its VM.

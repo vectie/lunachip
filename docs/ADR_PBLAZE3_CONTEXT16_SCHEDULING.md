@@ -24,21 +24,21 @@ numerical, resource or performance benefit is inferred from this exception.
 transition sites in `overlap.mbt` and puts its private fetch cursor and bank
 ownership in `stripe_prefetch.mbt`. The existing file remains above 800 lines
 under this exception. The opt-in branch does not change the legacy transition
-order; separate native ownership and full emitted-system replay must validate
+order. Separate native ownership and full emitted-system replay must validate
 the new branch before any physical acceptance.
 
 The pre-existing `cmd/pblaze3/main.mbt` also exceeds 800 lines. This experiment
 permits only the new export-option plumbing and its job metadata in that file,
 so that the disabled option retains the exact accepted export inventory.
 Splitting the existing profile parser/exporter is a separate refactor with
-the same default-export identity requirement; this exception does not cover
+the same default-export identity requirement. This exception does not cover
 unrelated CLI additions.
 
 2026-12-01 follow-up: optional four-row retirement keeps its write cursor,
 last-row decision and group transition at their existing sites in
 `overlap.mbt`. The selector and bank-write ownership are separated into
 `row_write.mbt`. This narrow extension retains the same context ordering,
-accumulation and loader ownership; canonical and emitted tests cover aligned
+accumulation and loader ownership. Canonical and emitted tests cover aligned
 groups, unaligned scalar fallback, reset and health-loss cancellation. The
 legacy narrow-row fix must not elaborate a four-row constant when disabled.
 See `PBLAZE3_ROW_WRITE4.md` for source identities and qualification results.
@@ -46,7 +46,7 @@ See `PBLAZE3_ROW_WRITE4.md` for source identities and qualification results.
 2026-12-02 E144 follow-up: retain the existing start/issue/release transition
 sites while adding optional 64-column readiness inside a 256-column bank.
 The packet-coordinate decoder, readiness selection and write-commit
-publication live in `subtile_ready.mbt`; this exception covers only their
+publication live in `subtile_ready.mbt`. This exception covers only their
 coupled transition call sites in `overlap.mbt`. It does not authorize changing
 arithmetic, retirement order or bank release. The disabled branch must keep
 E143 canonical IR and RTL byte-identical. Separate canonical ownership/reset
@@ -55,12 +55,12 @@ new branch. See `PBLAZE3_SUBTILE_READY.md`.
 
 2026-12-09 DPF1 follow-up: the bounded adjacent-descriptor prefetch experiment
 retains the coupled loader/fill/decode transition sites. New hint admission,
-tag ownership and adoption logic live in `descriptor_prefetch.mbt`; the large
+tag ownership and adoption logic live in `descriptor_prefetch.mbt`. The large
 overlap/export files only receive opt-in call sites and option plumbing.
 No arithmetic pipeline is changed. The disabled canonical graph must remain
 exactly the accepted metadata-prefetch design. See
 `PBLAZE3_DESCRIPTOR_PREFETCH.md` for the strict adjacent-target contract and
-required validation; this extension does not waive any physical gate.
+required validation. This extension does not waive any physical gate.
 
 2026-12-11 DUV1 follow-up: retain the coupled issue, retirement and final-write
 transition sites while pairing two scratch contexts with one weight stream.
@@ -71,5 +71,5 @@ timing fixes: registered command credit and precomputed final write index.
 These registers must not change FP32 column order, the 18-edge accumulator
 feedback schedule, or maximum issue throughput. Separate sustained-credit
 tests, real XPM replay, full native regression and complete physical gates
-qualify this extension; a routed failure is not permission to program the
+qualify this extension. A routed failure is not permission to program the
 board. See `PBLAZE3_SPECULATIVE_INTEGRATION.md`.

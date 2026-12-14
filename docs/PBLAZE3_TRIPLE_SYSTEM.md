@@ -14,7 +14,7 @@
 ## 可复现的证据
 
 - [整机配置](evidence/pblaze3-triple-system-20261212/board-v3/job.json)和[输入清单](evidence/pblaze3-triple-system-20261212/board-v3/SHA256SUMS)对应 133.333 / 282.353 / 200 MHz。LunaChip 的导出参数为 `export-inference-ordered-array-fast-scheduler OUTPUT triple-vector-stream512-load-share-gemv2`。同源码导出的双向量与已部署 G2R1 的文件目录逐字节一致。
-- [首次故障](evidence/pblaze3-triple-system-20261212/replay-v2/replay.log)发生在请求几何选择。旧分支只认 8、9。10 虽能解码权重，却把 512 行拆成 32 个短流。修复后每个 256 列条带只需一次长请求。[实测仿真](evidence/pblaze3-triple-system-20261212/replay-v3/replay.log)中 512 行、K=1024 的三个位置共用 6,674 个 128 B 权重拍、4 次映射读取。输出核对 1,536 个 FP32 值，三个 argmax 各自核对。共享 LOAD 只读 32 条，独立输入场景为主机写一路、DDR 读两路共 64 条。还覆盖 64、128 行、单/双向量回退、热切换、反压以及三种中断恢复。这里使用受控 DDR 延迟。
+- [首次故障](evidence/pblaze3-triple-system-20261212/replay-v2/replay.log)发生在请求几何选择。旧分支只认 8、9。10 虽能解码权重，却将 512 行拆成 32 个短流。修复后每个 256 列条带只需一次长请求。[实测仿真](evidence/pblaze3-triple-system-20261212/replay-v3/replay.log)中 512 行、K=1024 的三个位置共用 6,674 个 128 B 权重拍、4 次映射读取。输出核对 1,536 个 FP32 值，三个 argmax 各自核对。共享 LOAD 只读 32 条，独立输入场景为主机写一路、DDR 读两路共 64 条。还覆盖 64、128 行、单/双向量回退、热切换、反压以及三种中断恢复。这里使用受控 DDR 延迟。
 - [Yosys 检查](evidence/pblaze3-triple-system-20261212/yosys-v3/PASS)覆盖核心、控制器和桥接器。对固定源码哈希抽取的[控制逻辑 SAT 证明](evidence/pblaze3-triple-system-20261212/proof-v1/PASS)覆盖 24 个 scratch 块的读写使能及结果地址，输入为任意已解码条件、端口许可与行号。故意采用步长 2 的[负例](evidence/pblaze3-triple-system-20261212/proof-v1/negative.vcd)产生反例。阵列 RTL 与上次一致，发射和计算 IR 除外层设计名外相同。此范围不含整机无界证明。
 - [软件对照](evidence/pblaze3-triple-system-20261212/triple-simulation-v3/case0/triple-result.json)按固定六条提示词执行，每条产生 7 或 8 个输出以覆盖两种尾部。逐轮强制拒绝第一个、拒绝第二个、全部接受，最后走单路或双路。共发布 45 个 token，核对包括被拒分支在内的 63 个目标位置，共 9,571,968 个 FP32 logits，另核对 30 个预填充位置。模拟器按原始 BF16 读权重，串行参考按原位置执行。该对照不衡量真实草稿接受率，也未对整个模型进行 RTL 逐拍仿真。
 - 首次软件对照在新版 CLI 链接前启动，旧 CLI 拒绝模式。等待构建完成后用新目录成功重跑。修正 S512 后停止了旧源码的原生全测，在新版本重新执行，早期失败均未计为通过。
@@ -23,7 +23,7 @@
 
 [数字验证收据](evidence/pblaze3-triple-system-20261212/digital-v3/receipt.json)将两仓原生测试、Verilator、[厂商 XSim 回放](evidence/pblaze3-triple-system-20261212/xsim-v3/simulate.console)、Yosys、SAT 和模型校验绑定到同一份板级输入。LunaChip 原生测试 1,531 项通过，LunaFlux 5,598 项通过。第一次 LunaChip 完整回归有 1 项失败，测试配置开启双行 GEMV 时漏传直接归约写回，构造器按预期拒绝。补齐夹具参数后[单测](evidence/pblaze3-triple-system-20261212/test-correction/targeted-v4.log)与全量重跑通过。核对[原始清单](evidence/pblaze3-triple-system-20261212/source-v3.sha256)和[复验清单](evidence/pblaze3-triple-system-20261212/source-v4.sha256)确认变化限于测试夹具和验证脚本。未改变参与构建的设计或主机程序。
 
-[重算双向量实板基线](evidence/pblaze3-triple-system-20261212/result-baseline.json)取 6 条固定提示词、每条 3 次、每次 12 个输出。10 线程 Q8 草稿及其纠错、等待结果和提交均计时。114 次目标窗口共提交 216 个 token。把 90 行预填充、216 行已提交输出的每行 151,936 个 FP32 字与原串行重放按字节比较。其余 6 行丢弃分支由原分支参考校验。每窗口 MIG 实际权重流量为 900,413,440 B，含映射表。按总字节除以总时间和 12.8 GB/s 算占用率。权重等待已包含在矩阵时间内。
+[重算双向量实板基线](evidence/pblaze3-triple-system-20261212/result-baseline.json)取 6 条固定提示词、每条 3 次、每次 12 个输出。10 线程 Q8 草稿及其纠错、等待结果和提交均计时。114 次目标窗口共提交 216 个 token。90 行预填充与 216 行已提交输出的每行 151,936 个 FP32 字均与原串行重放按字节比较。其余 6 行丢弃分支由原分支参考校验。每窗口 MIG 实际权重流量为 900,413,440 B，含映射表。按总字节除以总时间和 12.8 GB/s 算占用率。权重等待已包含在矩阵时间内。
 
 | 配置 | tokens/s | ms/输出 | FPGA 周期/输出 | 矩阵 ms | 独占等权重 ms | 权重 MB/输出 | 矩阵带宽占用 | 墙钟带宽占用 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -46,7 +46,7 @@
 
 ## 物理实现策略
 
-固定现有四个时钟和验收条件。首轮走与双向量相同的布局布线和布线后重定时。若完成布线仍有负余量，从哈希核对后的完整路由检查点进行第二轮 AggressiveExplore。保持源文件、时钟、电路约束和全部验收步骤不变，保留每次物理报告。任一时钟域的建立或保持时间失败均不下发镜像。时序通过后另查跨时钟报告、总线偏斜和复位边界。
+固定现有四个时钟和验收条件。首轮走与双向量相同的布局布线和布线后重定时。若完成布线仍有负余量，从哈希核对后的完整路由检查点启动第二轮 AggressiveExplore。保持源文件、时钟、电路约束和全部验收步骤不变，保留每次物理报告。任一时钟域的建立或保持时间失败均不下发镜像。时序通过后另查跨时钟报告、总线偏斜和复位边界。
 
 ### 最终物理结果
 
@@ -85,7 +85,7 @@
 
 ## 复现路径
 
-仅在 .191 使用新证据目录。此次根目录为 `/work/builds/pblaze3-triple-system-20261212-a1`。两仓原生检查使用 `scripts/pblaze3-context16-phase.mbtx`。LunaChip 的 `scripts/pblaze3-triple-system-*.mbtx` 分别负责编译输入、仿真、形式检查、物理实现和门禁。LunaFlux 的 `scripts/pblaze3-triple-system-deps.mbtx` 读取模拟器实际导出的二进制程序。保持草稿和回滚在计时内，完整校验另行回放。
+仅在 .191 使用新证据目录。此次根目录为 `/work/builds/pblaze3-triple-system-20261212-a1`。两仓原生检查使用 `scripts/pblaze3-context16-phase.mbtx`。LunaChip 的 `scripts/pblaze3-triple-system-*.mbtx` 分别负责编译输入、仿真、形式检查、物理综合与门禁。LunaFlux 的 `scripts/pblaze3-triple-system-deps.mbtx` 读取模拟器实际导出的二进制程序。保持草稿和回滚在计时内，完整校验另行回放。
 
 物理恢复使用 `postroute.mbtx` 对应脚本，从原检查点派生新目录。`paths.mbtx` 仅重新打开最终 DCP 并导出违例，`timing.mbtx` 和 `closeout.mbtx` 解析报告。脚本均带 `pblaze3-triple-system-` 前缀。[归档收据](evidence/pblaze3-triple-system-20261212/RECOVERY.json)记录 .191 HDD 副本，DCP 留在原 VM。
 
