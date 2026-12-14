@@ -1,6 +1,6 @@
 # LunaChip
 
-[中文文档](README_CN.md)
+[中文文档](README_CN.md) | [Product Contract](docs/PRODUCT_CONTRACT.md) | [Documentation Index](docs/README.md)
 
 > Phases 0 through 5 are implemented and locally gated. LunaChip now has a
 > deterministic single-clock construction/simulation foundation, first-class
