@@ -1,3 +1,5 @@
+<img align="right" src="assets/lunachip.svg" width="88" height="88" alt="LunaChip" />
+
 # LunaChip
 
 [中文文档](README_CN.md) | [Product Contract](docs/PRODUCT_CONTRACT.md) | [Documentation Index](docs/README.md)

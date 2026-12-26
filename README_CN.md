@@ -1,3 +1,5 @@
+<img align="right" src="assets/lunachip.svg" width="88" height="88" alt="LunaChip" />
+
 # LunaChip
 
 [English](README.md)
